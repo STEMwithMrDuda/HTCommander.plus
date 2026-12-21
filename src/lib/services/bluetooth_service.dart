@@ -1287,6 +1287,14 @@ class BluetoothService {
     }
     _transportSubs.clear();
 
+    // Stop RFCOMM audio engines and their stream subscriptions before the
+    // control transports are disconnected. Otherwise app/service shutdown can
+    // leave a background audio isolate and native audio channel alive.
+    for (final radioAudio in _radioAudioInstances.values) {
+      await radioAudio.dispose();
+    }
+    _radioAudioInstances.clear();
+
     // Dispose Radio instances
     for (final radio in _radioInstances.values) {
       radio.dispose();
