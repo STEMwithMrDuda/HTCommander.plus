@@ -109,3 +109,44 @@ void main() {
     );
   });
 }
+
+  test('radio position beacons stay disabled in APRS-on-B mode', () {
+    expect(
+      shouldRegisterRadioPositionBeacon(
+        locationSharingRequested: true,
+        channelAssignmentKnown: true,
+        aprsAssignedToB: true,
+      ),
+      isFalse,
+    );
+  });
+
+  test('radio position beacon registration waits for known channel assignment', () {
+    expect(
+      shouldRegisterRadioPositionBeacon(
+        locationSharingRequested: true,
+        channelAssignmentKnown: false,
+        aprsAssignedToB: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('normal radio position beacon registration is preserved', () {
+    expect(
+      shouldRegisterRadioPositionBeacon(
+        locationSharingRequested: true,
+        channelAssignmentKnown: true,
+        aprsAssignedToB: false,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldRegisterRadioPositionBeacon(
+        locationSharingRequested: false,
+        channelAssignmentKnown: true,
+        aprsAssignedToB: false,
+      ),
+      isFalse,
+    );
+  });
