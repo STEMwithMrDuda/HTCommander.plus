@@ -466,9 +466,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Validation:** Source change committed; CI and device runtime validation are pending.
 
 
-## Meshtastic integration — reuse-first and upstream maintenance decision (2026-12-21)
+## Meshtastic integration — deferred pending legal reuse review (2026-12-21)
 
-- **Planned / agreed:** Reuse official Meshtastic code wherever practical rather than independently recreating proven functionality. Inspect upstream repositories and maintained libraries before implementing a new PhoneAPI, BLE, protobuf, handshake, packet, NodeDB, ACK/retry, or messaging component.
-- **License gate:** Evaluate each candidate's license and dependencies against HTCommander's Apache-2.0 upstream and Plus distribution goals. The official `meshtastic/meshtastic-sdk` is GPL-3.0-or-later and pre-1.0; it must be reviewed rather than automatically copied or linked. The official Android app is GPL-3.0; do not copy its UI/app implementation blindly. If a candidate is incompatible, seek a compatible upstream artifact or interface first, then write only the minimum necessary replacement/adapter.
-- **Planned / agreed:** Monitor official Meshtastic protocol/schema and library releases for relevant changes. Automation should detect and report changes or prepare a review branch/PR, not silently merge or upgrade production code. Updating the Meshtastic app on the phone does not automatically update Plus; Plus requires its own tested release.
-- **Conditional / not implemented:** No upstream monitoring automation or Meshtastic integration is currently claimed. Proceed only if an appropriate official implementation can be reused legally; otherwise remove Meshtastic from Plus rather than building a replacement. See [MESHTASTIC_INTEGRATION.md](MESHTASTIC_INTEGRATION.md) for the detailed requirements and status.
+- **Status: Back burner / not in the near-term Plus delivery scope.** A working HTCommander.plus product takes priority.
+- **Hard condition for reconsideration:** Meshtastic may be added only if an appropriate official Meshtastic implementation or library can be reused under licensing terms compatible with the project's distribution goals.
+- **Explicitly prohibited:** If that reuse path is not legally available, do not write a new PhoneAPI implementation, BLE transport, protobuf/protocol stack, packet/NodeDB/ACK handling, or a clone of the official app to work around the license. Do not substitute a homegrown integration. Leave Meshtastic out of Plus.
+- The official `meshtastic/meshtastic-sdk` is GPL-3.0-or-later and pre-1.0; the official Android app is GPL-3.0. Any candidate requires a documented license and compatibility review before adoption.
+- Do not spend implementation time on Meshtastic monitoring automation while the feature is deferred. If a suitable official reuse path is later confirmed, revisit upstream version monitoring and reviewed updates as part of that implementation plan.
+- No Meshtastic integration or monitoring automation is implemented or claimed. See [MESHTASTIC_INTEGRATION.md](MESHTASTIC_INTEGRATION.md) for the detailed stop condition.
