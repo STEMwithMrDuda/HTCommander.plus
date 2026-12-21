@@ -1,16 +1,18 @@
 > [!NOTE]
 > Official web site at: [https://ylianst.github.io/HTCommanderSite/](https://ylianst.github.io/HTCommanderSite/).
 
-# Handi-Talky Commander
+# HTCommander.plus
 
-This is a Amateur Radio (HAM Radio) multiplatform tool for the EchoLink and UV-Pro, UV-50Pro, GA-5WB, VR-N75, VR-N76, VR-N7500, VR-N7600 radios that works on Windows, macOS, Linux, iOS, Android and web as long as you have Bluetooth support. It allows for easy control over the radio with range of feature including channel programming, APRS, WinLink, terminal, torrent file transfer, BBS and more. On some platforms you also have audio support along with speech-to-text and text-to-speech.
+A fork of [Handi-Talky Commander](https://github.com/Ylianst/HTCommander), preserving the upstream application and adding an optional Plus interface.
+
+This is an Amateur Radio (HAM Radio) multiplatform tool for the EchoLink and UV-Pro, UV-50Pro, GA-5WB, VR-N75, VR-N76, VR-N7500, VR-N7600 radios that works on Windows, macOS, Linux, iOS, Android and web as long as you have Bluetooth support. It allows for easy control over the radio with range of feature including channel programming, APRS, WinLink, terminal, torrent file transfer, BBS and more. On some platforms you also have audio support along with speech-to-text and text-to-speech.
 
 ![image](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 An Amateur radio license is required to transmit using this software. You can get [information on a license here](https://www.arrl.org/getting-licensed).
 
-## HTCommander.plus
+## Plus and Classic interfaces
 
-HTCommander.plus is a fork that preserves the original HTCommander application and adds an optional **Plus** interface alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
+The **Plus** interface sits alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
 
 The Plus interface is currently supported on Android, iOS, and macOS. Direct keypad-frequency tuning currently uses HTCommander's verified VFO A workflow; direct tuning of VFO B is not yet exposed by the upstream radio interface. Saved channels can still be loaded into either VFO.
 
