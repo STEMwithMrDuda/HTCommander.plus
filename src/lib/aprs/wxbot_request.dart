@@ -119,4 +119,9 @@ bool isMatchingWxBotRfReply({
     incoming && !fromAprsIs &&
     source.toUpperCase().startsWith('WXBOT') &&
     localCallsign.trim().isNotEmpty &&
-    addressee.trim().toUpperCase() == localCallsign.trim().toUpperCase();
+    _wxBotPeerKey(addressee) == _wxBotPeerKey(localCallsign);
+
+String _wxBotPeerKey(String callsign) {
+  final upper = callsign.trim().toUpperCase();
+  return upper.endsWith('-0') ? upper.substring(0, upper.length - 2) : upper;
+}
