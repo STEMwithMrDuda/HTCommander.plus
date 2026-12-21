@@ -3864,6 +3864,12 @@ class Radio implements FirmwareRadio {
     if (htStatus != null) {
       _dispatch('HtStatus', htStatus!.toJson());
       _updateTxStallWatchdog(previous, htStatus!);
+      // Channel-busy deferrals are driven by live RSSI / RX status. Recheck
+      // the hardware-TNC queue on every status update so an APRS-on-B frame
+      // held while voice A is receiving resumes as soon as the radio reports
+      // that the channel is clear. Settings changes and PTT release are not
+      // guaranteed to occur after an ordinary receive ends.
+      _trySendNextFragment();
     }
   }
 
