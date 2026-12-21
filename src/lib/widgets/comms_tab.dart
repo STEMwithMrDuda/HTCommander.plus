@@ -686,10 +686,6 @@ class _CommsTabState extends State<CommsTab>
       messenger?.showSnackBar(const SnackBar(content: Text('NOAA Weather Radio is receive-only.')));
       return;
     }
-    if (_isVfoANoaa) {
-      messenger?.showSnackBar(const SnackBar(content: Text('NOAA Weather Radio is receive-only.')));
-      return;
-    }
     if (_isVfoAAprs) {
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
@@ -804,6 +800,10 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _loadAndSendWav(String path) async {
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
+    if (_isVfoANoaa) {
+      messenger?.showSnackBar(const SnackBar(content: Text('NOAA Weather Radio is receive-only.')));
+      return;
+    }
     if (_isVfoAAprs) {
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
