@@ -341,7 +341,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   /// Writes selected fields through the radio's existing raw settings model.
   /// toByteArrayWith preserves every setting not explicitly changed here.
-  void _writeRadioSettings({bool? scan, int? dualChannel, int? squelchLevel}) {
+  void _writeRadioSettings({
+    bool? scan,
+    int? dualChannel,
+    int? squelchLevel,
+    int? channelA,
+    int? channelB,
+  }) {
     final settings = _bluetooth.radioInstance(widget.deviceId)?.settings;
     if (settings == null) {
       _showMessage('Radio settings are not available yet. Try again when connected.');
@@ -351,6 +357,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       scan: scan,
       doubleChannel: dualChannel,
       squelchLevel: squelchLevel,
+      channelA: channelA,
+      channelB: channelB,
     );
     _broker.dispatch(
       deviceId: widget.deviceId,
@@ -404,20 +412,51 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'selectVfo':
           final vfo = data['vfo'] == 'B' ? 2 : 1;
           _setManualVfo(vfo);
-          _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo, store: false);
+          final settings = _broker.getJsonValue<RadioSettings>(
+            widget.deviceId, 'Settings', RadioSettings.fromJson,
+          );
+          if (vfo == 2 && settings?.doubleChannel == 0) {
+            // The radio firmware only allows explicit A/B selection while
+            // dual-channel mode is active. Selecting B enables that mode.
+            _writeRadioSettings(dualChannel: 2);
+            _showMessage('VFO B selected; dual-channel mode is now enabled.');
+          } else {
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'SwitchVfo',
+              data: vfo,
+              store: false,
+            );
+          }
           break;
         case 'loadChannel':
           final channelId = (data['channelId'] as num?)?.toInt();
           final vfo = data['vfo'] == 'B' ? 'B' : 'A';
           _setManualVfo(vfo == 'B' ? 2 : 1);
           if (channelId == null) return;
-          _broker.dispatch(
-            deviceId: widget.deviceId,
-            name: vfo == 'B' ? 'ChannelChangeVfoB' : 'ChannelChangeVfoA',
-            data: channelId,
-            store: false,
+          final currentSettings = _broker.getJsonValue<RadioSettings>(
+            widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
-          _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo == 'B' ? 2 : 1, store: false);
+          if (vfo == 'B' && currentSettings?.doubleChannel == 0) {
+            // Atomically assign B and enable dual-channel mode. A separate
+            // SwitchVfo event would be ignored while the radio is in single
+            // channel mode.
+            _writeRadioSettings(channelB: channelId, dualChannel: 2);
+            _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
+          } else {
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: vfo == 'B' ? 'ChannelChangeVfoB' : 'ChannelChangeVfoA',
+              data: channelId,
+              store: false,
+            );
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'SwitchVfo',
+              data: vfo == 'B' ? 2 : 1,
+              store: false,
+            );
+          }
           break;
         case 'tune':
           // Apply the requested A frequency immediately through the existing
