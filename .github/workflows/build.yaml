@@ -2,6 +2,12 @@ name: Build All Platforms
 
 on:
   workflow_dispatch:
+    inputs:
+      build_android_apk:
+        description: 'Include the Android APK in this all-platform build'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -644,6 +650,7 @@ jobs:
           path: src/build/ios/iphoneos/Runner.app
 
   build-android:
+    if: inputs.build_android_apk == true
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
