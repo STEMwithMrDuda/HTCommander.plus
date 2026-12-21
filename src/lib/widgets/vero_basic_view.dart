@@ -849,8 +849,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     // intermediate state for a manual override. Outside that pending window,
     // even a return to the old index is an intentional manual B selection.
     final previousIndex = (saved['previousBIndex'] as num?)?.toInt();
-    if (_aprsModeExpectedBIndex != null && previousIndex != null &&
-        settings.channelB == previousIndex) return;
+    if (isAprsBModeAssignmentPending(
+      expectedBIndex: _aprsModeExpectedBIndex,
+      previousBIndex: previousIndex,
+      currentBIndex: settings.channelB,
+    )) return;
     _aprsModeExpectedBIndex = null;
     _saveAprsModeRecord(radioKey, {'enabled': false});
   }
@@ -909,6 +912,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'aprsChannelId': aprsChannel.channelId,
       });
       _setManualVfo(1);
+      // Mark the initial assignment as handled before Settings readback
+      // arrives, so the auto-enable observer cannot dispatch a duplicate write.
+      _aprsModeAutoCheckedDeviceId = widget.deviceId;
       _aprsModeExpectedBIndex = aprsIndex;
       _writeRadioSettings(channelB: aprsIndex, dualChannel: 1);
       if (!automatic) _showMessage('APRS is now assigned to B. Voice transmission remains on A.');
