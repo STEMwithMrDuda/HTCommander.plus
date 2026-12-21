@@ -293,9 +293,6 @@ class _MapTabState extends State<MapTab>
   /// generic location pins.
   bool _showAprsSymbols = true;
 
-  /// When false, APRS-IS (internet) stations are hidden from the map.
-  bool _showAprsIs = true;
-
   /// Mirrors the 'MeshCoreSupport' feature setting; the MeshCore layer and its
   /// menu item only exist while it is enabled.
   bool _meshCoreEnabled = false;
@@ -1372,9 +1369,13 @@ class _MapTabState extends State<MapTab>
         (DataBroker.getValue<int>(0, 'MapLargeMarkers', 1) ?? 1) == 1;
     _showAprsSymbols =
         (DataBroker.getValue<int>(0, 'MapShowAprsSymbols', 1) ?? 1) == 1;
-    _mapAprsSourceFilter =
-        (DataBroker.getValue<int>(0, 'MapAprsSourceFilter', 0) ?? 0)
-            .clamp(0, 2);
+    final savedAprsSourceFilter =
+        DataBroker.getValue<int>(0, 'MapAprsSourceFilter', null);
+    _mapAprsSourceFilter = savedAprsSourceFilter == null
+        ? ((DataBroker.getValue<int>(0, 'AprsShowAprsIs', 1) ?? 1) == 1
+            ? 0
+            : 1)
+        : savedAprsSourceFilter.clamp(0, 2).toInt();
     _markerTimeFilter = DataBroker.getValue<int>(0, 'MapTimeFilter', 0) ?? 0;
     _updateFilterRefreshTimer();
     _showAirplanes =
@@ -1651,22 +1652,6 @@ class _MapTabState extends State<MapTab>
                     : null,
               ),
               Text(AppLocalizations.of(context).mapLargeMarkers),
-            ],
-          ),
-        ),
-        PopupMenuItem<String>(
-          value: 'showAprsIs',
-          height: menuItemHeight,
-          padding: menuItemPadding,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                child: _showAprsIs
-                    ? const Text('✓', style: TextStyle(fontSize: 14))
-                    : null,
-              ),
-              Text(AppLocalizations.of(context).aprsShowAprsIs),
             ],
           ),
         ),
@@ -4684,16 +4669,18 @@ class _MapTabState extends State<MapTab>
           final showButton = constraints.maxWidth > 220;
           return Row(
             children: [
-              // Map label
-              Text(
-                _isOfflineMode
-                    ? AppLocalizations.of(context).mapOfflineMap
-                    : AppLocalizations.of(context).tabMap,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+              // Map label is omitted on very narrow windows to preserve room
+              // for the always-visible APRS source selector and menu.
+              if (constraints.maxWidth > 255)
+                Text(
+                  _isOfflineMode
+                      ? AppLocalizations.of(context).mapOfflineMap
+                      : AppLocalizations.of(context).tabMap,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
               const Spacer(),
               // RF / Internet source selector. Unlike the old "show Internet"
               // checkbox, these modes distinguish packets actually received
@@ -4705,9 +4692,10 @@ class _MapTabState extends State<MapTab>
                   padding: const EdgeInsets.symmetric(horizontal: 7),
                   textStyle: const TextStyle(fontSize: 11),
                 ),
+                tooltip: 'Show APRS packets received over radio, Internet, or both',
                 segments: const [
                   ButtonSegment<int>(value: 1, label: Text('RF')),
-                  ButtonSegment<int>(value: 2, label: Text('Internet')),
+                  ButtonSegment<int>(value: 2, label: Text('NET')),
                   ButtonSegment<int>(value: 0, label: Text('Both')),
                 ],
                 selected: {_mapAprsSourceFilter},
