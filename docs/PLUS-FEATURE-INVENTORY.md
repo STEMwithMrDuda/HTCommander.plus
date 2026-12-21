@@ -524,6 +524,11 @@ These items are part of the full program-wide audit and must be resolved before 
 - **Credential encryption test coverage:** `HostBridge.isSecretSetting` correctly excludes credential values from host-to-browser synchronization, but `DataBroker._secretKeys` currently encrypts only RepeaterBookToken, AgentApiToken and MailServerPassword. The seven additional AppSettings credentials listed above are stored through ordinary SharedPreferences. The existing host-bridge tests verify browser synchronization policy, not native encrypted-at-rest migration/coverage; add a DataBroker/SecretStore test for every credential key.
 - **Global transmit-permission recheck:** The earlier identified voice-PCM safety gap is supported by the current source trace: `RadioAudio._onTransmitVoicePCM` checks that audio is running but does not itself enforce `AllowTransmit`; direct PCM producers include Comms media sends and background AllStar/Morse paths. The shared ingress and producer gates remain a high-priority audit/fix item. No claim of global transmit interlock correctness is made.
 
+### Plus Messages page scope — source finding (2026-12-21)
+
+- The Plus Messages page is a **launchpad**, not a standalone inbox: it provides actions to open the existing Classic APRS Messenger and All APRS Messages views. It does not itself show the full native message history or compose/transmit APRS messages. Recent message summaries are available on Home/APRS snapshots.
+- This is a deliberate reuse of the existing messaging implementation rather than a second transport, but the page should be described as “Open APRS Messenger” rather than implying a full Plus-native messaging client.
+
 ### Plus page/widget layout editor — source finding (2026-12-21)
 
 - The layout editor stores page/widget placement in WebView `localStorage`, supports six built-in destination pages (Home, Radio, Channels, APRS, Explore, Settings), and can create/delete custom pages. Weather and Messages are fixed pages outside that destination list.
