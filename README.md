@@ -10,6 +10,10 @@ This is an Amateur Radio (HAM Radio) multiplatform tool for the EchoLink and UV-
 ![image](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 An Amateur radio license is required to transmit using this software. You can get [information on a license here](https://www.arrl.org/getting-licensed).
 
+## Plus feature inventory
+
+The canonical, continuously maintained record of Plus product requirements, agreed features, implementation status, and deferred or rejected ideas is [docs/PLUS-FEATURE-INVENTORY.md](docs/PLUS-FEATURE-INVENTORY.md). This document is updated as features are agreed and implemented.
+
 ## Plus and Classic interfaces
 
 The **Plus** interface sits alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
