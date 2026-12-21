@@ -581,6 +581,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - Compared `STEMwithMrDuda/HTCommander.plus:feature/vero-basic-interface` against `Ylianst/HTCommander:main`. The feature branch has 583 commits ahead and is one upstream commit behind; the comparison reports 44 changed paths: 17 Dart source files, the new Plus HTML asset, one pubspec change, 17 test files, documentation/license/README changes, and CI workflow changes. This defines the custom-code audit surface; upstream code remains the baseline for the rest of the application.
 - The single missing upstream commit is a data-only Winlink gateway-directory refresh (`winlink-db: update gateway directory`). Upstream's manifest is version `2026.12.21` with 1,914 records / 1,745 gateways; the feature branch still has `2026.12.17` with 1,889 records / 1,728 gateways. This is a freshness difference, not a code conflict. Consider syncing that manifest onto the feature branch before release/CI, without merging or changing `main`.
 
+### Credential storage security finding — source trace (2026-12-21)
+
+- The OS-native `SecretStore` is wired into `DataBroker`, but its encrypted key allowlist currently contains only `RepeaterBookToken`, `AgentApiToken`, and `MailServerPassword`.
+- Other credential/passcode fields are persisted through ordinary DataBroker/SharedPreferences settings, including Winlink password, EchoLink password and proxy password, AllStar account and node passwords, AllStar Web Transceiver token, APRS-IS passcode, APRS.fi API key, web-server password, and Home Assistant password. Masking a text field does not encrypt its stored value.
+- On platforms where `SecretStore.isSupported` is false (notably web), even the three allowlisted secrets fall back to ordinary preferences and are not encrypted at rest.
+- **Release security fix:** Expand the secret allowlist and migration to cover every credential/token above, ensure legacy plaintext values are migrated then removed, and define an explicit web policy (do not silently persist credentials in plaintext; either disable credential persistence or use a user-protected encrypted vault). Add tests for migration, persistence, removal of plaintext copies, and unsupported-platform behavior.
+
 ### Existing documentation drift — source comparison (2026-12-21)
 
 - `docs/Voice-Clips.md` documents an Audio Clips workflow that is absent from the current Flutter source (see the audio audit finding above).
