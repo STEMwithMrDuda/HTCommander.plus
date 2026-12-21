@@ -67,14 +67,14 @@ The section is intended to bring the useful everyday messaging experience of the
 
 ## Implementation status
 
-This document records the agreed product direction. The current codebase has MeshCore integration but does not yet contain a verified Meshtastic implementation. Do not display MeshCore as Meshtastic or claim that Meshtastic connectivity is implemented until a real Meshtastic transport and connection-state path are present.
+This document preserves the requirements only in case the feature is reconsidered. Meshtastic is deferred and must not consume near-term implementation time. The current codebase has MeshCore integration but does not contain a verified Meshtastic implementation. Do not display MeshCore as Meshtastic or claim Meshtastic connectivity is implemented.
 
 
-## Upstream update and reuse maintenance policy
+## Upstream update policy — only if the feature is reactivated
 
-- Track the official Meshtastic PhoneAPI documentation, protobuf/schema releases, official SDK, and Android app releases for relevant compatibility changes.
+- Only after a suitable official implementation passes the license review and the feature is explicitly reactivated, track the official Meshtastic PhoneAPI documentation, protobuf/schema releases, SDK, and Android app releases for relevant compatibility changes.
 - The desired automation is **monitor-and-review**, not unattended code replacement: scheduled or CI checks may detect upstream releases/schema changes and report the impact or open a review/update branch or pull request where supported.
 - Do not silently auto-merge upstream changes, automatically upgrade production dependencies, or assume that updating the official Meshtastic app installed on a phone automatically updates HTCommander.plus. Plus ships its own integration and must be updated, tested, and released independently.
 - For each meaningful upstream change, determine whether Plus can consume an updated compatible library/artifact or needs a small adapter change. Run protocol/unit tests and the available CI checks before accepting the update.
-- **Status:** This monitoring workflow is a requirement/proposal; it is not yet implemented or configured. No automated Meshtastic update monitor is currently claimed.
+- **Status:** Deferred along with the feature. Do not implement or configure monitoring automation while Meshtastic remains on the back burner. No automated Meshtastic update monitor is currently claimed.
 - **Product decision (2026-12-21):** Meshtastic is conditional on legal reuse of a suitable official implementation. If licensing prevents that, drop Meshtastic from Plus; do not substitute a homegrown protocol implementation.
