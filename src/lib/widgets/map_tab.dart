@@ -1080,16 +1080,25 @@ class _MapTabState extends State<MapTab>
   }
 
   String? _ignoredWeatherBadgeText(_StationMarkerData station) {
-    // Only show the small readout for a station actually heard over RF. An
-    // APRS-IS-only copy is not evidence that the station is in local range.
-    if (station.fromAprsIs) return null;
+    // Show the small readout only when the station has actually been heard
+    // over RF recently. APRS-IS alone is not evidence of local range.
+    if (_mapAprsSourceFilter == 2) return null;
     final expiry = _ignoredWeatherUntil[station.callsign];
     if (expiry == null || !expiry.isAfter(DateTime.now())) return null;
-    // A station must have been heard recently to retain its tiny map readout.
-    if (DateTime.now().difference(station.time) > const Duration(minutes: 60)) {
+    final rfStation = _aprsRfStations[station.callsign];
+    if (rfStation == null ||
+        DateTime.now().difference(rfStation.time) > const Duration(minutes: 60)) {
       return null;
     }
-    final reading = station.lastMessage.trim();
+    // In Both mode, don't pin an RF reading beside a materially different
+    // Internet-reported location for the same callsign.
+    final separation = const Distance().as(
+      LengthUnit.Meter,
+      station.position,
+      rfStation.position,
+    );
+    if (_mapAprsSourceFilter == 0 && separation > 100) return null;
+    final reading = rfStation.lastMessage.trim();
     if (reading.isEmpty) return null;
     return reading.length > 38 ? '${reading.substring(0, 36)}…' : reading;
   }
