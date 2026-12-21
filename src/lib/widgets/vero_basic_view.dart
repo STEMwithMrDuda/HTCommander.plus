@@ -1038,7 +1038,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   /// WRITE_RF_CH acknowledgement/readback before the displayed frequency moves.
   /// This is deliberately separate from VfoTune, which only selects/tunes A.
   void _writeAprsBFrequency(int frequencyHz) {
-    if (widget.deviceId <= 0 || frequencyHz <= 0) {
+    if (widget.deviceId <= 0 || frequencyHz <= 0 ||
+        _broker.getValue<String>(
+          widget.deviceId, 'State', 'Disconnected',
+        ) != 'Connected') {
       _showMessage('Connect a radio and enter a valid frequency.');
       return;
     }
