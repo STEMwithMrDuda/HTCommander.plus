@@ -940,3 +940,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### CI validation correction — WXBOT matcher (2026-12-21)
 
 - The first current-branch analyzer run found a malformed WXBOT matcher edit. The matcher was rewritten using explicit callsign/SSID parsing instead of a regex expression. The next analyzer run found stale trailing text left from the earlier edit; that duplicate tail was removed. These are implementation defects introduced during this remediation, not upstream findings. The latest commit is queued in CI run [50926996407](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50926996407); do not count the WXBOT work as validated until that run completes and the full suite passes.
+
+### Static analysis cleanup (2026-12-21)
+
+- After repairing the WXBOT matcher, CI analysis found one warning treated as a failure: an unused `aprs_conversation.dart` import in `VeroBasicView`. Removed it. Also made the APRS tab's initial permission read use the same shared fail-closed parser as the other paths, including bool/string values. Latest branch validation is queued in [CI run 50927237630](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50927237630).
