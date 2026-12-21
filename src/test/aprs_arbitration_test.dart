@@ -85,6 +85,20 @@ void main() {
     );
   });
 
+  test('does not suppress when APRS is not assigned to B', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14,
+        channelBId: 13,
+        aprsChannelId: 15,
+        currentChannelId: 14,
+        isReceiving: true,
+        isTransmitting: false,
+      ),
+      isFalse,
+    );
+  });
+
   test('unknown APRS channel fails open', () {
     expect(
       shouldSuppressAprsBReceive(
