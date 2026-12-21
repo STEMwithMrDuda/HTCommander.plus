@@ -395,21 +395,7 @@ class RadioSettings {
     int? wxMode,
     bool? autoRelayEn,
     int? autoShareLocCh,
-    int? vfo1TxPower,
-    int? vfo2TxPower,
   }) {
-    if (vfo1TxPower != null) {
-      RangeError.checkValueInInterval(vfo1TxPower, 0, 2, 'vfo1TxPower');
-      if (rawData.length < 16) {
-        throw StateError('Settings block is too short to change VFO A TX power');
-      }
-    }
-    if (vfo2TxPower != null) {
-      RangeError.checkValueInInterval(vfo2TxPower, 0, 2, 'vfo2TxPower');
-      if (rawData.length < 17) {
-        throw StateError('Settings block is too short to change VFO B TX power');
-      }
-    }
     if (autoRelayEn != null && rawData.length < 8) {
       throw StateError('Settings block is too short to change Audio Relay');
     }
@@ -439,14 +425,6 @@ class RadioSettings {
     // 15, i.e. index 10 of the header-stripped write buffer.
     if (wxMode != null && data.length > 10) {
       data[10] = (data[10] & 0x3F) | ((wxMode & 0x03) << 6);
-    }
-    // The two TX-power fields occupy separate two-bit regions. Preserve the
-    // remaining weather/APRS and signaling bits in each settings byte.
-    if (vfo1TxPower != null) {
-      data[10] = (data[10] & 0xFC) | (vfo1TxPower & 0x03);
-    }
-    if (vfo2TxPower != null) {
-      data[11] = (data[11] & 0x3F) | ((vfo2TxPower & 0x03) << 6);
     }
     return data;
   }
