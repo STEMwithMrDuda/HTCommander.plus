@@ -1,16 +1,15 @@
 HTCommander.plus attribution notice
 
 HTCommander.plus is a fork of HTCommander. The original project and its
-contributors retain their respective copyrights and licenses.
+contributors retain their respective copyrights and licenses. Upstream
+HTCommander material remains governed by its existing Apache License 2.0.
 
-The HTCommander.plus modifications and Plus interface are maintained by
-Nick Duda, N9ASE.
-
-If you use, redistribute, or build upon HTCommander.plus, I would appreciate
-being credited as:
+Original HTCommander.plus Plus interface design and independently authored
+Plus-specific materials are subject to the separate PLUS-LICENSE. When
+redistributing those covered materials or derivative works, retain that
+license and provide the attribution specified in it:
 
     Nick Duda, N9ASE
 
-This is a request for recognition, not an additional condition of the
-Apache License, Version 2.0. It does not replace or modify the original
-project's copyright notices or license terms.
+This notice does not change the license terms for upstream HTCommander code
+or third-party material.
