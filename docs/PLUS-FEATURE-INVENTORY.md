@@ -103,7 +103,7 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 - **Implemented (source-level):** Plus PTT uses pointer down/up/cancel/lost-pointer-capture and reuses the existing HTCommander microphone/audio pipeline.
 - PTT is gated by connection and platform audio capability.
 - **Implemented (source-level):** On physical radios, PTT checks the live selected-VFO setting, selects VFO A when B/C is selected, and waits for the radio's Settings readback before forwarding microphone PCM. The original selection is restored after the 500 ms audio drain, unless the user has deliberately selected another VFO.
-- If the radio's selected-VFO setting is unavailable or A selection cannot be confirmed, physical-radio PTT is not started. Internet pseudo-radio PTT is unchanged.
+- If the radio's selected-VFO setting is unavailable, A has no configured RX/TX frequency, A is transmit-disabled/assigned to APRS, or A selection cannot be confirmed, physical-radio PTT is not started. Internet pseudo-radio PTT is unchanged.
 - PTT must release on disposal; no stuck-transmit state.
 - Radio speaker volume (0–15) is distinct from app output volume/mute.
 - Audio settings hand off to the existing Classic audio settings.
