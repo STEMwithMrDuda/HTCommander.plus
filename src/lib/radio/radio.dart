@@ -2341,8 +2341,25 @@ class Radio implements FirmwareRadio {
         (_broker.getValue<int>(0, 'ManualLocationEnabled', 0) ?? 0) == 1;
     final phoneLocation =
         (_broker.getValue<int>(0, 'PhoneLocationEnabled', 0) ?? 0) == 1;
-    final wantRegistered =
+    final locationSharingRequested =
         _gpsEnabled || shareSerialGps || manualLocation || phoneLocation;
+    final currentSettings = settings;
+    final channelA = currentSettings == null
+        ? null
+        : channelById(currentSettings.channelA);
+    final channelB = currentSettings == null
+        ? null
+        : channelById(currentSettings.channelB);
+    final channelAssignmentKnown =
+        channelA != null && channelB != null;
+    final aprsAssignedToB = channelAssignmentKnown &&
+        channelB.name == 'APRS' &&
+        channelA.name != 'APRS';
+    final wantRegistered = shouldRegisterRadioPositionBeacon(
+      locationSharingRequested: locationSharingRequested,
+      channelAssignmentKnown: channelAssignmentKnown,
+      aprsAssignedToB: aprsAssignedToB,
+    );
     if (wantRegistered == _positionNotifyRegistered) return;
     _positionNotifyRegistered = wantRegistered;
     _sendCommand(
@@ -3776,6 +3793,7 @@ class Radio implements FirmwareRadio {
       _dispatch('SettingsRaw', base64Encode(data));
       _syncAudioRelayLock();
       _syncVfoChannels(previous);
+      _syncPositionNotification();
     } else {
       _debug('Failed to parse settings');
     }
@@ -3891,6 +3909,7 @@ class Radio implements FirmwareRadio {
           channels!.where((c) => c != null).map((c) => c!.toJson()).toList(),
         );
         _applyPendingLockChannel();
+        _syncPositionNotification();
       }
     }
   }
@@ -4135,6 +4154,7 @@ class Radio implements FirmwareRadio {
       _dispatch('SettingsRaw', base64Encode(data));
       _syncAudioRelayLock();
       _syncVfoChannels(previous);
+      _syncPositionNotification();
       // A weather-mode toggle means a 254+ channel id may be genuine NOAA.
       if (previous != null && previous.wxMode != settings!.wxMode) {
         _vfoExitPending = false;
