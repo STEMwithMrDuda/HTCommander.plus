@@ -160,6 +160,14 @@ void main() {
     tester,
   ) async {
     _send(0, 'MapAprsSourceFilter', 2);
+    // Deliberately create an APRS-IS record with the same callsign at a
+    // different position. Selecting the orange voice marker must retain that
+    // marker's identity rather than resolving by callsign to the APRS record.
+    final packet = Tnc2Codec.decode(
+      'TEST>APRS:!3700.00N/09800.00W>Internet duplicate',
+    )!;
+    final aprs = AprsPacket.parse(packet)!..fromAprsIs = true;
+    _send(1, 'AprsFrame', AprsFrameEventArgs(aprs, packet, null));
     await tester.pumpWidget(_app(smallText: true));
     await tester.pumpAndSettle();
 
