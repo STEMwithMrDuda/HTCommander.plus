@@ -234,7 +234,8 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Implemented (source-level):** Optional automatic RF-only WXBOT requests, default OFF, interval options 30 minutes, 1 hour, 2 hours, or 4 hours.
 - No immediate transmission on startup/restore; first automatic request occurs after the selected interval.
 - Plus and Classic each keep the in-process scheduler alive while their respective interface is active. Requests are skipped when no usable RF APRS channel exists, transmit permission is disabled, the radio is locked by another operation, the saved location/settings are invalid, or a request is already pending.
-- Manual RF requests now share the pending-request gate with automatic requests. A matching RF reply clears the pending state; a five-minute timeout releases the gate if no reply arrives. APRS-IS replies remain separately labelled and do not satisfy an RF request.
+- Manual RF requests now share the pending-request gate with automatic requests. The pending deadline is broker-shared between Plus and Classic so switching interfaces cannot immediately duplicate an outstanding request. A matching RF reply clears the pending state; a five-minute timeout releases the gate if no reply arrives. APRS-IS replies remain separately labelled and do not satisfy an RF request.
+- **Implemented (source-level):** Shared request formatting and interval validation, with automated tests for supported intervals, invalid inputs, and generated WXBOT command text.
 - The scheduler remains in-process: it is not a reliable Android background/closed-app scheduler. Do not promise delivery while the app is suspended or terminated.
 - WXBOT is the chosen forecast/automated weather request solution.
 
