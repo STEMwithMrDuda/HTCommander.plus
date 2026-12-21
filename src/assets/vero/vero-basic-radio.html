@@ -109,7 +109,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Station observations and forecasts are shown separately.</span></div>
 </div>
 <div class="home-snapshot">
- <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
+ <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
  <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
  <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
 </div>
@@ -407,7 +407,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
-    renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'});
+    renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -444,7 +444,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       body.append(title,detail,when);row.append(body);messageHost.append(row);
     });
   };
-  window.renderHomeMap=function(stations,location){
+  window.renderHomeMap=function(stations,location,battery,signal){
     const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList');
     if(!summary||!gpsHost||!host)return;
     const valid=stations.filter(s=>Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude)));
@@ -454,6 +454,13 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       gpsHost.textContent=(location.source||'GPS')+' fix · '+lat.toFixed(4)+', '+lng.toFixed(4)+(location.satellites!=null?' · '+location.satellites+' satellites':'');
     }else{
       gpsHost.textContent='GPS: no current fix · '+(location.source||'No GPS fix')+'. APRS station reports can still be shown.';
+    }
+    const radioStatus=$('homeRadioStatus');
+    if(radioStatus){
+      const details=[];
+      if(Number.isFinite(Number(battery)))details.push('Battery '+Number(battery)+'%');
+      if(Number.isFinite(Number(signal)))details.push('Signal level '+Number(signal));
+      radioStatus.textContent=details.length?details.join(' · '):'Radio telemetry not currently reported';
     }
     host.replaceChildren();
     if(!valid.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No geolocated APRS stations have been heard yet.';host.append(empty);return;}
