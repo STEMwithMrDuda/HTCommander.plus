@@ -308,7 +308,9 @@ Requirements for this comparison:
 
 ## 11. Change log
 
-- **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.\n- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
+- **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
+- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
+- **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in Plus Settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
 
 
