@@ -74,7 +74,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <body>
 <header><div class="top">
   <div class="brand"><div class="logo">V</div><div>VERO RADIO <div class="tiny muted" style="font-weight:500">VR-N7500 concept interface</div></div></div>
-  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio simulated · disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button></div>
+  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button></div>
 </div></header>
 <main>
 <div class="vfo-strip" id="vfoStrip">
@@ -109,9 +109,9 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    </div>
   </div>
   <div class="row wrap" style="margin-top:10px"><button class="grow" id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button></div>
-  <div class="statusline warn" style="margin-top:10px" id="txNotice">TX destination: A. Simulation only.</div>
-  <div class="row wrap" style="margin-top:10px"><button class="grow" onclick="simulateRx('A')">Simulate RX A</button><button class="grow" onclick="simulateRx('B')">Simulate RX B</button></div>
-  <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive-follow are simulated here; manual A/B selection always takes priority.</div>
+  <div class="statusline warn" style="margin-top:10px" id="txNotice">TX status: waiting for radio status.</div>
+   
+  <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive activity are shown from live radio status. Manual A/B selection takes priority.</div>
  </div>
  <div class="radio-side">
   <div class="card">
@@ -172,13 +172,13 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 
 <section class="page" id="page-channels">
 <div class="card">
- <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="addChannel()">＋ Add channel</button></div>
+ <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="openClassicRadio()">Manage channels in Classic</button></div>
  <div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search name or frequency…" oninput="renderChannels()" style="max-width:300px"><select id="channelGroup" onchange="renderChannels()" style="max-width:180px"><option value="all">All groups</option><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div>
  <div class="list" id="channelList"></div>
- <div class="notice">Channel records live in this prototype's browser storage. Real hardware sync should send only settings the radio supports, rather than requiring the entire phone library to be pushed to the radio.</div>
+ <div class="notice">This list reflects channels loaded from the connected radio. Use Classic mode to create, edit, import, or organize channels.</div>
 </div>
 <div class="card" style="margin-top:14px">
- <div class="section-head"><h2>Repeater finder</h2><span class="pill">Sample data</span></div>
+ <div class="section-head"><h2>Repeater finder</h2><span class="pill">Classic mode</span></div>
  <div class="field-grid"><div class="field"><label>Search by city, ZIP, callsign or frequency</label><input id="repSearch" placeholder="Aurora, IL or callsign" oninput="renderRepeaters()"></div><div class="field"><label>Band</label><select id="repBand" onchange="renderRepeaters()"><option value="all">All bands</option><option>2m</option><option>70cm</option></select></div></div>
  <div class="list" id="repeaterList" style="margin-top:10px"></div>
  <div class="notice">Repeater entries below are illustrative sample records, not verified live RepeaterBook results. Production integration requires authorized API access and compliance with its terms.</div>
@@ -205,17 +205,17 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="stack">
   <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div></div>
   <div class="card"><h2>Appearance</h2><div class="field"><label for="themeSelect">Modern interface theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="traditional">Traditional Amateur Radio · Default</option><option value="time-circuits">Time Circuits · 1980s Sci-Fi</option><option value="tactical">Modern Tactical</option><option value="cyberpunk">Cyberpunk Radio</option><option value="industrial">Industrial Hardware</option><option value="spacecraft">Modern Spacecraft</option></select></div><p class="notice">Choose a look for the Modern interface. Your selection is saved on this device and does not change Classic mode.</p></div>
-  <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="follow=this.checked;updateRadio()"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="holdSeconds=Number(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">Manual A/B selection immediately overrides receive-follow. After the hold period, TX returns to the selected VFO.</div></div>
-  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Disconnected — simulation mode</div><div class="row wrap" style="margin-top:10px"><button onclick="toggleBT()">Connect / disconnect</button><button onclick="toast('Auto-reconnect is a planned production feature.')">Auto-reconnect info</button></div><p class="notice">Bluetooth behavior, radio commands and telemetry are not implemented in this browser prototype.</p></div>
+  <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="follow=this.checked;updateRadio()"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="holdSeconds=Number(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">TX-follow is not yet connected to a verified transmit control. The setting is disabled until that integration is available.</div></div>
+  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button onclick="toggleBT()">Connect / disconnect</button><button onclick="toast('Auto-reconnect is a planned production feature.')">Auto-reconnect info</button></div><p class="notice">Radio connection and live status are managed by HTCommander. Use Classic mode for connection management and advanced radio settings.</p></div>
   <div class="card"><h2>Operating preferences</h2>
    <div class="field"><label>Default tuning step</label><select><option>5 kHz</option><option>6.25 kHz</option><option>10 kHz</option><option>12.5 kHz</option><option selected>25 kHz</option></select></div>
-   <div class="field" style="margin-top:10px"><label>Default power</label><select><option>Low</option><option>Mid</option><option selected>High</option></select></div>
+   <div class="field" style="margin-top:10px"><label>Default power</label><select disabled><option>Use each channel's saved power setting</option></select></div>
    <div class="checkrow" style="margin-top:12px"><input type="checkbox" id="confirmEmergency" checked><label for="confirmEmergency">Require confirmation before emergency template transmission</label></div>
   </div>
  </div>
  <div class="stack">
   <div class="card"><h2>Data & privacy</h2><p class="notice">Radio configuration, channel data, and application settings are managed by HTCommander. Modern mode does not maintain a separate radio database.</p></div>
-  <div class="card"><h2>About this concept</h2><p class="muted">A phone-first Modern interface for HTCommander, using the VERO-inspired radio layout. It aims to make core radio operation obvious while keeping APRS, channel management and advanced tools discoverable.</p><div class="statusline warn">Prototype only — no Bluetooth, RF transmission, GPS, APRS-IS, RepeaterBook API or Winlink connection.</div></div>
+  <div class="card"><h2>About this concept</h2><p class="muted">A phone-first Modern interface for HTCommander, using the VERO-inspired radio layout. It aims to make core radio operation obvious while keeping APRS, channel management and advanced tools discoverable.</p><div class="statusline">Modern mode uses HTCommander for radio state and supported controls. APRS, messaging, RepeaterBook, and other advanced tools remain available in Classic mode.</div></div>
  </div>
 </div>
 </section>
@@ -349,7 +349,7 @@ function persist(){localStorage.setItem('veroChannels',JSON.stringify(channels))
 function exportData(){let blob=new Blob([JSON.stringify({channels,inbox,fa,fb,selected,tx,dw},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vero-radio-prototype-data.json';a.click();URL.revokeObjectURL(a.href)}
 function resetData(){if(!confirm('Reset channel sample data?'))return;localStorage.removeItem('veroChannels');channels=[{name:'2m Calling',freq:'146.520',band:'2m',group:'Local',mode:'FM',tone:'None',offset:'Simplex'},{name:'Local Repeater 147.000',freq:'147.000',band:'2m',group:'Local',mode:'FM',tone:'107.2 Hz',offset:'-0.600'},{name:'70cm Simplex',freq:'446.000',band:'70cm',group:'Favorites',mode:'FM',tone:'None',offset:'Simplex'},{name:'Travel 2m',freq:'146.940',band:'2m',group:'Travel',mode:'FM',tone:'100.0 Hz',offset:'-0.600'},{name:'Emergency Coordination',freq:'146.550',band:'2m',group:'Emergency',mode:'FM',tone:'None',offset:'Simplex'}];renderChannels();toast('Sample channels restored.')}
 $('aprsMessage').addEventListener('input',e=>{$('charCount').textContent=e.target.value.length+' / 67'});
-try{let saved=JSON.parse(localStorage.getItem('veroChannels'));if(saved?.length)channels=saved;let imported=JSON.parse(localStorage.getItem('veroImportedRepeaters')||'[]');if(imported.length)repeaters=repeaters.concat(imported);let t=localStorage.getItem('veroTheme');setTheme(t||'traditional')}catch(e){}
+try{let t=localStorage.getItem('veroTheme');setTheme(t||'traditional')}catch(e){}
 updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();try{let vis=localStorage.getItem('veroShowVfoStrip');if(vis==='0')toggleVfoStrip(false);$('hold').value='0.5';}catch(e){}
 </script>
 
@@ -362,6 +362,13 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       window.VeroBridge.postMessage(JSON.stringify({action,...data}));
     else toast('Radio bridge is not available.');
   };
+  // Start with no illustrative radio values. Native state fills these fields.
+  channels=[];repeaters=[];inbox=[];fa=0;fb=0;updateRadio();renderChannels();renderRepeaters();renderInbox();
+  const repeaterCard=$('repeaterList')?.closest('.card');
+  if(repeaterCard)repeaterCard.innerHTML='<h3>RepeaterBook</h3><p class="muted">Use HTCommander Classic mode for the existing RepeaterBook search and repeater loading workflow.</p><button class="primary" onclick="openClassicRadio()">Open Classic radio tools</button>';
+  const importCard=$('repeaterImport')?.closest('.card');
+  if(importCard)importCard.remove();
+
   window.veroApplyNativeState=function(s){
     if(!s)return;
     if(s.connected!==undefined){
@@ -390,7 +397,13 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null))$('freqInput').value='';
   };
   window.toggleBT=function(){if(connected){toast('Use Classic mode to disconnect the radio.');return;}send('connect');};
-  window.go=function(page){if(page==='fm'){send('fmRadio');return;}const tabs={aprs:'APRS',messages:'Comms'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+  window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
+  window.loadPreset=function(freq,label){
+    send('tune',{freqHz:Math.round(Number(freq)*1000000)});
+    toast(label+' · confirm the frequency in the HTCommander tuner.');
+  };
+
+  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS',messages:'Comms'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
   window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequency=function(){
     const value=Number($('freqInput').value);
@@ -414,7 +427,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   ['powerA','powerB'].forEach(id=>{const e=$(id);e.innerHTML='N/A<small>Not verified</small>';e.disabled=true;});
   $('powerMetaA').textContent='Power encoding not verified';$('powerMetaB').textContent='Power encoding not verified';
   $('squelch').disabled=false;$('squelch').addEventListener('change',()=>send('squelch',{level:Number($('squelch').value)}));const sq=document.querySelector('button[onclick="toggleSquelch()"]');if(sq){sq.disabled=true;sq.textContent='Squelch level';}
-  $('uplink').disabled=true;$('followBtn').disabled=true;$('followBtn').textContent='TX follow unavailable';$('followSetting').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
+  $('uplink').disabled=true;$('followBtn').disabled=true;$('followBtn').textContent='TX follow unavailable';$('followSetting').disabled=true;$('hold').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
   const audio=document.querySelector('button[onclick*="Audio routing"]');if(audio){audio.disabled=false;audio.textContent='Audio settings';audio.onclick=()=>send('openTab',{tab:'Audio'});}
   repeaters=[];renderRepeaters();$('repSearch').disabled=true;$('repBand').disabled=true;
   const sstvReceive=document.querySelector('button[onclick="simulateSSTVReceive()"]');if(sstvReceive){sstvReceive.disabled=true;sstvReceive.textContent='SSTV receive unavailable';}const sstvSend=document.querySelector('button[onclick="prepareSSTVTransmission()"]');if(sstvSend){sstvSend.disabled=true;sstvSend.textContent='SSTV transmit unavailable';}
