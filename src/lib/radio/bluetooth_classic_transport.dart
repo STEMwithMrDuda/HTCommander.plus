@@ -151,6 +151,22 @@ class BluetoothClassicTransport implements RadioTransport {
       }
     } catch (e) {
       _logError('Classic connect threw for ${device.id}: $e');
+      // A failure can occur after the native socket connected (for example,
+      // while opening the RX stream). Clear Dart state and explicitly close
+      // the native socket; dispose() cannot infer its address after finally
+      // clears _connectingAddress.
+      await _dataSubscription?.cancel();
+      _dataSubscription = null;
+      _connectedDevice = null;
+      try {
+        await BluetoothClassicMacOS.instance
+            .disconnect(device.id)
+            .timeout(_ioTimeout);
+      } catch (cleanupError) {
+        _logError(
+          'Classic connect cleanup failed for ${device.id}: $cleanupError',
+        );
+      }
       _updateState(TransportState.disconnected);
       return false;
     } finally {
