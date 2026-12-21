@@ -15,6 +15,7 @@ void main() {
     final decoded = AprsSendMessageData.fromJson(request.toJson());
 
     expect(decoded.requestId, 'request-123');
+    expect(decoded.toJson()['requestId'], 'request-123');
     expect(decoded.destination, 'WXBOT');
     expect(decoded.policy, AprsLinkPolicy.rfOnly);
   });
@@ -27,6 +28,7 @@ void main() {
     });
 
     expect(decoded.requestId, isNull);
+    expect(decoded.toJson()['requestId'], isNull);
     expect(decoded.policy, AprsLinkPolicy.automatic);
   });
 }
