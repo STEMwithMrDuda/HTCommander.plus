@@ -356,7 +356,7 @@ A focused source audit identified the following integration constraints. These a
 - Preserve the distinction between queued work and a frame/PCM burst already handed to the radio. A started hardware-TNC frame is not treated as interruptible because no verified radio-level abort exists.
 - **Not claimed:** Physical-radio arbitration timing and firmware acceptance remain unverified. Automated execution of the newly added tests will be confirmed with the full CI run in Task 4.
 
-**Completion evidence:** Focused regression cases are now present for PTT-hold and B-receive queue deferral/resume, alongside the existing A-receive and in-flight-frame tests. Task 4 will provide the required current-run execution evidence.
+**Execution evidence:** Run 50909737957 executed and passed the two named `radio_tnc_queue_test.dart` cases for queued APRS-on-B resuming after voice A reception and retaining the PTT interlock through fragment-ACK gaps. The current branch also contains later-added APRS arbitration tests that postdate commit `2986db9` and were not included in that run. Task 2 is therefore source-complete with partial test execution evidence, but final current-branch validation remains pending.
 
 ### Task 3 — Complete weather/WXBOT lifecycle tests
 
@@ -371,7 +371,7 @@ A focused source audit identified the following integration constraints. These a
 
 **Pre-Task 4 product and wiring audit (2026-12-21):** Reviewed the current Plus WebView UI, its native bridge, radio/APRS/WXBOT state wiring, Home/Radio/APRS/Weather/Channels/Explore/Settings surfaces, and the Plus-versus-Classic boundaries against the agreed requirements. This was a source/product review, not a replacement for Task 4 CI or Task 6 phone runtime checks.
 
-- **Fixed — Plus single-radio boundary:** Plus automatic WXBOT scheduling previously searched all connected radios when the currently selected Plus radio lacked an APRS channel. That could silently transmit through a different radio, contrary to the one-radio Plus product decision. It now uses only the radio selected for the Plus screen and skips the automatic request if that radio is disconnected, lacks an APRS memory, or is locked. Classic retains its existing multi-radio behavior. Added a focused helper test; execution is pending Task 4 CI.
+- **Partially fixed — Plus single-radio boundary:** The visible `VeroBasicView` scheduler uses only the radio selected for the Plus screen. A later full source trace found that Plus also keeps an offstage `AprsTab` mounted for APRS snapshots; that hidden tab runs its own `PlusWxBotAuto` timer and can select any connected radio. The shared pending gate usually serializes the two timers, but the Classic scheduler can win and transmit through a different radio. See the WXBOT scheduler follow-up finding below. The Plus single-radio requirement is not yet fully satisfied.
 - **Fixed — pre-existing APRS-on-B state:** If the APRS memory was already assigned to B before Plus enabled APRS mode, the old path could leave dual-channel mode off or leave B selected. Plus now enables dual-channel mode with voice A selected in that case; a focused helper test covers the selection decision. Execution is pending Task 4 CI.
 - **Fixed — DTMF handoff:** The Radio screen's DTMF button was being disabled by leftover prototype cleanup even though it already had a valid handoff to Classic Comms. Restored the handoff to the existing DTMF workflow.
 - **Clarified — uplink monitoring:** The Plus UI exposed a disabled toggle with no native bridge action. It now states plainly that uplink monitoring is not currently available in Plus; no unsupported radio command is sent.
@@ -385,7 +385,7 @@ A focused source audit identified the following integration constraints. These a
 - If any step fails, inspect the actual logs, fix the cause, and rerun the workflow. Do not rely on an older green run to validate newer commits.
 - Record the final run URL, commit SHA, analysis result, and exact test count.
 
-**Current recorded run:** [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957) had dependency resolution and static analysis pass, while the Flutter test suite was still running at the last status check. Android build and artifact upload were pending. Recheck this run before starting a replacement run.
+**Current recorded run:** [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957) completed with dependency resolution and static analysis passing, but the full Flutter test suite failed one XARA latency test (`xara_radio_latency_test.dart`, 750 ms radio lag/key-up loss: two non-accepted control-code verdicts observed, maximum one allowed). Android build and artifact upload were skipped because this was a push run, not a manual dispatch with `build_android_apk=true`. The run tested commit `2986db9`, 82 commits behind the current branch; it is historical evidence only.
 
 **Completion evidence:** A current run for the final pre-hardware code is green, including the Android build and artifact upload.
 
