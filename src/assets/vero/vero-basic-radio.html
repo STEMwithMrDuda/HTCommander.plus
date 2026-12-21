@@ -150,6 +150,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    </div>
   </div>
   <div class="row wrap" style="margin-top:10px"><button class="grow" id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button></div>
+  <div class="row wrap" style="margin-top:8px"><button class="grow" id="aprsModeBtn" onclick="toggleAprsMode()" disabled>APRS on B: Waiting for radio</button></div>
   <div class="statusline warn" style="margin-top:10px" id="txNotice">TX status: waiting for radio status.</div>
    
   <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive activity are shown from live radio status. Manual A/B selection takes priority.</div>
@@ -432,7 +433,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     }
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
-    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;}
+    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
     if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=Number(s.aprsDefaultFrequency).toFixed(3);}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
@@ -813,6 +814,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     send('saveAprsDefaultFrequencySetting',{freqHz:Math.round(value*1000000)});
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
   const originalUpdateRadio=window.updateRadio;
   window.updateRadio=function(){
