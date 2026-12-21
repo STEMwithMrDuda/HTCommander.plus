@@ -1,0 +1,261 @@
+# HTCommander.plus — Plus Feature Inventory & Product Requirements
+
+**Purpose:** This is the canonical running record of the Plus interface's agreed product direction, requested features, implementation status, and safety/compatibility constraints. Update this file whenever a feature is agreed, materially changed, implemented, deferred, or explicitly rejected.
+
+**Last updated:** 2026-12-21  
+**Development branch:** `feature/vero-basic-interface`  
+**Scope:** HTCommander.plus only. APRSdroid modernization is a separate project.
+
+## Status key
+
+- **Implemented (source-level):** Code is present, but may still need build, runtime, radio, or device validation.
+- **Partial:** Some of the requested workflow exists; remaining parts are listed.
+- **Planned / agreed:** User-approved requirement not yet implemented.
+- **Investigating:** Needs protocol or hardware verification before implementation.
+- **Deferred:** Deliberately postponed.
+- **Rejected:** Explicitly ruled out; do not reintroduce without asking.
+
+A source-level implementation is not proof of successful hardware behavior. Do not describe a feature as radio-verified unless it has actually been tested on the relevant radio.
+
+---
+
+## 1. Product architecture and principles
+
+### 1.1 Plus and Classic modes
+- Preserve the original HTCommander functionality.
+- Provide two modes in the same app/backend:
+  - **Plus:** VERO-inspired, radio-first interface.
+  - **Classic:** Original HTCommander interface and workflows.
+- Plus uses the approved VERO HTML design inside Flutter WebView on supported platforms; do not rebuild that design from scratch in Flutter.
+- Classic should remain unchanged by Plus-specific work.
+- When Plus does not yet support a verified workflow, route to the existing Classic feature or clearly indicate that the action is unavailable. Never simulate a radio operation.
+- Guard Plus controls by actual radio-model capabilities. Do not expose VERO-only controls on unsupported radios.
+- Current Plus platform scope documented in README: Android, iOS, and macOS.
+
+### 1.2 Engineering principles
+- Reuse existing HTCommander services, models, events, and validated radio commands.
+- Do not invent undocumented radio commands, byte encodings, or capabilities.
+- Preserve upstream Apache-2.0 scope. The original Plus interface and independently authored Plus materials are covered separately by `PLUS-LICENSE`.
+- Do not copy GPLv2 APRSdroid code into this project.
+- Keep APRSdroid modernization separate from HTCommander.plus.
+- Be RF-first and useful off-grid wherever possible; Internet features must be clearly identified.
+- Distinguish implemented, source-verified, protocol-verified, and hardware-tested behavior.
+
+## 2. Plus interface, appearance, and layout
+
+### 2.1 Radio-first UI
+- **Implemented (source-level):** Approved VERO-inspired radio UI is the Plus foundation.
+- **Implemented (source-level):** Stacked A/B radio display, live radio state, selected-VFO indication, and native bridge.
+- **Implemented (source-level):** Direct VFO A tuning through the existing validated HTCommander workflow.
+- **Partial:** Direct keypad tuning of VFO B is not exposed because no verified upstream B-tuning workflow has been established. Saved channels can be loaded into B.
+- **Implemented (source-level):** Top A/B frequency visibility and channel selection behavior from the approved design.
+
+### 2.2 Themes
+All themes are CSS-only; Traditional Amateur Radio is the default.
+1. Traditional Amateur Radio
+2. Time Circuits
+3. Modern Tactical
+4. Cyberpunk Radio
+5. Industrial Hardware
+6. Modern Spacecraft
+
+### 2.3 Widget and page customization
+- **Implemented (source-level):** Hide/restore widgets, move widgets between pages, reorder widgets, create/remove custom pages, and persist layouts locally.
+- **Implemented (source-level):** Restore an individual page to its default layout.
+- **Implemented (source-level):** Reset all Plus layouts to the original VERO defaults.
+- Layout reset must not erase radio settings, channels, contacts, or messages.
+- **Deferred:** Fine-grained sub-widgets, resizing, and multiple copies of the same widget.
+
+### 2.4 Attribution
+- Plus design/program attribution: **Nick Duda, N9ASE**.
+- Public redistribution of covered Plus materials must retain the attribution required by `PLUS-LICENSE`.
+- Private use does not require a public credit display.
+
+## 3. Core radio operation
+
+### 3.1 A/B operation
+- Preserve normal A/B VFO and memory operation.
+- Tap A or B to select that channel; do not add a dedicated A/B swap button.
+- A/B frequency display remains readable and visible.
+- Manual A/B selection takes priority over receive-follow behavior.
+- **Implemented (source-level):** Loading saved channels into A or B.
+- **Implemented (source-level):** Selecting B enables the radio's existing dual-channel mode when required.
+- **Partial:** Direct B frequency tuning remains unavailable until a verified native workflow exists.
+
+### 3.2 Receive-follow / transmit selection
+- **Implemented (source-level):** Optional TX-follows-last-received behavior, default hold time 0.5 seconds, configurable from 250 ms to 10 seconds.
+- Manual A/B selection overrides receive-follow until the current reception ends.
+- New reception during the hold period cancels restoration and follows the new receiving channel.
+- Device switching/disposal must cancel timers and restore manual selection where possible.
+- This behavior must never override the dedicated APRS/voice separation requirements in Section 4.
+
+### 3.3 Power, scan, dual-watch, squelch
+- **Implemented (source-level):** Per-VFO L/M/H selector based on verified channel power flags and existing WriteChannel workflow.
+- Nominal VERO labels: Low 8 W, Medium 25 W, High 50 W VHF / 40 W UHF.
+- Power control is unavailable for free-tune slots without a loaded memory channel or fixed-power channels.
+- **Implemented (source-level):** Dual-watch, scan, and squelch controls use existing WriteSettings serialization.
+- Squelch range is 0–15.
+- Existing dual-channel encodings are 0=off, 1=A, 2=B, 3=C; Plus exposes A/B only.
+
+### 3.4 PTT and audio
+- **Implemented (source-level):** Plus PTT uses pointer down/up/cancel/lost-pointer-capture and reuses the existing HTCommander microphone/audio pipeline.
+- PTT is gated by connection and platform audio capability.
+- PTT must release on disposal; no stuck-transmit state.
+- Radio speaker volume (0–15) is distinct from app output volume/mute.
+- Audio settings hand off to the existing Classic audio settings.
+- Hardware validation remains outstanding.
+
+### 3.5 FM broadcast radio
+- **Implemented (source-level):** Plus shortcut opens the existing native FM radio dialog.
+- FM controls are shown only when connected radio Info reports `supportRadio`.
+- This is broadcast FM reception, not amateur VHF/UHF operation.
+
+## 4. Dedicated APRS mode on Channel B — agreed design
+
+This is a major agreed feature. The following requirements supersede any assumption that APRS is simply an ordinary memory named APRS.
+
+### 4.1 Default APRS-on-B mode
+- **Planned / agreed:** APRS is enabled on B by default.
+- B becomes a distinct APRS operating mode, not an ordinary VFO or memory presentation.
+- A remains the user's normal voice/operating channel.
+- B's APRS presentation is visually distinct and remains identified as APRS.
+- Add a small APRS ON/OFF control in the Channel B radio-menu area.
+- When APRS is disabled, B returns to ordinary VFO/memory operation.
+- Do not destroy or overwrite the user's previous B VFO/memory configuration when enabling APRS; preserve and restore it where the radio API permits.
+- The UI must reflect actual accepted radio state, not merely a local preference.
+
+### 4.2 APRS radar appearance
+- **Implemented (source-level, initial visual milestone):** Channel B has a restrained green radar treatment with concentric rings and a slow sweep animation when native state identifies the B memory as APRS.
+- **Implemented (source-level):** Persistent APRS · B indicator at the top of the radio display.
+- Reduced-motion preference disables the animation.
+- **Partial:** The current detection is based on B's actual channel name being APRS. The future dedicated mode must use authoritative APRS-mode state, not depend solely on a memory name.
+- Keep the radar subtle; frequency and radio state remain the focus. Do not use a map background for this mode.
+
+### 4.3 User-configurable APRS frequency
+- **Planned / agreed:** User can tap the displayed APRS frequency in the Channel B APRS panel and enter another frequency.
+- Provide a clearly visible **Set to default frequency** action.
+- The default frequency should be configurable in APRS settings; initial US default is 144.390 MHz.
+- User may choose another frequency for a private/local APRS arrangement (for example, two stations communicating off the standard APRS frequency).
+- Do not impose application-level legality restrictions or hard-code the standard frequency as the only permitted value. The user is responsible for their amateur-radio operating choices.
+- The app must still validate that the radio can accept the requested frequency and report failures honestly.
+- Keep the configured APRS frequency distinct from a confirmed live radio frequency. Never claim a tune succeeded until confirmed.
+
+### 4.4 Dual-watch and receive arbitration
+- **Planned / agreed:** With APRS enabled on B, use the VERO's supported dual-watch functionality to monitor A and B.
+- A has priority over APRS.
+- If A is actively receiving voice, APRS must neither transmit nor receive.
+- When A is no longer active, APRS may resume if B and the radio are available.
+- Confirm actual VERO dual-watch behavior and receiver limitations; dual-watch may alternate rather than receive simultaneously. Do not promise simultaneous independent receivers.
+- If radio hardware/firmware cannot guarantee the requested arbitration, clearly report the limitation and implement the safest supported behavior.
+
+### 4.5 Voice PTT versus APRS packet transmission
+- Microphone PTT is always voice on A, never APRS on B.
+- Recent APRS reception on B must never redirect voice PTT to B.
+- Receive-follow must not override this separation.
+- If A is unavailable or not in a valid voice-transmit state, block PTT; never fall back to APRS B.
+- If user presses PTT while APRS is merely receiving, A voice operation should take priority, subject to verified radio capability.
+- If APRS is actively transmitting a packet on B and PTT is pressed:
+  - Default protection ON: show a clear on-screen warning that APRS is transmitting and voice PTT can be used after packet transmission finishes.
+  - Provide a user-toggleable protection setting.
+  - When protection is OFF, attempt to interrupt/override APRS only if the radio can safely and reliably stop the packet transmission.
+  - Never allow simultaneous conflicting voice and packet transmissions.
+  - Do not resume a partially interrupted packet automatically in a way that conflicts with voice.
+- PTT always overrides APRS reception and any APRS receive activity when A is available.
+- **Planned / agreed:** APRS must neither transmit nor receive while the user is transmitting via PTT or while A is actively receiving.
+- Packet pause/resume, queue handling, and interruption behavior must be verified with the actual radio and existing APRS send pipeline before implementation.
+
+### 4.6 APRS packet workflow
+- APRS packets are transmitted only by the APRS packet workflow, never by microphone PTT.
+- APRS send path must use the configured APRS B frequency and obey A-priority / PTT lockout.
+- APRS reception must be suspended whenever A is actively receiving or transmitting, as required above.
+- No silent Internet fallback when an RF-only action is requested.
+- Ensure pending packets are handled safely when A becomes active or APRS mode is disabled.
+
+## 5. APRS messaging, activity, map, and contacts
+
+### 5.1 Plain-language APRS
+- **Implemented (source-level):** Plus activity and message snapshots use decoded packet data and readable labels rather than requiring users to interpret raw packet syntax.
+- Show sender, destination, message text, time/age, RF vs APRS-IS source, acknowledgement/rejection state where known, and path/gateway context.
+- Explain station positions, weather reports, digipeaters, and iGates in plain language.
+- Do not imply that an AX.25 path proves every listed hop retransmitted the packet.
+- Message delivery is not simulated; use existing Classic APRS messaging workflow where Plus does not yet support an action.
+
+### 5.2 APRS map
+- **Implemented (source-level):** Map RF / Internet / Both filter with separate RF and APRS-IS station histories and persisted selection.
+- **Implemented (source-level):** Station selection provides coordinates, source, message/weather context, copy coordinates, external Maps handoff, and editable message draft with coordinates.
+- External navigation handoff only; no built-in turn-by-turn navigation.
+- **Implemented (source-level):** Newer packet history cannot move a station marker backward in time; RF evidence is retained when older Internet history is processed.
+- Map context actions should be available for selected APRS objects/stations where data supports them.
+- Do not invent local event listings or speculative local RF frequency recommendations.
+
+### 5.3 APRS contacts
+- **Implemented (source-level):** Home contact snapshot from radio station data and Message action handing off to existing APRS conversation workflow.
+- Preserve native contact/message handling rather than duplicating protocol logic.
+
+## 6. APRS weather and WXBOT
+
+### 6.1 Weather station observations
+- **Implemented (source-level):** Actual received APRS weather packets populate the Plus weather view with station identity, report time/age, measurements, source, and position when available.
+- Weather observations must be clearly distinguished from forecasts.
+- **Implemented (source-level):** Home and APRS weather summaries filter ignored stations.
+- **Implemented (source-level):** Ignore durations: 1 hour, 24 hours, 7 days, or until restored. Restore controls remain available after a station ages out of the current packet cache.
+- **Implemented (source-level):** Ignored station's tiny weather reading can remain beside its map marker only while recent RF station evidence is present and the marker is in the selected map dataset.
+- Ignore suppresses primary weather summaries, not all APRS activity/map visibility.
+- Current map badge recent-RF threshold is 60 minutes; treat as an implementation threshold subject to field feedback.
+
+### 6.2 WXBOT forecasts
+- **Implemented (source-level):** Manual WXBOT forecast request and reply display.
+- **Implemented (source-level):** Optional automatic RF-only WXBOT requests, default OFF, interval options 30 minutes, 1 hour, 2 hours, or 4 hours.
+- No immediate transmission on startup/restore; first automatic request occurs after the selected interval.
+- Skip requests when no usable RF path exists, the radio is locked by another operation, or a request is already pending.
+- RF reply and APRS-IS reply must be clearly distinguished; only an actual RF reply clears the RF pending request.
+- Automatic scheduler currently relies on an in-process timer; do not promise reliable Android background scheduling until tested and appropriately implemented.
+- WXBOT is the chosen forecast/automated weather request solution.
+
+### 6.3 NOAA weather radio — audio only
+- **Planned / agreed:** Provide a default group of seven NOAA weather-radio frequencies (162.400–162.550 MHz) as saved channel memories.
+- Add a Weather Radio shortcut in the Plus Weather section that opens/selects this group.
+- Preserve ordinary VFO A/B operation and the user's existing VFO memories.
+- Provide a simple VFO / Memory mode switch where supported.
+- NOAA use is ordinary **audio broadcast reception only**.
+- No NOAA digital data, text, SAME decoding, NOAA/NWS text alerts, or NOAA alert integration.
+- WXBOT, not NOAA, is used for APRS-based weather forecasts and requests.
+- **Investigating:** Exact radio memory/channel behavior for the seven-channel group; use existing channel-management capability if possible. Do not guess undocumented NOAA channel-selection commands or overwrite VFO memories.
+
+## 7. Other Plus feature integrations
+
+- **RepeaterBook:** Existing Classic integration remains the source of truth. Plus shortcut hands off to Classic radio tools; do not fabricate repeater results.
+- **Channels:** Plus channel list is currently read-only with search and Load A / Load B actions. Editing/importing/organizing/group assignment remains in Classic.
+- **SSTV:** Plus send shortcut reuses the existing Classic Comms picker/preview/encoder/transmit workflow. Received image browsing remains in Classic; full Plus receive-history integration is deferred.
+- **FM broadcast:** See Section 3.5.
+- **Audio controls:** See Section 3.4.
+- **Meshtastic:** Separate optional section and independently authored PhoneAPI; Android BLE first. Keep separate from APRS and do not merge its protocol into APRS.
+- **NOAA:** Audio-only saved channel group as described in Section 6.3.
+
+## 8. Explicitly rejected or out of scope
+
+- NOAA/NWS text-alert integration, NOAA digital messaging, and NOAA alert decoding — **rejected**.
+- Built-in turn-by-turn navigation — **out of scope**; use external Maps handoff.
+- A dedicated A/B swap button — **rejected**; tap the A or B display to select it.
+- Fake radio operations, fabricated repeater results, simulated APRS delivery, or unsupported controls — **rejected**.
+- APRSdroid code or architecture merged into HTCommander.plus — **out of scope**.
+- Local event feature and speculative local RF-frequency recommendations — **rejected/deferred**.
+- Do not revive previously rejected complexity without explicitly asking the user.
+
+## 9. Validation and release discipline
+
+Before marking radio behavior complete:
+1. Inspect the existing HTCommander workflow and protocol model.
+2. Confirm the command and data semantics from source/protocol evidence.
+3. Implement without changing Classic behavior.
+4. Run available formatting, static checks, and tests.
+5. Build the relevant platform when possible.
+6. Test with the actual target radio for tuning, dual-watch, voice PTT, APRS TX/RX arbitration, and recovery after interruption.
+7. Record exactly which validation steps passed and which remain outstanding.
+
+At the time this inventory was created, source-level features described above have not all been revalidated in a full build or on physical hardware. Never claim physical-radio validation without a recorded test.
+
+## 10. Change log
+
+- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
+- **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
