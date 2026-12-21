@@ -1019,11 +1019,22 @@ class Radio implements FirmwareRadio {
 
   /// Publishes hardware-TNC APRS activity for the Plus PTT interlock.
   void _publishAprsTncTransmitState() {
+    final next = _tncFragmentQueue.isEmpty ? null : _tncFragmentQueue.first;
+    // After a fragment ACK, _tncInFlightAprs is cleared before the next
+    // fragment is handed off. A queued APRS fragment with fragId > 0 is the
+    // continuation of a frame already on air, not a fresh queued frame. Keep
+    // the PTT interlock active across that acknowledgement gap.
+    final aprsContinuationQueued =
+        next != null && next.channelName == 'APRS' && next.fragId > 0;
+    final frameInProgress = isAprsTncFrameInProgress(
+      aprsFragmentInFlight: _tncInFlightAprs,
+      aprsContinuationQueued: aprsContinuationQueued,
+    );
     final queuedAprs = _tncFragmentQueue.any((f) => f.channelName == 'APRS');
-    final active = _tncInFlightAprs || queuedAprs;
+    final active = frameInProgress || queuedAprs;
     _dispatch('AprsRadioTxState', <String, Object?>{
       'active': active,
-      'phase': _tncInFlightAprs ? 'transmitting' : active ? 'queued' : 'idle',
+      'phase': frameInProgress ? 'transmitting' : active ? 'queued' : 'idle',
     }, store: false);
   }
 

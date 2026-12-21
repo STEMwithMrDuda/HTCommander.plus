@@ -97,4 +97,55 @@ void main() {
     // The status transition itself must wake the queue and hand off the frame.
     expect(transport.sent, isNotEmpty);
   });
+  test('started APRS frame keeps PTT interlock through fragment ACK gaps', () async {
+    final phases = <String>[];
+    broker.subscribe(
+      deviceId: radio.deviceId,
+      name: 'AprsRadioTxState',
+      callback: (_, __, data) {
+        if (data is Map && data['phase'] is String) {
+          phases.add(data['phase'] as String);
+        }
+      },
+    );
+
+    // Start with an idle radio and queue a frame large enough to fragment.
+    await receive('FF010005000200090184EB0000');
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList(List<int>.generate(120, (i) => i)),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 120);
+    expect(transport.sent, hasLength(1));
+    expect(phases.last, 'transmitting');
+
+    // Voice claims the transmitter while fragment zero is already in flight.
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'TransmitVoicePCM',
+      data: <String, Object?>{'hold': true},
+      store: false,
+    );
+    // ACK fragment zero. The radio must report the whole APRS frame as
+    // transmitting even though its continuation is momentarily queued.
+    await receive('FF0100010002001F00');
+    expect(phases.last, 'transmitting');
+    expect(transport.sent, hasLength(1));
+
+    // Once voice releases ownership, the remaining fragments may complete.
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'TransmitVoicePCM',
+      data: <String, Object?>{'hold': false},
+      store: false,
+    );
+    expect(transport.sent, hasLength(2));
+    await receive('FF0100010002001F00');
+    expect(transport.sent, hasLength(3));
+    await receive('FF0100010002001F00');
+    expect(phases.last, 'idle');
+  });
+
 }

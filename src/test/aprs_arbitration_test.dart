@@ -232,4 +232,36 @@ void main() {
     });
   });
 
+  group('APRS hardware-TNC frame ownership', () {
+    test('a queued continuation remains an in-progress frame', () {
+      expect(
+        isAprsTncFrameInProgress(
+          aprsFragmentInFlight: false,
+          aprsContinuationQueued: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a currently handed-off APRS fragment is in progress', () {
+      expect(
+        isAprsTncFrameInProgress(
+          aprsFragmentInFlight: true,
+          aprsContinuationQueued: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a fresh queued frame does not claim the transmitter', () {
+      expect(
+        isAprsTncFrameInProgress(
+          aprsFragmentInFlight: false,
+          aprsContinuationQueued: false,
+        ),
+        isFalse,
+      );
+    });
+  });
+
 }

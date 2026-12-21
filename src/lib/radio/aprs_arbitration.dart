@@ -57,3 +57,12 @@ bool shouldRegisterRadioPositionBeacon({
       channelAssignmentKnown &&
       !aprsAssignedToB;
 }
+
+/// True while an APRS hardware-TNC frame has started but still owns the
+/// transmitter. The continuation fragments remain part of that same frame,
+/// even in the gap between two fragment acknowledgements.
+bool isAprsTncFrameInProgress({
+  required bool aprsFragmentInFlight,
+  required bool aprsContinuationQueued,
+}) =>
+    aprsFragmentInFlight || aprsContinuationQueued;
