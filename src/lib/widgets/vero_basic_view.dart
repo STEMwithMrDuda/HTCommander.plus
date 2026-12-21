@@ -831,17 +831,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'setAppMute':
           if (!_supportsAppAudioChannel) break;
           final muted = data['muted'] == true;
+          // Match AudioTab: the radio's Mute state subscription updates
+          // the control after the existing command is handled.
           _broker.dispatch(
             deviceId: widget.deviceId,
             name: 'SetMute',
             data: muted,
             store: false,
-          );
-          _broker.dispatch(
-            deviceId: widget.deviceId,
-            name: 'Mute',
-            data: muted,
-            store: true,
           );
           break;
         case 'setRadioVolume':
