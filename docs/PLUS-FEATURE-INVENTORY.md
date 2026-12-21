@@ -48,7 +48,7 @@ A source-level implementation is not proof of successful hardware behavior. Do n
 - **Implemented (source-level):** Stacked A/B radio display, live radio state, selected-VFO indication, and native bridge.
 - **Implemented (source-level):** Direct VFO A tuning through the existing validated HTCommander workflow.
 - **Implemented (source-level):** When APRS is assigned to B, its displayed frequency opens the keypad and can be changed by writing the actual APRS memory-channel record; the UI waits for the radio's channel-write acknowledgement/readback before the display changes.
-- **Partial:** General-purpose direct keypad tuning of an ordinary VFO B/free-tune slot remains unavailable. Saved channels can be loaded into B.
+- **Implemented (source-level; hardware validation pending):** General-purpose direct keypad tuning of VFO B uses the paired hidden slot 253, selects B in the same settings write, and restores the previous regular B memory when leaving free-tune. The slot pairing is inferred from the radio's reserved VFO channel-ID range and still requires physical confirmation.
 - **Implemented (source-level):** Top A/B frequency visibility and channel selection behavior from the approved design.
 
 ### 2.2 Themes
@@ -82,7 +82,7 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 - **Implemented (source-level):** Loading saved channels into A or B.
 - **Implemented (source-level):** Selecting B enables the radio's existing dual-channel mode when required.
 - **Implemented (source-level):** APRS-on-B frequency editing writes the B-assigned APRS memory channel and relies on the radio's existing WRITE_RF_CH acknowledgement/readback.
-- **Partial:** General-purpose free-tune VFO B editing remains unavailable; this APRS-only path does not claim to tune an ordinary B VFO.
+- **Implemented (source-level; hardware validation pending):** General-purpose free-tune VFO B editing is now separate from APRS-on-B memory-frequency editing. The B free-tune path uses paired slot 253; see Section 4.16 for the inference and validation caveat.
 
 ### 3.2 Receive-follow / transmit selection
 - **Implemented (source-level):** Optional TX-follows-last-received behavior, default hold time 0.5 seconds, configurable from 250 ms to 10 seconds.
@@ -178,7 +178,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Investigated:** Software-modem packet transmission uses a radio-global clear-channel queue and holds queued PCM while receive audio or radio TX activity is detected. Existing cancellation is tag-based and can remove pending work, but does not provide a verified abort of PCM already handed to the radio.
 - **Investigated:** The software beacon handler is a separate direct RF producer, alongside outbox messages and automatic ACKs. It also dispatches `TransmitDataFrame` using the APRS channel ID, so it must use the same arbitration authority.
 - **Investigated:** Radio settings expose independent A/B channel assignments, and dual-watch status reports the currently active channel ID. Existing tests verify that receive highlighting follows either assigned VFO without changing selection.
-- **Important constraint:** The existing `VfoTune` / `tuneKeypadVfo()` implementation is A-only and explicitly selects the keypad slot as channel A. APRS frequency editing must not reuse this helper; it needs a B-channel configuration path that preserves/restores the user's prior B assignment and confirms the accepted live frequency.
+- **Implementation distinction:** Upstream `VfoTune` / `tuneKeypadVfo()` was A-only. Plus now extends it with an explicit B target using paired hidden slot 253. APRS-on-B frequency editing remains separate and writes the actual APRS memory record with acknowledgement/readback, rather than using the free-tune path.
 - **Investigated:** Hardware-TNC frames are fragmented for transport. If cancellation occurs after the first fragment is already in flight, the driver preserves the remaining fragments rather than dropping the tail of a partially sent AX.25 frame. Treat this as non-interruptible until the complete frame is acknowledged; do not claim that queue cancellation guarantees immediate RF abort.
 - **Implemented (source-level):** The APRS handler uses the originating radio's live `Settings` and `HtStatus` snapshots to identify A reception. It preserves legacy APRS-on-A and APRSSat behavior and fails open when status is unknown; physical dual-watch timing still needs validation.
 - **Implemented (source-level):** Structured APRS messages, automatic ACKs, WXBOT requests, and software beacons routed through the APRS memory channel reach the radio's hardware-TNC queue, where target channel identity is retained and the final fragment handoff enforces the voice-hold and A-receive gates.
@@ -420,11 +420,19 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added `.github/workflows/flutter-ci.yml` on the development branch.
 - Pushes to `feature/vero-basic-interface`, pull requests targeting `main`, and manual workflow dispatch run Flutter stable setup, dependency resolution, `flutter analyze`, and the complete `flutter test` suite from `src/`.
 - Uses GitHub-hosted `ubuntu-latest` runners with read-only repository permissions and concurrency cancellation; no paid service or secrets are required by the workflow.
-- First run is in progress as of this inventory update. A green result is not assumed until GitHub reports completion.
+- GitHub Actions provisions Flutter stable, resolves dependencies, and runs analysis plus the full test suite. The first completed analysis found no errors or warnings, but Flutter stable reported 191 info-level deprecation notices and returned a failing status. The workflow now uses `--no-fatal-infos` so genuine warnings/errors remain blocking while existing info notices do not prevent tests. A new run is pending.
 
 ### 4.15 Plus APRS compose handoff and live channel loading (2026-12-21)
 - Added a quick-compose entry point on the Plus APRS page. It collects an optional recipient and a short draft, then opens the existing HTCommander APRS Messenger with those fields prefilled. The operator reviews the actual delivery route and sends from the native Messenger; Plus does not claim to transmit or queue a message itself.
 - Extended the existing `AprsMessageStation` request to accept an optional draft and an empty recipient for compose-first workflows. Existing map/contact callsign requests remain supported.
 - Corrected Plus channel-library actions to call the existing native `loadChannel` bridge using the radio's actual channel ID. A tap now requests a real A/B memory selection rather than changing only the WebView's displayed frequency. Channel programming and editing remain in Classic, as the Plus page identifies.
 - These changes reuse the established APRS Messenger, broker request, and radio channel-selection pathways rather than creating parallel implementations.
-- Static source review completed. Automated Flutter analysis/tests have not yet run on these commits; the initial CI job was cancelled when subsequent pushes superseded it, and no later run is currently reported.
+- Static source review completed. The latest analysis pass reported zero errors and zero warnings; it failed only because info-level Flutter material-library deprecation notices were treated as fatal. The CI command has been adjusted; the test suite has not yet completed on this batch.
+
+### 4.16 General-purpose keypad VFO B tuning (2026-12-21)
+- **Implemented (source-level):** Extended the existing upstream A-only `tuneKeypadVfo` path with an explicit VFO target while preserving A as the default for existing callers.
+- **Implemented (source-level):** B tuning writes its frequency/modulation/bandwidth to paired hidden slot 253, then selects `channelB=253` and `doubleChannel=2` in the same settings write. Tuning A while B is selected similarly selects A when dual-channel mode is active.
+- **Implemented (source-level):** The last regular B memory is retained and restored by the B-side VFO exit path. Loading a regular channel through the Plus channel library continues to use the existing native channel-selection workflow.
+- **Separated from APRS:** When APRS is assigned to B, Plus continues to use the dedicated APRS memory write/readback workflow; general free-tune does not replace the APRS memory record.
+- **Tests added:** Radio transport tests cover writing slot 253, selecting B, broker event targeting, and restoring the saved B memory. The Plus tuning helper test covers B-side band validation and dispatch.
+- **Validation caveat:** Slot 253 is inferred as the paired B-side slot from the reserved VFO ID range and the existing two-side settings model. These tests prove the emitted protocol writes, not that every supported radio firmware accepts slot 253. Physical VERO radio testing is required before treating B free-tune as hardware-verified.
