@@ -231,7 +231,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       callback: (_, __, ___) => _publishState(),
     );
     _broker.subscribe(
-      deviceId: 0,
+      deviceId: 1,
       name: 'ModernPttStatus',
       callback: (_, __, ___) => _publishState(),
     );
@@ -583,7 +583,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   Map<String, Object?> _modernPttStatusSnapshot() {
-    final value = _broker.getValueDynamic(0, 'ModernPttStatus');
+    final value = _broker.getValueDynamic(1, 'ModernPttStatus');
     if (value is Map) {
       final status = Map<String, Object?>.from(value);
       final statusRadioId = status['radioDeviceId'];

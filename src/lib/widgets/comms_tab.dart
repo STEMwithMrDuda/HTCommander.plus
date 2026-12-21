@@ -2323,7 +2323,9 @@ class _CommsTabState extends State<CommsTab>
 
   void _publishModernPttStatus() {
     _broker.dispatch(
-      deviceId: 0,
+      // Device 1 is a non-persistent shared state namespace. Keep this
+      // transient readiness snapshot out of persistent device-0 settings.
+      deviceId: 1,
       name: 'ModernPttStatus',
       data: <String, Object?>{
         'available': _canPtt,
@@ -2333,7 +2335,7 @@ class _CommsTabState extends State<CommsTab>
         'reason': _modernPttUnavailableReason,
         'radioDeviceId': _currentRadioDeviceId,
       },
-      store: false,
+      store: true,
     );
   }
 
