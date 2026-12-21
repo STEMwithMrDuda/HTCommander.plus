@@ -40,6 +40,23 @@ void main() {
       expect(roundTrip.vfolTxPowerX, 3);
     });
 
+    test('uses reserved channel ID 254 without writing a memory record', () {
+      final settings = settingsWithByte15(0);
+      final data = settings.toByteArrayWith(
+        channelA: 254,
+        doubleChannel: 1,
+        noaaCh: 2,
+        wxMode: 1,
+      );
+      final restoredRaw = Uint8List(25);
+      restoredRaw.setRange(5, 25, data);
+      final roundTrip = RadioSettings.fromBytes(restoredRaw);
+      expect(roundTrip.channelA, 254);
+      expect(roundTrip.doubleChannel, 1);
+      expect(roundTrip.noaaCh, 2);
+      expect(roundTrip.wxMode, 1);
+    });
+
     test('preserves NOAA channel when changing only weather mode', () {
       final settings = settingsWithByte15(0x1D);
       final data = settings.toByteArrayWith(wxMode: 2);
