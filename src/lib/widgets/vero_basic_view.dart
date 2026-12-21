@@ -80,6 +80,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (oldWidget.deviceId != widget.deviceId) {
       _followTimer?.cancel();
       _followTimer = null;
+      if (_followActiveVfo != null &&
+          (_manualVfoIndex == 1 || _manualVfoIndex == 2) &&
+          oldWidget.deviceId > 0) {
+        _broker.dispatch(
+          deviceId: oldWidget.deviceId,
+          name: 'SwitchVfo',
+          data: _manualVfoIndex,
+          store: false,
+        );
+      }
       _followActiveVfo = null;
       _manualVfoIndex = null;
       _suppressFollowUntilRxEnds = false;
@@ -287,7 +297,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   void _setFollow(bool enabled, int holdMs) {
     _followEnabled = enabled;
-    _followHoldMs = holdMs.clamp(250, 10000);
+    _followHoldMs = holdMs.clamp(250, 10000).toInt();
     if (!enabled) {
       _followTimer?.cancel();
       _followTimer = null;
