@@ -1,6 +1,7 @@
 /*
-Copyright 2026 HTCommander.plus contributors
-Licensed under the Apache License, Version 2.0.
+Original HTCommander.plus Plus integration: Nick Duda, N9ASE.
+Covered by the repository's PLUS-LICENSE.
+HTCommander upstream code remains under its original Apache License 2.0.
 */
 // Hosts the approved VERO HTML unchanged and routes supported controls into
 // HTCommander's existing DataBroker. Unsupported controls are explicitly
