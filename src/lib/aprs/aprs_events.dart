@@ -72,5 +72,6 @@ class AprsSendMessageData {
     route: (json['route'] as List?)?.cast<String>(),
     policy: json['policy'] == null ? AprsLinkPolicy.automatic :
       AprsLinkPolicy.values.byName(json['policy'] as String),
+    requestId: json['requestId'] as String?,
   );
 }
