@@ -2244,7 +2244,9 @@ class _CommsTabState extends State<CommsTab>
 
   void _onAprsRadioTxStateChanged(int deviceId, String name, Object? data) {
     if (deviceId <= 0 || data is! Map) return;
-    final active = data['active'] == true;
+    // Only a frame already handed to the radio owns the air. Queued APRS
+    // traffic yields to voice PTT; the radio-side hold prevents it starting.
+    final active = data['phase'] == 'transmitting';
     final changed = active
         ? _aprsTncTransmitActive.add(deviceId)
         : _aprsTncTransmitActive.remove(deviceId);
@@ -2354,7 +2356,10 @@ class _CommsTabState extends State<CommsTab>
     );
     // Ensure the microphone is running (normally already warm in PTT mode).
     await _startPttMic();
-    if (!mounted || _micHandle == null) return;
+    if (!mounted || _micHandle == null) {
+      _releasePttHold();
+      return;
+    }
     _pttForwarding = true;
     setState(() => _pttActive = true);
   }
