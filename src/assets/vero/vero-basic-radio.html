@@ -160,17 +160,17 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
     <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
     <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
     <div class="vfo-inline-tuning">
-     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" placeholder="146.520"><button class="small primary" onclick="applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="openKeypadFor('A',true)">⌗</button></div>
+     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" placeholder="146.520"><button class="small primary" onclick="applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="openKeypadFor('A',true)">⌗</button></div>
      <div class="vfo-step-row"><button onclick="tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
     </div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
     <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
-    <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();setAprsDefaultFrequency()">Set to default frequency</button></div>
+    <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();selectVFO('B');setAprsDefaultFrequency()">Set to default frequency</button></div>
     <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
     <div class="vfo-inline-tuning">
-     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" placeholder="446.000"><button class="small primary" onclick="applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="openKeypadFor('B',true)">⌗</button></div>
+     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" onfocus="selectVFO('B')" placeholder="446.000"><button class="small primary" onclick="applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="openKeypadFor('B',true)">⌗</button></div>
      <div class="vfo-step-row"><button onclick="tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
     </div>
    </div>
