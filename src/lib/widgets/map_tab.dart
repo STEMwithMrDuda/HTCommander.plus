@@ -2774,17 +2774,6 @@ class _MapTabState extends State<MapTab>
             ],
           ),
         ),
-        const PopupMenuItem<String>(
-          value: 'externalMaps',
-          height: 40,
-          child: Row(
-            children: [
-              Icon(Icons.directions_outlined, size: 18),
-              SizedBox(width: 8),
-              Text('Open in Maps'),
-            ],
-          ),
-        ),
         PopupMenuItem<String>(
           value: 'lookup',
           height: 40,
@@ -3744,6 +3733,17 @@ class _MapTabState extends State<MapTab>
               const Icon(Icons.my_location, size: 18),
               const SizedBox(width: 8),
               Text(l10n.mapStationCenter),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'externalMaps',
+          height: 40,
+          child: Row(
+            children: [
+              Icon(Icons.directions_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Open in Maps'),
             ],
           ),
         ),
