@@ -52,6 +52,37 @@ void main() {
       );
     });
   });
+  group('APRS-on-B readback readiness', () {
+    test('waits for Channels to arrive and for B to be indexable', () {
+      for (final input in <Map<String, Object>>[
+        {'available': false, 'count': 0, 'index': 0},
+        {'available': true, 'count': 0, 'index': 0},
+        {'available': true, 'count': 2, 'index': 2},
+        {'available': true, 'count': 2, 'index': -1},
+      ]) {
+        expect(
+          isAprsBModeReadbackReady(
+            channelsAvailable: input['available']! as bool,
+            channelCount: input['count']! as int,
+            channelBIndex: input['index']! as int,
+          ),
+          isFalse,
+        );
+      }
+    });
+
+    test('accepts a populated list with a valid B index', () {
+      expect(
+        isAprsBModeReadbackReady(
+          channelsAvailable: true,
+          channelCount: 2,
+          channelBIndex: 1,
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('APRS-on-B assignment readback', () {
     test('recognizes the previous B slot while the requested change is pending', () {
       expect(

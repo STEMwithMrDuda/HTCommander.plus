@@ -844,13 +844,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
     // Settings can arrive before the channel list during connection startup.
     // Treat that as incomplete readback, not evidence that the user replaced B.
-    if (channels == null || channels.isEmpty ||
-        settings.channelB < 0 || settings.channelB >= channels.length) {
-      return;
-    }
-    final currentB = channels[settings.channelB];
+    if (!isAprsBModeReadbackReady(
+      channelsAvailable: channels != null,
+      channelCount: channels?.length ?? 0,
+      channelBIndex: settings.channelB,
+    )) return;
+    final currentB = channels![settings.channelB];
     final aprsId = (saved['aprsChannelId'] as num).toInt();
-    if (currentB?.channelId == aprsId) {
+    if (currentB.channelId == aprsId) {
       _aprsModeExpectedBIndex = null;
       return;
     }

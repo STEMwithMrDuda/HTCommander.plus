@@ -30,6 +30,18 @@ bool canRestoreAprsBBackup({
     currentBChannelId != null && currentBChannelId == aprsChannelId;
 
 
+/// Whether Settings and Channels are complete enough to interpret a B readback.
+/// A missing or not-yet-indexable channel list is startup state, not a user edit.
+bool isAprsBModeReadbackReady({
+  required bool channelsAvailable,
+  required int channelCount,
+  required int channelBIndex,
+}) =>
+    channelsAvailable &&
+    channelCount > 0 &&
+    channelBIndex >= 0 &&
+    channelBIndex < channelCount;
+
 /// True while the radio still reports the previous B assignment after Plus
 /// has requested APRS-on-B. This is a transient readback state, not a manual
 /// override of the APRS assignment.
