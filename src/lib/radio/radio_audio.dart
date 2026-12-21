@@ -513,9 +513,6 @@ class RadioAudio {
     if (data == null) return;
     // Parse a hold-only release before enforcing the permission gate: a
     // producer must always be able to unkey, but may not key or send PCM.
-    final Object? requestedHold = data is Map
-        ? (data['hold'] ?? data['Hold'])
-        : null;
     if (!mayAcceptVoiceTransmit(allowed: _allowTransmit, payload: data)) {
       return;
     }
