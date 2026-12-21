@@ -803,13 +803,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (action == 'messageContact') {
-        final callsign = (data['callsign'] as String?)?.trim();
-        if (callsign == null || callsign.isEmpty) return;
+        final callsign = (data['callsign'] as String?)?.trim() ?? '';
+        final draft = (data['draft'] as String?)?.trim();
+        if (callsign.isEmpty && (draft == null || draft.isEmpty)) return;
         _openClassicTab(
           'APRS',
           requestDeviceId: 0,
           requestName: 'AprsMessageStation',
-          requestData: callsign,
+          requestData: <String, String>{
+            'callsign': callsign,
+            if (draft != null && draft.isNotEmpty) 'draft': draft,
+          },
         );
         return;
       }
