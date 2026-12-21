@@ -370,7 +370,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 ### 4.10 Receive-side arbitration findings (2026-12-21)
-- **Implemented (source-level):** `AprsHandler` suppresses incoming APRS RF processing before AX.25/APRS decode, history insertion, message events, automatic ACKs, and notifications when live `HtStatus` positively identifies voice A receiving and the APRS memory channel is assigned to B. APRS-on-A and APRSSat are preserved; unknown status fails open.
+- **Implemented (source-level):** `AprsHandler` suppresses incoming APRS RF processing before AX.25/APRS decode, history insertion, message events, automatic ACKs, and notifications when APRS is assigned to B and either a voice transmit hold is active or live `HtStatus` positively identifies voice A receiving. The explicit voice-hold state covers PTT even if radio status is briefly stale. APRS-on-A and APRSSat are preserved; unknown receive status otherwise fails open.
 - **Implemented (source-level):** The hardware-TNC final handoff also pauses queued APRS-on-B packets when live radio status identifies A receiving.
 - **Investigated:** Software-modem receive routing prefers the PCM stream's channel name and selects the APRS decoder only for APRS-tagged audio. It does not normally redirect A voice audio into APRS based on stale channel state.
 - **Remaining:** These checks depend on the radio's reported current channel and receive flags. Add hardware tests for dual-watch transitions, stale status, and whether the firmware reports the receiving VFO consistently.
