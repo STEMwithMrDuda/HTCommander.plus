@@ -236,6 +236,39 @@ void main() {
     expect(find.text('25 kHz'), findsOneWidget);
   });
 
+  test('Plus direct-frequency helper routes tuning to VFO B', () {
+    broker.dispatch(deviceId: _deviceId, name: 'State', data: 'Connected');
+    broker.dispatch(
+      deviceId: _deviceId,
+      name: 'Settings',
+      data: {'channelA': 4, 'channelB': 253},
+    );
+    broker.dispatch(
+      deviceId: _deviceId,
+      name: 'VfoChannels',
+      data: [
+        {'channelId': 253, 'rxFreq': 433500000, 'txFreq': 433500000,
+         'rxMod': 0, 'bandwidth': 1},
+      ],
+    );
+
+    expect(
+      tuneVfoFrequency(
+        broker,
+        deviceId: _deviceId,
+        frequencyHz: 446000000,
+        vfo: 2,
+      ),
+      isTrue,
+    );
+    expect(commands.single, {
+      'freqHz': 446000000,
+      'vfo': 'B',
+      'am': false,
+      'wide': true,
+    });
+  });
+
   testWidgets('exit leaves frequency mode and closes the dialog', (
     tester,
   ) async {
