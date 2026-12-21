@@ -102,3 +102,12 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 - `_trySendNextFragment` is the final hardware-TNC handoff point and already checks radio status for clear channel / TX. It is a strong enforcement point for pausing a not-yet-started APRS frame while voice A owns the radio, provided queue metadata is first preserved. A frame already in flight must finish under the existing fragment semantics.
 - Software modem PCM bypasses this hardware fragment queue. It therefore needs a separate but coordinated gate before PCM is handed to the radio, and its active transmission state must be held until the modem's final PCM hold=false event. A single hardware-queue check alone would be incomplete.
 - The generic `TransmitVoicePCM` subscription in `Radio` currently only cancels the TNC transmit-stall watchdog; it does not track voice ownership or arbitrate queued APRS packets. This confirms that shared voice/APRS arbitration is not present today.
+
+
+## Voice versus software-modem PCM identification (2026-12-21)
+
+- Voice PTT PCM is dispatched with `hold: true` while forwarding microphone chunks and a final `hold: false` when the post-release drain completes (or immediately on microphone teardown). This provides an explicit voice-session lifecycle signal at the radio broker boundary.
+- Software-modem PCM (AFSK/PSK/XARA/VardeFM) is dispatched with `IsDataFrame: true` (and no voice `hold` lifecycle). This gives the broker consumer a reliable discriminator between voice PCM and packet-modem PCM; do not infer the difference from payload size or timing.
+- This distinction makes a radio-scoped voice ownership latch feasible: set it on voice `hold:true`, clear it only on the matching final `hold:false`, and keep it active through the existing 500 ms microphone drain. Packet-modem PCM must not acquire or release that voice latch.
+- The software modem also has its own clear-channel queue and may hold encoded PCM while receiving. A future APRS-on-B arbitration layer must coordinate the modem's queue/held PCM with voice ownership, rather than merely gating the final hardware TNC fragment queue.
+- Care is required around multiple PTT sources or overlapping sessions: a simple boolean is only safe if the application guarantees one voice producer per radio. Otherwise use a session/token or reference-counted ownership model so one release cannot clear another active voice transmission.
