@@ -1163,12 +1163,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
       switch (action) {
         case 'selectVfo':
-          final vfo = data['vfo'] == 'B' ? 2 : 1;
-          _setManualVfo(vfo);
           final settings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
-          if (vfo == 2 && settings?.doubleChannel == 0) {
+          final selection = resolveVeroVfoSelection(
+            data['vfo'],
+            currentDoubleChannel: settings?.doubleChannel,
+          );
+          final vfo = selection.vfoIndex;
+          _setManualVfo(vfo);
+          if (selection.enableDualChannel) {
             // The radio firmware only allows explicit A/B selection while
             // dual-channel mode is active. Selecting B enables that mode.
             _writeRadioSettings(dualChannel: 2);
@@ -1280,7 +1284,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           );
           break;
         case 'tune':
-          final freqHz = (data['freqHz'] as num?)?.toInt();
+          final freqHz = parseVeroBridgeFrequencyHz(data['freqHz']);
           final vfo = data['vfo'] == 'B' ? 2 : 1;
           if (freqHz == null ||
               !tuneVfoFrequency(
@@ -1295,7 +1299,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           }
           break;
         case 'tuneAprsB':
-          final freqHz = (data['freqHz'] as num?)?.toInt();
+          final freqHz = parseVeroBridgeFrequencyHz(data['freqHz']);
           if (freqHz == null) {
             _showMessage('Enter a valid APRS frequency.');
           } else {
@@ -1358,9 +1362,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
             widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
           );
-          final level = (data['level'] as num?)?.toInt();
-          if (settings == null || channels == null || level == null ||
-              level < 0 || level > 2) return;
+          final level = parseVeroBridgePowerLevel(data['level']);
+          if (settings == null || channels == null || level == null) return;
           final vfoB = data['vfo'] == 'B';
           final channelIndex = vfoB ? settings.channelB : settings.channelA;
           // HTCommander stores channelA/channelB as indexes into Channels;
