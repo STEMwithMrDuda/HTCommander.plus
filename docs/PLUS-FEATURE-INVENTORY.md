@@ -144,8 +144,8 @@ This is a major agreed feature. The following requirements supersede any assumpt
 
 ### 4.4 Dual-watch and receive arbitration
 - **Planned / agreed:** With APRS enabled on B, use the VERO's supported dual-watch functionality to monitor A and B.
-- A has priority over APRS.
-- If A is actively receiving voice, APRS must neither transmit nor receive.
+- **Implemented (source-level):** Hardware-TNC APRS transmission waits while live status positively identifies voice A receiving.
+- **Implemented (source-level):** Incoming APRS RF frames are suppressed before APRS decode/history/ACK/notification side effects when live status positively identifies voice A receiving and APRS is assigned to B.
 - When A is no longer active, APRS may resume if B and the radio are available.
 - Confirm actual VERO dual-watch behavior and receiver limitations; dual-watch may alternate rather than receive simultaneously. Do not promise simultaneous independent receivers.
 - If radio hardware/firmware cannot guarantee the requested arbitration, clearly report the limitation and implement the safest supported behavior.
@@ -177,6 +177,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Investigated:** Radio settings expose independent A/B channel assignments, and dual-watch status reports the currently active channel ID. Existing tests verify that receive highlighting follows either assigned VFO without changing selection.
 - **Important constraint:** The existing `VfoTune` / `tuneKeypadVfo()` implementation is A-only and explicitly selects the keypad slot as channel A. APRS frequency editing must not reuse this helper; it needs a B-channel configuration path that preserves/restores the user's prior B assignment and confirms the accepted live frequency.
 - **Investigated:** Hardware-TNC frames are fragmented for transport. If cancellation occurs after the first fragment is already in flight, the driver preserves the remaining fragments rather than dropping the tail of a partially sent AX.25 frame. Treat this as non-interruptible until the complete frame is acknowledged; do not claim that queue cancellation guarantees immediate RF abort.
+- **Implemented (source-level):** The APRS handler uses the originating radio's live `Settings` and `HtStatus` snapshots to identify A reception. It preserves legacy APRS-on-A and APRSSat behavior and fails open when status is unknown; physical dual-watch timing still needs validation.
 - **Implementation requirement:** Add one radio-scoped APRS arbitration service/state as the authority for all RF APRS packet sources. It must account for A receive/TX, voice PTT, APRS B availability, APRS packet TX state, mode changes, and radio disconnects. Outbox messages, ACKs, WXBOT, beacons, telemetry, and any other APRS RF producers must use the same gate.
 - **Implementation requirement:** Track queued, encoding, handed-to-radio, and completed packet states separately. A packet must not be reported as safely interrupted merely because its queue tag was cancelled. If a packet is already handed to the radio and no supported abort exists, preserve half-duplex safety by waiting for completion before voice PTT.
 - **Implementation requirement:** APRS RF receive gating must occur before decode/ACK/notification side effects, not only in the display layer. The gate must distinguish APRS RF frames from APRS-IS and historical frames so Internet data remains available while RF is paused.
@@ -311,7 +312,8 @@ Requirements for this comparison:
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
 - **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
 - **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
-- **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame. This does not yet implement receive-side A-priority arbitration or software-modem PCM arbitration.
+- **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame.
+- **2026-12-21:** Added source-level A-priority receive/transmit checks for APRS-on-B. Hardware-TNC APRS waits while live status identifies A receiving, and the APRS handler suppresses B RF decode/ACK/notification side effects during A reception. Added pure arbitration predicate unit tests; execution and hardware validation remain pending.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
 
 
@@ -350,7 +352,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** Hardware fragment queue entries now retain the target channel name. The final fragment handoff publishes APRS queue state and pauses all queued TNC fragments while a voice PTT hold is active; it never re-resolves the target from current VFO selection.
 - **Implemented (source-level):** Voice PTT claims the radio hold before the first microphone PCM callback and releases it only after the existing 500 ms drain. APRS queued behind that hold waits until release.
 - **Implemented (source-level):** If an APRS hardware-TNC fragment has already been handed to the radio, Plus blocks a new PTT start until the full fragmented frame completes. This is conservative because the current driver has no verified in-flight abort.
-- **Remaining:** The software-modem PCM path still needs explicit shared arbitration and the receive-side A/B gate remains unimplemented. APRS-on-B currently falls back to hardware TNC, so the new interlock covers that path.
+- **Remaining:** The software-modem PCM path still needs explicit shared arbitration. APRS-on-B currently falls back to hardware TNC, so the new interlock covers that path.
 
 
 ### 4.9 PCM source identification and voice ownership (2026-12-21)
@@ -360,10 +362,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 ### 4.10 Receive-side arbitration findings (2026-12-21)
-- **Investigated:** Hardware frames retain radio device/channel identity through `UniqueDataFrame`; APRS handler decodes and auto-ACKs there. It currently has no live A-receive check.
-- **Implementation requirement:** Add a radio-specific RF receive gate before APRS decode/history/notification/ACK side effects, only when live status positively identifies VFO A receiving. Preserve APRS-IS and historical processing; preserve APRSSat semantics separately.
+- **Implemented (source-level):** `AprsHandler` suppresses incoming APRS RF processing before AX.25/APRS decode, history insertion, message events, automatic ACKs, and notifications when live `HtStatus` positively identifies voice A receiving and the APRS memory channel is assigned to B. APRS-on-A and APRSSat are preserved; unknown status fails open.
+- **Implemented (source-level):** The hardware-TNC final handoff also pauses queued APRS-on-B packets when live radio status identifies A receiving.
 - **Investigated:** Software-modem receive routing prefers the PCM stream's channel name and selects the APRS decoder only for APRS-tagged audio. It does not normally redirect A voice audio into APRS based on stale channel state.
-- **Gap:** Hardware TNC transmit queue checks RSSI/TX but not explicit A/B receive identity. Existing dual-watch tests do not cover APRS receive/ACK/TX arbitration.
+- **Remaining:** These checks depend on the radio's reported current channel and receive flags. Add hardware tests for dual-watch transitions, stale status, and whether the firmware reports the receiving VFO consistently.
 
 
 ### 4.11 APRS-on-B frequency editing implementation (2026-12-21)
