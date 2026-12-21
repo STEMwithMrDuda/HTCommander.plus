@@ -221,7 +221,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <section class="page" id="page-explore">
 <div class="section-head"><h2>Explore radio activities</h2><span class="pill">Experimental tools</span></div>
 <div class="card"><h3>2 m / 70 cm activities</h3><div class="list">
- <div class="item"><strong>SSTV</strong><div class="sub">Receive and decode FM SSTV images, view and save them. Picture transmission/encoding depends on verified VR-N7500 audio/PTT support.</div><button class="small" onclick="openComms()">Open SSTV / media tools in Classic</button></div>
+ <div class="item"><strong>SSTV images</strong><div class="sub">Send an image using HTCommander's existing SSTV encoder and radio audio pipeline. Received SSTV pictures and the full image history remain available in the Comms viewer.</div><div class="row wrap"><button class="primary small" onclick="sendSstvImage()">Send SSTV image</button><button class="small" onclick="openComms()">View received SSTV images</button></div></div>
  <div class="item"><strong>ISS operations</strong><div class="sub">Activity presets for voice, packet/APRS and SSTV; current crew activity and pass schedule must be checked before operating.</div><button class="small" onclick="loadPreset(145.800,'ISS voice downlink')">Voice 145.800</button><button class="small" onclick="loadPreset(145.825,'ISS packet/APRS')">Packet 145.825</button><button class="small" onclick="loadPreset(437.550,'ISS SSTV downlink')">SSTV 437.550</button></div>
  <div class="item"><strong>Amateur satellites</strong><div class="sub">Satellite pass and Doppler guidance are planned; full-duplex/cross-band capability must be verified for this radio before promising satellite operation.</div><button class="small" onclick="toast('Satellite pass predictions and Doppler control are not live in this prototype.')">Satellite tools</button></div>
 </div></div>
@@ -444,6 +444,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     });
   };
   window.requestWxBot=function(){send('requestWxBot');};
+  window.sendSstvImage=function(){send('sendSstvImage');};
   window.renderHomeWeather=function(reports){
     const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
     const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
