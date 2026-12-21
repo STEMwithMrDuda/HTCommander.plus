@@ -545,6 +545,11 @@ These items are part of the full program-wide audit and must be resolved before 
 - `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
 - This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
 
+### Upstream baseline comparison — source inventory (2026-12-21)
+
+- Compared `STEMwithMrDuda/HTCommander.plus:feature/vero-basic-interface` against `Ylianst/HTCommander:main`. The feature branch has 583 commits ahead and is one upstream commit behind; the comparison reports 44 changed paths: 17 Dart source files, the new Plus HTML asset, one pubspec change, 17 test files, documentation/license/README changes, and CI workflow changes. This defines the custom-code audit surface; upstream code remains the baseline for the rest of the application.
+- The single missing upstream commit is a data-only Winlink gateway-directory refresh (`winlink-db: update gateway directory`). Upstream's manifest is version `2026.12.21` with 1,914 records / 1,745 gateways; the feature branch still has `2026.12.17` with 1,889 records / 1,728 gateways. This is a freshness difference, not a code conflict. Consider syncing that manifest onto the feature branch before release/CI, without merging or changing `main`.
+
 ### Existing documentation drift — source comparison (2026-12-21)
 
 - `docs/Voice-Clips.md` documents an Audio Clips workflow that is absent from the current Flutter source (see the audio audit finding above).
