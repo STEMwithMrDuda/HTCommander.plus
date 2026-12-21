@@ -92,4 +92,74 @@ void main() {
       );
     });
   });
+  group('WXBOT lifecycle decisions', () {
+    test('manual and automatic requests share one pending deadline', () {
+      final now = DateTime.utc(2026, 12, 21, 12);
+      final until = wxBotPendingUntil(now);
+      expect(
+        DateTime.fromMillisecondsSinceEpoch(until),
+        now.add(const Duration(minutes: 5)),
+      );
+      expect(isWxBotRequestPending(until, now), isTrue);
+      expect(
+        isWxBotRequestPending(until, now.add(const Duration(minutes: 4, seconds: 59))),
+        isTrue,
+      );
+      expect(
+        isWxBotRequestPending(until, now.add(const Duration(minutes: 5))),
+        isFalse,
+      );
+      expect(isWxBotRequestPending(null, now), isFalse);
+    });
+
+    test('automatic request is skipped for disabled, pending, invalid or unavailable RF', () {
+      bool allowed({
+        bool enabled = true,
+        bool pending = false,
+        String location = '60504',
+        int radioDeviceId = 7,
+        bool allowTransmit = true,
+        bool radioLocked = false,
+      }) => canSendAutomaticWxBotRequest(
+        enabled: enabled,
+        pending: pending,
+        location: location,
+        radioDeviceId: radioDeviceId,
+        allowTransmit: allowTransmit,
+        radioLocked: radioLocked,
+      );
+
+      expect(allowed(), isTrue);
+      expect(allowed(enabled: false), isFalse);
+      expect(allowed(pending: true), isFalse);
+      expect(allowed(location: '  '), isFalse);
+      expect(allowed(radioDeviceId: -1), isFalse);
+      expect(allowed(allowTransmit: false), isFalse);
+      expect(allowed(radioLocked: true), isFalse);
+    });
+
+    test('only a matching incoming RF WXBOT reply releases the pending request', () {
+      bool matches({
+        bool incoming = true,
+        bool fromAprsIs = false,
+        String source = 'WXBOT',
+        String addressee = 'N0CALL-7',
+        String localCallsign = 'N0CALL-7',
+      }) => isMatchingWxBotRfReply(
+        incoming: incoming,
+        fromAprsIs: fromAprsIs,
+        source: source,
+        addressee: addressee,
+        localCallsign: localCallsign,
+      );
+
+      expect(matches(), isTrue);
+      expect(matches(fromAprsIs: true), isFalse);
+      expect(matches(incoming: false), isFalse);
+      expect(matches(source: 'OTHER'), isFalse);
+      expect(matches(addressee: 'SOMEONE'), isFalse);
+      expect(matches(localCallsign: ''), isFalse);
+    });
+  });
+
 }
