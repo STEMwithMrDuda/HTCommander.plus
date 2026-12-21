@@ -336,3 +336,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
 - **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
 - **Implementation requirement:** Central APRS arbitration must gate at the actual RF dispatch boundary and coordinate with the full voice PCM hold lifecycle. UI-only gating is insufficient.
+
+
+### 4.8 Radio transmission queue boundary (2026-12-21)
+- **Investigated:** Structured AX.25 `TransmitDataFrame` requests enter `Radio._onTransmitDataFrameEvent` and resolve their target in `transmitTncData`. Explicit APRS channel IDs are retained; default-channel traffic may follow the currently selected A/B channel.
+- **Investigated:** APRS software AFSK remains A-only. APRS assigned to B currently falls back to the hardware TNC, avoiding the wrong-frequency AFSK path.
+- **Gap identified:** Hardware fragment queue entries discard channel/region/name metadata. Add immutable per-frame target metadata before implementing dequeue-time APRS arbitration; never infer the target from later VFO selection.
+- **Gap identified:** Hardware TNC queue and software-modem PCM are separate transmit paths. Both require coordinated arbitration. The existing voice PCM subscription does not track voice ownership.
+- **Implementation constraint:** Gate queued hardware APRS at the final fragment handoff when voice A owns the radio, but allow an already-started AX.25 frame to finish. Gate software-modem PCM separately and retain voice ownership through its final drain/hold release.
