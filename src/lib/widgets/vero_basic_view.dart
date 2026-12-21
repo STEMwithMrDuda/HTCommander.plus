@@ -1187,7 +1187,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           }
           break;
         case 'loadChannel':
-          final channelId = (data['channelId'] as num?)?.toInt();
+          final channelId = parseVeroBridgeInteger(
+            data['channelId'], minimum: 0, maximum: 2147483647,
+          );
           final vfo = data['vfo'] == 'B' ? 'B' : 'A';
           if (channelId == null) return;
           final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
@@ -1263,8 +1265,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           );
           break;
         case 'setRadioVolume':
-          final level = (data['level'] as num?)?.round();
-          if (level == null || level < 0 || level > 15) {
+          final level = parseVeroBridgeInteger(
+            data['level'], minimum: 0, maximum: 15,
+          );
+          if (level == null) {
             _showMessage('Radio volume must be between 0 and 15.');
             break;
           }
@@ -1315,8 +1319,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _writeAprsBFrequency(defaultHz);
           break;
         case 'saveAprsDefaultFrequencySetting':
-          final freqHz = (data['freqHz'] as num?)?.toInt();
-          if (freqHz == null || freqHz <= 0) {
+          final freqHz = parseVeroBridgeInteger(
+            data['freqHz'], minimum: 1, maximum: 2147483647,
+          );
+          if (freqHz == null) {
             _showMessage('Enter a valid default APRS frequency.');
             break;
           }
@@ -1347,8 +1353,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'pttStop':
           _broker.dispatch(deviceId: 0, name: 'ModernPttStop', data: true, store: false);
           break;        case 'squelch':
-          final level = (data['level'] as num?)?.toInt();
-          // RadioSettings encodes squelch in the low four bits (0–15).
+          final level = parseVeroBridgeInteger(
+            data['level'], minimum: 0, maximum: 15,
+          );
+          // RadioSettings encodes squelch in the low four bits (0–15). 
           if (level == null || level < 0 || level > 15) {
             _showMessage('Squelch level must be between 0 and 15.');
             break;
