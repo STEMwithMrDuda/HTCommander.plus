@@ -109,7 +109,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Station observations and forecasts are shown separately.</span></div>
 </div>
 <div class="home-snapshot">
- <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS map</h2><button class="small" onclick="go('aprs')">Open full map →</button></div><div class="home-map"><div class="map-label">APRS map · open for station details</div></div><div class="notice">The full APRS map and station details are available in the APRS section. No sample stations are presented as live contacts here.</div></div>
+ <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
  <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
  <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
 </div>
@@ -407,6 +407,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
+    renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'});
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -441,6 +442,29 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
       body.append(title,detail,when);row.append(body);messageHost.append(row);
+    });
+  };
+  window.renderHomeMap=function(stations,location){
+    const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList');
+    if(!summary||!gpsHost||!host)return;
+    const valid=stations.filter(s=>Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude)));
+    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+' received';
+    if(location&&location.fixed){
+      const lat=Number(location.latitude),lng=Number(location.longitude);
+      gpsHost.textContent=(location.source||'GPS')+' fix · '+lat.toFixed(4)+', '+lng.toFixed(4)+(location.satellites!=null?' · '+location.satellites+' satellites':'');
+    }else{
+      gpsHost.textContent='GPS: no current fix · '+(location.source||'No GPS fix')+'. APRS station reports can still be shown.';
+    }
+    host.replaceChildren();
+    if(!valid.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No geolocated APRS stations have been heard yet.';host.append(empty);return;}
+    valid.sort((a,b)=>Date.parse(b.time||'')-Date.parse(a.time||''));
+    valid.slice(0,4).forEach(station=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=station.station||'Unknown station';
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'Unknown source');
+      const when=document.createElement('div');when.className='tiny muted';const mins=Math.max(0,Math.round((Date.now()-Date.parse(station.time||''))/60000));when.textContent=(Number.isFinite(mins)?(mins<1?'Just now':mins+' min ago'):'Time unavailable');
+      body.append(title,detail,when);row.append(body);host.append(row);
     });
   };
   window.requestWxBot=function(){send('requestWxBot');};
@@ -512,6 +536,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
   window.openComms=function(){send('openTab',{tab:'Comms'});};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
+  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
   window.loadPreset=function(freq,label){
     selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
     send('tune',{freqHz:Math.round(Number(freq)*1000000)});
