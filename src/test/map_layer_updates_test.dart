@@ -163,7 +163,10 @@ void main() {
     await tester.pumpWidget(_app(smallText: true));
     await tester.pumpAndSettle();
 
-    final marker = _markers(tester, 'mapStationMarkers').last;
+    final marker = _markers(
+      tester,
+      'mapStationMarkers',
+    ).singleWhere((marker) => marker.point.latitude == 39);
     await tester.tap(find.byWidget(marker.child));
     await tester.pumpAndSettle();
 
@@ -538,15 +541,15 @@ void main() {
     expect(_markers(tester, 'mapStationMarkers'), same(stations));
     expect(_tracks(tester, 'mapStationTracks'), same(tracks));
 
-    _send(0, 'MapAprsSourceFilter', 1);
-    await tester.pump();
+    await tester.tap(find.text('RF'));
+    await tester.pumpAndSettle();
     expect(_markers(tester, 'mapStationMarkers').map((m) => m.point.latitude), [
       40,
       39,
     ]);
     expect(_tracks(tester, 'mapStationTracks'), hasLength(1));
-    _send(0, 'MapAprsSourceFilter', 0);
-    await tester.pump();
+    await tester.tap(find.text('Both'));
+    await tester.pumpAndSettle();
     expect(_markers(tester, 'mapStationMarkers'), hasLength(3));
     _send(1, 'AprsPacketsCleared', null);
     await tester.pump();
