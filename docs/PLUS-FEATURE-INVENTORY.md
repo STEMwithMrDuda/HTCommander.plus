@@ -448,3 +448,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** The channel library now distinguishes a disconnected radio, a connected radio with no reported memories, and a search with no matches. Each state explains the next useful action rather than showing the same generic empty message.
 - **Implemented (source-level):** The header reports the live saved-memory count, and channel rows are built with safe text nodes rather than interpolating radio-provided names into HTML. A/B load actions remain connected to the existing native channel-selection bridge.
 - **Validation:** Flutter CI is being rerun for this commit. Runtime behavior remains to be checked in the app with a connected radio and populated channel list.
+
+### 4.19 Plus radio connection shortcut (2026-12-21)
+- **Implemented (source-level):** The Plus header and Settings “Connect” actions now dispatch HTCommander's existing RadioConnect request when disconnected, opening the native radio picker. When already connected, the same action opens the existing radio controls for management or switching.
+- **Rationale:** The previous Plus button always navigated to Classic, despite being labeled “Connect.” This now matches the visible action while reusing the upstream connection flow.
+- **Validation:** Flutter CI is pending for the current batch; Bluetooth discovery and connection still require runtime testing on a supported device.
