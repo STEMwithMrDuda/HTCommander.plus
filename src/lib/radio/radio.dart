@@ -57,6 +57,7 @@ class _FragmentInQueue {
   final Uint8List fragment;
   final bool isLast;
   final int fragId;
+  final String channelName;
   String? tag;
   DateTime deadline;
   bool deleted = false;
@@ -65,6 +66,7 @@ class _FragmentInQueue {
     required this.fragment,
     required this.isLast,
     required this.fragId,
+    required this.channelName,
     this.tag,
     DateTime? deadline,
   }) : deadline = deadline ?? DateTime(9999);
@@ -194,6 +196,8 @@ class Radio implements FirmwareRadio {
   final List<_FragmentInQueue> _tncFragmentQueue = [];
   bool _tncFragmentInFlight = false;
   bool _tncFragmentInFlightCancelled = false;
+  bool _tncInFlightAprs = false;
+  bool _voiceTransmitHeld = false;
 
   // Clear channel timer
   Timer? _clearChannelTimer;
@@ -462,7 +466,7 @@ class Radio implements FirmwareRadio {
     _broker.subscribe(
       deviceId: deviceId,
       name: 'TransmitVoicePCM',
-      callback: (d, n, data) => _cancelTxStallWatchdog(),
+      callback: _onTransmitVoicePcmEvent,
     );
 
     // Track the live general software-modem mode. This fires even for session
@@ -955,7 +959,27 @@ class Radio implements FirmwareRadio {
     _tncFragmentQueue.clear();
     // Keep an outstanding command's ACK separate from any newly queued data.
     _tncFragmentInFlightCancelled = _tncFragmentInFlight;
+    _publishAprsTncTransmitState();
     _cancelTxStallWatchdog();
+  }
+
+  void _onTransmitVoicePcmEvent(int devId, String name, Object? data) {
+    _cancelTxStallWatchdog();
+    if (data is! Map) return;
+    final hold = data['hold'] ?? data['Hold'];
+    if (hold is! bool) return;
+    _voiceTransmitHeld = hold;
+    if (!hold) _trySendNextFragment();
+  }
+
+  /// Publishes hardware-TNC APRS activity for the Plus PTT interlock.
+  void _publishAprsTncTransmitState() {
+    final queuedAprs = _tncFragmentQueue.any((f) => f.channelName == 'APRS');
+    final active = _tncInFlightAprs || queuedAprs;
+    _dispatch('AprsRadioTxState', <String, Object?>{
+      'active': active,
+      'phase': _tncInFlightAprs ? 'transmitting' : active ? 'queued' : 'idle',
+    }, store: false);
   }
 
   void _onTransmitDataFrameEvent(int devId, String name, dynamic data) {
@@ -1872,7 +1896,9 @@ class Radio implements FirmwareRadio {
     _frameAccumulator = null;
     _tncFragmentQueue.clear();
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
+    _voiceTransmitHeld = false;
     _resetSatelliteTuning();
     _satelliteRxActive = false;
     _gpsEnabled = false;
@@ -2980,6 +3006,7 @@ class Radio implements FirmwareRadio {
           fragId: fragId,
           tag: tag,
           deadline: deadline,
+          channelName: fragment.channelName,
         ),
       );
 
@@ -2988,6 +3015,7 @@ class Radio implements FirmwareRadio {
     }
 
     _armTxStallWatchdog();
+    _publishAprsTncTransmitState();
     _trySendNextFragment();
   }
 
@@ -3031,9 +3059,13 @@ class Radio implements FirmwareRadio {
 
   void _trySendNextFragment() {
     if (_tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
+    // A held voice PTT owns the transmitter through the microphone drain window.
+    if (_voiceTransmitHeld) return;
     if (htStatus == null || htStatus!.rssi != 0 || htStatus!.isInTx) return;
 
     _tncFragmentInFlight = true;
+    _tncInFlightAprs = _tncFragmentQueue.first.channelName == 'APRS';
+    _publishAprsTncTransmitState();
     _sendCommand(
       RadioCommandGroup.basic,
       RadioBasicCommand.htSendData,
@@ -4214,8 +4246,10 @@ class Radio implements FirmwareRadio {
       _tncFragmentQueue.removeAt(0);
     }
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
     _clearTransmitQueue();
+    _publishAprsTncTransmitState();
     _trySendNextFragment();
   }
 
