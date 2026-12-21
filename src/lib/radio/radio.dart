@@ -385,6 +385,15 @@ class Radio implements FirmwareRadio {
       callback: _onKeypadVfoEvent,
     );
 
+    // Global transmit permission also cancels a queued hardware-TNC frame.
+    // A queued fragment must not resume from a later ACK/status callback after
+    // the operator has disabled transmission.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AllowTransmit',
+      callback: _onAllowTransmitChanged,
+    );
+
     // Subscribe to settings change events
     _broker.subscribeMultiple(
       deviceId: deviceId,
@@ -998,6 +1007,19 @@ class Radio implements FirmwareRadio {
     if (data is String) _liveSoftwareModemMode = data;
   }
 
+  void _onAllowTransmitChanged(int devId, String name, Object? data) {
+    final bool allowed = data is bool
+        ? data
+        : data is int
+        ? data == 1
+        : int.tryParse('$data') == 1;
+    if (allowed) {
+      _trySendNextFragment();
+      return;
+    }
+    _onCancelDataTransmit(deviceId, 'CancelDataTransmit', null);
+  }
+
   void _onCancelDataTransmit(int devId, String name, Object? data) {
     _tncFragmentQueue.clear();
     // Keep an outstanding command's ACK separate from any newly queued data.
@@ -1011,6 +1033,9 @@ class Radio implements FirmwareRadio {
     if (data is! Map) return;
     final hold = data['hold'] ?? data['Hold'];
     if (hold is! bool) return;
+    // A late producer must not claim the transmitter after permission has
+    // been revoked. A false hold is always accepted so key-up can complete.
+    if (hold && !_allowTransmit) return;
     final changed = _voiceTransmitHeld != hold;
     _voiceTransmitHeld = hold;
     if (changed) _dispatch('VoiceTransmitHeld', hold);
@@ -3177,7 +3202,7 @@ class Radio implements FirmwareRadio {
   }
 
   void _trySendNextFragment() {
-    if (_tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
+    if (!_allowTransmit || _tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
     // A held voice PTT owns the transmitter through the microphone drain window.
     if (_voiceTransmitHeld) return;
     // When A is audibly receiving, an APRS-on-B frame must wait. This is an
