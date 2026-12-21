@@ -406,6 +406,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
+    if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -414,6 +415,33 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
     if(s.freqB==null){$('freqB').textContent='—';$('miniBf').textContent='—';}
     if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null))$('freqInput').value='';
+  };
+  window.renderHomeAprs=function(snapshot){
+    const activityHost=$('homeActivityList'),messageHost=$('homeRecentMessages');
+    if(!activityHost||!messageHost)return;
+    const activity=Array.isArray(snapshot.activity)?snapshot.activity:[];
+    const messages=Array.isArray(snapshot.messages)?snapshot.messages:[];
+    const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
+    activityHost.replaceChildren();
+    if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
+    activity.slice(0,5).forEach(entry=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+String(entry.type||'packet').replaceAll('_',' ');
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=(entry.summary||'Packet received')+' · '+(entry.source||'Unknown source');
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
+      body.append(title,detail,when);row.append(body);activityHost.append(row);
+    });
+    messageHost.replaceChildren();
+    if(!messages.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS messages are available yet. Incoming and outgoing messages will appear here.';messageHost.append(empty);}
+    messages.slice(0,4).forEach(message=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(message.incoming?'From ':'To ')+(message.sender||'Unknown station')+(message.destination?' · '+message.destination:'');
+      const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
+      body.append(title,detail,when);row.append(body);messageHost.append(row);
+    });
   };
   window.requestWxBot=function(){send('requestWxBot');};
   window.renderHomeWeather=function(reports){
