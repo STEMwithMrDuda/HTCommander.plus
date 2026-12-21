@@ -126,6 +126,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
+    // Request cached APRS packets so the Home weather snapshot can populate
+    // from reports already received before Plus was opened. Request again when
+    // the packet store announces readiness in case the first request was early.
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'AprsStoreReady',
+      callback: (_, __, ___) => _requestWeatherHistory(),
+    );
+    _requestWeatherHistory();
     _broker.subscribe(
       deviceId: 1,
       name: 'ConnectedRadios',
@@ -133,6 +142,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
   }
 
+
+  void _requestWeatherHistory() {
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'RequestAprsPackets',
+      data: null,
+      store: false,
+    );
+  }
 
   void _onAprsPacketList(int deviceId, String name, Object? data) {
     if (data is! List) return;
