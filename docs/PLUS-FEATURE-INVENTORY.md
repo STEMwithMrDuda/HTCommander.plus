@@ -453,3 +453,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** The Plus header and Settings “Connect” actions now dispatch HTCommander's existing RadioConnect request when disconnected, opening the native radio picker. When already connected, the same action opens the existing radio controls for management or switching.
 - **Rationale:** The previous Plus button always navigated to Classic, despite being labeled “Connect.” This now matches the visible action while reusing the upstream connection flow.
 - **Validation:** Flutter CI is pending for the current batch; Bluetooth discovery and connection still require runtime testing on a supported device.
+
+### 4.20 Radio-first landing screen (2026-12-21)
+- **Implemented (source-level):** Plus now opens directly on the A/B radio console on desktop and mobile. Home remains available for weather, station activity, contacts, and recent messages.
+- **Rationale:** The default landing page now matches the Plus interface's radio-first purpose and puts the core controls immediately in reach.
+- **Validation:** Source change committed; CI and device runtime validation are pending.
