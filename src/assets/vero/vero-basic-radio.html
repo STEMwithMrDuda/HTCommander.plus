@@ -190,6 +190,11 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <button class="primary" style="margin-top:10px" onclick="openAprsTools()">Open APRS messaging and tools</button>
  <div class="notice">Message composition, delivery options, acknowledgements, and advanced APRS controls use HTCommander's existing APRS interface. Plus does not simulate message delivery.</div>
 </div>
+<div class="card" id="aprsRadioSettingsCard" style="margin-top:12px">
+ <div class="section-head"><h2>APRS radio settings</h2><span class="pill">Channel B default</span></div>
+ <div class="field"><label for="aprsDefaultFrequency">Default APRS frequency (MHz)</label><div class="row"><input id="aprsDefaultFrequency" inputmode="decimal" placeholder="144.390"><button class="small" onclick="saveAprsDefaultFrequency()">Save</button></div></div>
+ <div class="notice">Used by “Set to default frequency” on the Radio screen when APRS is assigned to Channel B. The regional default is prefilled; you can choose another frequency.</div>
+</div>
 <div class="card" id="aprsWeatherCard" style="margin-top:12px">
  <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
  <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
@@ -241,7 +246,6 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
   <div class="card"><h2>Operating preferences</h2>
    <div class="field"><label>Default tuning step</label><select id="defaultStep" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025">25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
-   <div class="field" style="margin-top:12px"><label for="aprsDefaultFrequency">Default APRS frequency (MHz)</label><div class="row"><input id="aprsDefaultFrequency" inputmode="decimal" placeholder="144.390"><button class="small" onclick="saveAprsDefaultFrequency()">Save</button></div><div class="notice">Used by “Set to default frequency” on Channel B when APRS mode is active. The regional value is prefilled; you can choose another frequency.</div></div>
    <div class="field" style="margin-top:10px"><label>Default power</label><select disabled><option>Use each channel's saved power setting</option></select></div>
    <div class="checkrow" style="margin-top:12px"><input type="checkbox" id="confirmEmergency" checked><label for="confirmEmergency">Require confirmation before emergency template transmission</label></div>
   </div>
