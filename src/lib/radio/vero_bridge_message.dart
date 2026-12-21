@@ -61,3 +61,18 @@ int? parseVeroBridgePowerLevel(Object? value) {
   final level = value.toInt();
   return level >= 0 && level <= 2 ? level : null;
 }
+
+/// Parses a bounded whole-number setting from an untrusted Plus bridge payload.
+/// Fractional values are rejected rather than silently rounded or truncated.
+int? parseVeroBridgeInteger(
+  Object? value, {
+  required int minimum,
+  required int maximum,
+}) {
+  if (value is! num || !value.isFinite ||
+      value != value.roundToDouble()) {
+    return null;
+  }
+  final parsed = value.toInt();
+  return parsed >= minimum && parsed <= maximum ? parsed : null;
+}
