@@ -19,3 +19,22 @@ enum AprsLinkPolicy {
     return internetEnabled ? both : rfOnly;
   }
 }
+
+/// Parses the compact delivery choices passed by the Plus compose handoff.
+AprsLinkPolicy? parseAprsLinkPolicy(Object? value) {
+  if (value is! String) return null;
+  switch (value.trim().toLowerCase()) {
+    case 'automatic':
+      return AprsLinkPolicy.automatic;
+    case 'rf':
+    case 'rfonly':
+      return AprsLinkPolicy.rfOnly;
+    case 'internet':
+    case 'internetonly':
+      return AprsLinkPolicy.internetOnly;
+    case 'both':
+      return AprsLinkPolicy.both;
+    default:
+      return null;
+  }
+}

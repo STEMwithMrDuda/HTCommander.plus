@@ -203,7 +203,14 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </section>
 
 <section class="page" id="page-aprs">
-<div class="card" id="aprsActivityCard">
+<div class="card" id="aprsMapCard">
+ <div class="section-head"><h2>Live APRS map</h2><button class="primary small" onclick="openLiveMap()">Open interactive map →</button></div>
+ <div class="home-map" id="aprsMapPlot" role="group" aria-label="Relative plot of APRS station positions"><div class="map-label" id="aprsMapSummary">Waiting for APRS position reports</div><div class="home-map-selection" id="aprsMapSelection">Station positions will appear here as APRS reports arrive.</div></div>
+ <div class="home-map-legend"><span>APRS station</span><span class="self">Your current GPS position</span><span>Relative preview · not a street map</span></div>
+ <div class="tiny muted" id="aprsMapStatus">The interactive geographic map is available from the button above.</div>
+ <div class="notice">This preview shows the latest reported station positions. Open the interactive map for geographic tiles, station details, filters, and map controls.</div>
+</div>
+<div class="card" id="aprsActivityCard" style="margin-top:12px">
  <div class="section-head"><h2>Recent APRS activity</h2><span class="pill">Live packets</span></div>
  <div class="activity-list" id="aprsActivityList"><div class="item muted">Decoded station activity will appear when packets are received.</div></div>
  <div class="notice">A position report is the location a station transmitted at the reported time, not continuous tracking. RF means the packet was received over radio; APRS-IS means it arrived through the internet service. AX.25 paths list requested routing hops, while an iGate marker indicates an internet-gateway component.</div>
@@ -380,8 +387,8 @@ function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><but
 function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderChannels();toast('Channel saved in this browser.')}
 function saveChannelGroup(name){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;let g=prompt('Save to which group?',c.group||'Favorites');if(g){c.group=g;persist();renderChannels();toast('Saved to '+g)}}
 // APRS composition is handled by the native Messenger bridge below; no simulated sender remains.
-function composeAprsMessage(){showModal(`<div class="modalhead"><h2>Compose APRS message</h2><button class="small" onclick="closeModal()">✕</button></div><p class="notice">Your message will be opened in HTCommander's APRS Messenger. Review its delivery route and press Send there; this screen does not transmit messages itself.</p><div class="field"><label for="quickAprsTo">Recipient callsign</label><input id="quickAprsTo" autocapitalize="characters" placeholder="Optional — choose in Messenger"></div><div class="field" style="margin-top:10px"><label for="quickAprsDraft">Message</label><textarea id="quickAprsDraft" rows="4" maxlength="67" placeholder="Type your APRS message"></textarea></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsMessage()">Continue to Messenger</button></div>`)}
-function continueAprsMessage(){const callsign=$('quickAprsTo').value.trim().toUpperCase(),draft=$('quickAprsDraft').value.trim();if(!draft){toast('Enter a message first.');return}if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return}window.veroOpenAprsDraft(callsign,draft);closeModal();}
+function composeAprsMessage(){showModal(`<div class="modalhead"><h2>Compose APRS message</h2><button class="small" onclick="closeModal()">✕</button></div><p class="notice">Your message will be opened in HTCommander's APRS Messenger. Review its delivery route and press Send there; this screen does not transmit messages itself.</p><div class="field"><label for="quickAprsTo">Recipient callsign</label><input id="quickAprsTo" autocapitalize="characters" placeholder="Optional — choose in Messenger"></div><div class="field" style="margin-top:10px"><label for="quickAprsDraft">Message</label><textarea id="quickAprsDraft" rows="4" maxlength="67" placeholder="Type your APRS message"></textarea></div><div class="field" style="margin-top:10px"><label for="quickAprsPolicy">Delivery method</label><select id="quickAprsPolicy"><option value="automatic">Automatic · choose available paths</option><option value="rf">Radio (RF) only</option><option value="internet">Internet (APRS-IS) only</option><option value="both">RF and Internet</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsMessage()">Continue to Messenger</button></div>`)}
+function continueAprsMessage(){const callsign=$('quickAprsTo').value.trim().toUpperCase(),draft=$('quickAprsDraft').value.trim(),policy=$('quickAprsPolicy').value;if(!draft){toast('Enter a message first.');return}if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return}window.veroOpenAprsDraft(callsign,draft,policy);closeModal();}
 function renderInbox(){let rows=inbox;$('inbox').innerHTML=rows.map(x=>'<div class="item"><strong>'+x.title+'</strong><div class="sub">'+x.body+'</div><div class="sub">'+(x.time?x.time+' · ':'')+x.status+'</div></div>').join('')||'<div class="muted">No messages yet.</div>';}
 let sstvTab='receive',sstvReceivedImage=null,sstvSelectedImage=null,sstvGallery=[];
 try{sstvGallery=JSON.parse(localStorage.getItem('veroSSTVGallery')||'[]')}catch(e){sstvGallery=[]}
@@ -480,7 +487,10 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderAprsPage(s.aprsSnapshot);
     if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
-    renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
+    const stations=Array.isArray(s.homeStations)?s.homeStations:[];
+    const location=s.homeLocation||{fixed:false,source:'No GPS fix'};
+    renderHomeMap(stations,location,s.batteryPercent,s.signalLevel);
+    renderAprsMap(stations,location);
     if(s.radioVolume!==undefined){
       const volume=$('radioVolume'),value=$('radioVolumeValue');
       if(volume&&s.radioVolume!=null){volume.value=String(Math.max(0,Math.min(15,Number(s.radioVolume)||0)));value.textContent=volume.value;volume.disabled=!s.connected;}
@@ -599,7 +609,9 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       if(entry.internetPath)details.push('The path includes an internet-gateway marker, indicating an APRS-IS/RF gateway component.');
       const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
-      body.append(title,detail,when);row.append(body);activityHost.append(row);
+      body.append(title,detail,when);row.append(body);
+      const action=document.createElement('button');action.className='small';action.textContent='Message';action.disabled=!entry.station;action.addEventListener('click',()=>messageContact(entry.station));row.append(action);
+      activityHost.append(row);
     });
     messageHost.replaceChildren();
     if(!messages.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS messages are available yet.';messageHost.append(empty);}
@@ -609,7 +621,10 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const title=document.createElement('strong');title.textContent=(message.incoming?'From ':'To ')+(message.sender||'Unknown station')+(message.destination?' · '+message.destination:'');
       const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
-      body.append(title,detail,when);row.append(body);messageHost.append(row);
+      body.append(title,detail,when);row.append(body);
+      const peer=message.incoming?message.sender:message.destination;
+      const action=document.createElement('button');action.className='small';action.textContent=message.incoming?'Reply':'Conversation';action.disabled=!peer;action.addEventListener('click',()=>messageContact(peer));row.append(action);
+      messageHost.append(row);
     });
   };
   window.renderHomeContacts=function(contacts){
@@ -629,7 +644,8 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     });
   };
   window.messageContact=function(callsign){if(!callsign)return;send('messageContact',{callsign:String(callsign)});};
-  window.veroOpenAprsDraft=function(callsign,draft){send('messageContact',{callsign:String(callsign||''),draft:String(draft||'')});};
+  window.veroOpenAprsDraft=function(callsign,draft,policy){send('messageContact',{callsign:String(callsign||''),draft:String(draft||''),policy:String(policy||'automatic')});};
+  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
   window.veroLoadChannel=function(channelId,vfo){send('loadChannel',{channelId:Number(channelId),vfo:vfo==='B'?'B':'A'});go('radio');};
   window.renderHomeMap=function(stations,location,battery,signal){
     const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList'),plot=$('homeMapPlot'),selection=$('homeMapSelection');
@@ -668,6 +684,33 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const detail=document.createElement('div');detail.className='tiny muted';const km=distanceKm(station);detail.textContent=Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'Unknown source')+(km===null?'':' · '+(km<1?Math.round(km*1000)+' m':km<10?km.toFixed(1):Math.round(km))+' km away');
       const when=document.createElement('div');when.className='tiny muted';const stamp=Date.parse(station.time||''),mins=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000)):null;when.textContent=mins===null?'Time unavailable':mins<1?'Just now':mins+' min ago';body.append(title,detail,when);row.append(body);host.append(row);
     });
+  };
+  window.renderAprsMap=function(stations,location){
+    const plot=$('aprsMapPlot'),summary=$('aprsMapSummary'),selection=$('aprsMapSelection'),status=$('aprsMapStatus');
+    if(!plot||!summary||!selection)return;
+    const valid=(Array.isArray(stations)?stations:[]).filter(s=>{const lat=Number(s.latitude),lng=Number(s.longitude);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);});
+    const hasFix=location&&location.fixed===true&&Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))&&Math.abs(Number(location.latitude))<=90&&Math.abs(Number(location.longitude))<=180;
+    const centerLat=hasFix?Number(location.latitude):(valid.length?(Math.min(...valid.map(s=>Number(s.latitude)))+Math.max(...valid.map(s=>Number(s.latitude))))/2:0);
+    const centerLng=hasFix?Number(location.longitude):(valid.length?(Math.min(...valid.map(s=>Number(s.longitude)))+Math.max(...valid.map(s=>Number(s.longitude))))/2:0);
+    const cosLng=Math.max(.2,Math.cos(centerLat*Math.PI/180));
+    const points=valid.map(s=>({...s,x:(Number(s.longitude)-centerLng)*cosLng,y:Number(s.latitude)-centerLat}));
+    const extent=Math.max(.025,...points.map(s=>Math.abs(s.x)),...points.map(s=>Math.abs(s.y)));
+    const latest=points.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)).slice(0,30);
+    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+(hasFix?' · GPS centered':' · auto-centered');
+    plot.setAttribute('aria-label',summary.textContent+'. Relative station-position preview, not a street map.');
+    plot.querySelectorAll('.home-map-marker,.home-map-empty').forEach(node=>node.remove());
+    selection.textContent='Select a station marker to inspect its last reported position.';
+    if(hasFix){const self=document.createElement('span');self.className='home-map-marker self';self.style.left='50%';self.style.top='50%';self.title='Your current GPS position';self.setAttribute('aria-label','Your current GPS position');plot.append(self);}
+    if(!latest.length){const empty=document.createElement('div');empty.className='home-map-empty';empty.textContent='No geolocated APRS stations have been received yet.';plot.append(empty);}
+    latest.forEach((station,index)=>{
+      const marker=document.createElement('button');marker.type='button';marker.className='home-map-marker';marker.style.left=(50+station.x/extent*37)+'%';marker.style.top=(50-station.y/extent*37)+'%';
+      const call=String(station.station||'Station '+(index+1));marker.textContent=call.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'•';
+      const stamp=Date.parse(station.time||''),age=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000))+' min ago':'time unavailable';
+      const detail=call+' · '+Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'unknown source')+' · '+age;
+      marker.title=detail;marker.setAttribute('aria-label',detail);marker.addEventListener('click',()=>{selection.textContent=detail;});
+      plot.append(marker);
+    });
+    if(status)status.textContent=hasFix?'Centered on current '+(location.source||'GPS')+' position.':'No current GPS fix; preview is auto-centered on received stations.';
   };
   window.openAprsTools=function(){send('openTab',{tab:'APRS'});};
   window.requestWxBot=function(){send('requestWxBot');};

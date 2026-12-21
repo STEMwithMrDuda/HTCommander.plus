@@ -1225,6 +1225,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         final callsign = (data['callsign'] as String?)?.trim() ?? '';
         final draft = (data['draft'] as String?)?.trim();
         if (callsign.isEmpty && (draft == null || draft.isEmpty)) return;
+        final requestedPolicy = data['policy'] is String
+            ? data['policy'] as String
+            : 'automatic';
         _openClassicTab(
           'APRS',
           requestDeviceId: 0,
@@ -1232,6 +1235,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           requestData: <String, String>{
             'callsign': callsign,
             if (draft != null && draft.isNotEmpty) 'draft': draft,
+            'policy': requestedPolicy,
           },
         );
         return;

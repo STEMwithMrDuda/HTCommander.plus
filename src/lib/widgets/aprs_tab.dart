@@ -2301,13 +2301,18 @@ class _AprsTabState extends State<AprsTab>
     if (!mounted) return;
     String callsign;
     String? draft;
+    AprsLinkPolicy? requestedPolicy;
     if (data is String) {
       callsign = data.trim().toUpperCase();
     } else if (data is Map) {
       callsign = data['callsign']?.toString().trim().toUpperCase() ?? '';
       draft = data['draft']?.toString();
+      requestedPolicy = parseAprsLinkPolicy(data['policy']);
     } else {
       return;
+    }
+    if (requestedPolicy != null) {
+      _messageLinkPolicy = requestedPolicy;
     }
     if (callsign.isEmpty) {
       // A Plus quick-compose request may intentionally leave the recipient
