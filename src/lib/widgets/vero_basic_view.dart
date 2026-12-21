@@ -76,6 +76,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   final Map<String, Map<String, Object?>> _homeStations = {};
   GpsData? _serialGps;
   RadioPosition? _radioGps;
+  int? _pendingAprsBChannelId;
 
   @override
   void initState() {
@@ -150,9 +151,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info'],
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info', 'ChannelWriteResult'],
       callback: (_, name, data) {
         if (name == 'State' && data == 'Connected') _requestRadioVolume();
+        if (name == 'State' && data != 'Connected') {
+          _pendingAprsBChannelId = null;
+        }
+        if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
         _publishState();
       },
     );
@@ -1084,6 +1089,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       return;
     }
     _setManualVfo(2);
+    _pendingAprsBChannelId = channel.channelId;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'WriteChannel',
@@ -1091,6 +1097,20 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       store: false,
     );
     _showMessage('APRS frequency change requested. The display updates after the radio confirms it.');
+  }
+
+  void _handleChannelWriteResult(Object? data) {
+    if (data is! Map || _pendingAprsBChannelId == null) return;
+    final channelId = (data['channelId'] as num?)?.toInt();
+    if (channelId != _pendingAprsBChannelId) return;
+    _pendingAprsBChannelId = null;
+    if (data['success'] != true) {
+      final status = (data['status'] as num?)?.toInt();
+      final message = status == null
+          ? 'The radio rejected the APRS frequency change.'
+          : 'The radio rejected the APRS frequency change (status $status).';
+      _showMessage(message);
+    }
   }
 
   void _showMessage(String message) {
