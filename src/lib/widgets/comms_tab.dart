@@ -2361,7 +2361,7 @@ class _CommsTabState extends State<CommsTab>
   /// is pressed and held. The microphone is already warm in PTT mode, so the
   /// first chunk is sent without start-up latency.
   Future<void> _startPtt() async {
-    if (_pttActive) return;
+    if (_pttActive || _pttVfoSelectionCompleter != null) return;
     if (!_canPtt) {
       _showPttDisabledHint();
       return;
@@ -2383,7 +2383,7 @@ class _CommsTabState extends State<CommsTab>
           startGeneration == _pttStartGeneration) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not confirm VFO A selection. PTT was not started.'),
+            content: Text('VFO A is unavailable or could not be confirmed. PTT was not started.'),
           ),
         );
       }
@@ -2443,6 +2443,7 @@ class _CommsTabState extends State<CommsTab>
             rxFreq > 0 &&
             txFreq is int &&
             txFreq > 0 &&
+            record['name'] != 'APRS' &&
             record['txDisable'] != true;
         break;
       }
