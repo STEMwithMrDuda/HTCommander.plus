@@ -387,6 +387,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
         return;
       }
+      // TX-follow is a Plus preference, not a radio command. Accept it even
+      // before a radio is connected so the initial WebView preference sync
+      // is not discarded.
+      if (action == 'setFollow') {
+        final enabled = data['enabled'] == true;
+        final holdMs = (data['holdMs'] as num?)?.toInt() ?? _followHoldMs;
+        _setFollow(enabled, holdMs);
+        return;
+      }
       if (widget.deviceId <= 0) {
         _showMessage('Connect a radio before using radio controls.');
         return;
@@ -445,11 +454,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
           _writeRadioSettings(squelchLevel: level);
-          break;
-        case 'setFollow':
-          final enabled = data['enabled'] == true;
-          final holdMs = (data['holdMs'] as num?)?.toInt() ?? _followHoldMs;
-          _setFollow(enabled, holdMs);
           break;
         case 'setPower':
           final settings = _broker.getJsonValue<RadioSettings>(
