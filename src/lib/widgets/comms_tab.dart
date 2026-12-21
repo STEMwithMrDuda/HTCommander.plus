@@ -2425,7 +2425,30 @@ class _CommsTabState extends State<CommsTab>
     // Internet pseudo-radios have no hardware VFO selection.
     if (!_isPhysicalRadioSelected || deviceId <= 0) return true;
     final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
-    if (raw is! Map || raw['doubleChannel'] is! int) return false;
+    if (raw is! Map ||
+        raw['doubleChannel'] is! int ||
+        raw['channelA'] is! int) {
+      return false;
+    }
+    final channelAId = raw['channelA'] as int;
+    bool validA = false;
+    for (final source in ['Channels', 'VfoChannels']) {
+      final records = DataBroker.getValueDynamic(deviceId, source);
+      if (records is! List) continue;
+      for (final record in records) {
+        if (record is! Map || record['channelId'] != channelAId) continue;
+        final rxFreq = record['rxFreq'];
+        final txFreq = record['txFreq'];
+        validA = rxFreq is int &&
+            rxFreq > 0 &&
+            txFreq is int &&
+            txFreq > 0 &&
+            record['txDisable'] != true;
+        break;
+      }
+      if (validA) break;
+    }
+    if (!validA || _isVfoAAprs) return false;
     final selected = raw['doubleChannel'] as int;
     if (selected == 0 || selected == 1) return true;
 
