@@ -1382,7 +1382,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             // Save the user's normal A-channel selection once. The radio's
             // reserved channel ID 254 enters its native NOAA tuner; it is not
             // an ordinary memory slot and no channel record is written.
-            if ((status?.currChId ?? 0) < 254 && settings.channelA < 254) {
+            if (settings.channelA < 254) {
               restoreMap[radioKey] = <String, Object?>{
                 'channelA': settings.channelA,
                 'doubleChannel': settings.doubleChannel,
