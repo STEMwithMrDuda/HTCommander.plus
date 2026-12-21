@@ -167,7 +167,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       if (action == 'openTab') {
         final tab = data['tab'] as String?;
         if (tab == null) return;
-        widget.onAdvanced();
+        widget.onClassic();
         _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: tab, store: false);
         return;
       }
@@ -246,7 +246,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           const SizedBox(height: 12),
           const Text('The Modern interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Classic interface')),
+          OutlinedButton(onPressed: widget.onClassic, child: const Text('Open Classic interface')),
         ]),
       ));
     }
@@ -258,7 +258,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           const SizedBox(height: 12),
           Text('VERO interface could not load: $_error', textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Advanced interface')),
+          OutlinedButton(onPressed: widget.onClassic, child: const Text('Open Classic interface')),
         ]),
       ));
     }
@@ -270,7 +270,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           child: Row(children: [
             const SizedBox(width: 12),
             const Expanded(child: Text('Modern radio interface', style: TextStyle(fontWeight: FontWeight.w600))),
-            TextButton(onPressed: widget.onAdvanced, child: const Text('Classic')),
+            TextButton(onPressed: widget.onClassic, child: const Text('Classic')),
           ]),
         ),
       ),
