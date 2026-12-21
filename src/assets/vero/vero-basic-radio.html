@@ -123,7 +123,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   </div>
   <div class="card">
    <h3>Radio controls</h3>
-   <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="toast('DTMF is available in Classic Comms.')">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
+   <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
    <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value"><span>15</span></div></div>
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
@@ -193,7 +193,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <section class="page" id="page-explore">
 <div class="section-head"><h2>Explore radio activities</h2><span class="pill">Experimental tools</span></div>
 <div class="card"><h3>2 m / 70 cm activities</h3><div class="list">
- <div class="item"><strong>SSTV</strong><div class="sub">Receive and decode FM SSTV images, view and save them. Picture transmission/encoding depends on verified VR-N7500 audio/PTT support.</div><button class="small" onclick="openSSTV()">Open SSTV workspace</button></div>
+ <div class="item"><strong>SSTV</strong><div class="sub">Receive and decode FM SSTV images, view and save them. Picture transmission/encoding depends on verified VR-N7500 audio/PTT support.</div><button class="small" onclick="openComms()">Open SSTV / media tools in Classic</button></div>
  <div class="item"><strong>ISS operations</strong><div class="sub">Activity presets for voice, packet/APRS and SSTV; current crew activity and pass schedule must be checked before operating.</div><button class="small" onclick="loadPreset(145.800,'ISS voice downlink')">Voice 145.800</button><button class="small" onclick="loadPreset(145.825,'ISS packet/APRS')">Packet 145.825</button><button class="small" onclick="loadPreset(437.550,'ISS SSTV downlink')">SSTV 437.550</button></div>
  <div class="item"><strong>Amateur satellites</strong><div class="sub">Satellite pass and Doppler guidance are planned; full-duplex/cross-band capability must be verified for this radio before promising satellite operation.</div><button class="small" onclick="toast('Satellite pass predictions and Doppler control are not live in this prototype.')">Satellite tools</button></div>
 </div></div>
@@ -397,6 +397,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   };
   window.toggleBT=function(){if(connected){openClassicRadio();return;}send('connect');};
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
+  window.openComms=function(){send('openTab',{tab:'Comms'});};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
   window.loadPreset=function(freq,label){
     selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
