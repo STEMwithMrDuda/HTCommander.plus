@@ -691,6 +691,26 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
+      if (action == 'weatherIgnoreSync' || action == 'weatherIgnoreChanged') {
+        final rawStations = data['stations'];
+        if (rawStations is! List) return;
+        final stations = <Map<String, Object?>>[];
+        final now = DateTime.now().millisecondsSinceEpoch;
+        for (final item in rawStations) {
+          if (item is! Map) continue;
+          final station = item['station']?.toString().trim() ?? '';
+          final expiresAt = (item['expiresAt'] as num?)?.toInt();
+          if (station.isEmpty || expiresAt == null || expiresAt <= now) continue;
+          stations.add({'station': station, 'expiresAt': expiresAt});
+        }
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'PlusWeatherIgnored',
+          data: stations,
+          store: true,
+        );
+        return;
+      }
       if (action == 'setWxBotAuto') {
         final enabled = data['enabled'] == true;
         final rawInterval = (data['intervalMinutes'] as num?)?.toInt() ?? 60;
