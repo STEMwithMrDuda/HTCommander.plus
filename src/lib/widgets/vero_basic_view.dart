@@ -617,6 +617,35 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       store: false,
     );
   }
+  /// Switch back to Classic before dispatching tab-scoped requests. The
+  /// Classic tab widgets may be created by the next frame, so sending these
+  /// broker events immediately can race their subscriptions when Plus is open.
+  void _openClassicTab(
+    String tab, {
+    int? requestDeviceId,
+    String? requestName,
+    Object? requestData,
+  }) {
+    widget.onClassic();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (requestDeviceId != null && requestName != null) {
+        _broker.dispatch(
+          deviceId: requestDeviceId,
+          name: requestName,
+          data: requestData,
+          store: false,
+        );
+      }
+      _broker.dispatch(
+        deviceId: 0,
+        name: 'RequestSelectTab',
+        data: tab,
+        store: false,
+      );
+    });
+  }
+
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
@@ -631,53 +660,44 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
       if (action == 'openSettings') {
         widget.onClassic();
-        _broker.dispatch(deviceId: 0, name: 'RequestOpenSettings', data: true, store: false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _broker.dispatch(deviceId: 0, name: 'RequestOpenSettings', data: true, store: false);
+        });
         return;
       }
       if (action == 'openTab') {
         final tab = data['tab'] as String?;
         if (tab == null) return;
-        widget.onClassic();
-        _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: tab, store: false);
+        _openClassicTab(tab);
         return;
       }
       if (action == 'requestWxBot') {
-        _broker.dispatch(deviceId: 1, name: 'RequestWxBotFromPlus', data: true, store: false);
-        widget.onClassic();
-        _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: 'APRS', store: false);
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 1,
+          requestName: 'RequestWxBotFromPlus',
+          requestData: true,
+        );
         return;
       }
       if (action == 'sendSstvImage') {
-        _broker.dispatch(
-          deviceId: 0,
-          name: 'RequestSstvSendFromPlus',
-          data: true,
-          store: false,
-        );
-        widget.onClassic();
-        _broker.dispatch(
-          deviceId: 0,
-          name: 'RequestSelectTab',
-          data: 'Comms',
-          store: false,
+        _openClassicTab(
+          'Comms',
+          requestDeviceId: 0,
+          requestName: 'RequestSstvSendFromPlus',
+          requestData: true,
         );
         return;
       }
       if (action == 'messageContact') {
         final callsign = (data['callsign'] as String?)?.trim();
         if (callsign == null || callsign.isEmpty) return;
-        widget.onClassic();
-        _broker.dispatch(
-          deviceId: 0,
-          name: 'AprsMessageStation',
-          data: callsign,
-          store: false,
-        );
-        _broker.dispatch(
-          deviceId: 0,
-          name: 'RequestSelectTab',
-          data: 'APRS',
-          store: false,
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 0,
+          requestName: 'AprsMessageStation',
+          requestData: callsign,
         );
         return;
       }
