@@ -257,10 +257,10 @@ function updateRadio(){
 }
 window.fa=0;window.fb=0;
 function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
-function cyclePower(v){powerLevel[v]=(powerLevel[v]+1)%3;updateRadio()}
+
 function toggleDW(){dw=!dw;updateRadio()}
 function toggleFollow(){follow=!follow;updateRadio()}
-function simulateRx(v){if(!dw&&v!==selected){toast('Enable Dual Watch to monitor both VFOs.');return}lastRx=v;lastRxAt=Date.now();if(follow){tx=v;if(followTimer)clearTimeout(followTimer);followTimer=setTimeout(()=>{tx=selected;followTimer=null;updateRadio()},holdSeconds*1000)}updateRadio();toast('Simulated receive activity on VFO '+v+'.')}
+
 function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
 function toggleScan(){scanOn=!scanOn;$('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');toast(scanOn?'Scan started (simulation only).':'Scan stopped.')}
 function toggleSquelch(){toast('Adjust squelch with the slider.');}
