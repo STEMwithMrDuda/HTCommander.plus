@@ -205,7 +205,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
       // VFO power is stored on each channel record: max=High, med=Medium,
-      // neither=Low. A missing/fixed channel stays unavailable in Modern.
+      // neither=Low. A missing/fixed channel stays unavailable in Plus.
       'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),
       'powerB': b == null ? null : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
       'powerFixedA': a?.fixedTxPower ?? false,
@@ -412,7 +412,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'tune':
           // Reuse HTCommander's existing band-validated VFO tuning workflow.
           // The dialog checks the radio-reported FreqRanges before dispatching
-          // the established VfoTune command; Modern supplies the keypad value.
+          // the established VfoTune command; Plus supplies the keypad value.
           final freqHz = (data['freqHz'] as num?)?.toInt();
           showVfoFrequencyDialog(
             context,
@@ -557,7 +557,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         child: Stack(children: [
           Positioned.fill(child: WebViewWidget(controller: _controller!)),
           // Keep HTCommander's existing PTT/microphone controller alive while
-          // Modern is visible. It is invisible but receives bridge start/stop
+          // Plus is visible. It is invisible but receives bridge start/stop
           // events, so there is only one audio transmission implementation.
           const Offstage(offstage: true, child: CommsTab()),
         ]),
