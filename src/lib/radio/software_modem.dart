@@ -116,6 +116,8 @@ class _RadioModemState {
   /// a concurrent channel-access slot from starting a second overlapping keyup
   /// during the (now asynchronous) encode.
   bool encoding = false;
+  /// Voice PTT owns the half-duplex radio; packet audio must wait until release.
+  bool voiceTransmitHeld = false;
   Timer? channelWaitTimer;
 
   _RadioModemState({required this.deviceId, required this.macAddress});
@@ -313,6 +315,15 @@ class SoftwareModem {
       deviceId: DataBroker.allDevices,
       name: 'AudioDataAvailable',
       callback: _onAudioDataAvailable,
+    );
+
+    // Voice PTT has priority over software-modem packet audio. This gate is
+    // radio-scoped and covers both queued frames and PCM that finishes encoding
+    // after PTT has already claimed the radio.
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'VoiceTransmitHeld',
+      callback: _onVoiceTransmitHeldChanged,
     );
 
     // Subscribe to HtStatus changes from all radios to update channel info
@@ -845,7 +856,9 @@ class SoftwareModem {
       }
     }
 
-    final state = _RadioModemState(deviceId: deviceId, macAddress: macAddress);
+    final state = _RadioModemState(deviceId: deviceId, macAddress: macAddress)
+      ..voiceTransmitHeld =
+          _broker.getValue<bool>(deviceId, 'VoiceTransmitHeld', false) ?? false;
 
     // Get current HtStatus for channel info
     final Object? htStatus = _broker.getValue<Object>(
@@ -1587,15 +1600,18 @@ class SoftwareModem {
       state.generalModem,
       state.aprsModem,
     ]) {
-      m?.xara?.setRadioReceiving(on);
-      m?.vardefm?.setRadioReceiving(on);
+      final bool busy = on || state.voiceTransmitHeld;
+      m?.xara?.setRadioReceiving(busy);
+      m?.vardefm?.setRadioReceiving(busy);
     }
-    if (on) {
+    if (on || state.voiceTransmitHeld) {
       state.channelIsClear = false;
       return;
     }
     _refreshChannelClear(state);
-    if (state.channelIsClear && state.hasPendingTx) _beginChannelAccess(state);
+    if (state.channelIsClear && state.hasPendingTx && !state.voiceTransmitHeld) {
+      _beginChannelAccess(state);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1755,13 +1771,36 @@ class SoftwareModem {
     return true;
   }
 
+  void _onVoiceTransmitHeldChanged(int deviceId, String name, Object? data) {
+    if (_disposed || deviceId <= 0 || data is! bool) return;
+    final state = _radioModems[deviceId];
+    if (state == null || state.voiceTransmitHeld == data) return;
+    state.voiceTransmitHeld = data;
+    // XARA/VARA already have a radio-busy input; combine voice ownership with
+    // real receive activity rather than allowing either modem to key up.
+    final bool busy = data || _radioReceiving.contains(deviceId);
+    state.generalModem?.xara?.setRadioReceiving(busy);
+    state.generalModem?.vardefm?.setRadioReceiving(busy);
+    state.aprsModem?.xara?.setRadioReceiving(busy);
+    state.aprsModem?.vardefm?.setRadioReceiving(busy);
+    if (data) {
+      state.channelWaitTimer?.cancel();
+      state.channelWaitTimer = null;
+      state.channelIsClear = false;
+      state.waitingForChannel = state.hasPendingTx || state.encoding;
+      return;
+    }
+    _refreshChannelClear(state);
+    if (state.channelIsClear && state.hasPendingTx) _beginChannelAccess(state);
+  }
+
   void _onChannelClear(int deviceId, String name, Object? data) {
     if (_disposed || deviceId <= 0) return;
 
     final state = _radioModems[deviceId];
     if (state == null) return;
     if (!state.waitingForChannel || !state.hasPendingTx) return;
-    if (_radioReceiving.contains(deviceId)) return;
+    if (state.voiceTransmitHeld || _radioReceiving.contains(deviceId)) return;
 
     state.channelIsClear = true;
     _beginChannelAccess(state);
@@ -1786,6 +1825,14 @@ class SoftwareModem {
   /// Kick off (or resume) the channel-access state machine for [state].
   void _beginChannelAccess(_RadioModemState state) {
     if (_disposed) return;
+
+    if (state.voiceTransmitHeld) {
+      state.channelWaitTimer?.cancel();
+      state.channelWaitTimer = null;
+      state.waitingForChannel = state.hasPendingTx || state.encoding;
+      state.channelIsClear = false;
+      return;
+    }
 
     _dropExpired(state);
     if (!state.hasPendingTx) {
@@ -1888,7 +1935,8 @@ class SoftwareModem {
     }
 
     // If the channel went busy again, wait for it to clear.
-    if (!state.channelIsClear || _radioReceiving.contains(state.deviceId)) {
+    if (state.voiceTransmitHeld || !state.channelIsClear ||
+        _radioReceiving.contains(state.deviceId)) {
       state.channelIsClear = false;
       state.waitingForChannel = true;
       return;
@@ -1906,7 +1954,7 @@ class SoftwareModem {
     // A bundle that was held back because reception started during its encode
     // goes out first, unchanged.
     final Uint8List? held = state.heldPcm;
-    if (held != null) {
+    if (held != null && !state.voiceTransmitHeld) {
       final deadline = state.heldPcmDeadline;
       state.heldPcm = null;
       state.heldPcmDeadline = null;
@@ -1960,7 +2008,7 @@ class SoftwareModem {
     // Reception may have started while the bundle was being modulated: never
     // key up over it. Hold the encoded audio and send it once the radio stops
     // receiving.
-    if (_radioReceiving.contains(state.deviceId)) {
+    if (state.voiceTransmitHeld || _radioReceiving.contains(state.deviceId)) {
       state.heldPcm = pcmData;
       state.heldPcmDeadline = bundle
           .map((p) => p.deadline)
