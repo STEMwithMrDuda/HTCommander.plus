@@ -299,7 +299,7 @@ function loadByName(name,v){let c=channels.find(x=>x.name===decodeURIComponent(n
 function loadChannel(i,v){let c=channels[i];if(!c)return;if(v==='A')fa=Number(c.freq);else fb=Number(c.freq);selectVFO(v);updateRadio();toast(c.name+' loaded to '+v)}
 function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><button class="small" onclick="closeModal()">✕</button></div><div class="field"><label>Name</label><input id="newName" placeholder="Channel name"></div><div class="field" style="margin-top:9px"><label>Frequency (MHz)</label><input id="newFreq" inputmode="decimal" placeholder="146.520"></div><div class="field" style="margin-top:9px"><label>Group</label><select id="newGroup"><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveChannel()">Save channel</button></div>`)}
 function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderChannels();toast('Channel saved in this browser.')}
-function renderRepeaters(){let q=($('repSearch')?.value||'').toLowerCase(),b=$('repBand')?.value||'all';let rows=repeaters.filter(r=>(b==='all'||r.band===b)&&Object.values(r).join(' ').toLowerCase().includes(q));$('repeaterList').innerHTML=rows.map((r,i)=>`<div class="item"><div class="row between"><strong>${r.name}</strong><span class="pill">${r.band}</span></div><div class="sub">${r.call} · RX ${r.rx} MHz · TX ${r.tx} MHz · ${r.tone} · ${r.distance}</div><div class="item-actions"><button class="small" onclick="loadRepeater(${i},'A')">A</button><button class="small" onclick="loadRepeater(${i},'B')">B</button><button class="small" onclick="saveRepeater(${i})">Save</button></div></div>`).join('')||'<div class="muted">No sample repeaters match.</div>'}
+function renderRepeaters(){let q=($('repSearch')?.value||'').toLowerCase(),b=$('repBand')?.value||'all';let rows=repeaters.filter(r=>(b==='all'||r.band===b)&&Object.values(r).join(' ').toLowerCase().includes(q));$('repeaterList').innerHTML=rows.map((r,i)=>`<div class="item"><div class="row between"><strong>${r.name}</strong><span class="pill">${r.band}</span></div><div class="sub">${r.call} · RX ${r.rx} MHz · TX ${r.tx} MHz · ${r.tone} · ${r.distance}</div><div class="item-actions"><button class="small" onclick="loadRepeater(${i},'A')">A</button><button class="small" onclick="loadRepeater(${i},'B')">B</button><button class="small" onclick="saveRepeater(${i})">Save</button></div></div>`).join('')||'<div class="muted">RepeaterBook is available in Advanced mode.</div>'}
 function loadRepeater(i,v){let r=repeaters[i];if(!r)return;if(v==='A')fa=Number(r.rx);else fb=Number(r.rx);selected=v;tx=v;updateRadio();go('radio');toast('Sample repeater output loaded to VFO '+v+'.') }
 function saveChannelGroup(name){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;let g=prompt('Save to which group?',c.group||'Favorites');if(g){c.group=g;persist();renderChannels();toast('Saved to '+g)}}
 function deliveryChanged(){let v=$('delivery').value,msg={nearby:'Uses the radio APRS RF path. Direct reach depends on terrain, antenna, power and stations actually heard.',digipeater:'Uses a configured digipeater path. A path should be selected from verified local network information, not assumed coverage.',internet:'Requires Internet and APRS-IS connectivity. This is not a direct RF transmission.',hybrid:'A production implementation must coordinate RF and APRS-IS paths and deduplicate messages where possible.'};$('deliveryHelp').textContent=msg[v]}
@@ -362,9 +362,9 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       $('btBtn').textContent=s.connected?'Disconnect':'Connect';
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
     }
-    if(s.freqA){fa=Number(s.freqA);$('freqA').textContent=fmt(fa);$('miniAf').textContent=fmt(fa);}
-    if(s.freqB){fb=Number(s.freqB);$('freqB').textContent=fmt(fb);$('miniBf').textContent=fmt(fb);}
-    if(s.selected){selected=s.selected;updateRadio();}
+    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
+    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.selected){selected=s.selected;updateRadio();if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}if(s.freqB==null){$('freqB').textContent='—';$('miniBf').textContent='—';}}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');}
     if(Array.isArray(s.channels)){
@@ -387,9 +387,17 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     send('tune',{freqHz:Math.round(base*1000000)});
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.cyclePower=function(){toast('Per-VFO transmit power is not exposed by the current HTCommander API.');};
   window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
   window.simulatePTT=function(){toast('PTT is not connected: no verified transmit command is exposed by the existing radio panel API.');};
   $('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';
+  ['powerA','powerB'].forEach(id=>{const e=$(id);e.innerHTML='N/A<small>Not exposed</small>';e.disabled=true;});
+  $('powerMetaA').textContent='Per-VFO power unavailable';$('powerMetaB').textContent='Per-VFO power unavailable';
+  $('squelch').disabled=true;const sq=document.querySelector('button[onclick="toggleSquelch()"]');if(sq){sq.disabled=true;sq.textContent='Squelch unavailable';}
+  $('uplink').disabled=true;const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
+  const audio=document.querySelector('button[onclick*="Audio routing"]');if(audio){audio.disabled=true;audio.textContent='Audio unavailable';}
+  repeaters=[];renderRepeaters();$('repSearch').disabled=true;$('repBand').disabled=true;
+  const repNotice=document.querySelector('#page-channels .card:nth-of-type(2) .notice');if(repNotice)repNotice.textContent='Use Advanced mode for HTCommander’s existing RepeaterBook integration. No sample repeater results are shown here.';
   window.loadChannel=function(i,v){
     const c=channels[i];if(!c||c.channelId===undefined)return;
     send('loadChannel',{channelId:c.channelId,vfo:v});
