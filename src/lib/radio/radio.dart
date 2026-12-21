@@ -845,7 +845,7 @@ class Radio implements FirmwareRadio {
     if (!isFreqAllowed(freqBands, freqHz, mod)) {
       _broker.logError(
         '[Radio $deviceId] VFO frequency $freqHz Hz (${mod.name}) is outside '
-        'the radio\\'s allowed range',
+        'the radio\'s allowed range',
       );
       return false;
     }
