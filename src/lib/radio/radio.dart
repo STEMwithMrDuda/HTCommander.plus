@@ -2035,17 +2035,17 @@ class Radio implements FirmwareRadio {
     doProgFunc(PFEffectType.toggleAbCh);
   }
 
-  /// Selects VFO [vfoIndex] (1 = A, 2 = B) in dual-channel mode by writing the
-  /// settings `doubleChannel` field directly, so the requested VFO is always
-  /// the one selected (unlike [switchVfo], which only toggles). No-op when the
-  /// radio is locked, when settings are unknown, when not in dual-channel mode,
-  /// or when that VFO is already selected.
+  /// Selects VFO [vfoIndex] (1 = A, 2 = B, 3 = C) in dual-channel mode by
+  /// writing the settings `doubleChannel` field directly, so the requested VFO
+  /// is always the one selected (unlike [switchVfo], which only toggles A/B).
+  /// No-op when the radio is locked, when settings are unknown, when not in
+  /// dual-channel mode, or when that VFO is already selected.
   void selectVfo(int vfoIndex) {
     if (_lockState?.isLocked == true) return;
     if (_voiceTransmitHeld && vfoIndex != 1) return;
     if (settings == null) return;
     if (settings!.doubleChannel == 0) return;
-    if (vfoIndex != 1 && vfoIndex != 2) return;
+    if (vfoIndex < 1 || vfoIndex > 3) return;
     if (settings!.doubleChannel == vfoIndex) return;
     writeSettings(settings!.toByteArrayWith(doubleChannel: vfoIndex));
   }
