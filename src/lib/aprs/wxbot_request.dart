@@ -125,3 +125,20 @@ String _wxBotPeerKey(String callsign) {
   final upper = callsign.trim().toUpperCase();
   return upper.endsWith('-0') ? upper.substring(0, upper.length - 2) : upper;
 }
+
+
+/// Plus is deliberately a single-radio interface. Automatic RF WXBOT requests
+/// may use only the radio currently selected for Plus; they must not discover
+/// and silently transmit through another connected radio.
+int? selectedPlusWxBotRadioDeviceId({
+  required int selectedRadioDeviceId,
+  required bool selectedRadioConnected,
+  required bool selectedRadioHasAprsChannel,
+}) {
+  if (selectedRadioDeviceId <= 0 ||
+      !selectedRadioConnected ||
+      !selectedRadioHasAprsChannel) {
+    return null;
+  }
+  return selectedRadioDeviceId;
+}
