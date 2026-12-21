@@ -167,6 +167,13 @@ This is a major agreed feature. The following requirements supersede any assumpt
 ### 4.6 APRS packet workflow
 - APRS packets are transmitted only by the APRS packet workflow, never by microphone PTT.
 - APRS send path must use the configured APRS B frequency and obey A-priority / PTT lockout.
+- **Investigated:** The current APRS message outbox selects a radio by finding a saved channel named `APRS`, then dispatches `TransmitDataFrame` using that channel's ID. It does not currently verify that the APRS channel is assigned to VFO B or that B is the live packet-frequency source.
+- **Investigated:** Automatic message ACKs independently dispatch `TransmitDataFrame` using the APRS channel ID. ACKs therefore need the same central arbitration/routing gate as user messages, WXBOT requests, and beacons; guarding only the message composer would be incomplete.
+- **Investigated:** APRS receive classification and software-modem selection rely on channel-name/ID tags. For paired audio receive devices, the software modem refreshes the followed channel from the radio's current `HtStatus`; this is a single current-channel view, not proof of independent simultaneous A/B receive streams.
+- **Investigated:** Software-modem packet transmission uses a radio-global clear-channel queue and holds queued PCM while receive audio or radio TX activity is detected. Existing cancellation is tag-based and can remove pending work, but does not provide a verified abort of PCM already handed to the radio.
+- **Implementation requirement:** Add one radio-scoped APRS arbitration service/state as the authority for all RF APRS packet sources. It must account for A receive/TX, voice PTT, APRS B availability, APRS packet TX state, mode changes, and radio disconnects. Outbox messages, ACKs, WXBOT, beacons, telemetry, and any other APRS RF producers must use the same gate.
+- **Implementation requirement:** Track queued, encoding, handed-to-radio, and completed packet states separately. A packet must not be reported as safely interrupted merely because its queue tag was cancelled. If a packet is already handed to the radio and no supported abort exists, preserve half-duplex safety by waiting for completion before voice PTT.
+- **Implementation requirement:** APRS RF receive gating must occur before decode/ACK/notification side effects, not only in the display layer. The gate must distinguish APRS RF frames from APRS-IS and historical frames so Internet data remains available while RF is paused.
 - APRS reception must be suspended whenever A is actively receiving or transmitting, as required above.
 - No silent Internet fallback when an RF-only action is requested.
 - Ensure pending packets are handled safely when A becomes active or APRS mode is disabled.
