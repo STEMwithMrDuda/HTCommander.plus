@@ -407,6 +407,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         destination: 'WXBOT',
         message: request,
         radioDeviceId: selectedRadio,
+        route: wxBotRouteFromSettings(
+          _broker.getValue<String>(0, 'AprsRoutes', '') ?? '',
+          _broker.getValue<int>(0, 'SelectedAprsRoute', 0) ?? 0,
+        ),
         policy: AprsLinkPolicy.rfOnly,
       ),
       store: false,
