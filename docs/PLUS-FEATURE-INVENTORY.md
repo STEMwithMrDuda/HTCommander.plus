@@ -433,9 +433,22 @@ These items have been reviewed in source and have supporting automated tests whe
 
 **Do not mark these hardware items complete until tested on the user's actual supported radio.** The pre-hardware exit condition does not claim radio compatibility or successful RF operation.
 
-## 9.4 Program-wide Plus functionality audit — in progress (2026-12-21)
+## 9.4 Program-wide HTCommander.plus functionality audit — in progress (2026-12-21)
 
-**Scope correction:** This is a complete audit of the Plus experience and every Classic/native workflow that Plus exposes or relies on. It is broader than Tasks 1–3 and is separate from Task 4 CI. The audit must cover every active Plus page, control, bridge action, persistence path, and delegated feature. Source inspection, automated tests, phone-only runtime checks, and physical-radio checks must remain separately labeled.
+**Scope correction:** This is a complete audit of the entire HTCommander.plus application—not just the Plus interface, the seven pre-hardware tasks, or the features recently reviewed. It includes both Plus and the full Classic application in this repository: every tab, screen, menu, dialog, control, radio command, background service, integration, persistence path, and cross-feature interaction. Classic-only features must be audited in their own right, not merely assumed correct because Plus can open them. It is separate from Task 4 CI. Source inspection, automated tests, phone-only runtime checks, and physical-radio checks must remain separately labeled.
+
+
+### Full-application coverage still required
+
+The first table below is only an initial Plus-surface trace. It does **not** complete the newly clarified full-application scope. The audit must separately inventory and trace all Classic areas, including at minimum:
+
+- Radio panel, radio connection/switching, radio information, all settings dialogs, channel/group management, channel import/export/share, regions, memory programming, firmware update, and device-specific capability paths.
+- Comms: Chat, Speak, PTT, Morse, Morse Key, DTMF, SSTV receive/send/history, audio file send/receive, recording, file transfer/YAPP, audio relay, and all platform-specific audio paths.
+- APRS: RF and APRS-IS transports, messages/conversations, ACK/retry/outbox, beacons, APRS configuration, paths/digipeaters, satellite APRS, weather, WXBOT, contacts, maps, filters/history, notifications, and all producer/arbitration paths.
+- Map, Satellite tracking/Doppler, GPS and location-source selection, NOAA weather, FM broadcast, Audio, Contacts, Mail/Winlink, Terminal, BBS, Torrent, Packets, Debug, EchoLink, AllStarLink, MeshCore, RepeaterBook, and other enabled integrations.
+- App-level menus, permissions, credential storage, notifications, update flow, logging/crash handling, hosted/web behavior, platform support, app lifecycle, reconnect/disconnect, offline/error behavior, and data migrations.
+
+For every Classic feature, record whether it is available on the target platforms, whether it is gated by settings/credentials/radio capabilities, and whether Plus-specific changes have affected it. Preserve the upstream/Classic implementation unless a demonstrated defect or agreed Plus requirement justifies a change.
 
 ### Initial source-trace findings (not a completion report)
 
