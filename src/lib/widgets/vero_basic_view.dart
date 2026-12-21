@@ -334,7 +334,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (radioPosition != null &&
         (radioPosition.locked || radioPosition.latitude != 0 || radioPosition.longitude != 0)) {
       return {
-        'fixed': true, 'source': 'Radio GPS',
+        // Coordinates can remain cached after GPS lock is lost. Keep them
+        // available for display, but only call them a current fix when the
+        // radio explicitly reports a lock.
+        'fixed': radioPosition.locked, 'source': 'Radio GPS',
         'latitude': radioPosition.latitude, 'longitude': radioPosition.longitude,
         'altitude': radioPosition.altitude, 'satellites': null,
         'time': radioPosition.timestamp?.toIso8601String(),
