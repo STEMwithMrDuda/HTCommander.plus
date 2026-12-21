@@ -552,6 +552,7 @@ These items are part of the full program-wide audit and must be resolved before 
 - The map's weather emphasis is RF-specific: a weather badge is shown only for a recent RF-heard weather report, and a per-station ignore list can temporarily suppress weather emphasis without hiding the station marker. Plus APRS and Classic Map share the ignored-weather state.
 - These are implemented source paths; map-related unit tests were added/updated, but they have not been executed in this audit.
 
+- **Classic APRS setup frequency validation:** The Classic APRS configuration dialog offers regional defaults and a Custom frequency field, but validates only fixed broad ranges (136–174 MHz or 300–550 MHz). It does not check the connected radio's reported FM TX/RX capability ranges; it can therefore offer a frequency the radio cannot transmit on, or reject a radio-supported range outside those broad bands. The Plus APRS-on-B frequency editor uses the newer `isAprsFrequencyWithinRadioCapability` helper. Reuse that helper in the Classic dialog and pass the selected radio's reported ranges, while continuing to avoid amateur-band legality restrictions.
 ### APRS Home snapshot data-quality finding — source trace (2026-12-21)
 
 - `AprsTab._publishPlusAprsSnapshot` is the real producer for the Plus Home/APRS activity and message summary; it publishes on `PlusAprsSnapshot`, which `VeroBasicView` consumes. The producer is wired, and the view requests cached APRS packets so the snapshot can populate after Plus opens.
