@@ -198,6 +198,7 @@ class _CommsTabState extends State<CommsTab>
 
   /// True while the PTT button is held down and the microphone is streaming.
   bool _pttActive = false;
+  bool _modernPttHeld = false;
 
   /// True while captured microphone audio should still be forwarded to the
   /// radio: for the whole duration a PTT press is held and for a short drain
@@ -251,6 +252,20 @@ class _CommsTabState extends State<CommsTab>
       name: 'FileTransfers',
       callback: _onFileTransfers,
     );
+    // Modern VERO keeps this controller mounted offstage and forwards its
+    // hold-to-talk pointer events here, reusing the existing microphone/audio
+    // pipeline rather than creating a second PTT implementation.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'ModernPttStart',
+      callback: _onModernPttStart,
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'ModernPttStop',
+      callback: _onModernPttStop,
+    );
+
     _broker.subscribe(
       deviceId: 1,
       name: 'FileTransferError',
@@ -794,6 +809,7 @@ class _CommsTabState extends State<CommsTab>
 
   @override
   void dispose() {
+    _modernPttHeld = false;
     _historyTimeout?.cancel();
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
@@ -2164,6 +2180,30 @@ class _CommsTabState extends State<CommsTab>
   // ---------------------------------------------------------------------------
   // PTT (push-to-talk) live microphone transmission
   // ---------------------------------------------------------------------------
+
+  void _onModernPttStart(int deviceId, String name, Object? data) {
+    if (data == false || !mounted) return;
+    _modernPttHeld = true;
+    unawaited(_startModernPtt());
+  }
+
+  Future<void> _startModernPtt() async {
+    if (_currentMode != VoiceTransmitMode.ptt) {
+      _setMode(VoiceTransmitMode.ptt);
+    }
+    // _setMode warms the microphone asynchronously. Wait for that one start
+    // operation to finish before asking the existing PTT path to transmit.
+    while (_pttStarting && mounted && _modernPttHeld) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    if (!mounted || !_modernPttHeld) return;
+    await _startPtt();
+  }
+
+  void _onModernPttStop(int deviceId, String name, Object? data) {
+    _modernPttHeld = false;
+    if (mounted) unawaited(_stopPtt());
+  }
 
   /// Whether push-to-talk can be used right now (audio channel enabled, a radio
   /// connected, the platform supports microphone capture, and no other
