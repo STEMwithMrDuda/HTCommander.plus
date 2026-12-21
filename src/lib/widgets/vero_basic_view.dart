@@ -183,6 +183,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'scan':
           _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: data['enabled'] == true, store: false);
           break;
+        case 'squelch':
+          final level = (data['level'] as num?)?.toInt();
+          if (level == null) return;
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
+          break;
         default:
           _showMessage('This control is not connected to an existing HTCommander command yet.');
       }
