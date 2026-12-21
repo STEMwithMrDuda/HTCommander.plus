@@ -14,6 +14,8 @@ An Amateur radio license is required to transmit using this software. You can ge
 
 The **Plus** interface sits alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
 
+The Plus interface includes an optional layout editor. Users can hide and move available widgets between pages, reorder widgets, create custom pages, and remove custom pages. Layouts are saved locally. Each built-in page can be restored independently, or the entire Plus interface can be reset to the original VERO arrangement without erasing radio configuration, channels, contacts, or messages. The original VERO layout remains the built-in default. The widget catalog will grow as additional verified HTCommander features are integrated into Plus.
+
 The Plus interface is currently supported on Android, iOS, and macOS. Selecting VFO B automatically enables dual-channel mode when needed, because the radio firmware only permits explicit A/B selection in that mode. Direct keypad-frequency tuning currently uses HTCommander's verified VFO A workflow; direct tuning of VFO B is not yet exposed by the upstream radio interface. Saved channels can still be loaded into either VFO.
 
 
