@@ -1146,7 +1146,7 @@ class _MainFormState extends State<MainForm>
   final ScrollController _tabListScrollController = ScrollController();
   late List<_TabInfo> _currentTabs;
   bool _radioVisible = true;
-  // Basic mode renders the approved VERO HTML over the same DataBroker radio state.
+  // Plus mode renders the approved VERO HTML over the same DataBroker radio state.
   bool _veroBasicMode = false; // Plus UI; false keeps the original Classic HTCommander UI.
   bool _showTabNames = true;
   // Whether the tab navigation is shown. Only togglable while
@@ -1479,7 +1479,7 @@ class _MainFormState extends State<MainForm>
       callback: _onRequestSelectTab,
     );
 
-    // Modern VERO view can open the existing settings dialog.
+    // Plus view can open the existing settings dialog.
     _broker.subscribe(
       deviceId: 0,
       name: 'RequestOpenSettings',
