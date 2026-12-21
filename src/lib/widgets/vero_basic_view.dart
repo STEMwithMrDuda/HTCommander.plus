@@ -171,8 +171,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
-      'powerA': settings?.vfolTxPowerX,
-      'powerB': settings?.vfo2TxPowerX,
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
@@ -255,23 +253,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
-          break;
-        case 'setPower':
-          final settings = _broker.getJsonValue<RadioSettings>(
-            widget.deviceId, 'Settings', RadioSettings.fromJson,
-          );
-          final level = (data['level'] as num?)?.toInt();
-          if (settings == null || level == null || level < 0 || level > 2) return;
-          final vfoB = data['vfo'] == 'B';
-          _broker.dispatch(
-            deviceId: widget.deviceId,
-            name: 'WriteSettings',
-            data: settings.toByteArrayWith(
-              vfo1TxPower: vfoB ? null : level,
-              vfo2TxPower: vfoB ? level : null,
-            ),
-            store: false,
-          );
           break;
         default:
           _showMessage('This control is not connected to an existing HTCommander command yet.');
