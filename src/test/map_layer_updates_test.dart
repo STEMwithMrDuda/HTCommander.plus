@@ -160,6 +160,9 @@ void main() {
     tester,
   ) async {
     _send(0, 'MapAprsSourceFilter', 2);
+    await tester.pumpWidget(_app(smallText: true));
+    await tester.pumpAndSettle();
+
     // Deliberately create an APRS-IS record with the same callsign at a
     // different position. Selecting the orange voice marker must retain that
     // marker's identity rather than resolving by callsign to the APRS record.
@@ -168,7 +171,6 @@ void main() {
     )!;
     final aprs = AprsPacket.parse(packet)!..fromAprsIs = true;
     _send(1, 'AprsFrame', AprsFrameEventArgs(aprs, packet, null));
-    await tester.pumpWidget(_app(smallText: true));
     await tester.pumpAndSettle();
 
     final marker = _markers(
