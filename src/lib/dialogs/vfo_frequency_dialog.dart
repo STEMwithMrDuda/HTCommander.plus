@@ -74,6 +74,16 @@ bool tuneVfoFrequency(
   required int frequencyHz,
 }) {
   if (deviceId <= 0 || frequencyHz <= 0) return false;
+  final state =
+      broker.getValue<String>(deviceId, 'State', 'Disconnected') ??
+      'Disconnected';
+  if (state != 'Connected') return false;
+  final lock = broker.getJsonValue<RadioLockState>(
+    deviceId,
+    'LockState',
+    RadioLockState.fromJson,
+  );
+  if (lock?.isLocked == true) return false;
 
   final bands = parseFreqBands(
     broker.getValueDynamic(deviceId, 'FreqRanges'),
