@@ -301,6 +301,11 @@ class _MapTabState extends State<MapTab>
   /// station is selected.
   String? _selectedStationCallsign;
 
+  /// Distinguishes APRS from voice/BSS when both sources report the same
+  /// callsign; the map's APRS source filter must not change a tapped marker's
+  /// identity or the source shown in its info card.
+  bool? _selectedStationIsVoice;
+
   /// Callsign-stationid of the selected Winlink gateway shown in the bottom
   /// info bar, or null when none is selected.
   String? _selectedWinlinkCallsign;
@@ -3553,6 +3558,10 @@ class _MapTabState extends State<MapTab>
       _selectedWinlinkCallsign = null;
       _selectedMeshKey = null;
       _selectedStationCallsign = station.callsign;
+      _selectedStationIsVoice = identical(
+        _voiceStations[station.callsign],
+        station,
+      );
     });
     _lookupLicense(station.callsign);
   }
@@ -4019,6 +4028,8 @@ class _MapTabState extends State<MapTab>
       2 => _aprsInternetStations[callsign],
       _ => _aprsStations[callsign],
     };
+    if (_selectedStationIsVoice == true) return _voiceStations[callsign];
+    if (_selectedStationIsVoice == false) return aprsStation;
     return aprsStation ?? _voiceStations[callsign];
   }
 
