@@ -86,10 +86,14 @@ const _aprsFrequencyOptions = [
 Future<AprsConfigurationResult?> showAprsConfigurationDialog(
   BuildContext context, {
   required List<RadioChannelInfo> channels,
+  double? initialFrequencyMhz,
 }) {
   return showDialog<AprsConfigurationResult>(
     context: context,
-    builder: (context) => AprsConfigurationDialog(channels: channels),
+    builder: (context) => AprsConfigurationDialog(
+      channels: channels,
+      initialFrequencyMhz: initialFrequencyMhz,
+    ),
   );
 }
 
@@ -99,8 +103,13 @@ Future<AprsConfigurationResult?> showAprsConfigurationDialog(
 /// whose selected channel will be overwritten.
 class AprsConfigurationDialog extends StatefulWidget {
   final List<RadioChannelInfo> channels;
+  final double? initialFrequencyMhz;
 
-  const AprsConfigurationDialog({super.key, required this.channels});
+  const AprsConfigurationDialog({
+    super.key,
+    required this.channels,
+    this.initialFrequencyMhz,
+  });
 
   @override
   State<AprsConfigurationDialog> createState() =>
@@ -115,10 +124,16 @@ class _AprsConfigurationDialogState extends State<AprsConfigurationDialog> {
   @override
   void initState() {
     super.initState();
-    final defaultFrequency = _defaultFrequencyOption;
-    _selectedFrequencyLabel = defaultFrequency.label;
+    final defaultFrequencyMhz =
+        widget.initialFrequencyMhz ?? regionalAprsDefaultFrequencyMhz();
+    final matchingOptions = _aprsFrequencyOptions
+        .where((option) => option.frequencyMhz == defaultFrequencyMhz)
+        .toList();
+    _selectedFrequencyLabel = matchingOptions.isEmpty
+        ? _customFrequencyLabel
+        : matchingOptions.first.label;
     _freqController = TextEditingController(
-      text: defaultFrequency.frequencyMhz.toStringAsFixed(3),
+      text: defaultFrequencyMhz.toStringAsFixed(3),
     );
     // Default to the last channel, matching the C# form.
     if (widget.channels.isNotEmpty) {
