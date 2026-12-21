@@ -82,6 +82,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   int? _pendingAprsBFrequencyHz;
   bool _aprsBWriteAcknowledged = false;
   Timer? _aprsBWriteTimer;
+  int? _aprsModeAutoCheckedDeviceId;
 
   @override
   void initState() {
@@ -129,6 +130,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
       _followActiveVfo = null;
       _manualVfoIndex = null;
+      _aprsModeAutoCheckedDeviceId = null;
       _suppressFollowUntilRxEnds = false;
       // Radio GPS belongs to the previously selected device; do not leave its
       // coordinates visible after switching radios or entering no-radio mode.
@@ -179,11 +181,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           }
           if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
           if (name == 'Channels') _confirmAprsBReadback();
+          if (name == 'Settings' || name == 'Channels' || name == 'State') _maybeAutoEnableAprsB();
           _publishState();
         },
       );
       if (_broker.getValue<String>(widget.deviceId, 'State', '') == 'Connected') {
         _requestRadioVolume();
+        _maybeAutoEnableAprsB();
       }
       _broker.subscribe(
         deviceId: widget.deviceId,
@@ -519,6 +523,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // The APRS radar treatment is enabled only when the actual B memory slot
       // is named APRS; a saved preference or frequency alone is not proof.
       'aprsOnB': b?.name == 'APRS',
+      'aprsModeAvailable': state == 'Connected' && settings != null && channels.isNotEmpty,
       'aprsDefaultFrequency': (_broker.getValue<int>(
         0, 'AprsDefaultFrequencyHz', null,
       ) ?? (regionalAprsDefaultFrequencyMhz() * 1000000).round()) / 1000000,
@@ -719,6 +724,161 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       store: false,
     );
   }
+  Map<String, Object?> _aprsModeRecords() {
+    final raw = _broker.getValueDynamic(0, 'PlusAprsBModeByRadio');
+    if (raw is! Map) return <String, Object?>{};
+    return Map<String, Object?>.from(raw);
+  }
+
+  String? _aprsModeRadioKey() {
+    if (widget.deviceId <= 0) return null;
+    final mac = (_broker.getValue<String>(widget.deviceId, 'MacAddress', '') ?? '')
+        .trim().toUpperCase();
+    return mac.isEmpty ? null : mac;
+  }
+
+  void _saveAprsModeRecord(String radioKey, Map<String, Object?> record) {
+    final records = _aprsModeRecords();
+    records[radioKey] = record;
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'PlusAprsBModeByRadio',
+      data: records,
+      store: true,
+    );
+  }
+
+  void _maybeAutoEnableAprsB() {
+    if (widget.deviceId <= 0 ||
+        _aprsModeAutoCheckedDeviceId == widget.deviceId ||
+        _broker.getValue<String>(widget.deviceId, 'State', '') != 'Connected') {
+      return;
+    }
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+    );
+    if (settings == null || channels == null || channels.isEmpty) return;
+    final radioKey = _aprsModeRadioKey();
+    if (radioKey == null) return;
+    final saved = _aprsModeRecords()[radioKey];
+    if (saved is Map && saved['enabled'] == false) {
+      _aprsModeAutoCheckedDeviceId = widget.deviceId;
+      return;
+    }
+    final a = settings.channelA >= 0 && settings.channelA < channels.length
+        ? channels[settings.channelA]
+        : null;
+    final b = settings.channelB >= 0 && settings.channelB < channels.length
+        ? channels[settings.channelB]
+        : null;
+    if (a?.name.trim().toUpperCase() == 'APRS') {
+      _aprsModeAutoCheckedDeviceId = widget.deviceId;
+      return;
+    }
+    if (b?.name.trim().toUpperCase() == 'APRS') {
+      _aprsModeAutoCheckedDeviceId = widget.deviceId;
+      if (saved is! Map || saved['enabled'] != true) {
+        _saveAprsModeRecord(radioKey, {
+          'enabled': true,
+          'aprsChannelId': b!.channelId,
+        });
+      }
+      return;
+    }
+    final aprsIndex = channels.indexWhere(
+      (channel) => channel.name.trim().toUpperCase() == 'APRS',
+    );
+    // If no APRS memory exists, leave the user's channels untouched. The
+    // explicit toggle opens Classic APRS setup rather than overwriting a slot.
+    if (aprsIndex < 0) return;
+    _aprsModeAutoCheckedDeviceId = widget.deviceId;
+    _setAprsBMode(true, automatic: true);
+  }
+
+  void _setAprsBMode(bool enabled, {bool automatic = false}) {
+    if (widget.deviceId <= 0) return;
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+    );
+    final radioKey = _aprsModeRadioKey();
+    if (settings == null || channels == null || radioKey == null) {
+      if (!automatic) _showMessage('Connect to the radio and wait for its channel list before changing APRS mode.');
+      return;
+    }
+    final a = settings.channelA >= 0 && settings.channelA < channels.length
+        ? channels[settings.channelA]
+        : null;
+    final b = settings.channelB >= 0 && settings.channelB < channels.length
+        ? channels[settings.channelB]
+        : null;
+    final saved = _aprsModeRecords()[radioKey];
+
+    if (enabled) {
+      if (a?.name.trim().toUpperCase() == 'APRS') {
+        if (!automatic) _showMessage('APRS cannot be assigned to A. Load a voice channel into A first.');
+        return;
+      }
+      if (b?.name.trim().toUpperCase() == 'APRS') {
+        _saveAprsModeRecord(radioKey, {
+          'enabled': true,
+          'aprsChannelId': b!.channelId,
+        });
+        _aprsModeAutoCheckedDeviceId = widget.deviceId;
+        return;
+      }
+      final aprsIndex = channels.indexWhere(
+        (channel) => channel.name.trim().toUpperCase() == 'APRS',
+      );
+      if (aprsIndex < 0) {
+        if (!automatic) {
+          _showMessage('No APRS memory channel exists yet. Opening Classic APRS setup so you can choose a channel slot.');
+          _openClassicTab('APRS');
+        }
+        return;
+      }
+      final aprsChannel = channels[aprsIndex];
+      _saveAprsModeRecord(radioKey, {
+        'enabled': true,
+        'previousBIndex': settings.channelB,
+        'previousDualChannel': settings.doubleChannel,
+        'aprsChannelId': aprsChannel.channelId,
+      });
+      _setManualVfo(1);
+      _writeRadioSettings(channelB: aprsIndex, dualChannel: 1);
+      if (!automatic) _showMessage('APRS is now assigned to B. Voice transmission remains on A.');
+      return;
+    }
+
+    if (saved is! Map || saved['aprsChannelId'] is! num) {
+      if (!automatic) _showMessage('No previous B channel was saved. Change B manually to leave the APRS channel assigned there.');
+      return;
+    }
+    final savedAprsId = (saved['aprsChannelId'] as num).toInt();
+    if (b == null || b.channelId != savedAprsId) {
+      _saveAprsModeRecord(radioKey, {'enabled': false});
+      if (!automatic) _showMessage('B was changed manually, so its current channel was left untouched.');
+      return;
+    }
+    final previousIndex = (saved['previousBIndex'] as num?)?.toInt();
+    final previousDual = (saved['previousDualChannel'] as num?)?.toInt();
+    if (previousIndex == null || previousDual == null ||
+        previousIndex < 0 || previousIndex > 255) {
+      _saveAprsModeRecord(radioKey, {'enabled': false});
+      if (!automatic) _showMessage('The previous B assignment could not be restored safely.');
+      return;
+    }
+    _setManualVfo(1);
+    _writeRadioSettings(channelB: previousIndex, dualChannel: previousDual);
+    _saveAprsModeRecord(radioKey, {'enabled': false});
+    if (!automatic) _showMessage('Previous B channel and dual-watch selection restored.');
+  }
+
   /// Switch back to Classic before dispatching tab-scoped requests. The
   /// Classic tab widgets may be created by the next frame, so sending these
   /// broker events immediately can race their subscriptions when Plus is open.
@@ -963,6 +1123,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             _showMessage('That channel is no longer available. Refresh the channel list and try again.');
             return;
           }
+          final targetIsAprs = channels[channelIndex].name.trim().toUpperCase() == 'APRS';
+          if (vfo == 'A' && targetIsAprs) {
+            _showMessage('APRS is reserved for B in Plus. Choose a voice channel for A.');
+            return;
+          }
+          if (vfo == 'B' && !targetIsAprs) {
+            final radioKey = _aprsModeRadioKey();
+            if (radioKey != null) _saveAprsModeRecord(radioKey, {'enabled': false});
+          }
           _setManualVfo(vfo == 'B' ? 2 : 1);
           final currentSettings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
@@ -1081,6 +1250,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             store: true,
           );
           _showMessage('Default APRS frequency saved.');
+          break;
+        case 'toggleAprsBMode':
+          _setAprsBMode(data['enabled'] == true);
           break;
         case 'dualWatch':
           final enabled = data['enabled'] == true;
