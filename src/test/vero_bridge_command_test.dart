@@ -82,7 +82,7 @@ void main() {
   });
 
   group('Plus bridge power validation', () {
-    test('accepts Low, Medium, and High levels', {
+    test('accepts Low, Medium, and High levels', () {
       expect(parseVeroBridgePowerLevel(0), 0);
       expect(parseVeroBridgePowerLevel(1), 1);
       expect(parseVeroBridgePowerLevel(2), 2);
