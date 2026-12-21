@@ -421,3 +421,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Pushes to `feature/vero-basic-interface`, pull requests targeting `main`, and manual workflow dispatch run Flutter stable setup, dependency resolution, `flutter analyze`, and the complete `flutter test` suite from `src/`.
 - Uses GitHub-hosted `ubuntu-latest` runners with read-only repository permissions and concurrency cancellation; no paid service or secrets are required by the workflow.
 - First run is in progress as of this inventory update. A green result is not assumed until GitHub reports completion.
+
+### 4.15 Plus APRS compose handoff and live channel loading (2026-12-21)
+- Added a quick-compose entry point on the Plus APRS page. It collects an optional recipient and a short draft, then opens the existing HTCommander APRS Messenger with those fields prefilled. The operator reviews the actual delivery route and sends from the native Messenger; Plus does not claim to transmit or queue a message itself.
+- Extended the existing `AprsMessageStation` request to accept an optional draft and an empty recipient for compose-first workflows. Existing map/contact callsign requests remain supported.
+- Corrected Plus channel-library actions to call the existing native `loadChannel` bridge using the radio's actual channel ID. A tap now requests a real A/B memory selection rather than changing only the WebView's displayed frequency. Channel programming and editing remain in Classic, as the Plus page identifies.
+- These changes reuse the established APRS Messenger, broker request, and radio channel-selection pathways rather than creating parallel implementations.
+- Static source review completed. Automated Flutter analysis/tests have not yet run on these commits; the initial CI job was cancelled when subsequent pushes superseded it, and no later run is currently reported.
