@@ -317,7 +317,7 @@ function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);
 function toggleDW(){dw=!dw;updateRadio()}
 function toggleFollow(){follow=!follow;updateRadio()}
 
-function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
+function openKeypadFor(v,force=false){if(selected!==v&&!force){window.selectVFO(v);return}if(selected!==v)window.selectVFO(v);editingFreq=v;selected=v;updateRadio();openKeypad() }
 
 function toggleSquelch(){toast('Adjust squelch with the slider.');}
 
