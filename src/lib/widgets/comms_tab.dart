@@ -847,6 +847,13 @@ class _CommsTabState extends State<CommsTab>
   @override
   void dispose() {
     _modernPttHeld = false;
+    _pttStartGeneration++;
+    _micStartGeneration++;
+    _pttStarting = false;
+    final pendingVfo = _pttVfoSelectionCompleter;
+    if (pendingVfo != null && !pendingVfo.isCompleted) {
+      pendingVfo.complete(false);
+    }
     _historyTimeout?.cancel();
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
@@ -855,6 +862,10 @@ class _CommsTabState extends State<CommsTab>
       _pttActive = false;
       _pttForwarding = false;
       _releasePttHold();
+    } else if (pendingVfo != null && !pendingVfo.isCompleted) {
+      _restorePttVfoSelection(force: true);
+    } else {
+      _restorePttVfoSelection();
     }
     _micHandle?.cancel();
     _micHandle = null;
