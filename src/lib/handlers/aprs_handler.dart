@@ -737,9 +737,10 @@ class AprsHandler {
     }
   }
 
-  /// Suppresses APRS-on-B RF processing only when live status positively
-  /// identifies VFO A as the active receiver. Unknown/stale status is not
-  /// treated as proof of A reception, and APRS-on-A/APRSSat remain unchanged.
+  /// Suppresses APRS-on-B RF processing while voice owns the radio or live
+  /// status positively identifies VFO A as the active receiver. Unknown/stale
+  /// receive status is not treated as proof of A reception; APRS-on-A/APRSSat
+  /// remain unchanged.
   bool _isAprsBReceiveSuppressed(int radioDeviceId) {
     if (_isRadioInAprsSatMode(radioDeviceId)) return false;
     final settings = _broker.getValueDynamic(radioDeviceId, 'Settings', null);
