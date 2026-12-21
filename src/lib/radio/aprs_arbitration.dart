@@ -17,16 +17,15 @@ bool shouldSuppressAprsBReceive({
   required bool isReceiving,
   required bool isTransmitting,
   bool isAprsSatellite = false,
+  bool isVoiceTransmitHeld = false,
 }) {
-  if (isAprsSatellite ||
-      !isReceiving ||
-      isTransmitting ||
-      aprsChannelId < 0) {
-    return false;
-  }
-  return channelBId == aprsChannelId &&
-      channelAId != aprsChannelId &&
-      currentChannelId == channelAId;
+  if (isAprsSatellite || aprsChannelId < 0) return false;
+  final aprsIsAssignedOnlyToB =
+      channelBId == aprsChannelId && channelAId != aprsChannelId;
+  if (!aprsIsAssignedOnlyToB) return false;
+  if (isVoiceTransmitHeld) return true;
+  if (!isReceiving || isTransmitting) return false;
+  return currentChannelId == channelAId;
 }
 
 /// Whether the radio's own position-change beacon notification may be enabled.
