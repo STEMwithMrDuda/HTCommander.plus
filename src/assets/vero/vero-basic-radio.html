@@ -512,7 +512,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const appValue=$('appVolumeValue');
       if(volume&&typeof s.appVolume==='number'){volume.value=String(Math.max(0,Math.min(1,s.appVolume)));if(appValue)appValue.textContent=Math.round(Number(volume.value)*100)+'%';}
     }
-    if(s.transmitting!==undefined){const voiceTx=aprsOnB?'A':selected;$('txMini').textContent='TX: '+voiceTx+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission on the voice path.':(aprsOnB?'Voice PTT: A · APRS packets: B.':'Voice TX VFO: '+voiceTx+'.');}
+    if(s.transmitting!==undefined){const voiceTx='A';$('txMini').textContent='TX: '+voiceTx+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission on the voice path.':(aprsOnB?'Voice PTT: A · APRS packets: B.':'Microphone PTT uses VFO A; the previous selection is restored after release.');}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
       renderChannels();
@@ -899,8 +899,8 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     }
     renderPttState();
     $('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');
-    const voiceTx=aprsOnB?'A':selected;tx=voiceTx;$('txMini').textContent='TX: '+voiceTx;
-    $('txNotice').textContent=aprsOnB?'Voice PTT: A · APRS packets: B.':'Voice TX VFO: '+voiceTx+'.';
+    const voiceTx='A';tx=voiceTx;$('txMini').textContent='TX: '+voiceTx;
+    $('txNotice').textContent=aprsOnB?'Voice PTT: A · APRS packets: B.':'Microphone PTT uses VFO A; the previous selection is restored after release.';
     $('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');
   };
   window.cyclePower=function(v){
