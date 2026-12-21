@@ -454,7 +454,13 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Rationale:** The previous Plus button always navigated to Classic, despite being labeled “Connect.” This now matches the visible action while reusing the upstream connection flow.
 - **Validation:** Flutter CI is pending for the current batch; Bluetooth discovery and connection still require runtime testing on a supported device.
 
-### 4.20 Radio-first landing screen (2026-12-21)
-- **Implemented (source-level):** Plus now opens directly on the A/B radio console on desktop and mobile. Home remains available for weather, station activity, contacts, and recent messages.
-- **Rationale:** The default landing page now matches the Plus interface's radio-first purpose and puts the core controls immediately in reach.
+### 4.20 Radio-first landing screen (2026-12-21) — superseded
+- This interim change made the A/B radio console the default landing screen. It was reverted after review because it departed from the original VERO-inspired Home dashboard concept.
+
+
+### 4.21 Restore the VERO-inspired Home dashboard as the default (2026-12-21)
+- **Implemented (source-level):** Plus now opens on Home by default, with weather, nearby APRS stations, activity, recent messages, and contacts visible on the dashboard. Radio remains a separate destination for hands-on A/B tuning and controls.
+- **Persistent frequencies:** The compact A/B frequency strip remains at the top across pages and can be disabled in Display preferences, matching the VERO concept.
+- **Layout behavior:** The active navigation state, layout-editor fallback, page-removal return path, and reset-to-default return path now consistently use Home.
+- **Rationale:** This restores the intended VERO-inspired at-a-glance dashboard rather than treating Plus as a radio-console-first interface.
 - **Validation:** Source change committed; CI and device runtime validation are pending.
