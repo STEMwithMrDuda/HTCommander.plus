@@ -241,6 +241,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
   <div class="card"><h2>Operating preferences</h2>
    <div class="field"><label>Default tuning step</label><select id="defaultStep" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025">25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
+   <div class="field" style="margin-top:12px"><label for="aprsDefaultFrequency">Default APRS frequency (MHz)</label><div class="row"><input id="aprsDefaultFrequency" inputmode="decimal" placeholder="144.390"><button class="small" onclick="saveAprsDefaultFrequency()">Save</button></div><div class="notice">Used by “Set to default frequency” on Channel B when APRS mode is active. The regional value is prefilled; you can choose another frequency.</div></div>
    <div class="field" style="margin-top:10px"><label>Default power</label><select disabled><option>Use each channel's saved power setting</option></select></div>
    <div class="checkrow" style="margin-top:12px"><input type="checkbox" id="confirmEmergency" checked><label for="confirmEmergency">Require confirmation before emergency template transmission</label></div>
   </div>
@@ -415,6 +416,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
     if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;}
+    if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=Number(s.aprsDefaultFrequency).toFixed(3);}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
@@ -784,6 +786,11 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.setAprsDefaultFrequency=function(){
     if(!aprsOnB)return;
     send('setAprsDefaultFrequency');
+  };
+  window.saveAprsDefaultFrequency=function(){
+    const value=Number($('aprsDefaultFrequency')?.value);
+    if(!Number.isFinite(value)||value<=0||value>1000){toast('Enter a valid frequency in MHz.');return;}
+    send('saveAprsDefaultFrequencySetting',{freqHz:Math.round(value*1000000)});
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
