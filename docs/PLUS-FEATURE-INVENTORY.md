@@ -545,6 +545,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - **Plus DTMF shortcut handoff:** The Radio page's “DTMF · Classic” button is active again, but its `openComms()` handler only opens the generic Classic Comms tab. It does not request/select `VoiceTransmitMode.dtmf`; the user may land in Chat, PTT, Speak, or the last saved mode. Treat this as a partial shortcut, not a verified one-tap DTMF workflow.
 - **Plus limitation:** The Plus Channels page is a read-only channel browser with search and Load A / Load B. It does not expose channel editing, channel import/export, region renaming/storage, all-region backup/restore, or a saved repeater-group workflow. Plus RepeaterBook opens the existing Classic dialog, which searches and stages repeater assignments into radio channel slots before a final Write; it does not offer a direct “save to group” action. These workflows remain available in Classic, but are not native Plus workflows. Decide later whether that delegation is intentional or whether Plus should expose a simpler subset; do not add multi-radio selection to Plus.
 
+### Custom APRS map enhancements — source trace (2026-12-21)
+
+- The branch adds an APRS source filter for **Both / RF only / APRS-IS only**, with separate RF and Internet station histories so stale packets from one source do not overwrite a newer position from the other. It tracks last heard time and preserves a station's RF-heard identity when it has been heard over radio.
+- Station detail cards expose source, heard time, last APRS message/weather, requested AX.25 path, message-with-coordinates, copy coordinates, and open-in-maps actions.
+- The map's weather emphasis is RF-specific: a weather badge is shown only for a recent RF-heard weather report, and a per-station ignore list can temporarily suppress weather emphasis without hiding the station marker. Plus APRS and Classic Map share the ignored-weather state.
+- These are implemented source paths; map-related unit tests were added/updated, but they have not been executed in this audit.
+
 ### APRS Home snapshot data-quality finding — source trace (2026-12-21)
 
 - `AprsTab._publishPlusAprsSnapshot` is the real producer for the Plus Home/APRS activity and message summary; it publishes on `PlusAprsSnapshot`, which `VeroBasicView` consumes. The producer is wired, and the view requests cached APRS packets so the snapshot can populate after Plus opens.
