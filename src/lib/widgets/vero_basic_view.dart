@@ -7,6 +7,7 @@ Licensed under the Apache License, Version 2.0.
 // disabled rather than simulated as if they operated the radio.
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -29,28 +30,35 @@ class VeroBasicView extends StatefulWidget {
 
 class _VeroBasicViewState extends State<VeroBasicView> {
   DataBrokerClient _broker = DataBrokerClient();
-  late final WebViewController _controller;
+  WebViewController? _controller;
+
+  bool get _supportsWebView => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.iOS ||
+       defaultTargetPlatform == TargetPlatform.macOS);
   bool _pageReady = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel('VeroBridge', onMessageReceived: _onBridgeMessage)
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) {
-          _pageReady = true;
-          _publishState();
-        },
-        onWebResourceError: (error) {
-          if (mounted && error.isForMainFrame == true) {
-            setState(() => _error = error.description);
-          }
-        },
-      ));
-    _loadPage();
+    if (_supportsWebView) {
+      _controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..addJavaScriptChannel('VeroBridge', onMessageReceived: _onBridgeMessage)
+        ..setNavigationDelegate(NavigationDelegate(
+          onPageFinished: (_) {
+            _pageReady = true;
+            _publishState();
+          },
+          onWebResourceError: (error) {
+            if (mounted && error.isForMainFrame == true) {
+              setState(() => _error = error.description);
+            }
+          },
+        ));
+      _loadPage();
+    }
     _subscribe();
   }
 
@@ -67,7 +75,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   Future<void> _loadPage() async {
     try {
-      await _controller.loadFlutterAsset('assets/vero/vero-basic-radio.html');
+      await _controller?.loadFlutterAsset('assets/vero/vero-basic-radio.html');
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     }
@@ -120,7 +128,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   Future<void> _publishState() async {
     if (!_pageReady || !mounted) return;
     final encoded = jsonEncode(_stateSnapshot());
-    await _controller.runJavaScript('window.veroApplyNativeState($encoded);');
+    await _controller?.runJavaScript('window.veroApplyNativeState($encoded);');
   }
 
   void _onBridgeMessage(JavaScriptMessage message) {
@@ -132,9 +140,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (widget.deviceId <= 0) {
-      _showMessage('Connect a radio before using radio controls.');
-      return;
-    }
+        _showMessage('Connect a radio before using radio controls.');
+        return;
+      }
       switch (action) {
         case 'selectVfo':
           final vfo = data['vfo'] == 'B' ? 2 : 1;
@@ -189,6 +197,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_supportsWebView) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.info_outline, size: 40),
+          const SizedBox(height: 12),
+          const Text('The VERO Basic interface is currently supported on Android, iOS and macOS. Use Advanced on this platform.', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Advanced interface')),
+        ]),
+      ));
+    }
     if (_error != null) {
       return Center(child: Padding(
         padding: const EdgeInsets.all(24),
@@ -213,7 +233,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           ]),
         ),
       ),
-      Expanded(child: WebViewWidget(controller: _controller)),
+      Expanded(child: WebViewWidget(controller: _controller!)),
     ]);
   }
 }
