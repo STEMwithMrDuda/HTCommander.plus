@@ -102,6 +102,8 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 ### 3.4 PTT and audio
 - **Implemented (source-level):** Plus PTT uses pointer down/up/cancel/lost-pointer-capture and reuses the existing HTCommander microphone/audio pipeline.
 - PTT is gated by connection and platform audio capability.
+- **Implemented (source-level):** On physical radios, PTT checks the live selected-VFO setting, selects VFO A when B/C is selected, and waits for the radio's Settings readback before forwarding microphone PCM. The original selection is restored after the 500 ms audio drain, unless the user has deliberately selected another VFO.
+- If the radio's selected-VFO setting is unavailable or A selection cannot be confirmed, physical-radio PTT is not started. Internet pseudo-radio PTT is unchanged.
 - PTT must release on disposal; no stuck-transmit state.
 - Radio speaker volume (0–15) is distinct from app output volume/mute.
 - Audio settings hand off to the existing Classic audio settings.
@@ -316,6 +318,8 @@ Requirements for this comparison:
 - **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
 - **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame.
 - **2026-12-21:** Added source-level A-priority receive/transmit checks for APRS-on-B. Hardware-TNC APRS waits while live status identifies A receiving, and the APRS handler suppresses B RF decode/ACK/notification side effects during A reception. Added pure arbitration predicate unit tests; execution and hardware validation remain pending.
+- **2026-12-21:** Prevented firmware-originated position beacons from bypassing APRS-on-B arbitration by deferring radio position-notification registration until A/B assignment is known and withholding it while APRS is assigned to B. Added tests for the registration policy.
+- **2026-12-21:** Physical-radio PTT now explicitly selects VFO A when B/C is selected and waits for Settings readback before sending microphone PCM; the prior selection is restored after the 500 ms drain. Missing or unconfirmed settings block PTT rather than risking transmission on B. Hardware verification remains outstanding.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
 
 
@@ -342,7 +346,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### 4.7 Additional PTT and WXBOT arbitration findings (2026-12-21)
 - **Investigated:** Existing Comms PTT checks that VFO A is not named APRS, and checks connected/audio/microphone/lock/transmit state. This remains a legacy AFSK-on-A safety guard; Plus now adds a separate in-flight APRS hardware-TNC PTT interlock.
-- **Investigated:** PTT microphone PCM is dispatched to the selected radio without an explicit VFO selector. The actual voice transmit VFO in dual-channel mode still requires protocol/firmware verification; do not assume the event itself guarantees A.
+- **Implemented (source-level):** Because microphone PCM carries no VFO selector, physical-radio PTT now requests selected VFO A through the existing `SwitchVfo` settings path and waits for the radio's `Settings.doubleChannel == 1` readback before forwarding audio. It restores the previously selected B/C VFO after the 500 ms drain. If selection cannot be confirmed, PTT is blocked. Hardware validation is still required to prove the firmware's actual transmit behavior.
 - **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
 - **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
 - **Implemented (source-level, hardware TNC):** The radio queue now publishes per-radio APRS queued/transmitting/idle state. Queued APRS yields to voice PTT; a frame already handed to the radio blocks PTT until its final fragment acknowledgement. The Comms UI subscribes to this state and disables PTT during that non-interruptible interval.
