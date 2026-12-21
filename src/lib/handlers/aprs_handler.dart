@@ -20,6 +20,7 @@ import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
 import '../radio/ax25_packet.dart';
 import '../radio/radio.dart';
+import '../radio/aprs_arbitration.dart';
 import '../radio/tnc_data_fragment.dart';
 import '../services/data_broker.dart';
 import '../services/data_broker_client.dart';
@@ -753,14 +754,18 @@ class AprsHandler {
     if (channelA is! int ||
         channelB is! int ||
         currentChannel is! int ||
-        isReceiving != true ||
-        isTransmitting == true ||
-        aprsChannelId < 0) {
+        isReceiving is! bool ||
+        isTransmitting is! bool) {
       return false;
     }
-    return channelB == aprsChannelId &&
-        channelA != aprsChannelId &&
-        currentChannel == channelA;
+    return shouldSuppressAprsBReceive(
+      channelAId: channelA,
+      channelBId: channelB,
+      aprsChannelId: aprsChannelId,
+      currentChannelId: currentChannel,
+      isReceiving: isReceiving,
+      isTransmitting: isTransmitting,
+    );
   }
 
   void _onUniqueDataFrame(int deviceId, String name, Object? data) {
