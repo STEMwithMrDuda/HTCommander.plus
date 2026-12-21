@@ -66,7 +66,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 - Verify whether any native command can stop an active packet transmission.
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
-**Status update:** APRS-on-B frequency editing, hardware-TNC/voice PTT arbitration, firmware position-beacon suppression, PTT VFO-A selection, and an A-priority RF receive gate that also observes active voice-transmit holds are implemented at source level. Physical-radio behavior, software-modem PCM arbitration, and dual-watch timing remain unverified.
+**Status update:** APRS-on-B frequency editing, hardware-TNC/voice PTT arbitration, firmware position-beacon suppression, PTT VFO-A selection, an A-priority RF receive gate, and software-modem queued-packet voice-PTT deferral are implemented at source level. The software-modem regression tests have been added but not executed. Physical-radio behavior, active PCM interruption/completion, and dual-watch timing remain unverified.
 
 
 ## Additional PTT and WXBOT path audit (2026-12-21)
@@ -90,7 +90,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 
 ### Engineering consequence
 
-The first hardware-TNC integration now gates at the radio's final fragment handoff, with a voice hold spanning the complete PCM drain. This covers structured APRS packets from outbox messages, automatic ACKs, software beacons, and WXBOT when they use the APRS channel ID. The receive handler also suppresses APRS B RF side effects while live status identifies A receiving. Firmware-originated position beacons enabled by `_syncPositionNotification` previously bypassed this queue. **Addressed at source level:** the radio driver now defers notification registration until A/B channel records are known and suppresses registration while APRS is assigned to B; normal position-sharing behavior is preserved outside that mode. This is not hardware-verified. Remaining work is software-modem PCM arbitration, stronger mode/availability validation, and hardware verification of dual-watch, beacon suppression, and PTT VFO selection.
+The first hardware-TNC integration now gates at the radio's final fragment handoff, with a voice hold spanning the complete PCM drain. This covers structured APRS packets from outbox messages, automatic ACKs, software beacons, and WXBOT when they use the APRS channel ID. The receive handler also suppresses APRS B RF side effects while live status identifies A receiving. Firmware-originated position beacons enabled by `_syncPositionNotification` previously bypassed this queue. **Addressed at source level:** the radio driver now defers notification registration until A/B channel records are known and suppresses registration while APRS is assigned to B; normal position-sharing behavior is preserved outside that mode. This is not hardware-verified. Software-modem queued-packet arbitration now also observes voice PTT; remaining work is stronger mode/availability validation and hardware verification of dual-watch, beacon suppression, and PTT VFO selection.
 
 
 ## Radio queue boundary findings (2026-12-21)
@@ -101,7 +101,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - **Implemented (source-level):** Each hardware-TNC fragment now retains its target channel name. `_trySendNextFragment` publishes APRS queued/transmitting state at the final handoff point and pauses queued TNC fragments while a voice PTT hold is active.
 - **Implemented (source-level):** The radio observes the explicit `TransmitVoicePCM {hold:true/false}` lifecycle. The Comms tab claims the hold before the first microphone chunk and keeps it through the 500 ms drain.
 - **Implemented (source-level):** Comms blocks PTT while an APRS hardware-TNC frame is already handed to the radio. Queued-but-not-started APRS yields to PTT; once voice releases its hold, the queue resumes. A started frame is allowed to finish because no verified radio-level abort exists.
-- **Remaining:** Software-modem PCM bypasses the hardware fragment queue and still needs a separate shared arbitration gate. This limitation does not affect APRS-on-B's current hardware-TNC fallback, but it matters for legacy APRS-on-A software-modem use.
+- **Addressed at source level:** The software-modem queue subscribes to the radio-scoped voice hold, defers queued frames, and retains PCM that finishes encoding during PTT until voice ownership clears. This does not affect APRS-on-B's current hardware-TNC fallback; it protects the existing A-only software-modem path.
 - **Addressed (source-level):** The radio's position notification is now withheld in APRS-on-B mode, preventing the firmware's own position beacon from bypassing the app queue. Registration is delayed until A/B channel assignment is fully known, then restored automatically when APRS is no longer assigned to B.
 - **Hardware check still required:** Confirm that cancelling the firmware notification prevents further radio-originated beacons and that no already-scheduled beacon is emitted during a mode transition.
 
@@ -159,3 +159,10 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The voice hold is initialized from the broker's stored state when a modem pipeline is created, avoiding a missed hold when a pipeline is created after PTT starts.
 - **Limitation:** Once a software-modem PCM burst has already been dispatched to the radio audio path, the inspected protocol exposes no reliable completion callback or abort command. This change does not claim that such a burst can be safely interrupted or that PTT will always wait for its final RF tail. APRS-on-B currently uses the hardware-TNC fallback, so this caveat principally affects legacy software-modem operation.
 - **Validation:** Source-level checks only. Dart analysis, Flutter tests, radio runtime, and hardware verification have not been performed.
+
+
+## Software-modem voice-PTT regression coverage (2026-12-21)
+
+- **Tests added:** `software_modem_rx_gate_test.dart` now exercises the radio-scoped `VoiceTransmitHeld` event for AFSK1200, AFSK1200Dart, and XARA. Each case queues a packet while voice owns the radio, asserts that no PCM transmit starts during the hold, then releases the hold and verifies the packet resumes.
+- **Not executed:** Flutter/Dart tooling is unavailable in the current development environment. The tests are source-reviewed only and must be run in a Flutter-enabled environment.
+- **Scope:** These tests cover queued/not-yet-handed packets. They do not establish an abort or completion signal for PCM already dispatched to the radio.
