@@ -776,6 +776,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
     );
     if (settings == null || channels == null || channels.isEmpty) return;
+    // Do not interpret a stale/out-of-range B index as a user override while
+    // the radio is still supplying its initial settings readback.
+    if (!isAprsBModeReadbackReady(
+      channelsAvailable: true,
+      channelCount: channels.length,
+      channelBIndex: settings.channelB,
+    )) return;
     final radioKey = _aprsModeRadioKey();
     if (radioKey == null) return;
     final saved = _aprsModeRecords()[radioKey];
