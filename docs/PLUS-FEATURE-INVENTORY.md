@@ -258,8 +258,9 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **SSTV:** Plus send shortcut reuses the existing Classic Comms picker/preview/encoder/transmit workflow. Received image browsing remains in Classic; full Plus receive-history integration is deferred.
 - **FM broadcast:** See Section 3.5.
 - **Audio controls:** See Section 3.4.
-- **DTMF:** The Plus Radio screen provides a shortcut to the existing Classic Comms DTMF workflow; Plus does not implement a separate DTMF engine.
-- **Uplink monitoring:** Not currently available in Plus. The nonfunctional toggle was replaced with an explicit unavailable status; do not describe this as implemented.
+- **DTMF:** The Plus Radio screen opens the existing Classic Comms screen; the DTMF engine is available there, but the current shortcut opens generic Comms rather than selecting DTMF mode directly. Treat this as a partial handoff, not a one-tap DTMF workflow, until the mode handoff is verified or improved.
+- **Repeater Talk Around / Reverse (user-confirmed requirement):** From the relevant A/B channel area, provide a toggle that lets the operator listen and transmit directly on the repeater input/uplink frequency to check simplex range, then return to normal duplex repeater operation. This is not merely a receive-only monitor. The radio channel model already carries a talkAround flag and Classic's channel editor exposes it; Plus does not yet expose the control. Reuse the existing channel-write/readback path and preserve the channel's prior state. Do not invent a new radio command or claim hardware behavior without verification.
+- **Meshtastic:** **Deferred / back burner.** Reconsider only if a suitable official implementation can be reused under licensing terms compatible with the project's distribution goals. If not, Meshtastic is omitted from Plus. Do not write a new PhoneAPI, BLE transport, protocol stack, or clone as a workaround. See [Meshtastic Integration](MESHTASTIC_INTEGRATION.md) for the explicit stop condition.
 - **Meshtastic:** **Deferred / back burner.** Reconsider only if a suitable official implementation can be reused under licensing terms compatible with the project's distribution goals. If not, Meshtastic is omitted from Plus. Do not write a new PhoneAPI, BLE transport, protocol stack, or clone as a workaround. See [Meshtastic Integration](MESHTASTIC_INTEGRATION.md) for the explicit stop condition.
 - **NOAA:** Audio-only saved channel group as described in Section 6.3.
 
@@ -431,6 +432,47 @@ These items have been reviewed in source and have supporting automated tests whe
 7. **Radio-dependent feature handoffs.** Verify SSTV transmission/receive workflows, FM broadcast receiver controls where supported, and any other feature that requires the radio to be connected. RepeaterBook and other Internet-only handoffs can be checked during the phone-only smoke test and do not need to block hardware testing.
 
 **Do not mark these hardware items complete until tested on the user's actual supported radio.** The pre-hardware exit condition does not claim radio compatibility or successful RF operation.
+
+## 9.4 Program-wide Plus functionality audit — in progress (2026-12-21)
+
+**Scope correction:** This is a complete audit of the Plus experience and every Classic/native workflow that Plus exposes or relies on. It is broader than Tasks 1–3 and is separate from Task 4 CI. The audit must cover every active Plus page, control, bridge action, persistence path, and delegated feature. Source inspection, automated tests, phone-only runtime checks, and physical-radio checks must remain separately labeled.
+
+### Initial source-trace findings (not a completion report)
+
+| Area | Source-level finding | Audit status |
+|---|---|---|
+| Home | APRS weather reports, WXBOT snapshot, station positions, activity, messages, contacts, GPS and radio telemetry are populated from native broker/APRS state. The map preview is explicitly a relative plot; the interactive geographic map is handed to Classic. | Partial audit; validate lifecycle and each data path |
+| Radio | A/B selection, tuning, dual-watch, scan, squelch, power, PTT and audio controls have native bridge handlers using existing radio services. The selected radio is represented by the Plus view's deviceId; no Plus multi-radio selector is intended. | Partial audit; hardware checks remain later |
+| Radio — Talk Around | The native channel model has a talkAround flag; the existing Classic channel editor reads/writes it through WriteChannel. The Plus radio screen has no active Talk Around toggle. The old HTML toggleUplink() helper only changes local text/toasts and is not a native radio operation. | Confirmed Plus gap; implementation and firmware verification required |
+| APRS | Plus displays native APRS packet/activity/weather snapshots and hands message composition/history and advanced tools to the existing APRS tab. APRS-on-B has its own mode, tuning, arbitration and voice-separation implementation. | Partial audit; continue through all APRS producers, user flows and delegated screens |
+| Weather | NOAA selection is gated by reported radio capability and uses native settings writes plus a saved-state restore path. NOAA is receive-only in Plus. WXBOT automation reuses the APRS sender and is RF-only for unattended requests. | Partial audit; audio and firmware mapping require device validation |
+| Channels | The active Plus channel library is a read-only view of actual radio memories with search and Load A / Load B. Channel creation, editing, importing and group organization are delegated to Classic. Old browser-local prototype functions for adding sample channels are not the active channel-library workflow. | Partial audit; verify every handoff and channel assignment edge case |
+| RepeaterBook | Plus opens the existing native RepeaterBook dialog, passing the selected radio, channel list, location and saved API token. The dialog stages assignments before writing. | Partial audit; verify token errors, location fallback, frequency filtering and staged-write behavior |
+| Messages | Plus opens the existing APRS Messenger for composing, delivery routing, acknowledgements and message history; the Plus page itself does not claim to transmit or mark delivery. | Partial audit; verify prefill, policy handoff and lifecycle |
+| Explore / SSTV | The active Plus send action hands off to the existing Comms SSTV picker/encoder/transmit workflow. The old WebView SSTV receive/gallery prototype is not the production receive path; receiving/history remain in Classic Comms. | Partial audit; verify the native handoff and transmit guards |
+| Explore / satellite | Plus opens the existing Classic Satellite tools; Plus does not claim live satellite guidance itself. | Partial audit; verify tab selection and capability boundaries |
+| Settings | Theme, compact A/B strip, tuning step and TX-follow preferences are stored locally by the WebView; radio/advanced settings and connection management are delegated to Classic. The displayed default-power selector is disabled and is not an active setting. | Partial audit; check persistence, reset behavior and device changes |
+| DTMF | The Radio shortcut opens generic Classic Comms. The DTMF engine exists in Comms, but the current Plus handoff does not explicitly select DTMF mode. | Partial handoff; verify intended interaction and improve if needed |
+| Meshtastic | Plus integration remains explicitly deferred pending official-code reuse and license review. | Deferred by decision |
+
+### Confirmed prototype leftovers to account for
+
+- toggleUplink() remains as an HTML helper that only changes local explanatory text and a toast; it does not issue a radio command. It must not be treated as a working uplink/reverse feature.
+- Legacy local VFO simulation helpers such as setTx() and swapVFO() remain in the HTML source but are not the native radio-control path. Active frequency controls use the bridge.
+- Legacy local channel-add/group helpers and the local SSTV demo/gallery are not the active production workflows. The active channel list is read-only, and SSTV is handed to Classic Comms.
+- These leftovers should be cleaned up or clearly isolated once the full audit confirms they are unreachable; avoid deleting anything until all references and intended prototype behavior have been checked.
+
+### Required audit method
+
+1. Enumerate every active Plus page, visible control, modal, and JavaScript event.
+2. Map each bridge action to its Dart handler and then to the existing DataBroker/service/radio command.
+3. Trace every Classic handoff to the receiving tab's request subscription and actual workflow.
+4. Check state publication, persistence, reconnect/disconnect behavior, selected-radio identity, capability gates, errors, and cleanup.
+5. Compare each feature with upstream/Classic behavior before proposing replacement code.
+6. Record tests that exist and tests that are missing, without running the full CI workflow before Task 4 is approved.
+7. Mark hardware-dependent claims as unverified until tested on the target radio.
+
+**This audit is not complete.** The table records the first source-trace pass only; it does not certify all features, all Classic workflows, or runtime behavior. Do not start Task 4 until the program-wide source audit and agreed fixes are complete and the user approves moving on.
 
 ## 10. HTCommander.plus vs. standard HTCommander — user-facing feature comparison
 
