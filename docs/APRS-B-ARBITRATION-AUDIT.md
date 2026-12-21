@@ -66,7 +66,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 - Verify whether any native command can stop an active packet transmission.
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
-**Status update:** APRS-on-B frequency editing, a source-level hardware-TNC/voice PTT interlock, and a source-level A-priority RF receive gate are implemented. Physical-radio behavior, software-modem PCM arbitration, and dual-watch timing remain unverified.
+**Status update:** APRS-on-B frequency editing, hardware-TNC/voice PTT arbitration, firmware position-beacon suppression, PTT VFO-A selection, and an A-priority RF receive gate that also observes active voice-transmit holds are implemented at source level. Physical-radio behavior, software-modem PCM arbitration, and dual-watch timing remain unverified.
 
 
 ## Additional PTT and WXBOT path audit (2026-12-21)
