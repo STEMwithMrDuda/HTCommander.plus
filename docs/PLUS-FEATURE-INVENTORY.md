@@ -601,6 +601,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - Legacy prototype HTML sinks remain in `renderInbox()` and the unused `stationInfo()` helper, but their active call chains are not connected to APRS snapshot data; `openFeedback()` has no active UI call site and the inbox is hidden. I found no current active APRS-to-HTML injection path in the rendered Home/APRS views. Remove these dead sinks during cleanup or rewrite with `textContent`/DOM nodes rather than relying on them staying unreachable.
 - **Release hardening required:** Add a strict navigation allowlist for the bundled Plus asset (block all external main-frame navigations; open explicitly approved external URLs outside the WebView), keep the bridge unavailable on any non-local page, and eliminate dynamic `innerHTML` sinks for user- or radio-sourced strings. Add tests for blocked navigation and hostile APRS/feedback strings before public distribution. This is a defense-in-depth gap, not a demonstrated exploit from the current static page.
 
+### Plus theme completeness — source verification (2026-12-21)
+
+- All **six** Plus themes are defined in the CSS and exposed in the Settings selector: **Traditional Amateur Radio**, **Time Circuits**, **Modern Tactical**, **Cyberpunk Radio**, **Industrial Hardware**, and **Modern Spacecraft**.
+- Each theme block defines all 12 root theme variables; no missing-variable fallback was found in the six palette blocks. The selected theme is applied through the page's `data-theme` attribute and persisted in WebView `localStorage`.
+- These are six dark palettes, not separate light/dark/system variants. Classic Flutter theme modes are a separate system and are not controlled by the Plus selector.
+- Source completeness is confirmed; full visual consistency, contrast/readability, and theme persistence across Android process death have not been runtime-tested. Several semantic/status colors are intentionally fixed rather than palette variables, so screenshots/accessibility review is still required.
+
 ### Plus localization and accessibility review — source finding (2026-12-21)
 
 - **Localization:** The Plus HTML/JavaScript UI and several native bridge status/error strings are hard-coded in English; the WebView does not consume Flutter's ARB/AppLocalizations resources. Classic Flutter screens are localized. Plus therefore does not currently inherit the application's localization coverage.
