@@ -562,11 +562,12 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       body.append(title,detail,when);row.append(body);messageHost.append(row);
     });
   };
-  window.renderWxBotForecasts=function(items){
+  window.renderWxBotForecasts=function(items,pending=false){
     const rows=Array.isArray(items)?items:[];
     ['wxBotForecasts','homeWxBotForecast'].forEach(id=>{
       const host=$(id);if(!host)return;host.replaceChildren();
-      if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No WXBOT forecast replies received yet.';host.append(empty);return;}
+      if(pending){const status=document.createElement('div');status.className='statusline warn';status.textContent='WXBOT request sent over RF · waiting for a reply. If none arrives, the request will clear after 5 minutes.';host.append(status);}
+      if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent=pending?'No forecast reply received yet.':'No WXBOT forecast replies received yet.';host.append(empty);return;}
       rows.forEach(item=>{
         const card=document.createElement('div');card.className='item';
         const title=document.createElement('strong');title.textContent='WXBOT forecast · '+(item.sender||'WXBOT');
@@ -595,7 +596,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(!activityHost||!messageHost)return;
     const activity=Array.isArray(snapshot?.activity)?snapshot.activity:[];
     const messages=Array.isArray(snapshot?.messages)?snapshot.messages:[];
-    renderWxBotForecasts(snapshot?.wxBotForecasts||[]);
+    renderWxBotForecasts(snapshot?.wxBotForecasts||[],snapshot?.wxBotPending===true);
     const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
     activityHost.replaceChildren();
     if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
