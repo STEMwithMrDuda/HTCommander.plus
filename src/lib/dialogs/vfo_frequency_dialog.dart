@@ -74,7 +74,9 @@ bool tuneVfoFrequency(
   required int frequencyHz,
   int vfo = 1,
 }) {
-  if (deviceId <= 0 || frequencyHz <= 0) return false;
+  if (deviceId <= 0 || frequencyHz <= 0 || (vfo != 1 && vfo != 2)) {
+    return false;
+  }
   final state =
       broker.getValue<String>(deviceId, 'State', 'Disconnected') ??
       'Disconnected';
@@ -102,8 +104,8 @@ bool tuneVfoFrequency(
     (json) => ui.RadioChannelInfo.fromJson(json),
   ) ?? const <ui.RadioChannelInfo>[];
 
-  // Settings.channelA is a channel-list index for ordinary channels;
-  // keypad VFO slots are stored separately in VfoChannels by slot ID.
+  // Settings channelA/channelB are channel-list indexes for ordinary
+  // memories; keypad VFO slots are stored separately in VfoChannels by ID.
   ui.RadioChannelInfo? source = vfoChannels[channelId];
   if (source == null && channelId >= 0 && channelId < channels.length) {
     source = channels[channelId];
