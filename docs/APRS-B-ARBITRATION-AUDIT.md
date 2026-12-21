@@ -121,3 +121,13 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 - Software-modem PCM receive routing is already channel-tag aware: `AudioDataAvailable` uses the stream's channel name first, selecting the APRS modem only for channel name `APRS`; stale current-channel state is only a fallback when the stream is unnamed. Thus an A-channel voice audio stream is not intentionally fed into the APRS decoder.
 - Software modem transmission already tracks radio receive audio runs and holds all software-modem packet transmissions until reception ends. Hardware TNC queue checks RSSI and TX state but does not explicitly inspect `isInRx` or identify whether the active receiving channel is A or B. Explicit APRS-on-B arbitration still needs a channel-aware check.
 - Existing dual-watch tests verify the UI's active VFO follows reported current channel and receive flags. They do not yet test APRS frame suppression, ACK suppression, or TX arbitration while A is receiving. Add focused tests at both the APRS handler and radio queue boundaries.
+
+
+## APRS-on-B frequency editing implementation (2026-12-21)
+
+- The Plus UI now routes keypad and tuning-step edits to a dedicated APRS-B action only while the live B memory slot is named `APRS`. Ordinary B free-tune remains unavailable and is not falsely simulated.
+- The native action resolves `RadioSettings.channelB` as a channel-list index, verifies that the record is named `APRS`, rejects fixed-frequency or locked-radio cases, and writes both RX/TX frequency through the existing `WriteChannel` broker event.
+- Existing radio code confirms a successful `WRITE_RF_CH` reply triggers a serialized `READ_RF_CH` refresh. The UI derives its displayed frequency from the updated channel state, not an optimistic local value.
+- The app checks the reported `FreqRanges` for FM TX/RX capability (mode 2). This is strictly a hardware capability check; no amateur-radio legality whitelist is imposed. Missing range data fails closed.
+- The B card exposes a visible default-reset action. The default can be edited in Plus Settings, and APRS channel configuration persists the selected regional/custom frequency as the default. Regional fallback uses the locale-derived APRS frequency (US: 144.390 MHz).
+- A pure capability helper and unit tests were added. Tests have not yet been executed; no Flutter analyzer, Android runtime, or physical-radio test is claimed.
