@@ -102,8 +102,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
 </div>
 <nav id="topnav">
-<button class="active" data-page="home" onclick="go('home')">⌂ Home</button>
-<button data-page="radio" onclick="go('radio')">◉ Radio</button>
+<button data-page="home" onclick="go('home')">⌂ Home</button>
+<button class="active" data-page="radio" onclick="go('radio')">◉ Radio</button>
 <button data-page="channels" onclick="go('channels')">▤ Channels</button>
 <button id="fmTopNav" data-page="fm" hidden onclick="go('fm')">♫ FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
@@ -113,7 +113,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </nav>
 
 
-<section class="page active" id="page-home">
+<section class="page" id="page-home">
 <div class="card" id="homeWeatherCard">
  <div class="section-head"><h2>Local weather stations</h2><span class="pill" id="homeWeatherCount">Waiting for APRS weather</span></div>
  <div class="weather-hero"><div><div class="weather-temp" id="homeWeatherTemp">—</div><div class="tiny muted" id="homeWeatherStation">No APRS weather station heard yet</div></div><span class="pill" id="homeWeatherAge">No report</span></div>
@@ -132,7 +132,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </div>
 </section>
 
-<section class="page" id="page-radio">
+<section class="page active" id="page-radio">
 <div class="radio-layout">
  <div class="card">
   <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
@@ -257,8 +257,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </section>
 </main>
 <div class="bottomnav"><div class="inner">
-<button class="active" data-page="home" onclick="go('home')"><span class="ico">⌂</span>Home</button>
-<button data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
+<button data-page="home" onclick="go('home')"><span class="ico">⌂</span>Home</button>
+<button class="active" data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
 <button data-page="channels" onclick="go('channels')"><span class="ico">▤</span>Channels</button>
 <button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
