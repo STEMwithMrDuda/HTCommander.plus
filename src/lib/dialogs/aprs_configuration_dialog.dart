@@ -34,6 +34,26 @@ class _AprsFrequencyOption {
   const _AprsFrequencyOption(this.label, this.frequencyMhz);
 }
 
+/// Regional APRS frequency default used when the user has not saved a
+/// custom default in APRS configuration.
+double regionalAprsDefaultFrequencyMhz() {
+  final country = ui.PlatformDispatcher.instance.locale.countryCode
+      ?.toUpperCase();
+  return switch (country) {
+    'AU' => 145.175,
+    'NZ' => 144.575,
+    'JP' => 144.660,
+    'CN' || 'HK' || 'TW' => 144.640,
+    'KR' => 144.620,
+    'AR' || 'PA' || 'PY' || 'UY' => 144.930,
+    'BR' => 145.570,
+    'AT' || 'BE' || 'CH' || 'CZ' || 'DE' || 'DK' || 'ES' || 'FI' ||
+    'FR' || 'GB' || 'GR' || 'HU' || 'IE' || 'IT' || 'NL' || 'NO' ||
+    'PL' || 'PT' || 'RU' || 'SE' || 'SI' || 'TR' => 144.800,
+    _ => 144.390,
+  };
+}
+
 const _customFrequencyLabel = 'Custom';
 
 const _aprsFrequencyOptions = [
@@ -107,21 +127,7 @@ class _AprsConfigurationDialogState extends State<AprsConfigurationDialog> {
   }
 
   _AprsFrequencyOption get _defaultFrequencyOption {
-    final country = ui.PlatformDispatcher.instance.locale.countryCode
-        ?.toUpperCase();
-    final frequency = switch (country) {
-      'AU' => 145.175,
-      'NZ' => 144.575,
-      'JP' => 144.660,
-      'CN' || 'HK' || 'TW' => 144.640,
-      'KR' => 144.620,
-      'AR' || 'PA' || 'PY' || 'UY' => 144.930,
-      'BR' => 145.570,
-      'AT' || 'BE' || 'CH' || 'CZ' || 'DE' || 'DK' || 'ES' || 'FI' ||
-      'FR' || 'GB' || 'GR' || 'HU' || 'IE' || 'IT' || 'NL' || 'NO' ||
-      'PL' || 'PT' || 'RU' || 'SE' || 'SI' || 'TR' => 144.800,
-      _ => 144.390,
-    };
+    final frequency = regionalAprsDefaultFrequencyMhz();
     return _aprsFrequencyOptions.firstWhere(
       (option) => option.frequencyMhz == frequency,
     );
