@@ -1051,27 +1051,33 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     String? requestName,
     Object? requestData,
   }) {
+    // Switching to Classic replaces this widget, so its own broker client is
+    // disposed before the post-frame callback runs. Use a short-lived client
+    // owned by this handoff instead; otherwise the tab selection and the
+    // one-shot APRS/map request are silently dropped during unmount.
+    final handoffBroker = DataBrokerClient();
     widget.onClassic();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Select first so a lazily-created tab gets a frame to subscribe before
-      // its one-shot request is delivered.
-      _broker.dispatch(
+      handoffBroker.dispatch(
         deviceId: 0,
         name: 'RequestSelectTab',
         data: tab,
         store: false,
       );
       if (requestDeviceId != null && requestName != null) {
+        // Let the selected lazy tab build and subscribe before sending its
+        // request. This is important for APRS compose prefill.
         WidgetsBinding.instance.addPostFrameCallback((__) {
-          if (!mounted) return;
-          _broker.dispatch(
+          handoffBroker.dispatch(
             deviceId: requestDeviceId,
             name: requestName,
             data: requestData,
             store: false,
           );
+          handoffBroker.dispose();
         });
+      } else {
+        handoffBroker.dispose();
       }
     });
   }
