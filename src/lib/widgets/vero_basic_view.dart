@@ -23,6 +23,8 @@ import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
 import '../services/bluetooth_service.dart';
 import '../services/microphone_capture.dart';
+import 'aprs_tab.dart';
+import 'tab_visibility.dart';
 import 'comms_tab.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -1013,6 +1015,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       Expanded(
         child: Stack(children: [
           Positioned.fill(child: WebViewWidget(controller: _controller!)),
+          // Keep the existing APRS decoder/message tracker alive while Plus
+          // is visible. It publishes decoded live activity for the Plus screen,
+          // avoiding a second APRS parser or a stale Classic-only feed.
+          const Offstage(
+            offstage: true,
+            child: TabVisibility(visible: false, child: AprsTab()),
+          ),
           // Keep HTCommander's existing PTT/microphone controller alive while
           // Plus is visible. It is invisible but receives bridge start/stop
           // events, so there is only one audio transmission implementation.
