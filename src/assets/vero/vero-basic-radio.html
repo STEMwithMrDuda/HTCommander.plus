@@ -591,9 +591,9 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   function weatherIgnorePayload(){pruneWeatherIgnores();return Object.entries(weatherIgnoredUntil).map(([station,expiresAt])=>({station,expiresAt:Number(expiresAt)}));}
   function syncWeatherIgnores(action='weatherIgnoreSync'){send(action,{stations:weatherIgnorePayload()});}
   window.ignoreWeatherStation=function(station,minutes){
-    const durations=[60,1440,10080],duration=Number(minutes);
-    if(!station||!durations.includes(duration))return;
-    weatherIgnoredUntil[String(station)]=Date.now()+duration*60000;
+    const duration=String(minutes);
+    if(!station||!['60','1440','10080','permanent'].includes(duration))return;
+    weatherIgnoredUntil[String(station)]=duration==='permanent'?253402300799000:Date.now()+Number(duration)*60000;
     localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
     syncWeatherIgnores('weatherIgnoreChanged');
     renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
@@ -672,7 +672,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const meta=document.createElement('div');meta.className='tiny muted';meta.textContent=ageText(report.time)+' · '+(report.source||'Unknown source')+weatherDistanceLabel(report,location);
       const controls=document.createElement('div');controls.className='row wrap';controls.style.marginTop='7px';
       const duration=document.createElement('select');duration.setAttribute('aria-label','Ignore duration for '+(report.station||'station'));
-      [['60','1 hour'],['1440','24 hours'],['10080','7 days']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;duration.append(option);});
+      [['60','1 hour'],['1440','24 hours'],['10080','7 days'],['permanent','Until restored']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;duration.append(option);});
       const ignore=document.createElement('button');ignore.className='small';ignore.textContent='Ignore station';ignore.addEventListener('click',()=>ignoreWeatherStation(report.station,duration.value));
       controls.append(duration,ignore);item.append(station,details,meta,controls);host.appendChild(item);
     }
@@ -683,7 +683,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
         const item=document.createElement('div');item.className='item muted';item.style.opacity='.72';
         const station=document.createElement('strong');station.textContent=report.station||'Unknown station';
         const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=(report.report||'Weather values unavailable')+' · '+ageText(report.time);
-        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent='Ignored until '+new Date(Number(weatherIgnoredUntil[report.station])).toLocaleString();
+        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent=Number(weatherIgnoredUntil[report.station])>Date.now()+365*24*60*60*1000?'Ignored until restored':'Ignored until '+new Date(Number(weatherIgnoredUntil[report.station])).toLocaleString();
         const restore=document.createElement('button');restore.className='small';restore.textContent='Restore station';restore.addEventListener('click',()=>restoreWeatherStation(report.station));
         item.append(station,detail,expiry,restore);ignoredHost.append(item);
       });
