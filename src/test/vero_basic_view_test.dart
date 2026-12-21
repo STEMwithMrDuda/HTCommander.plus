@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/services/data_broker.dart';
@@ -8,6 +9,7 @@ void main() {
   testWidgets('Plus requests cached APRS history without a connected radio', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     DataBroker.clearDevice(1);
     final observer = DataBrokerClient();
     final requests = <Object?>[];
@@ -20,6 +22,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       observer.dispose();
       DataBroker.clearDevice(1);
+      debugDefaultTargetPlatformOverride = null;
     });
 
     await tester.pumpWidget(
