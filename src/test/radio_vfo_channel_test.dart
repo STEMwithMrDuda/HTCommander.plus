@@ -250,6 +250,29 @@ void main() {
       expect(regularB, isNot(kKeypadVfoBChannelId));
     });
 
+    test('exiting keypad VFO B restores its last regular channel', () async {
+      await ready();
+      final regularB = radio.settings!.channelB;
+      final active = Uint8List.fromList(radio.settings!.rawData);
+      active[5] = (active[5] & 0xF0) | 0x0D;
+      active[6] = (active[6] & 0xCF) | 0x20;
+      active[14] = (active[14] & 0xF0) | 0x0F;
+      await receive(RadioUtils.bytesToHex(active));
+      expect(radio.settings!.channelB, kKeypadVfoBChannelId);
+      expect(radio.isKeypadVfoBActive, isTrue);
+
+      transport.sent.clear();
+      expect(radio.exitKeypadVfo(vfo: 2), isTrue);
+      final frame = RadioUtils.hexStringToByteArray(
+        sentMatching(writeSettings).single,
+      )!;
+      final restored = RadioSettings.fromBytes(
+        Uint8List.fromList([0, 0, 0, 0, 0, ...frame.sublist(8)]),
+      );
+      expect(restored.channelB, regularB);
+      expect(restored.doubleChannel, 2);
+    });
+
     test('VfoTune broker event can explicitly target B', () async {
       await ready();
       broker.dispatch(
