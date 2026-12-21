@@ -2352,6 +2352,8 @@ class _CommsTabState extends State<CommsTab>
       _pttActive = false;
       _pttForwarding = false;
       _releasePttHold();
+    } else {
+      _restorePttVfoSelection();
     }
     await _micHandle?.cancel();
     _micHandle = null;
@@ -2403,6 +2405,7 @@ class _CommsTabState extends State<CommsTab>
         _micHandle == null ||
         startGeneration != _pttStartGeneration ||
         targetRadioDeviceId != _currentRadioDeviceId) {
+      _restorePttVfoSelection();
       return;
     }
     _pttRadioDeviceId = targetRadioDeviceId;
