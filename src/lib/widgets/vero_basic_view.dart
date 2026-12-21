@@ -120,6 +120,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'selected': selected,
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
+      'squelchLevel': settings?.squelchLevel ?? 0,
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
     };
