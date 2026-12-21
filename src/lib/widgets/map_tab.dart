@@ -2748,6 +2748,17 @@ class _MapTabState extends State<MapTab>
             ],
           ),
         ),
+        const PopupMenuItem<String>(
+          value: 'externalMaps',
+          height: 40,
+          child: Row(
+            children: [
+              Icon(Icons.directions_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Open in Maps'),
+            ],
+          ),
+        ),
         PopupMenuItem<String>(
           value: 'lookup',
           height: 40,
@@ -3734,6 +3745,9 @@ class _MapTabState extends State<MapTab>
       case 'center':
         _centerOnStation(station);
         break;
+      case 'externalMaps':
+        _openStationInMaps(station);
+        break;
       case 'lookup':
         CallsignLookupDialog.show(context, initialCallsign: station.callsign);
         break;
@@ -3842,6 +3856,28 @@ class _MapTabState extends State<MapTab>
         store: false,
       );
     });
+  }
+
+  /// Hands the station's last reported coordinates to the user's external
+  /// maps app. HTCommander does not provide turn-by-turn navigation.
+  Future<void> _openStationInMaps(_StationMarkerData station) async {
+    final coordinates =
+        '${station.position.latitude.toStringAsFixed(6)},'
+        '${station.position.longitude.toStringAsFixed(6)}';
+    final uri = Uri.https(
+      'www.google.com',
+      '/maps/search/',
+      {'api': '1', 'query': coordinates},
+    );
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open an external maps app.')),
+      );
+    }
   }
 
   /// Centers the map on [station], zooming in enough to separate stations that
