@@ -431,13 +431,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
     );
     _handleReceiveFollow(settings, status);
-    final channels = _broker.getJsonListValue<RadioChannelInfo>(
-      widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
-    ) ?? const <RadioChannelInfo>[];
-    final vfoChannels = parseVfoChannels(
-      _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
-    );
-    RadioChannelInfo? channel(int index) {
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+    ) ?? const <radio.RadioChannelInfo>[];
+    final rawVfoChannels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'VfoChannels', radio.RadioChannelInfo.fromJson,
+    ) ?? const <radio.RadioChannelInfo>[];
+    final vfoChannels = {
+      for (final channel in rawVfoChannels) channel.channelId: channel,
+    };
+    radio.RadioChannelInfo? channel(int index) {
       if (index < 0 || index >= channels.length) return null;
       return channels[index];
     }
@@ -859,9 +862,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final channelId = (data['channelId'] as num?)?.toInt();
           final vfo = data['vfo'] == 'B' ? 'B' : 'A';
           if (channelId == null) return;
-          final channels = _broker.getJsonListValue<RadioChannelInfo>(
-            widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
-          ) ?? const <RadioChannelInfo>[];
+          final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+          ) ?? const <radio.RadioChannelInfo>[];
           final channelIndex = channels.indexWhere(
             (channel) => channel.channelId == channelId,
           );
@@ -1081,8 +1084,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final settings = _broker.getJsonValue<RadioSettings>(
       widget.deviceId, 'Settings', RadioSettings.fromJson,
     );
-    final channels = _broker.getJsonListValue<RadioChannelInfo>(
-      widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
     );
     if (settings == null || channels == null ||
         settings.channelB < 0 || settings.channelB >= channels.length) {
