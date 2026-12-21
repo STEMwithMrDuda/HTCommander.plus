@@ -682,6 +682,14 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _transmitSstv(SstvSendResult result) async {
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
+    if (_isVfoANoaa) {
+      messenger?.showSnackBar(const SnackBar(content: Text('NOAA Weather Radio is receive-only.')));
+      return;
+    }
+    if (_isVfoANoaa) {
+      messenger?.showSnackBar(const SnackBar(content: Text('NOAA Weather Radio is receive-only.')));
+      return;
+    }
     if (_isVfoAAprs) {
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
@@ -1258,12 +1266,14 @@ class _CommsTabState extends State<CommsTab>
       return;
     }
     final bool prevAprs = _isVfoAAprs;
+    final bool prevNoaa = _isVfoANoaa;
     final bool prevDeemphasis = _vfoADeemphasis;
     final int prevChannelId = _vfoAChannelId;
     final bool prevAudioRelay = _audioRelayEnabled;
     _updateVfoAInfo();
     if (mounted &&
         (prevAprs != _isVfoAAprs ||
+            prevNoaa != _isVfoANoaa ||
             prevDeemphasis != _vfoADeemphasis ||
             prevChannelId != _vfoAChannelId ||
             prevAudioRelay != _audioRelayEnabled)) {
@@ -2686,6 +2696,8 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
+    } else if (_isVfoANoaa) {
+      message = 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     } else if (_isVfoAAprs) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (!MicrophoneCapture.isSupported) {
