@@ -429,7 +429,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
                 deviceId: widget.deviceId,
                 frequencyHz: freqHz,
               )) {
-            _showMessage('That frequency is outside the radio-reported supported bands.');
+            _showMessage('Could not tune. Connect and unlock the radio, then choose a frequency within its supported bands.');
           } else {
             _setManualVfo(1);
           }
