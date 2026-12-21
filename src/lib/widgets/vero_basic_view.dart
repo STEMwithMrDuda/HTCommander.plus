@@ -691,7 +691,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'noaaChannel': settings?.noaaCh,
       'weatherMode': settings?.wxMode ?? 0,
       // NOAA is a live tuner state, not inferred from the persisted wxMode preference.
-      'noaaActive': (status?.currChId ?? 0) >= 254,
+      'noaaActive': (status?.currChId ?? 0) >= 254 && !freqModeActive,
       // PTT readiness is owned by the shared Comms controller below.
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
