@@ -203,6 +203,10 @@ class SoftwareModem {
   final DataBrokerClient _broker = DataBrokerClient();
   final Map<int, _RadioModemState> _radioModems = {};
 
+  // PTT can begin before a modem state exists for a radio. Keep ownership
+  // latched independently so a subsequently-created state cannot miss it.
+  final Set<int> _voiceTransmitHeldRadios = <int>{};
+
   /// Radios currently streaming received audio frames over Bluetooth (between
   /// a receive AudioDataStart and its AudioDataEnd). This reflects the radio's
   /// squelch, unlike RSSI, and no software modem transmits while it is set.
@@ -490,6 +494,7 @@ class SoftwareModem {
       state.dispose();
     }
     _radioModems.clear();
+    _voiceTransmitHeldRadios.clear();
     for (final instance in _externalInstances.values) {
       instance.dispose();
     }
@@ -858,7 +863,8 @@ class SoftwareModem {
 
     final state = _RadioModemState(deviceId: deviceId, macAddress: macAddress)
       ..voiceTransmitHeld =
-          _broker.getValue<bool>(deviceId, 'VoiceTransmitHeld', false) ?? false;
+          _voiceTransmitHeldRadios.contains(deviceId) ||
+          (_broker.getValue<bool>(deviceId, 'VoiceTransmitHeld', false) ?? false);
 
     // Get current HtStatus for channel info
     final Object? htStatus = _broker.getValue<Object>(
@@ -1678,6 +1684,7 @@ class SoftwareModem {
   void _onCancelDataTransmit(int deviceId, String name, Object? data) {
     if (_disposed) return;
     _radioModems.remove(deviceId)?.dispose();
+    _voiceTransmitHeldRadios.remove(deviceId);
   }
 
   void _onBbsEnabled(int deviceId, String name, Object? data) {
@@ -1773,6 +1780,11 @@ class SoftwareModem {
 
   void _onVoiceTransmitHeldChanged(int deviceId, String name, Object? data) {
     if (_disposed || deviceId <= 0 || data is! bool) return;
+    if (data) {
+      _voiceTransmitHeldRadios.add(deviceId);
+    } else {
+      _voiceTransmitHeldRadios.remove(deviceId);
+    }
     final state = _radioModems[deviceId];
     if (state == null || state.voiceTransmitHeld == data) return;
     state.voiceTransmitHeld = data;
