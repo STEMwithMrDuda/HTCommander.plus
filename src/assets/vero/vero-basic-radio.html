@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vero Radio — VR-N7500 concept</title>
+<style>
+:root{--bg:#0d1117;--panel:#161d27;--panel2:#1d2734;--text:#eef3fa;--muted:#9aa9bb;--line:#2b394a;--accent:#52b7a5;--accent2:#83d6c7;--danger:#e46e6e;--warn:#e8b45c;--good:#69c58d;--shadow:0 12px 35px #0005}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body.light{--bg:#eef2f5;--panel:#fff;--panel2:#f3f6f8;--text:#17212b;--muted:#617181;--line:#d8e0e7;--accent:#137e70;--accent2:#0b655a;--danger:#bd3f46;--warn:#93620c;--good:#23834c;--shadow:0 12px 35px #2232}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#071b18;border-color:var(--accent);font-weight:700}button.ghost{background:transparent}button.danger{border-color:#85434a;color:var(--danger)}button.small{padding:6px 9px;font-size:13px}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}textarea{min-height:78px;resize:vertical}label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.muted{color:var(--muted)}.tiny{font-size:12px}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 14px}
+.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo{width:34px;height:34px;border-radius:11px;background:var(--accent);display:grid;place-items:center;color:#071b18;font-weight:900}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}.dot.on{background:var(--good)}
+main{max-width:1100px;margin:18px auto 90px;padding:0 14px}.vfo-strip{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:9px 12px;margin-bottom:15px;flex-wrap:wrap}.vfo-mini{display:flex;gap:7px;align-items:center;font-size:13px}.vfo-mini b{font-variant-numeric:tabular-nums}.pill{font-size:11px;padding:3px 7px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.pill.active{color:var(--accent2);border-color:var(--accent)}
+nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}nav button{white-space:nowrap;border-radius:10px;padding:9px 13px;color:var(--muted)}nav button.active{background:var(--panel2);border-color:var(--accent);color:var(--text)}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.stack{display:grid;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}.card h2,.card h3{margin:0 0 12px}.card h2{font-size:18px}.card h3{font-size:15px}.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}.freq-card{padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:9px}.freq-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.freq{font-size:clamp(27px,6vw,42px);font-weight:750;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}.freq small{font-size:14px;color:var(--muted);letter-spacing:0}.freq.selected{color:var(--accent2)}.freq-actions{display:flex;gap:6px}.freq-actions button{padding:7px 10px}.tune-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.tune-row button{font-size:18px;padding:12px}.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.keypad button{font-size:19px;padding:13px}.keypad button:last-child{font-size:13px}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.control-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.control-grid button{min-height:47px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.section-head h2{margin:0}.field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.field{min-width:0}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--panel2)}.item strong{display:block}.item .sub{font-size:12px;color:var(--muted);margin-top:3px}.item-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.statusline{padding:10px 12px;border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}.statusline.good{border-left:3px solid var(--good)}.statusline.warn{border-left:3px solid var(--warn)}.statusline.bad{border-left:3px solid var(--danger)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{font-size:13px;padding:7px 10px}.tabs button.active{border-color:var(--accent);color:var(--accent2)}.mapfake{height:190px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(30deg,transparent 48%,var(--line) 49%,transparent 50%),linear-gradient(120deg,transparent 48%,var(--line) 49%,transparent 50%),var(--panel2);background-size:62px 62px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:18px}.map-pin{display:inline-block;color:var(--accent);font-size:20px}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--panel) 94%,transparent);border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:12}.bottomnav .inner{width:min(1100px,100%);display:flex;justify-content:space-around;gap:5px}.bottomnav button{border:0;background:transparent;padding:6px 8px;font-size:11px;color:var(--muted);display:grid;gap:3px;justify-items:center}.bottomnav button.active{color:var(--accent2)}.bottomnav .ico{font-size:18px}.modalback{position:fixed;inset:0;background:#0009;display:none;align-items:end;justify-content:center;z-index:30;padding:12px}.modalback.show{display:flex}.modal{width:min(480px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:var(--shadow)}.modal h2{margin:0 0 12px}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalfoot{display:flex;gap:8px;margin-top:12px}.modalfoot button{flex:1}.feedback-fab{position:fixed;right:15px;bottom:85px;z-index:15;border-radius:50px;box-shadow:var(--shadow)}.checkrow{display:flex;align-items:center;gap:8px}.checkrow input{width:auto}.checkrow label{margin:0}.notice{font-size:12px;color:var(--muted);margin-top:9px;line-height:1.5}.tag{font-size:11px;border-radius:6px;padding:3px 6px;background:var(--panel);color:var(--muted)}.slider{width:100%}
+@media(max-width:720px){main{margin-top:12px}.grid{grid-template-columns:1fr}.card{padding:14px}.desktop-only{display:none}.vfo-strip{gap:7px}.freq{font-size:32px}.field-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.bottomnav{display:none}nav{padding-bottom:16px}.feedback-fab{bottom:20px}}
+
+/* VERO revision: persistent VFO strip, receive indication, responsive radio dashboard */
+.vfo-strip{position:sticky;top:58px;z-index:9;box-shadow:0 5px 16px #0003}
+.vfo-mini{cursor:pointer;padding:4px 7px;border-radius:9px;min-width:0}
+.vfo-mini:active{background:var(--panel2)}
+.vfo-mini .pill{min-width:22px;text-align:center}
+.vfo-mini.rx-active{background:#1d6b4c55;outline:1px solid var(--good)}
+.vfo-mini.monitored{box-shadow:inset 0 0 0 1px #52b7a555}
+.freq-card{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.freq-card.selected-vfo{border:2px solid var(--accent);padding:12px}
+.freq-card.rx-active{box-shadow:0 0 0 2px #69c58d,0 0 18px #69c58d44}
+.freq-card.monitored:not(.rx-active){box-shadow:inset 0 0 0 1px #52b7a555}
+.vfo-power{width:52px;min-width:52px;font-weight:800;padding:7px 5px}
+.vfo-power small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+.vfo-freq{font-size:clamp(28px,6vw,39px);font-weight:800;letter-spacing:-1.3px;font-variant-numeric:tabular-nums;line-height:1.15;padding:5px 0;cursor:pointer}
+.radio-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:12px}
+.radio-vfos{display:grid;grid-template-columns:1fr;gap:9px}
+.radio-vfo{min-width:0}
+.radio-vfo .freq-head{align-items:flex-start}
+.radio-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.radio-ops button{min-height:46px}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input{flex:1}
+.ptt-btn{width:100%;min-height:58px;font-size:20px;font-weight:800;border-radius:14px;background:#8d3037;color:white;border-color:#bd5960}
+.ptt-btn.pressed{background:#c04d45;box-shadow:0 0 0 3px #c04d4544}
+.vfo-strip .mini-status{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aprs-map{height:270px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background-color:var(--panel2);background-image:linear-gradient(28deg,transparent 48%,#60748733 49%,transparent 50%),linear-gradient(112deg,transparent 48%,#60748733 49%,transparent 50%),linear-gradient(0deg,transparent 94%,#60748722 95%),linear-gradient(90deg,transparent 94%,#60748722 95%);background-size:120px 90px,150px 110px,38px 38px,38px 38px}
+.aprs-pin{position:absolute;border:0;border-radius:50%;width:36px;height:36px;padding:0;background:var(--accent);color:#08221d;font-weight:800;box-shadow:0 2px 8px #0008}
+.aprs-pin.igate{background:#e6b45d;color:#241a08}.aprs-pin.digi{background:#83a9e8;color:#101a2a}.aprs-pin.me{background:#69c58d;color:#082016}
+.map-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:9px}
+.map-legend span:before{content:'●';margin-right:5px;color:var(--accent)}
+.map-legend .lg-igate:before{color:#e6b45d}.map-legend .lg-digi:before{color:#83a9e8}.map-legend .lg-me:before{color:#69c58d}
+.message-original .item{margin:8px 0}
+@media(max-width:899px){#topnav{display:none}.bottomnav{display:flex}.vfo-strip{top:58px}}
+@media(min-width:900px){.bottomnav{display:none}#topnav{display:flex}}
+@media(orientation:landscape) and (max-height:600px){.bottomnav{left:0;right:auto;top:58px;bottom:0;width:66px;padding:8px 4px;align-items:center;border-top:0;border-right:1px solid var(--line)}.bottomnav .inner{height:100%;flex-direction:column;justify-content:flex-start;gap:8px}.bottomnav button{width:100%;padding:9px 2px}main{margin-left:76px;max-width:1400px}.radio-layout{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}.radio-vfos{grid-template-columns:1fr 1fr}.radio-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.radio-side .card{margin:0}.aprs-map{height:230px}}
+@media(max-width:600px){.radio-layout{grid-template-columns:1fr}.radio-vfos{grid-template-columns:1fr}.vfo-strip{padding:7px;gap:3px}.vfo-mini{gap:4px;font-size:12px}.vfo-mini b{font-size:12px}.mini-status{font-size:10px}}
+@media(orientation:landscape) and (max-height:600px){.radio-vfos{grid-template-columns:1fr 1fr}}
+
+
+.sstv-preview{width:100%;max-height:260px;object-fit:contain;background:#101820;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.sstv-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.sstv-gallery img{width:100%;height:115px;object-fit:cover;border-radius:9px;background:var(--panel2)}
+.sstv-gallery .item{min-width:0}
+@media(min-width:650px){.modal.sstv-modal{width:min(720px,100%)}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><div class="logo">V</div><div>VERO RADIO <div class="tiny muted" style="font-weight:500">VR-N7500 concept interface</div></div></div>
+  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio simulated · disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button></div>
+</div></header>
+<main>
+<div class="vfo-strip" id="vfoStrip">
+  <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">146.520</b><span class="muted">MHz</span></div>
+  <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">446.000</b><span class="muted">MHz</span></div>
+  <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span></div>
+</div>
+<nav id="topnav">
+<button class="active" data-page="radio" onclick="go('radio')">◉ Radio</button>
+<button data-page="channels" onclick="go('channels')">▤ Channels</button>
+<button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
+<button data-page="messages" onclick="go('messages')">✉ Messages</button>
+<button data-page="explore" onclick="go('explore')">✦ Explore</button>
+<button data-page="settings" onclick="go('settings')">⚙ Settings</button>
+</nav>
+
+<section class="page active" id="page-radio">
+<div class="radio-layout">
+ <div class="card">
+  <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
+  <div class="radio-vfos">
+   <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
+    <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">H<small>50 W</small></button></div>
+    <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">146.520</div>
+    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">High · 50 W nominal</span></div>
+   </div>
+   <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
+    <div class="freq-head"><div class="row"><b>VFO B</b><span class="pill" id="bRole">Standby</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">H<small>40 W</small></button></div>
+    <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">446.000</div>
+    <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">High · 40 W nominal</span></div>
+   </div>
+  </div>
+  <div class="row wrap" style="margin-top:10px"><button class="grow" id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button></div>
+  <div class="statusline warn" style="margin-top:10px" id="txNotice">TX destination: A. Simulation only.</div>
+  <div class="row wrap" style="margin-top:10px"><button class="grow" onclick="simulateRx('A')">Simulate RX A</button><button class="grow" onclick="simulateRx('B')">Simulate RX B</button></div>
+  <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive-follow are simulated here; manual A/B selection always takes priority.</div>
+ </div>
+ <div class="radio-side">
+  <div class="card">
+   <h3>Tuning</h3>
+   <div class="field"><label>Selected VFO · direct frequency (MHz)</label><input id="freqInput" inputmode="decimal" value="146.520" placeholder="146.520"></div>
+   <div class="row"><button class="primary grow" onclick="applyFrequency()">Set frequency</button><button onclick="openKeypad()">Keypad</button></div>
+   <div class="field" style="margin-top:10px"><label>Tuning step</label><select id="step"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
+   <div class="tune-row"><button onclick="tune(-1)">−</button><button onclick="tune(0)">◎</button><button onclick="tune(1)">+</button></div>
+  </div>
+  <div class="card">
+   <h3>Radio controls</h3>
+   <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="toast('DTMF keypad is a planned module.')">DTMF</button><button onclick="toggleSquelch()">Squelch <span id="squelchValue">5</span></button><button onclick="toast('Audio routing depends on radio firmware.')">Audio</button></div>
+   <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="9" value="5" oninput="$('squelchValue').textContent=this.value"><span>9</span></div></div>
+   <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
+   <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
+   <button class="ptt-btn" id="pttButton" onclick="simulatePTT()">PUSH TO TALK · SIMULATED</button>
+   <div class="tiny muted" style="margin-top:7px">No RF transmission occurs in this prototype.</div>
+  </div>
+ </div>
+</div>
+<div class="card" style="margin-top:12px"><div class="section-head"><h2>Quick access</h2><button class="small" onclick="go('channels')">All channels →</button></div><div class="row wrap"><button onclick="loadChannel(0,'A')">146.520 · Calling</button><button onclick="loadChannel(1,'A')">147.000 · Repeater</button><button onclick="loadChannel(2,'B')">446.000 · UHF simplex</button><button onclick="go('aprs')">APRS</button></div></div>
+</section>
+
+<section class="page" id="page-aprs">
+<div class="card" id="aprsStationsCard">
+ <div class="section-head"><h2>APRS stations</h2><div class="tabs" style="margin:0"><button class="active" id="mapTab" onclick="setAprsView('map')">Map</button><button id="listTab" onclick="setAprsView('list')">List</button></div></div>
+ <div id="aprsMapView"><div class="aprs-map" aria-label="Illustrative APRS map"><button class="aprs-pin me" style="left:47%;top:48%" onclick="stationInfo('Your station','Position is simulated; GPS is not connected.')">ME</button><button class="aprs-pin" style="left:24%;top:24%" onclick="stationInfo('N0CALL-7','Illustrative RF-heard station · last heard 4 min ago.')">N0</button><button class="aprs-pin digi" style="left:68%;top:30%" onclick="stationInfo('WIDE1-1','Illustrative digipeater marker; not live network data.')">D</button><button class="aprs-pin igate" style="left:72%;top:68%" onclick="stationInfo('IGATE-1','Illustrative iGate marker; Internet-only status is not live.')">I</button></div><div class="map-legend"><span class="lg-me">Your position</span><span>Station</span><span class="lg-digi">Digipeater</span><span class="lg-igate">iGate</span></div></div>
+ <div id="aprsListView" class="list" style="display:none"><div class="item"><strong>N0CALL-7</strong><div class="sub">Illustrative RF-heard station · 4 min ago · position unavailable</div><button class="small" onclick="stationInfo('N0CALL-7','Sample station detail; no live APRS feed is connected.')">Details / message</button></div><div class="item"><strong>WIDE1-1 · Digipeater</strong><div class="sub">Illustrative marker · no live path evidence</div></div><div class="item"><strong>IGATE-1 · iGate</strong><div class="sub">Illustrative marker · Internet reception not confirmed</div></div></div>
+ <div class="row wrap" style="margin-top:10px"><label class="tiny"><input type="checkbox" checked> Nearby</label><label class="tiny"><input type="checkbox" checked> Mobile</label><label class="tiny"><input type="checkbox" checked> Fixed</label><label class="tiny"><input type="checkbox" checked> Digipeaters</label><label class="tiny"><input type="checkbox" checked> iGates</label><label class="tiny"><input type="checkbox"> Weather</label></div>
+ <div class="notice">Map and stations are illustrative placeholders. A live version must distinguish stations heard over RF from APRS-IS-only stations, show last-heard time and source, and support cached offline maps.</div>
+</div>
+<div class="grid">
+ <div class="card">
+  <div class="section-head"><h2>APRS message</h2><span class="pill">Guided mode</span></div>
+  <div class="field"><label>Recipient callsign</label><input id="aprsTo" placeholder="e.g. N0CALL-7" value=""></div>
+  <div class="field" style="margin-top:10px"><label>Message</label><textarea id="aprsMessage" maxlength="67" placeholder="Type a short APRS message…"></textarea><div class="row between tiny muted"><span>Keep it concise; APRS message payloads are limited.</span><span id="charCount">0 / 67</span></div></div>
+  <div class="field" style="margin-top:10px"><label>Delivery method</label><select id="delivery" onchange="deliveryChanged()"><option value="nearby">Nearby / direct RF</option><option value="digipeater">Extended range / digipeater path</option><option value="internet">Internet / APRS-IS</option><option value="hybrid">Hybrid (RF + Internet where supported)</option></select></div>
+  <div class="statusline warn" id="deliveryHelp" style="margin-top:10px">Uses the radio's APRS RF path. Direct reach depends on terrain, antenna, power and stations actually heard.</div>
+  <div class="field-grid" style="margin-top:10px">
+   <div class="field"><label>RF path</label><select id="rfPath"><option>WIDE1-1</option><option>WIDE1-1,WIDE2-1</option><option>No digipeater path</option><option>Custom (advanced)</option></select></div>
+   <div class="field"><label>Position source</label><select><option>Phone GPS (simulated)</option><option>Radio GPS (if available)</option><option>Last known position</option></select></div>
+  </div>
+  <div class="row wrap" style="margin-top:12px"><button class="primary grow" onclick="sendAPRS()">Queue message</button><button onclick="useTemplate()">Templates</button></div>
+  <div class="notice">Simulation only: this screen does not connect to the radio, transmit RF, contact APRS-IS, or send email. A real app must validate paths and service availability before recommending a route.</div>
+ </div>
+ <div class="stack">
+  <div class="card"><h3>Service shortcuts</h3><div class="list">
+   <div class="item"><strong>Email via APRS gateway</strong><div class="sub">Gateway support and message format vary. Delivery/read confirmation is not guaranteed.</div><button class="small" onclick="setService('email')">Compose email gateway message</button></div>
+   <div class="item"><strong>Winlink</strong><div class="sub">Separate messaging system, not an APRS gateway. Radio/modem compatibility must be confirmed.</div><button class="small" onclick="toast('Winlink is a separate module; VR-N7500 compatibility is not assumed.')">View requirements</button></div>
+   <div class="item"><strong>APRS-IS</strong><div class="sub">Requires Internet access and valid APRS-IS connectivity.</div><button class="small" onclick="document.getElementById('delivery').value='internet';deliveryChanged()">Choose APRS-IS</button></div>
+  </div></div>
+  <div class="card"><h3>Station / network evidence</h3><div class="statusline warn">No live station-heard data is available in this prototype.</div><p class="notice">A production app should show last-heard stations, digipeater path evidence and iGate availability with timestamps. It must not infer coverage from a map or a generic range estimate.</p></div>
+ </div>
+</div>
+
+
+</section>
+
+<section class="page" id="page-channels">
+<div class="card">
+ <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="addChannel()">＋ Add channel</button></div>
+ <div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search name or frequency…" oninput="renderChannels()" style="max-width:300px"><select id="channelGroup" onchange="renderChannels()" style="max-width:180px"><option value="all">All groups</option><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div>
+ <div class="list" id="channelList"></div>
+ <div class="notice">Channel records live in this prototype's browser storage. Real hardware sync should send only settings the radio supports, rather than requiring the entire phone library to be pushed to the radio.</div>
+</div>
+<div class="card" style="margin-top:14px">
+ <div class="section-head"><h2>Repeater finder</h2><span class="pill">Sample data</span></div>
+ <div class="field-grid"><div class="field"><label>Search by city, ZIP, callsign or frequency</label><input id="repSearch" placeholder="Aurora, IL or callsign" oninput="renderRepeaters()"></div><div class="field"><label>Band</label><select id="repBand" onchange="renderRepeaters()"><option value="all">All bands</option><option>2m</option><option>70cm</option></select></div></div>
+ <div class="list" id="repeaterList" style="margin-top:10px"></div>
+ <div class="notice">Repeater entries below are illustrative sample records, not verified live RepeaterBook results. Production integration requires authorized API access and compliance with its terms.</div>
+</div>
+
+<div class="card"><h3>Standard 2 m / 70 cm band plan</h3><div class="field"><label>Country / region</label><select id="bandCountry" onchange="renderBandPlan()"><option value="US" selected>United States</option><option value="CA">Canada</option><option value="UK">United Kingdom</option><option value="AU">Australia</option></select></div><div id="bandPlanList" class="list"></div><div class="notice">These are operating-convention examples, not a complete band plan or an authorization to transmit. Confirm your country's allocation, license privileges and local coordination before use.</div></div>
+<div class="card"><h3>Import your repeater database</h3><p class="muted tiny">Use a database file you obtained yourself and are permitted to use. The app will not bundle or redistribute RepeaterBook data. File format compatibility must be checked before import.</p><div class="field"><label>Select CSV or JSON file</label><input type="file" id="repeaterImport" accept=".csv,.json,text/csv,application/json" onchange="previewRepeaterImport(this)"></div><div id="importStatus" class="notice">No database imported. Repeater search remains unavailable beyond the sample records until a compatible file is imported.</div><details style="margin-top:10px"><summary>Import instructions</summary><ol class="tiny muted"><li>Download/export your own repeater data using a method permitted by its provider.</li><li>Keep the original file and note its terms and source.</li><li>Select the file above; the app should validate columns before importing.</li><li>Imported data is stored locally for offline lookup.</li></ol></details></div>
+</section>
+
+<section class="page" id="page-messages"><div class="card message-original"><h2>Unified inbox</h2><div id="inbox"></div><div class="hint">Queued, RF transmitted, acknowledged and Internet-confirmed are distinct statuses.</div></div></section>
+
+<section class="page" id="page-explore">
+<div class="section-head"><h2>Explore radio activities</h2><span class="pill">Experimental tools</span></div>
+<div class="card"><h3>2 m / 70 cm activities</h3><div class="list">
+ <div class="item"><strong>SSTV</strong><div class="sub">Receive and decode FM SSTV images, view and save them. Picture transmission/encoding depends on verified VR-N7500 audio/PTT support.</div><button class="small" onclick="openSSTV()">Open SSTV workspace</button></div>
+ <div class="item"><strong>ISS operations</strong><div class="sub">Activity presets for voice, packet/APRS and SSTV; current crew activity and pass schedule must be checked before operating.</div><button class="small" onclick="loadPreset(145.800,'ISS voice downlink')">Voice 145.800</button><button class="small" onclick="loadPreset(145.825,'ISS packet/APRS')">Packet 145.825</button><button class="small" onclick="loadPreset(437.550,'ISS SSTV downlink')">SSTV 437.550</button></div>
+ <div class="item"><strong>Amateur satellites</strong><div class="sub">Satellite pass and Doppler guidance are planned; full-duplex/cross-band capability must be verified for this radio before promising satellite operation.</div><button class="small" onclick="toast('Satellite pass predictions and Doppler control are not live in this prototype.')">Satellite tools</button></div>
+</div></div>
+<div class="notice">Explore tools are separate from everyday radio and APRS operation. Frequencies and satellite activity must be checked against current authoritative information before transmitting.</div>
+</section>
+
+<section class="page" id="page-settings">
+<div class="grid">
+ <div class="stack">
+  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div></div>
+  <div class="card"><h2>Appearance</h2><div class="row between"><div><strong>Theme</strong><div class="tiny muted">Switch between dark and light interface</div></div><button onclick="toggleTheme()" id="themeBtn">Use light theme</button></div></div>
+  <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="follow=this.checked;updateRadio()"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="holdSeconds=Number(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">Manual A/B selection immediately overrides receive-follow. After the hold period, TX returns to the selected VFO.</div></div>
+  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Disconnected — simulation mode</div><div class="row wrap" style="margin-top:10px"><button onclick="toggleBT()">Connect / disconnect</button><button onclick="toast('Auto-reconnect is a planned production feature.')">Auto-reconnect info</button></div><p class="notice">Bluetooth behavior, radio commands and telemetry are not implemented in this browser prototype.</p></div>
+  <div class="card"><h2>Operating preferences</h2>
+   <div class="field"><label>Default tuning step</label><select><option>5 kHz</option><option>6.25 kHz</option><option>10 kHz</option><option>12.5 kHz</option><option selected>25 kHz</option></select></div>
+   <div class="field" style="margin-top:10px"><label>Default power</label><select><option>Low</option><option>Mid</option><option selected>High</option></select></div>
+   <div class="checkrow" style="margin-top:12px"><input type="checkbox" id="confirmEmergency" checked><label for="confirmEmergency">Require confirmation before emergency template transmission</label></div>
+  </div>
+ </div>
+ <div class="stack">
+  <div class="card"><h2>Data & privacy</h2><button class="small" onclick="exportData()">Export prototype data (JSON)</button> <button class="small" onclick="resetData()">Reset sample data</button><p class="notice">This demo stores preferences, channels and simulated messages locally in this browser. No account or server is involved.</p></div>
+  <div class="card"><h2>About this concept</h2><p class="muted">A phone-first control surface for the VERO VR-N7500. It aims to make core radio operation obvious while keeping APRS, channel management and advanced tools discoverable.</p><div class="statusline warn">Prototype only — no Bluetooth, RF transmission, GPS, APRS-IS, RepeaterBook API or Winlink connection.</div></div>
+ </div>
+</div>
+</section>
+</main>
+<button class="feedback-fab primary" onclick="openFeedback()">＋ Give feedback</button>
+<div class="bottomnav"><div class="inner">
+<button class="active" data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
+<button data-page="channels" onclick="go('channels')"><span class="ico">▤</span>Channels</button>
+<button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
+<button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
+<button data-page="explore" onclick="go('explore')"><span class="ico">✦</span>Explore</button>
+<button data-page="settings" onclick="go('settings')"><span class="ico">⚙</span>Settings</button>
+</div></div>
+
+<div class="modalback" id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
+<script>
+const $=id=>document.getElementById(id);
+let selected='A',tx='A',dw=false,connected=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
+let powerLevel={A:2,B:2};
+let channels=[
+ {name:'2m Calling',freq:'146.520',band:'2m',group:'Local',mode:'FM',tone:'None',offset:'Simplex'},
+ {name:'Local Repeater 147.000',freq:'147.000',band:'2m',group:'Local',mode:'FM',tone:'107.2 Hz',offset:'-0.600'},
+ {name:'70cm Simplex',freq:'446.000',band:'70cm',group:'Favorites',mode:'FM',tone:'None',offset:'Simplex'},
+ {name:'Travel 2m',freq:'146.940',band:'2m',group:'Travel',mode:'FM',tone:'100.0 Hz',offset:'-0.600'},
+ {name:'Emergency Coordination',freq:'146.550',band:'2m',group:'Emergency',mode:'FM',tone:'None',offset:'Simplex'}
+];
+let repeaters=[
+ {name:'Sample Aurora 2m Repeater',call:'W9XXX',rx:'147.000',tx:'146.400',band:'2m',tone:'107.2 Hz',distance:'Sample · 4.2 mi'},
+ {name:'Sample Fox Valley 70cm',call:'K9YYY',rx:'444.925',tx:'449.925',band:'70cm',tone:'123.0 Hz',distance:'Sample · 8.7 mi'},
+ {name:'Sample Naperville 2m',call:'N9ZZZ',rx:'146.940',tx:'146.340',band:'2m',tone:'100.0 Hz',distance:'Sample · 10.1 mi'}
+];
+let inbox=[
+ {type:'APRS',title:'N0CALL-7',body:'Are you monitoring the local net?',status:'Acknowledged (simulated)',time:'Today · 10:42'},
+ {type:'System',title:'Radio connection',body:'Bluetooth connection is simulated and currently disconnected.',status:'Information',time:'Today · 10:30'},
+ {type:'Email',title:'Gateway example',body:'Illustrative gateway response. No email was sent.',status:'Demo only',time:'Yesterday · 18:14'}
+];
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page).classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
+function fmt(n){return Number(n).toFixed(3)}
+function updateRadio(){
+ $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
+ for(const v of ['A','B']){
+  const card=$('freqCard'+v),role=$(v.toLowerCase()+'Role'),mini=$('miniCard'+v),miniPill=$('mini'+v);
+  card.classList.toggle('selected-vfo',selected===v);card.classList.toggle('monitored',dw);card.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);
+  role.textContent=(selected===v?'Selected':'Standby')+(tx===v?' · TX':'')+(lastRx===v?' · RX':'');
+  mini.classList.toggle('monitored',dw);mini.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);miniPill.classList.toggle('active',selected===v);
+  const p=powerLevel[v]??2,bandName=(v==='A'?fa:fb)<300?'VHF':'UHF',watts=p===0?'8 W':p===1?'25 W':bandName==='VHF'?'50 W':'40 W';
+  $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
+ }
+ $('miniAf').textContent=fmt(fa);$('miniBf').textContent=fmt(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
+ $('freqInput').value=fmt(selected==='A'?fa:fb);$('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
+ $('txNotice').textContent='TX destination: '+tx+'. Selected VFO: '+selected+'. This is not a live transmit indicator.';
+}
+window.fa=146.520;window.fb=446.000;
+function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
+function cyclePower(v){powerLevel[v]=(powerLevel[v]+1)%3;updateRadio()}
+function toggleDW(){dw=!dw;updateRadio()}
+function toggleFollow(){follow=!follow;updateRadio()}
+function simulateRx(v){if(!dw&&v!==selected){toast('Enable Dual Watch to monitor both VFOs.');return}lastRx=v;lastRxAt=Date.now();if(follow){tx=v;if(followTimer)clearTimeout(followTimer);followTimer=setTimeout(()=>{tx=selected;followTimer=null;updateRadio()},holdSeconds*1000)}updateRadio();toast('Simulated receive activity on VFO '+v+'.')}
+function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
+function toggleScan(){scanOn=!scanOn;$('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');toast(scanOn?'Scan started (simulation only).':'Scan stopped.')}
+function toggleSquelch(){let el=$('squelch');el.value=(Number(el.value)+1)%10;$('squelchValue').textContent=el.value}
+function simulatePTT(){let b=$('pttButton');b.classList.add('pressed');b.textContent='PTT ACTIVE · NO RF';setTimeout(()=>{b.classList.remove('pressed');b.textContent='PUSH TO TALK · SIMULATED'},650);toast('PTT simulation only — no transmission.')}
+function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
+function setAprsView(v){$('aprsMapView').style.display=v==='map'?'block':'none';$('aprsListView').style.display=v==='list'?'grid':'none';$('mapTab').classList.toggle('active',v==='map');$('listTab').classList.toggle('active',v==='list')}
+function stationInfo(name,detail){showModal(`<div class="modalhead"><h2>${name}</h2><button class="small" onclick="closeModal()">Close</button></div><p class="muted">${detail}</p><button class="primary" onclick="closeModal();go('aprs')">Open APRS composer</button>`)}
+function loadPreset(freq,label){fa=Number(freq);selected='A';tx='A';updateRadio();toast(label+' preset loaded to VFO A. Confirm current activity before transmitting.')}
+function toggleUplink(){let on=$('uplink').checked;$('uplinkInfo').textContent=on?'Monitoring repeater input (uplink) for the currently selected VFO.':'Normal repeater output monitoring.';toast(on?'Uplink monitor enabled for VFO '+selected+'.':'Uplink monitor disabled.')}
+function saveRepeater(i){let r=repeaters[i];if(!r)return;let g=prompt('Save repeater to which group?','Local');if(!g)return;channels.push({name:r.name,freq:Number(r.rx).toFixed(3),band:r.band,group:g,mode:'FM',tone:r.tone||'None',offset:(Number(r.tx)-Number(r.rx)).toFixed(3)});persist();renderChannels();toast('Repeater saved to '+g)}
+function renderBandPlan(){let country=$('bandCountry').value;let data={US:[['146.520','2 m FM national simplex calling'],['144.200','2 m SSB weak-signal calling'],['144.390','2 m APRS national frequency (North America)'],['145.500','2 m FM simplex (local conventions vary)'],['146.550','2 m FM simplex (common regional use)'],['145.800','ISS voice downlink (activity dependent)'],['145.825','Packet/APRS frequency used by ISS (activity dependent)'],['446.000','70 cm FM national simplex calling'],['446.500','70 cm FM simplex (regional use varies)'],['432.100','70 cm weak-signal calling']],CA:[['146.520','2 m FM simplex calling (regional plan applies)'],['144.200','2 m SSB weak-signal calling'],['446.000','70 cm FM simplex calling (regional plan applies)'],['432.100','70 cm weak-signal calling']],UK:[['145.500','2 m FM calling channel'],['144.300','2 m SSB calling frequency'],['433.500','70 cm FM calling channel'],['432.200','70 cm SSB calling frequency']],AU:[['146.500','2 m FM calling (regional band plan applies)'],['144.100','2 m weak-signal calling (regional plan applies)'],['439.000','70 cm FM calling (regional plan applies)']]};$('bandPlanList').innerHTML=data[country].map(x=>'<div class="item"><strong>'+x[0]+' MHz</strong><div class="sub">'+x[1]+'</div><button class="small" onclick="loadPreset('+Number(x[0])+',\''+x[1].replace(/'/g,'')+'\')">Load A</button></div>').join('')}
+function previewRepeaterImport(input){let file=input.files&&input.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let raw=String(reader.result),rows;if(file.name.toLowerCase().endsWith('.json')){let parsed=JSON.parse(raw);rows=Array.isArray(parsed)?parsed:(parsed.repeaters||parsed.data||parsed.records||[])}else{let lines=raw.split(/\r?\n/).filter(x=>x.trim());let headers=splitCSV(lines.shift()).map(x=>x.trim().toLowerCase());rows=lines.map(line=>{let cells=splitCSV(line),o={};headers.forEach((h,i)=>o[h]=cells[i]||'');return o})}let normalized=rows.map(r=>{let get=(names)=>{let k=Object.keys(r).find(k=>names.includes(k.toLowerCase().replace(/[ _-]/g,'')));return k?r[k]:''};let rx=Number(get(['frequency','rxfrequency','outputfrequency','rx'])),txf=Number(get(['txfrequency','inputfrequency','tx']));let name=String(get(['name','description','repeatername'])||get(['callsign','call'])||'Imported repeater');let call=String(get(['callsign','call'])||'');let tone=String(get(['tone','ctcss','pl'])||'None');if(!rx)return null;return {name,call,rx:rx.toFixed(3),tx:txf?txf.toFixed(3):rx.toFixed(3),tone,band:rx<200?'2m':'70cm',distance:'Imported database'}}).filter(Boolean);if(!normalized.length)throw new Error('No usable repeater frequency column found.');repeaters=repeaters.concat(normalized);localStorage.setItem('veroImportedRepeaters',JSON.stringify(normalized));renderRepeaters();$('importStatus').textContent='Imported '+normalized.length+' repeater records from '+file.name+'. Stored locally in this browser for offline lookup.';toast('Imported '+normalized.length+' repeaters.')}catch(err){$('importStatus').textContent='Import failed: '+err.message+'. Supported input is a CSV with recognizable frequency/callsign columns or a JSON array of repeater records.'}};reader.readAsText(file)}
+function splitCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++}else q=!q}else if(c===','&&!q){out.push(v);v=''}else v+=c}out.push(v);return out}
+function setTx(v){tx=v;selected=v;updateRadio();toast('Transmit VFO set to '+v+' (simulated).')}
+function swapVFO(){let t=fa;fa=fb;fb=t;updateRadio();toast('A/B frequencies swapped.')}
+function toggleDW(){dw=!dw;updateRadio()}
+function applyFrequency(){let v=Number($('freqInput').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Enter a valid frequency in MHz.');return}if(selected==='A')fa=v;else fb=v;updateRadio()}
+function tune(dir){let step=Number($('step').value);if(dir===0){toast('Center tune is not available in simulation.');return}if(selected==='A')fa=Math.round((fa+dir*step)*1000000)/1000000;else fb=Math.round((fb+dir*step)*1000000)/1000000;updateRadio()}
+function openKeypad(){editingFreq=selected;let val=$('freqInput').value;showModal(`<div class="modalhead"><h2>Frequency keypad · VFO ${editingFreq}</h2><button class="small" onclick="closeModal()">✕</button></div><input id="keyVal" inputmode="decimal" value="${val}" style="font-size:24px;text-align:center;margin-bottom:12px"><div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="keyPress('${k}')">${k}</button>`).join('')}</div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="commitKey()">Set frequency</button></div>`)}
+function keyPress(k){let e=$('keyVal');if(k==='⌫')e.value=e.value.slice(0,-1);else if(k==='.'&&!e.value.includes('.'))e.value+='.';else if(k!=='.')e.value+=k}
+function commitKey(){let v=Number($('keyVal').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Invalid frequency.');return}if(editingFreq==='A')fa=v;else fb=v;selected=editingFreq;closeModal();updateRadio()}
+function toggleBT(){connected=!connected;$('btDot').classList.toggle('on',connected);$('btStatus').textContent=connected?'Radio simulated · connected':'Radio simulated · disconnected';$('btBtn').textContent=connected?'Disconnect':'Connect';$('settingsBT').textContent=connected?'Connected — simulated only':'Disconnected — simulation mode';toast(connected?'Simulated connection on. No radio is connected.':'Simulated connection off.')}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';document.body.classList.toggle('light',theme==='light');$('themeBtn').textContent=theme==='dark'?'Use light theme':'Use dark theme';localStorage.setItem('veroTheme',theme)}
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
+function showModal(content){$('modal').innerHTML=content;$('modal').classList.toggle('sstv-modal',content.includes('sstv-workspace'));$('modalBack').classList.add('show')}
+function closeModal(){$('modalBack').classList.remove('show')}
+function renderChannels(){let q=($('channelSearch')?.value||'').toLowerCase(),g=$('channelGroup')?.value||'all';let list=channels.filter(c=>(g==='all'||c.group===g)&&(c.name.toLowerCase().includes(q)||c.freq.includes(q)));$('channelList').innerHTML=list.map(c=>`<div class="item"><div class="row between"><strong>${c.name}</strong><span class="pill">${c.group}</span></div><div class="sub">${c.freq} MHz · ${c.band} · ${c.mode} · ${c.offset} · Tone ${c.tone}</div><div class="item-actions"><button class="small" onclick="loadByName('${encodeURIComponent(c.name)}','A')">A</button><button class="small" onclick="loadByName('${encodeURIComponent(c.name)}','B')">B</button><button class="small" onclick="saveChannelGroup('${encodeURIComponent(c.name)}')">Save</button></div></div>`).join('')||'<div class="muted">No matching channels.</div>'}
+function loadByName(name,v){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;if(v==='A')fa=Number(c.freq);else fb=Number(c.freq);selectVFO(v);updateRadio();go('radio');toast(c.name+' loaded to VFO '+v)}
+function loadChannel(i,v){let c=channels[i];if(!c)return;if(v==='A')fa=Number(c.freq);else fb=Number(c.freq);selectVFO(v);updateRadio();toast(c.name+' loaded to '+v)}
+function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><button class="small" onclick="closeModal()">✕</button></div><div class="field"><label>Name</label><input id="newName" placeholder="Channel name"></div><div class="field" style="margin-top:9px"><label>Frequency (MHz)</label><input id="newFreq" inputmode="decimal" placeholder="146.520"></div><div class="field" style="margin-top:9px"><label>Group</label><select id="newGroup"><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveChannel()">Save channel</button></div>`)}
+function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderChannels();toast('Channel saved in this browser.')}
+function renderRepeaters(){let q=($('repSearch')?.value||'').toLowerCase(),b=$('repBand')?.value||'all';let rows=repeaters.filter(r=>(b==='all'||r.band===b)&&Object.values(r).join(' ').toLowerCase().includes(q));$('repeaterList').innerHTML=rows.map((r,i)=>`<div class="item"><div class="row between"><strong>${r.name}</strong><span class="pill">${r.band}</span></div><div class="sub">${r.call} · RX ${r.rx} MHz · TX ${r.tx} MHz · ${r.tone} · ${r.distance}</div><div class="item-actions"><button class="small" onclick="loadRepeater(${i},'A')">A</button><button class="small" onclick="loadRepeater(${i},'B')">B</button><button class="small" onclick="saveRepeater(${i})">Save</button></div></div>`).join('')||'<div class="muted">No sample repeaters match.</div>'}
+function loadRepeater(i,v){let r=repeaters[i];if(!r)return;if(v==='A')fa=Number(r.rx);else fb=Number(r.rx);selected=v;tx=v;updateRadio();go('radio');toast('Sample repeater output loaded to VFO '+v+'.') }
+function saveChannelGroup(name){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;let g=prompt('Save to which group?',c.group||'Favorites');if(g){c.group=g;persist();renderChannels();toast('Saved to '+g)}}
+function deliveryChanged(){let v=$('delivery').value,msg={nearby:'Uses the radio APRS RF path. Direct reach depends on terrain, antenna, power and stations actually heard.',digipeater:'Uses a configured digipeater path. A path should be selected from verified local network information, not assumed coverage.',internet:'Requires Internet and APRS-IS connectivity. This is not a direct RF transmission.',hybrid:'A production implementation must coordinate RF and APRS-IS paths and deduplicate messages where possible.'};$('deliveryHelp').textContent=msg[v]}
+function sendAPRS(){let to=$('aprsTo').value.trim(),body=$('aprsMessage').value.trim();if(!to||!body){toast('Enter a recipient and message.');return}let method=$('delivery').selectedOptions[0].text;inbox.unshift({type:'APRS',title:'To '+to,body:body+' · Method: '+method,status:'Queued (simulated)',time:'Just now'});renderInbox();$('aprsMessage').value='';$('charCount').textContent='0 / 67';toast('Added to simulated outbox. Nothing was transmitted.');}
+function useTemplate(){showModal(`<div class="modalhead"><h2>Message templates</h2><button class="small" onclick="closeModal()">✕</button></div><div class="list">${[['I’m OK','I am OK. No assistance needed.'],['Need assistance','I need assistance. Please contact me.'],['What is your location?','What is your current location?'],['Running late','I am running late.'],['Arrived safely','I have arrived safely.'],['Please acknowledge','Please acknowledge receipt.'],['Emergency','EMERGENCY: I need immediate assistance.']].map((t,i)=>`<div class="item"><strong>${t[0]}</strong><div class="sub">${t[1]}</div><button class="small" onclick="chooseTemplate(${i})">Use template</button></div>`).join('')}</div>`)}
+function chooseTemplate(i){let a=[['I’m OK','I am OK. No assistance needed.'],['Need assistance','I need assistance. Please contact me.'],['What is your location?','What is your current location?'],['Running late','I am running late.'],['Arrived safely','I have arrived safely.'],['Please acknowledge','Please acknowledge receipt.'],['Emergency','EMERGENCY: I need immediate assistance.']][i];if(i===6&&$('confirmEmergency').checked){showModal(`<h2>Confirm emergency template</h2><p>This is only a message template in a demo. In a real app, confirm recipient, channel, location and transmission method before sending.</p><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="putTemplate('${a[1]}')">Use template</button></div>`);return}putTemplate(a[1])}
+function putTemplate(t){$('aprsMessage').value=t;$('charCount').textContent=t.length+' / 67';closeModal()}
+function setService(s){$('delivery').value=s==='email'?'internet':'nearby';deliveryChanged();$('aprsTo').value=s==='email'?'EMAIL-2':'';$('aprsMessage').value=s==='email'?'name@example.com Your message here':'';$('charCount').textContent=$('aprsMessage').value.length+' / 67';toast('Email gateway format is illustrative; check current gateway instructions.')}
+function renderInbox(){let rows=inbox;$('inbox').innerHTML=rows.map(x=>'<div class="item"><strong>'+x.title+'</strong><div class="sub">'+x.body+'</div><div class="sub">'+(x.time?x.time+' · ':'')+x.status+'</div></div>').join('')||'<div class="muted">No messages yet.</div>';}
+let sstvTab='receive',sstvReceivedImage=null,sstvSelectedImage=null,sstvGallery=[];
+try{sstvGallery=JSON.parse(localStorage.getItem('veroSSTVGallery')||'[]')}catch(e){sstvGallery=[]}
+function openSSTV(){sstvTab='receive';sstvReceivedImage=null;sstvSelectedImage=null;renderSSTVWorkspace();}
+function renderSSTVWorkspace(){
+ let tabs=`<div class="modalhead"><h2>SSTV image workspace</h2><button class="small" onclick="closeModal()">✕</button></div><div class="tabs"><button class="${sstvTab==='receive'?'active':''}" onclick="setSSTVTab('receive')">Receive</button><button class="${sstvTab==='send'?'active':''}" onclick="setSSTVTab('send')">Choose picture</button><button class="${sstvTab==='gallery'?'active':''}" onclick="setSSTVTab('gallery')">Saved pictures (${sstvGallery.length})</button></div>`;
+ let body='';
+ if(sstvTab==='receive'){
+  body=`<div class="statusline warn">Prototype only — no radio audio or SSTV decoder is connected.</div><p class="notice">Receive one SSTV image at a time. A real decoder must identify the received mode, show synchronization/decoding progress, and preserve incomplete or failed receptions without pretending they are complete.</p><div class="field"><label>Receive mode</label><select id="sstvReceiveMode"><option>Auto-detect supported mode</option><option>Robot 36</option><option>Robot 72</option><option>Scottie S1</option><option>Martin M1</option></select></div><div class="row wrap" style="margin-top:10px"><button class="primary grow" onclick="simulateSSTVReceive()">Receive one image · demo</button>${sstvReceivedImage?'<button class="grow" onclick="saveSSTVReceived()">Save picture</button>':''}</div>${sstvReceivedImage?`<img class="sstv-preview" alt="Simulated received SSTV picture" src="${sstvReceivedImage}"><div class="notice">Sample image only · received from a simulated source. It was not decoded from radio audio.</div>`:''}`;
+ }else if(sstvTab==='send'){
+  body=`<div class="statusline warn">Picture selection and preview are available in this prototype. RF transmission is not implemented.</div><div class="field" style="margin-top:10px"><label>Choose a picture from this device</label><input type="file" accept="image/*" onchange="chooseSSTVImage(this)"></div>${sstvSelectedImage?`<img class="sstv-preview" alt="Selected picture preview" src="${sstvSelectedImage}"><div class="row wrap" style="margin-top:10px"><button class="primary grow" onclick="prepareSSTVTransmission()">Prepare SSTV picture</button><button class="grow" onclick="saveSSTVSelected()">Save to picture gallery</button></div>`:'<div class="statusline" style="margin-top:10px">Choose an image to preview it here.</div>'}<p class="notice">A production version must resize/crop the image, select a compatible SSTV mode, and verify the radio's audio/PTT path before enabling transmission.</p>`;
+ }else{
+  body=sstvGallery.length?`<div class="sstv-gallery">${sstvGallery.map((item,i)=>`<div class="item"><img src="${item.data}" alt="${item.name}"><strong>${item.name}</strong><div class="sub">${item.date}</div><div class="item-actions"><button class="small" onclick="downloadSSTVImage(${i})">Save file</button><button class="small" onclick="removeSSTVImage(${i})">Remove</button></div></div>`).join('')}</div>`:'<div class="statusline">No saved pictures yet. Receive a sample image or choose a picture to add it to this gallery.</div>';
+ }
+ showModal(`<div id="sstv-workspace">${tabs}<div id="sstv-workspace-content">${body}</div></div>`);
+}
+function setSSTVTab(tab){sstvTab=tab;renderSSTVWorkspace()}
+function sampleSSTVImage(){let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#193d61"/><stop offset="1" stop-color="#d68b57"/></linearGradient></defs><rect width="640" height="420" fill="url(#sky)"/><circle cx="490" cy="115" r="45" fill="#f4d28b"/><path d="M0 310 L145 170 250 290 370 135 640 320 V420 H0Z" fill="#263c4d"/><path d="M0 350 Q170 300 320 355 T640 340 V420 H0Z" fill="#182b38"/><text x="32" y="390" font-family="sans-serif" font-size="22" fill="#fff">VERO · SSTV TEST IMAGE</text></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+function simulateSSTVReceive(){sstvReceivedImage=sampleSSTVImage();renderSSTVWorkspace();toast('Sample SSTV image ready. No radio signal was received.')}
+function chooseSSTVImage(input){let file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Please choose an image file.');return}if(file.size>4*1024*1024){toast('For this prototype, choose an image smaller than 4 MB.');return}let reader=new FileReader();reader.onload=()=>{sstvSelectedImage=String(reader.result);renderSSTVWorkspace()};reader.onerror=()=>toast('Could not read that image.');reader.readAsDataURL(file)}
+function storeSSTVImage(data,name){let next=[{data,name,date:new Date().toLocaleString()},...sstvGallery].slice(0,12);try{localStorage.setItem('veroSSTVGallery',JSON.stringify(next));sstvGallery=next;toast('Picture saved in this browser.')}catch(e){toast('Browser storage is full; picture was not saved.')}}
+function saveSSTVReceived(){if(!sstvReceivedImage)return;storeSSTVImage(sstvReceivedImage,'Received SSTV sample');renderSSTVWorkspace()}
+function saveSSTVSelected(){if(!sstvSelectedImage)return;storeSSTVImage(sstvSelectedImage,'Selected picture');renderSSTVWorkspace()}
+function prepareSSTVTransmission(){if(!sstvSelectedImage)return;toast('Picture prepared for review; no radio transmission is available in this prototype.')}
+function downloadSSTVImage(i){let item=sstvGallery[i];if(!item)return;let mime=(item.data.match(/^data:([^;,]+)/)||[])[1]||'image/png',ext=mime.includes('svg')?'svg':mime.includes('jpeg')||mime.includes('jpg')?'jpg':'png';let a=document.createElement('a');a.href=item.data;a.download='vero-sstv-picture-'+(i+1)+'.'+ext;a.click()}
+function removeSSTVImage(i){sstvGallery.splice(i,1);try{localStorage.setItem('veroSSTVGallery',JSON.stringify(sstvGallery))}catch(e){}renderSSTVWorkspace()}
+function openFeedback(){showModal(`<div class="modalhead"><h2>Give feedback</h2><button class="small" onclick="closeModal()">✕</button></div><p class="muted tiny">Tell us what to change. You can identify a screen or control and describe what feels confusing or missing.</p><div class="field"><label>Screen / element</label><select id="fbArea"><option>Radio screen</option><option>Frequency keypad / tuning</option><option>A/B and dual watch</option><option>APRS composer</option><option>Repeater finder</option><option>Channels</option><option>Messages / inbox</option><option>Explore / SSTV</option><option>Settings</option><option>Other</option></select></div><div class="field" style="margin-top:10px"><label>What should change?</label><textarea id="fbText" placeholder="For example: make the A/B select control larger…"></textarea></div><div class="field" style="margin-top:10px"><label>Priority</label><select id="fbPriority"><option>Usability issue</option><option>Feature request</option><option>Visual adjustment</option><option>Bug / unexpected behavior</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="submitFeedback()">Submit feedback</button></div>`)}
+function submitFeedback(){let area=$('fbArea').value,body=$('fbText').value.trim(),p=$('fbPriority').value;if(!body){toast('Please describe the feedback.');return}inbox.unshift({type:'System',title:'Prototype feedback: '+area,body:body,status:p,time:'Just now'});renderInbox();closeModal();toast('Feedback saved in this browser session.')}
+function persist(){localStorage.setItem('veroChannels',JSON.stringify(channels))}
+function exportData(){let blob=new Blob([JSON.stringify({channels,inbox,fa,fb,selected,tx,dw},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vero-radio-prototype-data.json';a.click();URL.revokeObjectURL(a.href)}
+function resetData(){if(!confirm('Reset channel sample data?'))return;localStorage.removeItem('veroChannels');channels=[{name:'2m Calling',freq:'146.520',band:'2m',group:'Local',mode:'FM',tone:'None',offset:'Simplex'},{name:'Local Repeater 147.000',freq:'147.000',band:'2m',group:'Local',mode:'FM',tone:'107.2 Hz',offset:'-0.600'},{name:'70cm Simplex',freq:'446.000',band:'70cm',group:'Favorites',mode:'FM',tone:'None',offset:'Simplex'},{name:'Travel 2m',freq:'146.940',band:'2m',group:'Travel',mode:'FM',tone:'100.0 Hz',offset:'-0.600'},{name:'Emergency Coordination',freq:'146.550',band:'2m',group:'Emergency',mode:'FM',tone:'None',offset:'Simplex'}];renderChannels();toast('Sample channels restored.')}
+$('aprsMessage').addEventListener('input',e=>{$('charCount').textContent=e.target.value.length+' / 67'});
+try{let saved=JSON.parse(localStorage.getItem('veroChannels'));if(saved?.length)channels=saved;let imported=JSON.parse(localStorage.getItem('veroImportedRepeaters')||'[]');if(imported.length)repeaters=repeaters.concat(imported);let t=localStorage.getItem('veroTheme');if(t){theme=t;document.body.classList.toggle('light',theme==='light');$('themeBtn').textContent=theme==='dark'?'Use light theme':'Use dark theme'}}catch(e){}
+updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();try{let vis=localStorage.getItem('veroShowVfoStrip');if(vis==='0')toggleVfoStrip(false);$('hold').value='0.5';}catch(e){}
+</script>
+</body></html>
