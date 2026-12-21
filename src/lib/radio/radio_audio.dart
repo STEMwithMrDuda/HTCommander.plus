@@ -582,15 +582,9 @@ class RadioAudio {
     _allowTransmit = allowed;
     if (allowed) return;
 
-    // Cancel at the audio engine, not only in the UI. Also clear the radio's
-    // hardware-TNC queue so an ACK cannot start a later fragment after disable.
+    // Cancel at the audio engine, not only in the UI. The Radio independently
+    // observes this global setting and clears its hardware-TNC queue.
     _sendToEngine(<String, Object?>{'cmd': 'cancelTx'});
-    _broker.dispatch(
-      deviceId: deviceId == 0 ? radio.deviceId : deviceId,
-      name: 'CancelDataTransmit',
-      data: null,
-      store: false,
-    );
   }
 
   void _onCancelVoiceTransmit(int deviceId, String name, Object? data) {
