@@ -88,4 +88,36 @@ void main() {
       }
     });
   });
+
+  group('Plus bridge bounded integer validation', () {
+    test('accepts whole numbers within the requested range', () {
+      expect(
+        parseVeroBridgeInteger(15, minimum: 0, maximum: 15),
+        15,
+      );
+      expect(
+        parseVeroBridgeInteger(0.0, minimum: 0, maximum: 15),
+        0,
+      );
+    });
+
+    test('rejects fractional, non-finite, and out-of-range values', () {
+      for (final value in <Object?>[
+        null,
+        '5',
+        1.5,
+        -1,
+        16,
+        double.nan,
+        double.infinity,
+      ]) {
+        expect(
+          parseVeroBridgeInteger(value, minimum: 0, maximum: 15),
+          isNull,
+          reason: 'value: $value',
+        );
+      }
+    });
+  });
+
 }
