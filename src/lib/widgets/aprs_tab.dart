@@ -2276,12 +2276,22 @@ class _AprsTabState extends State<AprsTab>
     }
   }
 
-  /// Handles a "Message this station" request from the Map tab. When the
-  /// station is a known APRS contact it opens that conversation; otherwise it
-  /// opens the combined "All Messages" feed and pre-fills the destination.
+  /// Handles map requests to message a station. Requests may be a callsign
+  /// string (legacy) or a map containing a callsign and an optional editable
+  /// draft, such as the selected station's reported coordinates.
   void _onMessageStationRequested(int deviceId, String name, dynamic data) {
-    if (data is! String || data.trim().isEmpty || !mounted) return;
-    final callsign = data.trim().toUpperCase();
+    if (!mounted) return;
+    String callsign;
+    String? draft;
+    if (data is String) {
+      callsign = data.trim().toUpperCase();
+    } else if (data is Map) {
+      callsign = data['callsign']?.toString().trim().toUpperCase() ?? '';
+      draft = data['draft']?.toString();
+    } else {
+      return;
+    }
+    if (callsign.isEmpty) return;
     if (_isAprsContact(callsign)) {
       _openConversation(callsign);
     } else {
@@ -2289,6 +2299,13 @@ class _AprsTabState extends State<AprsTab>
       // destination so the user can message them.
       _openAllMessages();
       _setReceiver(callsign);
+    }
+    if (draft != null && draft.trim().isNotEmpty) {
+      _messageController.text = draft;
+      _messageController.selection = TextSelection.collapsed(
+        offset: _messageController.text.length,
+      );
+      _messageFocusNode.requestFocus();
     }
   }
 
