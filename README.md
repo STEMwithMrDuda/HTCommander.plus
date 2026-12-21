@@ -14,7 +14,7 @@ An Amateur radio license is required to transmit using this software. You can ge
 
 The **Plus** interface sits alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
 
-The VERO Home dashboard includes a live APRS weather-station snapshot populated from decoded weather packets, with station identity, source, report age and reported measurements. Forecast requests remain a separate WXBOT action; no sample weather values are presented as live observations. The Home page also provides compact APRS map, nearby-activity and recent-message areas.
+The VERO Home dashboard includes a live APRS weather-station snapshot populated from decoded weather packets, with station identity, source, report age and reported measurements. Forecast requests remain a separate WXBOT action; no sample weather values are presented as live observations. The Home page also provides an APRS map shortcut and dedicated nearby-activity and recent-message areas, ready for live packet and inbox bindings.
 
 The Plus interface includes an optional layout editor. Users can hide and move available widgets between pages, reorder widgets, create custom pages, and remove custom pages. Layouts are saved locally. Each built-in page can be restored independently, or the entire Plus interface can be reset to the original VERO arrangement without erasing radio configuration, channels, contacts, or messages. The original VERO layout remains the built-in default. The widget catalog will grow as additional verified HTCommander features are integrated into Plus.
 
