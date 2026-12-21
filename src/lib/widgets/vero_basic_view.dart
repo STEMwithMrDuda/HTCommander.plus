@@ -135,6 +135,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
+      if (action == 'openTab') {
+        final tab = data['tab'] as String?;
+        if (tab == null) return;
+        widget.onAdvanced();
+        _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: tab, store: false);
+        return;
+      }
       if (action == 'connect') {
         _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
         return;
