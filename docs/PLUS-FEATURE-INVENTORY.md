@@ -455,7 +455,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### 4.19 Plus radio connection shortcut (2026-12-21)
 - **Implemented (source-level):** The Plus header and Settings “Connect” actions now dispatch HTCommander's existing RadioConnect request when disconnected, opening the native radio picker. When already connected, the same action opens the existing radio controls for management or switching.
 - **Rationale:** The previous Plus button always navigated to Classic, despite being labeled “Connect.” This now matches the visible action while reusing the upstream connection flow.
-- **Validation:** Flutter CI is pending for the current batch; Bluetooth discovery and connection still require runtime testing on a supported device.
+- **Validation:** Flutter CI analysis and all 2,261 automated tests passed in run 50861726652. Bluetooth discovery and connection still require runtime testing on a supported device.
 
 ### 4.20 Radio-first landing screen (2026-12-21) — superseded
 - This interim change made the A/B radio console the default landing screen. It was reverted after review because it departed from the original VERO-inspired Home dashboard concept.
@@ -466,7 +466,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Persistent frequencies:** The compact A/B frequency strip remains at the top across pages and can be disabled in Display preferences, matching the VERO concept.
 - **Layout behavior:** The active navigation state, layout-editor fallback, page-removal return path, and reset-to-default return path now consistently use Home.
 - **Rationale:** This restores the intended VERO-inspired at-a-glance dashboard rather than treating Plus as a radio-console-first interface.
-- **Validation:** Source change committed; CI and device runtime validation are pending.
+- **Validation:** Source change committed and passed Flutter CI analysis plus the full automated test suite in run 50861726652. Device runtime validation remains outstanding.
 
 
 ## Meshtastic integration — deferred pending legal reuse review (2026-12-21)
