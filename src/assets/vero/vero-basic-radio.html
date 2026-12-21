@@ -106,7 +106,9 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="weather-hero"><div><div class="weather-temp" id="homeWeatherTemp">—</div><div class="tiny muted" id="homeWeatherStation">No APRS weather station heard yet</div></div><span class="pill" id="homeWeatherAge">No report</span></div>
  <div class="weather-metrics"><div class="metric"><b id="homeWeatherWind">—</b><span>Wind</span></div><div class="metric"><b id="homeWeatherRain">—</b><span>Rain</span></div><div class="metric"><b id="homeWeatherPressure">—</b><span>Pressure</span></div></div>
  <div class="list" id="homeWeatherStations" style="margin-top:10px"><div class="item muted">Decoded reports from nearby APRS weather stations will appear here.</div></div>
- <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><button class="small" onclick="go('aprs')">All APRS weather reports</button><span class="tiny muted">Station observations and forecasts are shown separately.</span></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button><button class="small" onclick="go('aprs')">All APRS weather reports</button></div>
+ <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalHome">Automatic RF request interval</label><select id="wxBotIntervalHome" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoHome" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
+ <div class="tiny muted" id="wxBotAutoStatus">Automatic requests are off. Forecasts are separate from APRS station observations.</div>
 </div>
 <div class="home-snapshot">
  <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
@@ -176,7 +178,11 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div class="card" id="aprsWeatherCard" style="margin-top:12px">
  <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
  <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
- <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Forecasts are separate from weather-station observations.</span></div>
+ <div id="wxBotForecasts" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button></div>
+ <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalAprs">Automatic RF request interval</label><select id="wxBotIntervalAprs" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoAprs" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
+ <div class="tiny muted" id="wxBotAutoStatusAprs">Automatic requests are off. Scheduled requests use RF only.</div>
+ <div class="notice">Automatic requests are off by default, use your saved WXBOT location and forecast settings, and transmit over RF only. No Internet fallback is used.</div>
 </div>
 </section>
 
@@ -357,6 +363,14 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       window.VeroBridge.postMessage(JSON.stringify({action,...data}));
     else toast('Radio bridge is not available.');
   };
+  // Restore Plus WXBOT automation controls. The native APRS tab owns the
+  // scheduler and performs scheduled transmissions over RF only.
+  let wxAuto=false,wxInterval=60;
+  try{wxAuto=localStorage.getItem('veroWxBotAuto')==='1';wxInterval=Number(localStorage.getItem('veroWxBotInterval')||60);if(![30,60,120,240].includes(wxInterval))wxInterval=60;}catch(e){}
+  ['wxBotAutoHome','wxBotAutoAprs'].forEach(id=>{const el=$(id);if(el)el.checked=wxAuto;});
+  ['wxBotIntervalHome','wxBotIntervalAprs'].forEach(id=>{const el=$(id);if(el)el.value=String(wxInterval);});
+  ['wxBotAutoStatus','wxBotAutoStatusAprs'].forEach(id=>{const el=$(id);if(el)el.textContent=wxAuto?'Automatic RF requests enabled · using saved WXBOT settings':'Automatic requests are off';});
+  send('setWxBotAuto',{enabled:wxAuto,intervalMinutes:wxInterval});
   // Start with no illustrative radio values. Native state fills these fields.
   channels=[];repeaters=[];inbox=[];fa=0;fb=0;updateRadio();renderChannels();renderRepeaters();renderInbox();
   const repeaterCard=$('repeaterList')?.closest('.card');
@@ -450,11 +464,39 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       body.append(title,detail,when);row.append(body);messageHost.append(row);
     });
   };
+  window.renderWxBotForecasts=function(items){
+    const host=$('wxBotForecasts');if(!host)return;
+    const rows=Array.isArray(items)?items:[];
+    host.replaceChildren();
+    if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No WXBOT forecast replies received yet.';host.append(empty);return;}
+    rows.forEach(item=>{
+      const card=document.createElement('div');card.className='item';
+      const title=document.createElement('strong');title.textContent='WXBOT forecast · '+(item.sender||'WXBOT');
+      const body=document.createElement('div');body.className='tiny';body.style.whiteSpace='pre-wrap';body.textContent=item.text||'Forecast response contained no readable text.';
+      const meta=document.createElement('div');meta.className='tiny muted';const stamp=Date.parse(item.time||'');meta.textContent=(Number.isFinite(stamp)?new Date(stamp).toLocaleString():'Time unavailable')+' · Received '+(item.source==='APRS-IS'?'via APRS-IS (Internet)':'over radio (RF)');
+      card.append(title,body,meta);host.append(card);
+    });
+  };
+  window.setWxBotInterval=function(value){
+    const n=Number(value);if(![30,60,120,240].includes(n))return;
+    try{localStorage.setItem('veroWxBotInterval',String(n));}catch(e){}
+    const a=$('wxBotIntervalHome'),b=$('wxBotIntervalAprs');if(a)a.value=String(n);if(b)b.value=String(n);
+    send('setWxBotAuto',{enabled:$('wxBotAutoHome')?.checked===true||$('wxBotAutoAprs')?.checked===true,intervalMinutes:n});
+  };
+  window.setWxBotAuto=function(enabled){
+    const a=$('wxBotAutoHome'),b=$('wxBotAutoAprs');if(a)a.checked=!!enabled;if(b)b.checked=!!enabled;
+    const interval=Number($('wxBotIntervalHome')?.value||$('wxBotIntervalAprs')?.value||60);
+    try{localStorage.setItem('veroWxBotAuto',enabled?'1':'0');localStorage.setItem('veroWxBotInterval',String(interval));}catch(e){}
+    const status=enabled?'Automatic RF requests enabled · using saved WXBOT settings':'Automatic requests are off';
+    ['wxBotAutoStatus','wxBotAutoStatusAprs'].forEach(id=>{const el=$(id);if(el)el.textContent=status;});
+    send('setWxBotAuto',{enabled:!!enabled,intervalMinutes:interval});
+  };
   window.renderAprsPage=function(snapshot){
     const activityHost=$('aprsActivityList'),messageHost=$('aprsMessagesList');
     if(!activityHost||!messageHost)return;
     const activity=Array.isArray(snapshot?.activity)?snapshot.activity:[];
     const messages=Array.isArray(snapshot?.messages)?snapshot.messages:[];
+    renderWxBotForecasts(snapshot?.wxBotForecasts||[]);
     const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
     activityHost.replaceChildren();
     if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
