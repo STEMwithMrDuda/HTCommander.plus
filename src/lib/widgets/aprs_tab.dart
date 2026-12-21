@@ -1068,14 +1068,14 @@ class _AprsTabState extends State<AprsTab>
     final args = data;
     final isSender = !args.ax25Packet.incoming;
     _addAprsPacket(args.aprsPacket, isSender);
-    if (!isSender &&
-        !args.aprsPacket.fromAprsIs &&
-        args.aprsPacket.dataType == PacketDataType.message &&
-        args.aprsPacket.sourceCallsignWithId
-            .toUpperCase().startsWith('WXBOT') &&
-        _callsign.trim().isNotEmpty &&
-        aprsPeerKey(args.aprsPacket.messageData.addressee) ==
-            aprsPeerKey(_callsign)) {
+    if (args.aprsPacket.dataType == PacketDataType.message &&
+        isMatchingWxBotRfReply(
+          incoming: !isSender,
+          fromAprsIs: args.aprsPacket.fromAprsIs,
+          source: args.aprsPacket.sourceCallsignWithId,
+          addressee: args.aprsPacket.messageData.addressee,
+          localCallsign: _callsign,
+        )) {
       // Only a real RF reply satisfies an RF request. APRS-IS copies are
       // displayed in the forecast list but do not release the RF pending gate.
       _setWxBotRequestPending(false);
@@ -1919,9 +1919,7 @@ class _AprsTabState extends State<AprsTab>
   /// The timeout prevents a missing gateway reply from permanently blocking
   /// future requests. Only an actual matching RF reply clears this early.
   void _setWxBotRequestPending(bool pending) {
-    final until = pending
-        ? DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch
-        : 0;
+    final until = pending ? wxBotPendingUntil(DateTime.now()) : 0;
     _broker.dispatch(
       deviceId: 1,
       name: 'WxBotPendingUntil',
@@ -1936,7 +1934,7 @@ class _AprsTabState extends State<AprsTab>
     final remainingMs = until - DateTime.now().millisecondsSinceEpoch;
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = null;
-    _wxBotRequestPending = remainingMs > 0;
+    _wxBotRequestPending = isWxBotRequestPending(until, DateTime.now());
     if (_wxBotRequestPending) {
       _wxBotPendingTimer = Timer(Duration(milliseconds: remainingMs), () {
         _setWxBotRequestPending(false);
@@ -1966,21 +1964,23 @@ class _AprsTabState extends State<AprsTab>
   /// fallback is permitted for automatic requests; missing RF prerequisites
   /// simply skip this cycle without transmitting.
   void _sendAutomaticWxBotRequest() {
-    if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
+    if (!mounted) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
-    if (location.isEmpty) return;
+    final radioDeviceId = _getPreferredAprsRadioDeviceId();
+    if (!canSendAutomaticWxBotRequest(
+      enabled: _wxBotAutoEnabled,
+      pending: _wxBotRequestPending,
+      location: location,
+      radioDeviceId: radioDeviceId,
+      allowTransmit: _allowTransmit,
+      radioLocked: _isRadioLockedForOtherUsage,
+    )) return;
     final request = buildWxBotRequestMessage(
       location: location,
       timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
       reportIndex: _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0,
     );
     if (request == null) return;
-    // Scheduled requests fail quietly when there is no usable RF path.
-    // Do not show a repeated snackbar every interval while disconnected.
-    final radioDeviceId = _getPreferredAprsRadioDeviceId();
-    if (radioDeviceId <= 0 || !_allowTransmit || _isRadioLockedForOtherUsage) {
-      return;
-    }
     _setWxBotRequestPending(true);
     _broker.dispatch(
       deviceId: _aprsDeviceId,
