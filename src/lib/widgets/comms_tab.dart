@@ -154,6 +154,9 @@ class _CommsTabState extends State<CommsTab>
   /// because software-modem audio is always sent on VFO A and would go out on
   /// the APRS channel. Driven by the radio's 'Settings' (channelA) + 'Channels'.
   bool _isVfoAAprs = false;
+  bool _isVfoANoaa = false;
+
+  bool get _isVfoATransmitBlocked => _isVfoAAprs || _isVfoANoaa;
 
   /// The VFO A channel id of the current radio, or -1 when unknown. Used to
   /// open the channel editor from the de-emphasis warning banner.
@@ -603,7 +606,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs;
+      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoATransmitBlocked;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -1234,6 +1237,7 @@ class _CommsTabState extends State<CommsTab>
       }
     }
     _isVfoAAprs = isAprs;
+    _isVfoANoaa = _vfoAChannelId >= 254;
     _vfoADeemphasis = deemphasis;
     _audioRelayEnabled = audioRelay;
   }
@@ -1579,7 +1583,7 @@ class _CommsTabState extends State<CommsTab>
       _isPhysicalRadioSelected &&
       _currentRadioDeviceId >= 100 &&
       _allowTransmit &&
-      !_isVfoAAprs &&
+      !_isVfoATransmitBlocked &&
       !_isTransmitting &&
       !(_lockStates[_currentRadioDeviceId]?.isLocked ?? false);
 
@@ -2102,6 +2106,8 @@ class _CommsTabState extends State<CommsTab>
       message = l10n.commsAprsSatelliteUseAprsTab;
     } else if (_aprsRadioTransmitActive) {
       message = 'APRS packet is being transmitted. PTT will be available when it finishes.';
+    } else if (_isVfoANoaa) {
+      message = 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     } else if (_isVfoAAprs) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (_isTransmitting) {
@@ -2171,7 +2177,7 @@ class _CommsTabState extends State<CommsTab>
       _audioEnabled &&
       _isCurrentRadioConnected &&
       !_isRadioLocked &&
-      !_isVfoAAprs;
+      !_isVfoATransmitBlocked;
 
   /// Switches the Morse Key sub-mode (Off/Test/Live) and notifies the handler.
   void _setMorseKeyMode(MorseKeyMode mode) {
@@ -2241,7 +2247,7 @@ class _CommsTabState extends State<CommsTab>
   bool get _canSend {
     if (_isTransmitting) return false;
     if (_isRadioLocked) return false;
-    if (_isVfoAAprs) return false;
+    if (_isVfoATransmitBlocked) return false;
     if (_currentMode == VoiceTransmitMode.chat) {
       return _isCurrentRadioConnected;
     }
@@ -2303,7 +2309,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       MicrophoneCapture.isSupported &&
       !_isRadioLocked &&
-      !_isVfoAAprs &&
+      !_isVfoATransmitBlocked &&
       !_aprsRadioTransmitActive &&
       (!_isTransmitting || _pttActive);
   
@@ -2313,6 +2319,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isCurrentRadioConnected) return 'Connect a radio first.';
     if (!_audioEnabled) return 'Enable radio audio to use PTT.';
     if (_isRadioLocked) return 'The radio is busy with another feature.';
+    if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
     if (_aprsRadioTransmitActive) return 'An APRS packet is finishing; try again shortly.';
     if (_isTransmitting && !_pttActive) return 'Finish the current audio transmission first.';
@@ -2548,7 +2555,7 @@ class _CommsTabState extends State<CommsTab>
       }
       if (validA) break;
     }
-    if (!validA || _isVfoAAprs) return false;
+    if (!validA || _isVfoATransmitBlocked) return false;
     final selected = raw['doubleChannel'] as int;
     if (selected == 0 || selected == 1) return true;
 
