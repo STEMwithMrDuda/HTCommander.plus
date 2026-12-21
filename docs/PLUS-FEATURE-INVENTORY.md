@@ -357,14 +357,14 @@ A focused source audit identified the following integration constraints. These a
 
 ### Task 3 — Complete weather/WXBOT lifecycle tests
 
-- Test manual-versus-automatic request de-duplication.
-- Test pending-state sharing between Plus and Classic.
-- Test that a matching RF reply clears the pending request and that the five-minute timeout releases it if no matching reply arrives.
-- Test no-radio, permission-disabled, radio-locked, and invalid-settings skip conditions.
-- Verify that an APRS-IS reply does not falsely satisfy an RF-only WXBOT request.
-- Keep the scheduler's documented in-process-only behavior. Do not add background-service complexity.
+- Added shared, testable WXBOT lifecycle decisions in `src/lib/aprs/wxbot_request.dart` and wired the APRS tab to use them for the five-minute pending deadline, automatic-send prerequisites, and matching RF-reply recognition.
+- Added regression tests for the common pending gate and its five-minute expiry. Manual requests check the same pending state before opening the dialog and again after it closes; automatic requests refuse to start while that state is pending. The persisted `WxBotPendingUntil` broker value is the shared state consumed by the APRS tab used by Plus and Classic.
+- Added tests for automatic-request skip conditions: disabled scheduler, already-pending request, blank/invalid location, no APRS radio, transmit permission disabled, and radio locked for another use. Invalid time/report indexes remain covered by the request-builder tests.
+- Added reply-matching tests proving that only an incoming RF WXBOT message addressed to the local callsign clears the gate; APRS-IS copies, outgoing messages, unrelated senders/addressees, and missing local callsign do not.
+- Automatic requests remain RF-only. Manual requests retain RF-first behavior with APRS-IS used only when no usable RF path exists. No background service was introduced; the periodic scheduler remains in-process and timer-based.
+- **Execution evidence:** Focused tests were added but have not yet been executed in this environment. Task 4's current full CI run must execute and pass them before the pre-hardware checklist can be considered fully green.
 
-**Completion evidence:** The lifecycle and skip-condition tests cover the listed cases and pass.
+**Completion evidence:** The lifecycle decision paths and listed regression cases are now covered in automated tests; execution is explicitly pending Task 4 CI.
 
 ### Task 4 — Run and obtain a fully green CI workflow
 
