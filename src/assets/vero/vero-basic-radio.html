@@ -236,7 +236,6 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <script>
 const $=id=>document.getElementById(id);
 let selected='A',tx='A',dw=false,connected=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
-let powerLevel={A:2,B:2};
 let channels=[];
 let repeaters=[];
 let inbox=[];
@@ -256,7 +255,7 @@ function updateRadio(){
  $('freqInput').value=fmt(selected==='A'?fa:fb);$('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
  $('txNotice').textContent='TX destination: '+tx+'. Selected VFO: '+selected+'. This is not a live transmit indicator.';
 }
-window.fa=146.520;window.fb=446.000;
+window.fa=0;window.fb=0;
 function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
 function cyclePower(v){powerLevel[v]=(powerLevel[v]+1)%3;updateRadio()}
 function toggleDW(){dw=!dw;updateRadio()}
@@ -397,6 +396,16 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(selected!=='A'){toast('Direct keypad tuning for VFO B is not exposed by the current HTCommander radio API.');return;}
     send('tune',{freqHz:Math.round(value*1000000)});
   };
+  // The modal keypad must use the same validated native tuner as the inline
+  // frequency field; never let a local HTML edit masquerade as a radio tune.
+  window.commitKey=function(){
+    const value=Number($('keyVal').value);
+    if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
+    if(editingFreq!=='A'){toast('Direct keypad tuning for VFO B is not exposed by the current HTCommander radio API.');return;}
+    closeModal();
+    send('tune',{freqHz:Math.round(value*1000000)});
+  };
+
   window.tune=function(dir){
     if(selected!=='A'){toast('Tuning VFO B is not exposed by the current HTCommander radio API.');return;}
     const step=Number($('step').value);
