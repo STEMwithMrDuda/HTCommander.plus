@@ -17,6 +17,7 @@ import '../services/data_broker_client.dart';
 import 'audio_engine.dart';
 import 'pcm_player.dart';
 import 'radio.dart';
+import 'transmit_permission.dart';
 
 /// Main-isolate host for the radio's Generic Audio RFCOMM channel.
 ///
@@ -107,7 +108,9 @@ class RadioAudio {
 
     // Global transmit permission. Disabling it cancels any queued/active PCM
     // immediately; the ingress check below also rejects late producer events.
-    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
+    _allowTransmit = transmitPermissionEnabled(
+      _broker.getValueDynamic(0, 'AllowTransmit', 0),
+    );
     _broker.subscribe(
       deviceId: 0,
       name: 'AllowTransmit',
@@ -513,10 +516,11 @@ class RadioAudio {
     final Object? requestedHold = data is Map
         ? (data['hold'] ?? data['Hold'])
         : null;
+    if (!mayAcceptVoiceTransmit(allowed: _allowTransmit, payload: data)) {
+      return;
+    }
     if (!_allowTransmit) {
-      if (requestedHold == false) {
-        _sendToEngine(<String, Object?>{'cmd': 'txHold', 'hold': false});
-      }
+      _sendToEngine(<String, Object?>{'cmd': 'txHold', 'hold': false});
       return;
     }
     if (!_running) {
@@ -574,11 +578,7 @@ class RadioAudio {
   }
 
   void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
-    final bool allowed = data is bool
-        ? data
-        : data is int
-        ? data == 1
-        : int.tryParse('$data') == 1;
+    final bool allowed = transmitPermissionEnabled(data);
     _allowTransmit = allowed;
     if (allowed) return;
 
