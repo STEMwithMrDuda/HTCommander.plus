@@ -555,6 +555,7 @@ class _CommsTabState extends State<CommsTab>
 
     // If the restored mode is PTT and a radio is ready, warm up the microphone.
     _updatePttMic();
+    _publishModernPttStatus();
   }
 
   /// Resolves the application-support directory path and re-attaches SSTV image
@@ -1003,6 +1004,7 @@ class _CommsTabState extends State<CommsTab>
         Map<String, dynamic>.from(data),
       );
     });
+    _publishModernPttStatus();
   }
 
   void _onAllStarNodeStateChanged(int deviceId, String name, Object? data) {
@@ -1247,7 +1249,10 @@ class _CommsTabState extends State<CommsTab>
       final pending = _pttVfoSelectionCompleter;
       if (pending != null && !pending.isCompleted) pending.complete(true);
     }
-    if (deviceId != _currentRadioDeviceId) return;
+    if (deviceId != _currentRadioDeviceId) {
+      _publishModernPttStatus();
+      return;
+    }
     final bool prevAprs = _isVfoAAprs;
     final bool prevDeemphasis = _vfoADeemphasis;
     final int prevChannelId = _vfoAChannelId;
@@ -1260,6 +1265,7 @@ class _CommsTabState extends State<CommsTab>
             prevAudioRelay != _audioRelayEnabled)) {
       setState(() {});
     }
+    _publishModernPttStatus();
   }
 
   /// Tracks the active software modem mode so the de-emphasis warning banner
@@ -1334,6 +1340,7 @@ class _CommsTabState extends State<CommsTab>
     if (data is bool) {
       setState(() => _audioEnabled = data);
       _updatePttMic();
+      _publishModernPttStatus();
     }
   }
 
@@ -1367,6 +1374,7 @@ class _CommsTabState extends State<CommsTab>
     // transmitting UI / red Cancel button.
     if (isDataFrame) return;
     setState(() => _isTransmitting = transmitting);
+    _publishModernPttStatus();
   }
 
   void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
@@ -2247,6 +2255,7 @@ class _CommsTabState extends State<CommsTab>
   void _onModernPttStart(int deviceId, String name, Object? data) {
     if (data == false || !mounted) return;
     _modernPttHeld = true;
+    _publishModernPttStatus();
     unawaited(_startModernPtt());
   }
 
@@ -2265,6 +2274,7 @@ class _CommsTabState extends State<CommsTab>
 
   void _onModernPttStop(int deviceId, String name, Object? data) {
     _modernPttHeld = false;
+    _publishModernPttStatus();
     if (mounted) unawaited(_stopPtt());
   }
 
@@ -2278,6 +2288,7 @@ class _CommsTabState extends State<CommsTab>
         : _aprsTncTransmitActive.remove(deviceId);
     if (changed && mounted && deviceId == _currentRadioDeviceId) {
       setState(() {});
+      _publishModernPttStatus();
     }
   }
 
@@ -2287,6 +2298,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether push-to-talk can be used right now (audio enabled, connected
   /// radio, supported microphone, and no conflicting transmission).
   bool get _canPtt =>
+      _allowTransmit &&
       _audioEnabled &&
       _isCurrentRadioConnected &&
       MicrophoneCapture.isSupported &&
@@ -2294,6 +2306,37 @@ class _CommsTabState extends State<CommsTab>
       !_isVfoAAprs &&
       !_aprsRadioTransmitActive &&
       (!_isTransmitting || _pttActive);
+  
+  String get _modernPttUnavailableReason {
+    if (!_pttModeSupported) return 'Microphone PTT is not supported on this platform.';
+    if (!_allowTransmit) return 'Transmit is disabled in HTCommander settings.';
+    if (!_isCurrentRadioConnected) return 'Connect a radio first.';
+    if (!_audioEnabled) return 'Enable radio audio to use PTT.';
+    if (_isRadioLocked) return 'The radio is busy with another feature.';
+    if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
+    if (_aprsRadioTransmitActive) return 'An APRS packet is finishing; try again shortly.';
+    if (_isTransmitting && !_pttActive) return 'Finish the current audio transmission first.';
+    if (_pttActive) return 'Transmitting · release to stop.';
+    if (_pttForwarding) return 'Finishing the previous transmission…';
+    return 'Hold to talk.';
+  }
+
+  void _publishModernPttStatus() {
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'ModernPttStatus',
+      data: <String, Object?>{
+        'available': _canPtt,
+        'active': _pttActive,
+        'draining': _pttForwarding && !_pttActive,
+        'starting': _pttStarting,
+        'reason': _modernPttUnavailableReason,
+        'radioDeviceId': _currentRadioDeviceId,
+      },
+      store: false,
+    );
+  }
+
 
   /// Whether the microphone should be kept warm: while PTT mode is selected and
   /// usable. Keeping it running avoids the audio-input warm-up latency on the
@@ -2313,6 +2356,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _stopPttMic();
     }
+    _publishModernPttStatus();
   }
 
   /// Starts (warms up) microphone capture so the first press transmits without
@@ -2324,6 +2368,7 @@ class _CommsTabState extends State<CommsTab>
     final startGeneration = ++_micStartGeneration;
     _pttStarting = true;
     SharedMicrophone.instance.gain = _micGain;
+    _publishModernPttStatus();
     await SharedMicrophone.instance.setDeviceId(
       _inputDeviceId.isEmpty ? null : _inputDeviceId,
     );
@@ -2335,6 +2380,7 @@ class _CommsTabState extends State<CommsTab>
     }
     _micHandle = handle;
     _pttStarting = false;
+    _publishModernPttStatus();
     if (handle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2461,6 +2507,7 @@ class _CommsTabState extends State<CommsTab>
     }
     _pttForwarding = true;
     setState(() => _pttActive = true);
+    _publishModernPttStatus();
   }
 
   /// Selects VFO A before PTT because the audio PCM protocol has no
@@ -2567,6 +2614,7 @@ class _CommsTabState extends State<CommsTab>
         _releasePttHold(forceRestore: hadPendingVfo);
       } else {
         _restorePttVfoSelection(force: hadPendingVfo);
+        _publishModernPttStatus();
       }
       return;
     }
@@ -2583,6 +2631,7 @@ class _CommsTabState extends State<CommsTab>
       _pttForwarding = false;
       _releasePttHold();
     });
+    _publishModernPttStatus();
   }
 
   /// Releases the radio transmission hold so the radio finalizes the single
@@ -2590,14 +2639,16 @@ class _CommsTabState extends State<CommsTab>
   void _releasePttHold({bool forceRestore = false}) {
     final deviceId = _pttRadioDeviceId;
     _pttRadioDeviceId = -1;
-    if (deviceId <= 0) return;
-    _broker.dispatch(
-      deviceId: deviceId,
-      name: 'TransmitVoicePCM',
-      data: <String, Object?>{'hold': false},
-      store: false,
-    );
+    if (deviceId > 0) {
+      _broker.dispatch(
+        deviceId: deviceId,
+        name: 'TransmitVoicePCM',
+        data: <String, Object?>{'hold': false},
+        store: false,
+      );
+    }
     _restorePttVfoSelection(force: forceRestore);
+    _publishModernPttStatus();
   }
 
   /// Streams a chunk of captured 32 kHz / 16-bit / mono microphone PCM to the

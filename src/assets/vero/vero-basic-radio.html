@@ -184,14 +184,18 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="radio-side">
    <div class="card">
    <h3>Radio controls</h3>
-   <div class="radio-ops"><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
+   <div class="radio-ops"><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
+   <div class="row" style="margin-top:10px;align-items:center"><button class="primary grow" id="audioToggle" disabled onclick="toggleRadioAudio()">Enable radio audio</button><span class="tiny muted" id="audioStateValue">Off</span></div>
+   <div class="tiny muted" id="audioStatus" style="margin-top:5px">Radio audio must be enabled before microphone PTT is available.</div>
+   <div class="field" style="margin-top:10px"><label>Microphone gain <span id="micGainValue">1.0×</span></label><div class="range-row"><span>1×</span><input id="micGain" type="range" min="1" max="8" step="0.1" value="1" disabled oninput="$('micGainValue').textContent=Number(this.value).toFixed(1)+'×'" onchange="setMicGain(this.value)"><span>8×</span></div></div>
    <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
    <div class="field" id="appAudioControls" style="margin-top:10px"><label>Received audio volume <span id="appVolumeValue">100%</span></label><div class="range-row"><span>0%</span><input id="appVolume" type="range" min="0" max="1" step="0.01" value="1" disabled oninput="$('appVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'" onchange="setAppVolume(this.value)"><span>100%</span></div><div class="row" style="margin-top:6px"><button id="appMuteButton" class="small" disabled onclick="toggleAppMute()">Mute received audio</button><span class="tiny muted">Software audio level; separate from the radio speaker volume.</span></div></div>
  
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
+   <div class="tiny muted" id="pttStatus" style="margin-top:10px">Connect a radio and enable radio audio to use PTT.</div>
    <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
-   <div class="tiny muted" style="margin-top:7px">Hold while speaking, release to stop. HTCommander checks microphone, audio and transmit availability.</div>
+   <div class="tiny muted" style="margin-top:7px">Hold to transmit; release to stop. PTT uses HTCommander's shared microphone and radio audio pipeline.</div>
   </div>
  </div>
 </div>
@@ -291,7 +295,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
 <script>
 const $=id=>document.getElementById(id);
-let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
+let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let inbox=[];
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page).classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
@@ -442,6 +446,13 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(fmBottom)fmBottom.hidden=!fmAvailable;
 
     if(s.pttAvailable!==undefined)pttAvailable=!!s.pttAvailable;
+    if(s.pttStatus&&typeof s.pttStatus==='object'){
+      pttAvailable=s.pttStatus.available===true;
+      pttActive=s.pttStatus.active===true;
+      pttDraining=s.pttStatus.draining===true;
+      pttStatusReason=String(s.pttStatus.reason||'PTT is unavailable.');
+      renderPttState();
+    }
     if(s.connected!==undefined){
       connected=!!s.connected;
       $('btDot').classList.toggle('on',!!s.connected);
@@ -477,6 +488,23 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     }
     if(s.audioChannelSupported!==undefined){
       const supported=s.audioChannelSupported===true&&s.connected===true;
+    if(s.audioEnabled!==undefined){
+      audioEnabled=s.audioEnabled===true;
+      const button=$('audioToggle'),label=$('audioStateValue'),status=$('audioStatus');
+      if(button){button.disabled=!s.connected||s.audioChannelSupported!==true;button.textContent=audioEnabled?'Disable radio audio':'Enable radio audio';}
+      if(label)label.textContent=audioEnabled?'On':'Off';
+      if(status)status.textContent=audioEnabled?'Radio audio channel is active. Received audio and microphone PTT are available.':'Enable radio audio before using microphone PTT.';
+    }
+    if(s.microphoneSupported!==undefined){
+      microphoneSupported=s.microphoneSupported===true;
+      const mic=$('micGain');if(mic)mic.disabled=!microphoneSupported;
+    }
+    if(typeof s.micGain==='number'){
+      const mic=$('micGain'),label=$('micGainValue');
+      if(mic)mic.value=String(Math.max(1,Math.min(8,s.micGain)));
+      if(label&&mic)label.textContent=Number(mic.value).toFixed(1)+'×';
+    }
+
       const panel=$('appAudioControls'),volume=$('appVolume'),mute=$('appMuteButton');
       if(panel)panel.hidden=s.audioChannelSupported!==true;
       if(volume)volume.disabled=!supported;
@@ -781,6 +809,8 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
   };
 
+  window.toggleRadioAudio=function(){if(!connected){toast('Connect a radio first.');return;}send('setRadioAudio',{enabled:!audioEnabled});};
+  window.setMicGain=function(level){const value=Number(level);if(!Number.isFinite(value)||value<1||value>8)return;send('setMicGain',{level:value});};
   window.setRadioVolume=function(level){const value=Number(level);if(!Number.isInteger(value)||value<0||value>15)return;send('setRadioVolume',{level:value});};
   window.setAppVolume=function(level){const value=Number(level);if(!Number.isFinite(value)||value<0||value>1)return;send('setAppVolume',{level:value});};
   window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
@@ -867,8 +897,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
         meta.textContent='Power requires a loaded memory channel';
       }
     }
-    $('pttButton').textContent=pttHeld?'PTT REQUESTED · HOLD':'PUSH TO TALK · HOLD';
-    $('pttButton').disabled=!pttAvailable;$('pttButton').style.opacity=pttAvailable?'1':'.55';
+    renderPttState();
     $('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');
     const voiceTx=aprsOnB?'A':selected;tx=voiceTx;$('txMini').textContent='TX: '+voiceTx;
     $('txNotice').textContent=aprsOnB?'Voice PTT: A · APRS packets: B.':'Voice TX VFO: '+voiceTx+'.';
@@ -883,20 +912,29 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   window.toggleScan=function(){send('scan',{enabled:!scanOn});};
   let pttHeld=false;
   window.startPtt=function(event){
+  function renderPttState(){
+    const button=$('pttButton'),status=$('pttStatus');if(!button)return;
+    button.disabled=!pttAvailable&&!pttHeld;
+    button.style.opacity=pttAvailable||pttHeld?'1':'.55';
+    button.classList.toggle('pressed',pttHeld||pttActive);
+    button.textContent=pttHeld?'PTT REQUESTED · HOLD':pttActive?'TRANSMITTING · HOLD':pttDraining?'FINISHING TRANSMISSION…':'PUSH TO TALK · HOLD';
+    if(status)status.textContent=pttStatusReason;
+  }
+
     if(pttHeld||!pttAvailable)return;
     pttHeld=true;
     if(event&&event.currentTarget&&event.pointerId!==undefined){
       try{event.currentTarget.setPointerCapture(event.pointerId);}catch(_){}
     }
     $('pttButton').classList.add('pressed');
-    $('pttButton').textContent='PTT REQUESTED · HOLD';
+    renderPttState();
     send('pttStart');
   };
   window.stopPtt=function(){
     if(!pttHeld)return;
     pttHeld=false;
     $('pttButton').classList.remove('pressed');
-    $('pttButton').textContent='PUSH TO TALK · HOLD';
+    renderPttState();
     send('pttStop');
   };
   // Power controls are enabled after channel-backed settings arrive.

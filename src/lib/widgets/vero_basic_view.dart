@@ -173,7 +173,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId > 0) {
       _broker.subscribeMultiple(
         deviceId: widget.deviceId,
-        names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info', 'ChannelWriteResult'],
+        names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info', 'ChannelWriteResult', 'AudioState'],
         callback: (_, name, data) {
           if (name == 'State' && data == 'Connected') _requestRadioVolume();
           if (name == 'State' && data != 'Connected') {
@@ -223,6 +223,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _broker.subscribe(
       deviceId: 0,
       name: 'OutputVolume',
+      callback: (_, __, ___) => _publishState(),
+    ); 
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'MicrophoneGain',
+      callback: (_, __, ___) => _publishState(),
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'ModernPttStatus',
       callback: (_, __, ___) => _publishState(),
     );
 
@@ -443,8 +453,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'batteryPercent': null,
         'signalLevel': null,
         'radioVolume': null,
+        'audioEnabled': false,
         'appVolume': _broker.getValue<num>(0, 'OutputVolume', 1.0)?.toDouble() ?? 1.0,
         'appMuted': false,
+        'micGain': _broker.getValue<num>(0, 'MicrophoneGain', 1.0)?.toDouble() ?? 1.0,
+        'microphoneSupported': MicrophoneCapture.isSupported,
+        'pttStatus': const {'available': false, 'active': false, 'draining': false, 'reason': 'Connect a radio first.'},
+        'pttAvailable': false,
         'audioChannelSupported': _supportsAppAudioChannel,
       };
     }
@@ -557,9 +572,25 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'batteryPercent': _broker.getValue<int>(widget.deviceId, 'BatteryAsPercentage', null),
       'signalLevel': status?.rssi,
       'radioVolume': _broker.getValue<int>(widget.deviceId, 'Volume', null),
+      'audioEnabled': _broker.getValue<bool>(widget.deviceId, 'AudioState', false) ?? false,
       'appVolume': _broker.getValue<num>(0, 'OutputVolume', 1.0)?.toDouble() ?? 1.0,
       'appMuted': _broker.getValue<bool>(widget.deviceId, 'Mute', false) ?? false,
+      'micGain': _broker.getValue<num>(0, 'MicrophoneGain', 1.0)?.toDouble() ?? 1.0,
+      'microphoneSupported': MicrophoneCapture.isSupported,
+      'pttStatus': _modernPttStatusSnapshot(),
+      'pttAvailable': _modernPttStatusSnapshot()['available'] == true,
       'audioChannelSupported': _supportsAppAudioChannel,
+    };
+  }
+
+  Map<String, Object?> _modernPttStatusSnapshot() {
+    final value = _broker.getValueDynamic(0, 'ModernPttStatus');
+    if (value is Map) return Map<String, Object?>.from(value);
+    return const <String, Object?>{
+      'available': false,
+      'active': false,
+      'draining': false,
+      'reason': 'PTT controller is initializing.',
     };
   }
 
@@ -1314,6 +1345,26 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             data: muted,
             store: false,
           );
+          break;
+        case 'setRadioAudio':
+          if (!_supportsAppAudioChannel || widget.deviceId <= 0 ||
+              _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') != 'Connected') {
+            _showMessage('Connect a supported radio before enabling radio audio.');
+            break;
+          }
+          final enabled = data['enabled'] == true;
+          // Match AudioTab: persist the preference and use the existing radio
+          // audio lifecycle rather than creating a Plus-specific stream.
+          _broker.dispatch(deviceId: 0, name: 'AudioEnabled', data: enabled, store: true);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SetAudio', data: enabled, store: false);
+          break;
+        case 'setMicGain':
+          final gain = (data['level'] as num?)?.toDouble();
+          if (gain == null || !gain.isFinite || gain < 1.0 || gain > 8.0) {
+            _showMessage('Microphone gain must be between 1× and 8×.');
+            break;
+          }
+          _broker.dispatch(deviceId: 0, name: 'MicrophoneGain', data: gain, store: true);
           break;
         case 'setRadioVolume':
           final level = parseVeroBridgeInteger(
