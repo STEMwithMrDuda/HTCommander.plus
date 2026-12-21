@@ -106,7 +106,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="weather-hero"><div><div class="weather-temp" id="homeWeatherTemp">—</div><div class="tiny muted" id="homeWeatherStation">No APRS weather station heard yet</div></div><span class="pill" id="homeWeatherAge">No report</span></div>
  <div class="weather-metrics"><div class="metric"><b id="homeWeatherWind">—</b><span>Wind</span></div><div class="metric"><b id="homeWeatherRain">—</b><span>Rain</span></div><div class="metric"><b id="homeWeatherPressure">—</b><span>Pressure</span></div></div>
  <div class="list" id="homeWeatherStations" style="margin-top:10px"><div class="item muted">Decoded reports from nearby APRS weather stations will appear here.</div></div>
- <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Station observations and forecasts are shown separately.</span></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><button class="small" onclick="go('aprs')">All APRS weather reports</button><span class="tiny muted">Station observations and forecasts are shown separately.</span></div>
 </div>
 <div class="home-snapshot">
  <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
@@ -502,6 +502,17 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   // even when no new packets arrive. Weather observations are never forecast data.
   window.__plusWeatherReports=[];
   window.__plusWeatherLocation=null;
+  window.weatherDistanceLabel=function(item,location){
+    if(!location||location.fixed!==true||!Number.isFinite(Number(location.latitude))||!Number.isFinite(Number(location.longitude)))return '';
+    const lat=Number(item.latitude),lng=Number(item.longitude),fromLat=Number(location.latitude),fromLng=Number(location.longitude);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat===0&&lng===0))return '';
+    const rad=n=>n*Math.PI/180,dLat=rad(lat-fromLat),dLng=rad(lng-fromLng);
+    const a=Math.sin(dLat/2)**2+Math.cos(rad(fromLat))*Math.cos(rad(lat))*Math.sin(dLng/2)**2;
+    const km=6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+    const locale=Intl.NumberFormat().resolvedOptions().locale||'';
+    const metric=!/-(US|LR|MM)$/i.test(locale),value=metric?km:km*0.621371;
+    return ' · '+value.toFixed(value<10?1:0)+' '+(metric?'km':'mi')+' away';
+  };
   window.renderHomeWeather=function(reports,location){
     const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)):[];
     const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
@@ -511,18 +522,6 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     const ageMinutes=value=>{const stamp=Date.parse(value||'');return Number.isFinite(stamp)?Math.max(0,Math.floor((Date.now()-stamp)/60000)):null;};
     const ageLabel=mins=>mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
     const ageClass=mins=>mins!==null&&mins>30?'stale':mins!==null&&mins>10?'aging':'';
-    const distanceLabel=item=>{
-      if(!location||location.fixed!==true||!Number.isFinite(Number(location.latitude))||!Number.isFinite(Number(location.longitude)))return '';
-      const lat=Number(item.latitude),lng=Number(item.longitude),fromLat=Number(location.latitude),fromLng=Number(location.longitude);
-      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat===0&&lng===0))return '';
-      const rad=n=>n*Math.PI/180,dLat=rad(lat-fromLat),dLng=rad(lng-fromLng);
-      const a=Math.sin(dLat/2)**2+Math.cos(rad(fromLat))*Math.cos(rad(lat))*Math.sin(dLng/2)**2;
-      const km=6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-      const locale=Intl.NumberFormat().resolvedOptions().locale||'';
-      const metric=!/-(US|LR|MM)$/i.test(locale);
-      const value=metric?km:km*0.621371;
-      return ' · '+value.toFixed(value<10?1:0)+' '+(metric?'km':'mi')+' away';
-    };
     if(!rows.length){
       temp.textContent='—';station.textContent='No APRS weather station heard yet';ageNode.textContent='No report';ageNode.classList.remove('stale','aging');
       wind.textContent='—';rain.textContent='—';pressure.textContent='—';
@@ -530,18 +529,18 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     }
     const latest=rows[0],report=String(latest.report||''),minutes=ageMinutes(latest.time);
     const t=report.match(/-?\d+(?:\.\d+)?\s*°\s*[FC]/i),w=report.match(/wind\s+[^,]+/i),r=report.match(/rain\s+[^,]+/i),p=report.match(/\d+(?:\.\d+)?\s*(?:hPa|mb|inHg)/i);
-    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source')+distanceLabel(latest);
+    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source')+weatherDistanceLabel(latest,location);
     ageNode.textContent=ageLabel(minutes)+(minutes!==null&&minutes>30?' · stale':minutes!==null&&minutes>10?' · aging':'');
     ageNode.classList.remove('stale','aging');if(ageClass(minutes))ageNode.classList.add(ageClass(minutes));
     wind.textContent=w?w[0].replace(/^wind\s*/i,''):'Not reported';
     rain.textContent=r?r[0].replace(/^rain\s*/i,''):'Not reported';
     pressure.textContent=p?p[0]:'Not reported';
-    rows.forEach(item=>{
+    rows.slice(0,3).forEach(item=>{
       const row=document.createElement('div');row.className='item';
       const title=document.createElement('strong');title.textContent=item.station||'Unknown station';
       const detail=document.createElement('div');detail.className='sub';detail.textContent=item.report||'Weather values unavailable';
       const mins=ageMinutes(item.time),meta=document.createElement('div');meta.className='tiny muted';
-      meta.textContent=ageLabel(mins)+' · '+(item.source||'Unknown source')+distanceLabel(item)+(ageClass(mins)==='stale'?' · STALE':ageClass(mins)==='aging'?' · aging':'');
+      meta.textContent=ageLabel(mins)+' · '+(item.source||'Unknown source')+weatherDistanceLabel(item,location)+(ageClass(mins)==='stale'?' · STALE':ageClass(mins)==='aging'?' · aging':'');
       row.append(title,detail,meta);list.append(row);
     });
   };
@@ -569,7 +568,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const timestamp=Date.parse(report.time||'');
       const mins=Number.isFinite(timestamp)?Math.max(0,Math.floor((Date.now()-timestamp)/60000)):null;
       const age=mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
-      meta.textContent=age+' · '+(report.source||'Unknown source')+(mins!==null&&mins>30?' · STALE':mins!==null&&mins>10?' · aging':'');
+      meta.textContent=age+' · '+(report.source||'Unknown source')+weatherDistanceLabel(report,window.__plusWeatherLocation)+(mins!==null&&mins>30?' · STALE':mins!==null&&mins>10?' · aging':'');
       item.append(station,details,meta); host.appendChild(item);
     }
   };
