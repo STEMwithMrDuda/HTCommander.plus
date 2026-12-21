@@ -343,4 +343,61 @@ $('aprsMessage').addEventListener('input',e=>{$('charCount').textContent=e.targe
 try{let saved=JSON.parse(localStorage.getItem('veroChannels'));if(saved?.length)channels=saved;let imported=JSON.parse(localStorage.getItem('veroImportedRepeaters')||'[]');if(imported.length)repeaters=repeaters.concat(imported);let t=localStorage.getItem('veroTheme');if(t){theme=t;document.body.classList.toggle('light',theme==='light');$('themeBtn').textContent=theme==='dark'?'Use light theme':'Use dark theme'}}catch(e){}
 updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();try{let vis=localStorage.getItem('veroShowVfoStrip');if(vis==='0')toggleVfoStrip(false);$('hold').value='0.5';}catch(e){}
 </script>
+
+<script>
+// Native bridge: the original VERO layout stays intact, while live radio actions
+// are delegated to HTCommander's existing DataBroker commands.
+(function(){
+  const send=(action,data={})=>{
+    if(window.VeroBridge&&window.VeroBridge.postMessage)
+      window.VeroBridge.postMessage(JSON.stringify({action,...data}));
+    else toast('Radio bridge is not available.');
+  };
+  window.veroApplyNativeState=function(s){
+    if(!s)return;
+    if(s.connected!==undefined){
+      $('btDot').classList.toggle('on',!!s.connected);
+      $('btStatus').textContent=s.connected?'Radio connected':'Radio disconnected';
+      $('btBtn').textContent=s.connected?'Disconnect':'Connect';
+      $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
+    }
+    if(s.freqA){fa=Number(s.freqA);$('freqA').textContent=fmt(fa);$('miniAf').textContent=fmt(fa);}
+    if(s.freqB){fb=Number(s.freqB);$('freqB').textContent=fmt(fb);$('miniBf').textContent=fmt(fb);}
+    if(s.selected){selected=s.selected;updateRadio();}
+    if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
+    if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');}
+    if(Array.isArray(s.channels)){
+      channels=s.channels.map(c=>({name:c.name||('Channel '+c.channelId),freq:(Number(c.rxFreq||0)/1000000).toFixed(5).replace(/0+$/,'').replace(/\\.$/,''),band:Number(c.rxFreq)<200000000?'2m':'70cm',group:'Radio',mode:'FM',tone:'—',offset:'—',channelId:c.channelId}));
+      renderChannels();
+    }
+  };
+  window.toggleBT=function(){send('connect');};
+  window.selectVFO=function(v){selected=v;updateRadio();send('selectVfo',{vfo:v});};
+  window.applyFrequency=function(){
+    const value=Number($('freqInput').value);
+    if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
+    if(selected!=='A'){toast('Direct keypad tuning for VFO B is not exposed by the current HTCommander radio API.');return;}
+    send('tune',{freqHz:Math.round(value*1000000)});
+  };
+  window.tune=function(dir){
+    if(selected!=='A'){toast('Tuning VFO B is not exposed by the current HTCommander radio API.');return;}
+    const step=Number($('step').value);
+    const base=fa+dir*step;
+    send('tune',{freqHz:Math.round(base*1000000)});
+  };
+  window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
+  window.simulatePTT=function(){toast('PTT is not connected: no verified transmit command is exposed by the existing radio panel API.');};
+  window.loadChannel=function(i,v){
+    const c=channels[i];if(!c||c.channelId===undefined)return;
+    send('loadChannel',{channelId:c.channelId,vfo:v});
+    go('radio');
+  };
+  window.loadByName=function(name,v){
+    const c=channels.find(x=>x.name===decodeURIComponent(name));if(!c||c.channelId===undefined)return;
+    send('loadChannel',{channelId:c.channelId,vfo:v});go('radio');
+  };
+})();
+</script>
+
 </body></html>
