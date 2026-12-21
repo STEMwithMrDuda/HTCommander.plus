@@ -524,6 +524,11 @@ These items are part of the full program-wide audit and must be resolved before 
 - **Credential encryption test coverage:** `HostBridge.isSecretSetting` correctly excludes credential values from host-to-browser synchronization, but `DataBroker._secretKeys` currently encrypts only RepeaterBookToken, AgentApiToken and MailServerPassword. The seven additional AppSettings credentials listed above are stored through ordinary SharedPreferences. The existing host-bridge tests verify browser synchronization policy, not native encrypted-at-rest migration/coverage; add a DataBroker/SecretStore test for every credential key.
 - **Global transmit-permission recheck:** The earlier identified voice-PCM safety gap is supported by the current source trace: `RadioAudio._onTransmitVoicePCM` checks that audio is running but does not itself enforce `AllowTransmit`; direct PCM producers include Comms media sends and background AllStar/Morse paths. The shared ingress and producer gates remain a high-priority audit/fix item. No claim of global transmit interlock correctness is made.
 
+### Plus WebView legacy prototype code — source finding (2026-12-21)
+
+- The HTML still contains unused local-simulation helpers for uplink toggling, TX state, VFO swapping, squelch, browser-local channel creation/group saving, local export/reset, and a simulated SSTV receive/gallery workspace. Their active call chains are not connected to the production native bridge; the current visible SSTV send action and received-image history hand off to Classic Comms instead.
+- These helpers must not be counted as implemented radio features. The old `toggleUplink()` in particular only changed local UI state; the visible Plus Talk Around control remains missing. Remove obsolete prototype code in a later cleanup after confirming no hidden page path depends on it.
+
 ### Channel, region, and backup workflow — source trace (2026-12-21)
 
 - **Classic channel editor:** Supports channel name, RX/TX frequencies, RX/TX CTCSS/DCS, bandwidth, TX disable, Talk Around, and High/Medium/Low power, written through the existing `WriteChannel` command.
