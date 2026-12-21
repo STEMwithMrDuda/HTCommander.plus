@@ -186,6 +186,10 @@ class Radio implements FirmwareRadio {
   // the debug log. Only state transitions are logged.
   String? _lastGpsDebugReason;
 
+  // Pending channel writes are tracked by channel id so WRITE_RF_CH
+  // acknowledgements can report which requested values were accepted.
+  final Map<int, List<RadioChannelInfo>> _pendingChannelWrites = {};
+
   // Transmit queue
   final List<_FragmentInQueue> _tncFragmentQueue = [];
   bool _tncFragmentInFlight = false;
@@ -1931,6 +1935,8 @@ class Radio implements FirmwareRadio {
   }
 
   void setChannel(RadioChannelInfo channel) {
+    (_pendingChannelWrites[channel.channelId] ??= <RadioChannelInfo>[])
+        .add(channel);
     _sendCommand(
       RadioCommandGroup.basic,
       RadioBasicCommand.writeRfCh,
@@ -3499,18 +3505,28 @@ class Radio implements FirmwareRadio {
         // the C# Radio.cs WRITE_RF_CH handling). cmd[4] is the status byte
         // (0 = success) and cmd[5] is the channel id that was written.
         if (cmd.length > 5) {
+          final channelId = cmd[5];
           final success = cmd[4] == 0;
+          final pending = _pendingChannelWrites[channelId];
+          final requested = pending != null && pending.isNotEmpty
+              ? pending.removeAt(0)
+              : null;
+          if (pending != null && pending.isEmpty) {
+            _pendingChannelWrites.remove(channelId);
+          }
           _dispatch(
             'ChannelWriteResult',
             <String, Object?>{
-              'channelId': cmd[5],
+              'channelId': channelId,
               'success': success,
               'status': cmd[4],
+              'rxFreq': requested?.rxFreq,
+              'txFreq': requested?.txFreq,
             },
             store: false,
           );
           if (success) {
-            _enqueueRead(RadioBasicCommand.readRfCh, cmd[5]);
+            _enqueueRead(RadioBasicCommand.readRfCh, channelId);
           }
         }
         break;
