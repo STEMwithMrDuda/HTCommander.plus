@@ -49,6 +49,7 @@ import '../aprs/packet_data_type.dart';
 import '../models/radio_models.dart';
 import '../models/station_info.dart';
 import '../radio/radio_models.dart' as radio;
+import '../radio/transmit_permission.dart';
 import '../radio/ax25_packet.dart';
 import '../utils/channel_share.dart';
 import '../utils/callsign_input_formatter.dart';
@@ -690,8 +691,7 @@ class _AprsTabState extends State<AprsTab>
           _parseAndSetRoutes(data as String? ?? '');
           break;
         case 'AllowTransmit':
-          final v = data is int ? data : int.tryParse('$data') ?? 0;
-          _allowTransmit = v != 0;
+          _allowTransmit = transmitPermissionEnabled(data);
           break;
         case 'AprsIsEnabled':
           final v = data is int ? data : int.tryParse('$data') ?? 0;
