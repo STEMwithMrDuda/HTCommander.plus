@@ -221,8 +221,14 @@ class DataBroker {
             legacy.isNotEmpty) {
           // Migrate a plaintext value into the encrypted store, then drop it.
           value = legacy;
-          await SecretStore.instance.write(name, legacy);
-          await broker._prefs?.remove(legacyKey);
+          final migrated = await SecretStore.instance.write(name, legacy);
+          if (migrated) {
+            await broker._prefs?.remove(legacyKey);
+          } else {
+            debugPrint(
+              'DataBroker: keeping legacy $name until secure migration succeeds',
+            );
+          }
         } else if (value != null && value.isNotEmpty && legacy != null) {
           // A stale plaintext copy alongside the secret: remove it.
           await broker._prefs?.remove(legacyKey);
@@ -491,8 +497,24 @@ class DataBroker {
   /// legacy plaintext copy so the value only ever lives encrypted at rest.
   void _persistSecret(String name, Object? data) {
     final value = data is String ? data : (data?.toString() ?? '');
-    unawaited(SecretStore.instance.write(name, value));
-    _prefs?.remove('databroker_$name');
+    unawaited(_persistSecretSafely(name, value));
+  }
+
+  Future<void> _persistSecretSafely(String name, String value) async {
+    try {
+      final saved = await SecretStore.instance.write(name, value);
+      if (!saved) {
+        debugPrint(
+          'DataBroker: retaining legacy $name because secure persistence failed',
+        );
+        return;
+      }
+      await _prefs?.remove('databroker_$name');
+    } catch (e) {
+      // A secure-store failure must never cause the only recoverable copy to
+      // be deleted. The next startup can retry migration from SharedPreferences.
+      debugPrint('DataBroker: _persistSecret($name) failed: $e');
+    }
   }
 
   /// Persists a value to SharedPreferences.
