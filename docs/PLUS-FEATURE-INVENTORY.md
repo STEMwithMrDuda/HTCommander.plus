@@ -413,7 +413,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - XARA and VardeFM are also told that the radio is busy for the duration of voice ownership, combined with actual receive activity.
 - **Limitation:** A software-modem PCM burst already handed to the radio cannot be reliably aborted or confirmed complete with the currently identified protocol events. Do not treat this as full preemption protection. APRS-on-B currently routes through the hardware TNC, not APRS software-modem PCM.
 - **Tests added:** Regression coverage that AFSK1200, AFSK1200Dart, and XARA defer queued packets during `VoiceTransmitHeld` and resume after release.
-- **Not validated:** The new and existing Dart tests have not been executed; analyzer, runtime, and hardware behavior remain unverified.
+- **Automated validation:** The regression tests and full Flutter suite passed in CI run 50861726652, along with static analysis. App runtime and physical-radio behavior remain unverified.
 
 ### 4.13 Map station source labeling (2026-12-21)
 - **Fixed (source-level):** The selected map info card now preserves the identity of the exact tapped station marker (APRS RF, APRS-IS, or voice/BSS), including when different sources report the same callsign. The APRS RF/Internet filter cannot relabel a voice/BSS marker or substitute a same-callsign APRS record in its info card.
