@@ -16,7 +16,8 @@ void main() {
       name: 'RequestAprsPackets',
       callback: (_, __, data) => requests.add(data),
     );
-    addTearDown(() {
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
       observer.dispose();
       DataBroker.clearDevice(1);
     });
