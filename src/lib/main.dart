@@ -136,6 +136,7 @@ import 'widgets/torrent_tab.dart';
 import 'widgets/packets_tab.dart';
 import 'dialogs/update_dialog.dart';
 import 'widgets/debug_tab.dart';
+import 'widgets/vero_basic_view.dart';
 
 void main(List<String> args) {
   var startupComplete = false;
@@ -1145,6 +1146,8 @@ class _MainFormState extends State<MainForm>
   final ScrollController _tabListScrollController = ScrollController();
   late List<_TabInfo> _currentTabs;
   bool _radioVisible = true;
+  // Basic mode renders the approved VERO HTML over the same DataBroker radio state.
+  bool _veroBasicMode = false;
   bool _showTabNames = true;
   // Whether the tab navigation is shown. Only togglable while
   // in compact mode; always shown when not in compact mode.
@@ -1665,6 +1668,7 @@ class _MainFormState extends State<MainForm>
 
   /// Load settings from DataBroker (device 0).
   void _loadSettingsFromBroker() {
+    _veroBasicMode = DataBroker.getValue<String>(0, 'InterfaceMode', 'advanced') == 'basic';
     _callSign = DataBroker.getValue<String>(0, 'CallSign', '') ?? '';
     _stationId = DataBroker.getValue<int>(0, 'StationId', 0) ?? 0;
     _allowTransmit =
@@ -3882,6 +3886,11 @@ class _MainFormState extends State<MainForm>
         label: l10n.menuView,
         macOSLabel: l10n.menuMacDisplay,
         children: [
+          AppMenuAction(
+            label: 'Basic radio interface',
+            onPressed: _showVeroBasicMode,
+            checked: _veroBasicMode,
+          ),
           // Only show Radio toggle when not in compact mode
           if (!_isCompactMode)
             AppMenuAction(
@@ -4033,6 +4042,16 @@ class _MainFormState extends State<MainForm>
     ];
   }
 
+  void _showVeroBasicMode() {
+    setState(() => _veroBasicMode = true);
+    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'basic');
+  }
+
+  void _showAdvancedMode() {
+    setState(() => _veroBasicMode = false);
+    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'advanced');
+  }
+
   // ============================================================================
   // Build Methods
   // ============================================================================
@@ -4059,7 +4078,12 @@ class _MainFormState extends State<MainForm>
             // status bar can draw to the physical edge (see _buildStatusBar's
             // rounded-corner handling which reads viewPadding.bottom).
             bottom: !kIsWeb && Platform.isAndroid,
-            child: Column(
+            child: _veroBasicMode
+                ? VeroBasicView(
+                    deviceId: _currentRadioDeviceId,
+                    onAdvanced: _showAdvancedMode,
+                  )
+                : Column(
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
                 if (_showBuiltInMenus) _buildBuiltInMenuBar(),
