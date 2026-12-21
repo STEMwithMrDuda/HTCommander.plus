@@ -1,6 +1,6 @@
 # Meshtastic Integration — Plus Product Requirements
 
-**Status:** Planned / agreed; not yet implemented.
+**Status:** Deferred / back burner; not in the near-term Plus delivery scope. Reconsider only if suitable official code can be reused under compatible licensing.
 **Scope:** HTCommander.plus only.
 **Last updated:** 2026-12-21
 
