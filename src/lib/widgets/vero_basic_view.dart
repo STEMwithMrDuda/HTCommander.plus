@@ -1190,45 +1190,41 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final channelId = parseVeroBridgeInteger(
             data['channelId'], minimum: 0, maximum: 2147483647,
           );
-          final vfo = data['vfo'] == 'B' ? 'B' : 'A';
           if (channelId == null) return;
           final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
             widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
           ) ?? const <radio.RadioChannelInfo>[];
-          final channelIndex = channels.indexWhere(
-            (channel) => channel.channelId == channelId,
-          );
-          if (channelIndex < 0) {
-            _showMessage('That channel is no longer available. Refresh the channel list and try again.');
-            return;
-          }
-          final targetIsAprs = channels[channelIndex].name.trim().toUpperCase() == 'APRS';
-          if (vfo == 'A' && targetIsAprs) {
-            _showMessage('APRS is reserved for B in Plus. Choose a voice channel for A.');
-            return;
-          }
-          if (vfo == 'B' && !targetIsAprs) {
-            final radioKey = _aprsModeRadioKey();
-            if (radioKey != null) _saveAprsModeRecord(radioKey, {'enabled': false});
-          }
-          _setManualVfo(vfo == 'B' ? 2 : 1);
           final currentSettings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
-          final enableDualForB = vfo == 'B' && currentSettings?.doubleChannel == 0;
-          // Settings stores channel-list indexes, not the channel records'
-          // channelId values. Update the chosen slot and selected VFO in one
-          // verified WriteSettings operation to avoid a race between commands.
-          _writeRadioSettings(
-            channelA: vfo == 'A' ? channelIndex : null,
-            channelB: vfo == 'B' ? channelIndex : null,
-            dualChannel: vfo == 'B'
-                ? 2
-                : (currentSettings != null && currentSettings.doubleChannel != 0
-                    ? 1
-                    : null),
+          final selection = resolveVeroChannelLoad(
+            requestedChannelId: channelId,
+            requestedVfo: data['vfo'] is String ? data['vfo'] as String : 'A',
+            channels: channels.map((channel) => VeroBridgeChannel(
+              channelId: channel.channelId,
+              name: channel.name,
+            )).toList(),
+            currentDoubleChannel: currentSettings?.doubleChannel,
           );
-          if (enableDualForB) {
+          if (selection.error == VeroChannelLoadError.channelUnavailable) {
+            _showMessage('That channel is no longer available. Refresh the channel list and try again.');
+            return;
+          }
+          if (selection.error == VeroChannelLoadError.aprsReservedForB) {
+            _showMessage('APRS is reserved for B in Plus. Choose a voice channel for A.');
+            return;
+          }
+          if (selection.disableAprsMode) {
+            final radioKey = _aprsModeRadioKey();
+            if (radioKey != null) _saveAprsModeRecord(radioKey, {'enabled': false});
+          }
+          _setManualVfo(selection.vfoIndex);
+          _writeRadioSettings(
+            channelA: selection.vfoIndex == 1 ? selection.channelIndex : null,
+            channelB: selection.vfoIndex == 2 ? selection.channelIndex : null,
+            dualChannel: selection.dualChannel,
+          );
+          if (selection.vfoIndex == 2 && currentSettings?.doubleChannel == 0) {
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
           }
           break;
