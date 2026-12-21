@@ -1935,10 +1935,12 @@ class _AprsTabState extends State<AprsTab>
     final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
     if (timeIndex < 0 || timeIndex >= times.length ||
         reportIndex < 0 || reportIndex >= reports.length) return;
-    // _radioForMessage enforces RF availability for this policy and reports
-    // the normal no-channel explanation if no RF route is configured.
-    final radioDeviceId = _radioForMessage(policy: AprsLinkPolicy.rfOnly);
-    if (radioDeviceId == null || radioDeviceId <= 0) return;
+    // Scheduled requests fail quietly when there is no usable RF path.
+    // Do not show a repeated snackbar every interval while disconnected.
+    final radioDeviceId = _getPreferredAprsRadioDeviceId();
+    if (radioDeviceId <= 0 || !_allowTransmit || _isRadioLockedForOtherUsage) {
+      return;
+    }
     _wxBotRequestPending = true;
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
