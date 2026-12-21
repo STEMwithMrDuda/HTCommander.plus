@@ -132,7 +132,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="weather-hero"><div><div class="weather-temp" id="homeWeatherTemp">—</div><div class="tiny muted" id="homeWeatherStation">No APRS weather station heard yet</div></div><span class="pill" id="homeWeatherAge">No report</span></div>
  <div class="weather-metrics"><div class="metric"><b id="homeWeatherWind">—</b><span>Wind</span></div><div class="metric"><b id="homeWeatherRain">—</b><span>Rain</span></div><div class="metric"><b id="homeWeatherPressure">—</b><span>Pressure</span></div></div>
  <div class="list" id="homeWeatherStations" style="margin-top:10px"><div class="item muted">Decoded reports from nearby APRS weather stations will appear here.</div></div>
- <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button><button class="small" onclick="go('aprs')">All APRS weather reports</button></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button><button class="small" onclick="go('aprs')">All APRS weather reports</button><button class="small" onclick="go('weather')">NOAA Weather Radio</button></div>
  <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalHome">Automatic RF request interval</label><select id="wxBotIntervalHome" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoHome" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
  <div class="tiny muted" id="wxBotAutoStatus">Automatic requests are off. Forecasts are separate from APRS station observations.</div>
  <div id="homeWxBotForecast" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
@@ -142,6 +142,26 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
  <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
  <div class="card" id="homeContactsCard"><div class="section-head"><h2>APRS contacts</h2><span class="pill">Address book</span></div><div class="activity-list" id="homeAprsContacts"><div class="item muted">Saved APRS contacts will appear here.</div></div></div>
+</div>
+</section>
+
+<section class="page" id="page-weather">
+<div class="card">
+ <div class="section-head"><h2>NOAA Weather Radio</h2><span class="pill" id="noaaSupportStatus">Checking radio support…</span></div>
+ <p class="muted">Listen to the seven standard U.S. NOAA Weather Radio channels using the radio’s built-in weather receiver.</p>
+ <div class="notice">Receive-only audio monitoring. These are broadcast weather channels, not APRS forecasts or text alerts. This feature does not transmit, decode SAME alerts, or provide NOAA text messages.</div>
+ <div class="item" style="margin-top:12px"><strong id="noaaCurrentChannel">No NOAA channel selected</strong><div class="tiny muted" id="noaaModeStatus">Connect a compatible radio to use NOAA Weather Radio.</div></div>
+ <div class="list" id="noaaChannelList" style="margin-top:10px">
+  <button class="item" data-noaa-channel="0" onclick="selectNoaaWeatherChannel(0)">Channel 1 · 162.400 MHz</button>
+  <button class="item" data-noaa-channel="1" onclick="selectNoaaWeatherChannel(1)">Channel 2 · 162.425 MHz</button>
+  <button class="item" data-noaa-channel="2" onclick="selectNoaaWeatherChannel(2)">Channel 3 · 162.450 MHz</button>
+  <button class="item" data-noaa-channel="3" onclick="selectNoaaWeatherChannel(3)">Channel 4 · 162.475 MHz</button>
+  <button class="item" data-noaa-channel="4" onclick="selectNoaaWeatherChannel(4)">Channel 5 · 162.500 MHz</button>
+  <button class="item" data-noaa-channel="5" onclick="selectNoaaWeatherChannel(5)">Channel 6 · 162.525 MHz</button>
+  <button class="item" data-noaa-channel="6" onclick="selectNoaaWeatherChannel(6)">Channel 7 · 162.550 MHz</button>
+ </div>
+ <div class="row wrap" style="margin-top:12px"><button id="noaaOffButton" onclick="leaveNoaaWeather()" disabled>Stop NOAA monitoring</button><button class="small" onclick="go('home')">Back to Home</button></div>
+ <div class="tiny muted" style="margin-top:9px">The channel selection is stored in the radio’s native NOAA setting. Ordinary channel memories are not changed.</div>
 </div>
 </section>
 
@@ -469,6 +489,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
       renderChannels();
     }
+    if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
     if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
@@ -714,6 +735,29 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(status)status.textContent=hasFix?'Centered on current '+(location.source||'GPS')+' position.':'No current GPS fix; preview is auto-centered on received stations.';
   };
   window.openAprsTools=function(){send('openTab',{tab:'APRS'});};
+  const NOAA_WEATHER_FREQUENCIES=[162.400,162.425,162.450,162.475,162.500,162.525,162.550];
+  window.selectNoaaWeatherChannel=function(channel){
+    const index=Number(channel);
+    if(!Number.isInteger(index)||index<0||index>=NOAA_WEATHER_FREQUENCIES.length)return;
+    send('selectNoaaChannel',{channel:index});
+  };
+  window.leaveNoaaWeather=function(){send('leaveNoaaWeather');};
+  function renderNoaaWeather(state){
+    const supported=state.noaaSupported===true&&state.connected===true;
+    const status=$('noaaSupportStatus'),current=$('noaaCurrentChannel'),mode=$('noaaModeStatus'),off=$('noaaOffButton'),list=$('noaaChannelList');
+    if(status)status.textContent=!state.connected?'Radio disconnected':supported?'Native NOAA supported':'NOAA not supported';
+    const channel=Number(state.noaaChannel),valid=Number.isInteger(channel)&&channel>=0&&channel<7;
+    const active=supported&&Number(state.weatherMode)>0;
+    if(current)current.textContent=active&&valid?'Selected · NOAA Channel '+(channel+1)+' · '+NOAA_WEATHER_FREQUENCIES[channel].toFixed(3)+' MHz':'No NOAA channel selected';
+    if(mode)mode.textContent=active?'Radio weather mode is active. Audio is received from the selected NOAA broadcast channel.':supported?'Select a channel to start receive-only monitoring.':'Connect a compatible radio that reports native NOAA support.';
+    if(off)off.disabled=!active;
+    if(list)list.querySelectorAll('button[data-noaa-channel]').forEach(button=>{
+      const selected=active&&Number(button.dataset.noaaChannel)===channel;
+      button.disabled=!supported;
+      button.classList.toggle('primary',selected);
+      button.setAttribute('aria-pressed',selected?'true':'false');
+    });
+  }
   window.requestWxBot=function(){send('requestWxBot');};
   window.sendSstvImage=function(){send('sendSstvImage');};
   // Local, timed weather-station exclusions. Ignoring affects weather summaries
