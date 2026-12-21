@@ -331,6 +331,12 @@ class _AprsTabState extends State<AprsTab>
     _broker.subscribe(deviceId: 1, name: 'AprsAuthenticatedDestinations',
       callback: (_, _, _) { if (mounted) setState(() {}); });
 
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'WxBotPendingUntil',
+      callback: (_, _, data) => _applyWxBotPendingUntil(data),
+    );
+    _applyWxBotPendingUntil(_broker.getValueDynamic(1, 'WxBotPendingUntil'));
     // Plus manual requests reuse the existing WXBOT dialog and APRS sender.
     _broker.subscribe(deviceId: 1, name: 'RequestWxBotFromPlus', callback: (_, _, data) {
       if (data == true && mounted) _sendWeatherReport();
@@ -1913,14 +1919,27 @@ class _AprsTabState extends State<AprsTab>
   /// The timeout prevents a missing gateway reply from permanently blocking
   /// future requests. Only an actual matching RF reply clears this early.
   void _setWxBotRequestPending(bool pending) {
-    _wxBotRequestPending = pending;
+    final until = pending
+        ? DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch
+        : 0;
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'WxBotPendingUntil',
+      data: until,
+      store: true,
+    );
+    _applyWxBotPendingUntil(until);
+  }
+
+  void _applyWxBotPendingUntil(Object? value) {
+    final until = value is num && value.isFinite ? value.toInt() : 0;
+    final remainingMs = until - DateTime.now().millisecondsSinceEpoch;
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = null;
-    if (pending) {
-      _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
-        _wxBotRequestPending = false;
-        _wxBotPendingTimer = null;
-        _publishPlusAprsSnapshot();
+    _wxBotRequestPending = remainingMs > 0;
+    if (_wxBotRequestPending) {
+      _wxBotPendingTimer = Timer(Duration(milliseconds: remainingMs), () {
+        _setWxBotRequestPending(false);
       });
     }
     _publishPlusAprsSnapshot();
