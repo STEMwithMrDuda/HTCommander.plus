@@ -141,13 +141,6 @@ class _AprsConfigurationDialogState extends State<AprsConfigurationDialog> {
     }
   }
 
-  _AprsFrequencyOption get _defaultFrequencyOption {
-    final frequency = regionalAprsDefaultFrequencyMhz();
-    return _aprsFrequencyOptions.firstWhere(
-      (option) => option.frequencyMhz == frequency,
-    );
-  }
-
   bool get _isCustomFrequency =>
       _selectedFrequencyLabel == _customFrequencyLabel;
 
