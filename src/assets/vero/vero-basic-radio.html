@@ -405,7 +405,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.loadPreset=function(freq,label){
     selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
     send('tune',{freqHz:Math.round(Number(freq)*1000000)});
-    toast(label+' · confirm the frequency in the HTCommander tuner.');
+    toast(label+' frequency requested.');
   };
   // Restore the user's Plus TX-follow preference into the native controller.
   send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
