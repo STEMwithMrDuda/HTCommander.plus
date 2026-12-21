@@ -1973,8 +1973,25 @@ class _AprsTabState extends State<AprsTab>
     final weatherMessage = await showAprsWeatherDialog(context);
     if (weatherMessage == null || !mounted) return;
 
-    final radioDeviceId = _radioForMessage();
-    if (radioDeviceId == null) return;
+    // Manual WXBOT requests are RF-first, with APRS-IS used only when no
+    // usable RF route exists at request time. Do not use AprsLinkPolicy
+    // automatic here: it intentionally sends over both links when Internet
+    // is enabled, which would create duplicate requests.
+    final candidateRadioId = _getPreferredAprsRadioDeviceId();
+    final rfAvailable = candidateRadioId > 0 && !_isRadioLockedForOtherUsage;
+    final internetAvailable = _aprsIsTransmitAvailable;
+    if (!rfAvailable && !internetAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).aprsNoChannel),
+        duration: const Duration(seconds: 2),
+      ));
+      return;
+    }
+
+    final radioDeviceId = rfAvailable ? candidateRadioId : -1;
+    final policy = rfAvailable
+        ? AprsLinkPolicy.rfOnly
+        : AprsLinkPolicy.internetOnly;
 
     _broker.dispatch(
       deviceId: _aprsDeviceId,
@@ -1984,7 +2001,7 @@ class _AprsTabState extends State<AprsTab>
         message: weatherMessage,
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
-        policy: _messageLinkPolicy,
+        policy: policy,
       ),
       store: false,
     );

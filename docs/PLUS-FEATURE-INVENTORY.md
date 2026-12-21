@@ -223,7 +223,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - Current map badge recent-RF threshold is 60 minutes; treat as an implementation threshold subject to field feedback.
 
 ### 6.2 WXBOT forecasts
-- **Implemented (source-level):** Manual WXBOT forecast request and reply display.
+- **Implemented (source-level):** Manual WXBOT forecast request and reply display. Manual requests select RF when an APRS radio/channel is available and not locked for another operation; otherwise they use APRS-IS when enabled and transmit-capable. They do not send on both links.
 - **Implemented (source-level):** Optional automatic RF-only WXBOT requests, default OFF, interval options 30 minutes, 1 hour, 2 hours, or 4 hours.
 - No immediate transmission on startup/restore; first automatic request occurs after the selected interval.
 - Skip requests when no usable RF path exists, the radio is locked by another operation, or a request is already pending.
