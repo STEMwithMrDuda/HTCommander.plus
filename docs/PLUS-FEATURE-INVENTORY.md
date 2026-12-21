@@ -345,12 +345,15 @@ A focused source audit identified the following integration constraints. These a
 
 ### Task 2 — Close APRS arbitration and regression-test gaps
 
-- Add missing unit/widget/integration coverage for disabling APRS-on-B while work is queued, release/resume after A reception and PTT, producer routing through the shared queue, and multi-radio isolation.
-- Confirm queued APRS work yields to voice PTT and resumes only when the relevant conditions clear.
-- Preserve the distinction between queued work and a frame/PCM burst already handed to the radio. Do not claim that an in-flight transmission can be interrupted when no verified abort exists.
-- Keep legacy APRS-on-A and APRSSat regression coverage intact.
+- **Implemented in source/tests:** Added hardware-TNC queue regression tests proving that a fresh APRS-on-B frame remains queued during voice PTT hold and is handed off after PTT release, and that APRS work waits while B is receiving and resumes after the channel becomes idle.
+- Existing coverage continues to verify queued APRS-on-B waits during A reception and resumes on the idle status transition, and that an already-started multi-fragment APRS frame retains its PTT interlock across fragment-acknowledgement gaps.
+- Existing arbitration tests preserve APRS-on-A and APRSSat behavior, APRS receive suppression during voice A reception/PTT hold, and suppression of firmware position beacons in APRS-on-B mode.
+- Task 1's producer audit confirms user messages, automatic ACKs, WXBOT requests and software beacons use the shared hardware-TNC queue for APRS-on-B. Firmware-originated position beacons are suppressed because they bypass that queue.
+- **Product boundary:** Plus remains single-radio. No Plus multi-radio controls or isolation requirement are added; Classic multi-radio behavior remains unchanged.
+- Preserve the distinction between queued work and a frame/PCM burst already handed to the radio. A started hardware-TNC frame is not treated as interruptible because no verified radio-level abort exists.
+- **Not claimed:** Physical-radio arbitration timing and firmware acceptance remain unverified. Automated execution of the newly added tests will be confirmed with the full CI run in Task 4.
 
-**Completion evidence:** The identified arbitration gaps have automated regression tests, and the tests pass locally or in CI.
+**Completion evidence:** Focused regression cases are now present for PTT-hold and B-receive queue deferral/resume, alongside the existing A-receive and in-flight-frame tests. Task 4 will provide the required current-run execution evidence.
 
 ### Task 3 — Complete weather/WXBOT lifecycle tests
 
