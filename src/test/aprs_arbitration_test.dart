@@ -108,7 +108,6 @@ void main() {
       isFalse,
     );
   });
-}
 
   test('radio position beacons stay disabled in APRS-on-B mode', () {
     expect(
@@ -150,3 +149,4 @@ void main() {
       isFalse,
     );
   });
+}
