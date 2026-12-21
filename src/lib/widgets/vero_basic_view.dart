@@ -136,9 +136,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage'],
-      callback: (_, __, ___) => _publishState(),
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume'],
+      callback: (_, name, data) {
+        if (name == 'State' && data == 'Connected') _requestRadioVolume();
+        _publishState();
+      },
     );
+    if (_broker.getValue<String>(widget.deviceId, 'State', '') == 'Connected') {
+      _requestRadioVolume();
+    }
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
     _broker.subscribe(
@@ -205,6 +211,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
   }
 
+
+  void _requestRadioVolume() {
+    if (widget.deviceId <= 0) return;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'GetVolume',
+      data: null,
+      store: false,
+    );
+  }
 
   void _requestWeatherHistory() {
     _broker.dispatch(
@@ -347,6 +363,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'homeLocation': _homeLocationSnapshot(),
         'batteryPercent': null,
         'signalLevel': null,
+        'radioVolume': null,
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -446,6 +463,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'homeLocation': _homeLocationSnapshot(),
       'batteryPercent': _broker.getValue<int>(widget.deviceId, 'BatteryAsPercentage', null),
       'signalLevel': status?.rssi,
+      'radioVolume': _broker.getValue<int>(widget.deviceId, 'Volume', null),
     };
   }
 
@@ -735,6 +753,27 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           if (enableDualForB) {
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
           }
+          break;
+        case 'setRadioVolume':
+          final level = (data['level'] as num?)?.round();
+          if (level == null || level < 0 || level > 15) {
+            _showMessage('Radio volume must be between 0 and 15.');
+            break;
+          }
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'SetVolumeLevel',
+            data: level,
+            store: false,
+          );
+          // Mirror the existing Audio tab's optimistic volume update so Plus
+          // and Classic stay synchronized while the radio confirms the value.
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'Volume',
+            data: level,
+            store: false,
+          );
           break;
         case 'tune':
           // Apply the requested A frequency immediately through the existing
