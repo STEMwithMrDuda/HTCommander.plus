@@ -747,7 +747,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     const status=$('noaaSupportStatus'),current=$('noaaCurrentChannel'),mode=$('noaaModeStatus'),off=$('noaaOffButton'),list=$('noaaChannelList');
     if(status)status.textContent=!state.connected?'Radio disconnected':supported?'Native NOAA supported':'NOAA not supported';
     const channel=Number(state.noaaChannel),valid=Number.isInteger(channel)&&channel>=0&&channel<7;
-    const active=supported&&Number(state.weatherMode)>0;
+    const active=supported&&state.noaaActive===true;
     if(current)current.textContent=active&&valid?'Selected · NOAA Channel '+(channel+1)+' · '+NOAA_WEATHER_FREQUENCIES[channel].toFixed(3)+' MHz':'No NOAA channel selected';
     if(mode)mode.textContent=active?'Radio weather mode is active. Audio is received from the selected NOAA broadcast channel.':supported?'Select a channel to start receive-only monitoring.':'Connect a compatible radio that reports native NOAA support.';
     if(off)off.disabled=!active;
