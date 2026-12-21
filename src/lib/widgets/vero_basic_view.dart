@@ -5,6 +5,7 @@ Licensed under the Apache License, Version 2.0.
 // Hosts the approved VERO HTML unchanged and routes supported controls into
 // HTCommander's existing DataBroker. Unsupported controls are explicitly
 // disabled rather than simulated as if they operated the radio.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -41,6 +42,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   bool _pageReady = false;
   String? _error;
 
+  // TX-follow temporarily selects the VFO that is actually receiving so a
+  // physical PTT press during the configured hold window uses that channel.
+  bool _followEnabled = false;
+  int _followHoldMs = 500;
+  int? _manualVfoIndex;
+  int? _followActiveVfo;
+  Timer? _followTimer;
+  bool _suppressFollowUntilRxEnds = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +78,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void didUpdateWidget(covariant VeroBasicView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.deviceId != widget.deviceId) {
+      _followTimer?.cancel();
+      _followTimer = null;
+      _followActiveVfo = null;
+      _manualVfoIndex = null;
+      _suppressFollowUntilRxEnds = false;
       _broker.dispose();
       _broker = DataBrokerClient();
       _subscribe();
@@ -118,6 +133,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final status = _broker.getJsonValue<RadioHtStatus>(
       widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
     );
+    _handleReceiveFollow(settings, status);
     final channels = _broker.getJsonListValue<RadioChannelInfo>(
       widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
     ) ?? const <RadioChannelInfo>[];
@@ -183,6 +199,122 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     };
   }
 
+  bool _isReceiving(RadioSettings? settings, RadioHtStatus? status) {
+    return settings != null &&
+        status != null &&
+        settings.doubleChannel != 0 &&
+        !settings.scan &&
+        !status.isScan &&
+        status.isPowerOn &&
+        !status.isInTx &&
+        status.isInRx &&
+        status.isSq;
+  }
+
+  void _handleReceiveFollow(RadioSettings? settings, RadioHtStatus? status) {
+    if (status == null || settings == null) return;
+    final receiving = _isReceiving(settings, status);
+
+    if (_manualVfoIndex == null) {
+      final selected = status.doubleChannel.index;
+      _manualVfoIndex = selected == 2 ? 2 : 1;
+    }
+
+    // A manual A/B tap during reception wins until that reception ends.
+    if (_suppressFollowUntilRxEnds) {
+      if (!receiving) _suppressFollowUntilRxEnds = false;
+      return;
+    }
+
+    if (!_followEnabled) {
+      if (_followActiveVfo != null) _scheduleFollowRestore();
+      return;
+    }
+
+    if (receiving) {
+      final receivingVfo = status.displayedVfo(settings);
+      if (receivingVfo == 1 || receivingVfo == 2) {
+        _followTimer?.cancel();
+        _followTimer = null;
+        if (_followActiveVfo != receivingVfo) {
+          _followActiveVfo = receivingVfo;
+          if (status.doubleChannel.index != receivingVfo) {
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'SwitchVfo',
+              data: receivingVfo,
+              store: false,
+            );
+          }
+        }
+      }
+    } else if (_followActiveVfo != null) {
+      _scheduleFollowRestore();
+    }
+  }
+
+  void _scheduleFollowRestore() {
+    if (_followTimer != null) return;
+    _followTimer = Timer(Duration(milliseconds: _followHoldMs), () {
+      _followTimer = null;
+      if (!mounted || !_followEnabled || _suppressFollowUntilRxEnds) return;
+      final target = _manualVfoIndex;
+      _followActiveVfo = null;
+      if (target == 1 || target == 2) {
+        _broker.dispatch(
+          deviceId: widget.deviceId,
+          name: 'SwitchVfo',
+          data: target,
+          store: false,
+        );
+      }
+    });
+  }
+
+  void _setManualVfo(int vfo) {
+    _manualVfoIndex = vfo;
+    _followTimer?.cancel();
+    _followTimer = null;
+    _followActiveVfo = null;
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final status = _broker.getJsonValue<RadioHtStatus>(
+      widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
+    );
+    _suppressFollowUntilRxEnds = _isReceiving(settings, status);
+  }
+
+  void _setFollow(bool enabled, int holdMs) {
+    _followEnabled = enabled;
+    _followHoldMs = holdMs.clamp(250, 10000);
+    if (!enabled) {
+      _followTimer?.cancel();
+      _followTimer = null;
+      if (_followActiveVfo != null) {
+        final target = _manualVfoIndex;
+        if (target == 1 || target == 2) {
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'SwitchVfo',
+            data: target,
+            store: false,
+          );
+        }
+      }
+      _followActiveVfo = null;
+      _suppressFollowUntilRxEnds = false;
+    } else {
+      final settings = _broker.getJsonValue<RadioSettings>(
+        widget.deviceId, 'Settings', RadioSettings.fromJson,
+      );
+      final status = _broker.getJsonValue<RadioHtStatus>(
+        widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
+      );
+      _handleReceiveFollow(settings, status);
+    }
+  }
+
   Future<void> _publishState() async {
     if (!_pageReady || !mounted) return;
     final encoded = jsonEncode(_stateSnapshot());
@@ -224,11 +356,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       switch (action) {
         case 'selectVfo':
           final vfo = data['vfo'] == 'B' ? 2 : 1;
+          _setManualVfo(vfo);
           _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo, store: false);
           break;
         case 'loadChannel':
           final channelId = (data['channelId'] as num?)?.toInt();
           final vfo = data['vfo'] == 'B' ? 'B' : 'A';
+          _setManualVfo(vfo == 'B' ? 2 : 1);
           if (channelId == null) return;
           _broker.dispatch(
             deviceId: widget.deviceId,
@@ -259,6 +393,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
+          break;
+        case 'setFollow':
+          final enabled = data['enabled'] == true;
+          final holdMs = (data['holdMs'] as num?)?.toInt() ?? _followHoldMs;
+          _setFollow(enabled, holdMs);
           break;
         case 'setPower':
           final settings = _broker.getJsonValue<RadioSettings>(
@@ -314,6 +453,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   @override
   void dispose() {
+    _followTimer?.cancel();
+    if (_followActiveVfo != null &&
+        (_manualVfoIndex == 1 || _manualVfoIndex == 2) &&
+        widget.deviceId > 0) {
+      _broker.dispatch(
+        deviceId: widget.deviceId,
+        name: 'SwitchVfo',
+        data: _manualVfoIndex,
+        store: false,
+      );
+    }
     _broker.dispose();
     super.dispose();
   }
