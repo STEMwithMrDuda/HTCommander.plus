@@ -156,6 +156,23 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('voice station source stays radio-originated with APRS-IS filter', (
+    tester,
+  ) async {
+    _send(0, 'MapAprsSourceFilter', 2);
+    await tester.pumpWidget(_app(smallText: true));
+    await tester.pumpAndSettle();
+
+    final marker = _markers(tester, 'mapStationMarkers').first;
+    await tester.tap(find.byWidget(marker.child));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Received from radio (voice/BSS)'), findsOneWidget);
+    expect(find.text('Received via Internet (APRS-IS)'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'layers tool toggles live layers and shares saved menu settings',
     (tester) async {
