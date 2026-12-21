@@ -79,7 +79,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </head>
 <body>
 <header><div class="top">
-  <div class="brand"><div class="logo">V</div><div>VERO RADIO <div class="tiny muted" style="font-weight:500">VR-N7500 concept interface</div></div></div>
+  <div class="brand"><div class="logo">HT+</div><div>HTCOMMANDER PLUS <div class="tiny muted" style="font-weight:500">Radio-first interface</div></div></div>
   <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button><button class="small" onclick="openLayoutEditor()">Edit layout</button></div>
 </div></header>
 <main>
@@ -237,7 +237,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div></div>
   <div class="card"><h2>Appearance</h2><div class="field"><label for="themeSelect">Plus interface theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="traditional">Traditional Amateur Radio · Default</option><option value="time-circuits">Time Circuits · 1980s Sci-Fi</option><option value="tactical">Modern Tactical</option><option value="cyberpunk">Cyberpunk Radio</option><option value="industrial">Industrial Hardware</option><option value="spacecraft">Modern Spacecraft</option></select></div><p class="notice">Choose a look for the Plus interface. Your selection is saved on this device and does not change Classic mode.</p></div>
   <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="setFollowEnabled(this.checked)"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="setFollowHold(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">When Dual Watch receives on the other VFO, that VFO becomes the temporary transmit selection. Manual A/B selection overrides it. After reception ends, the selected VFO returns after the hold period.</div></div>
-  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="toast('Auto-reconnect is a planned production feature.')">Auto-reconnect info</button></div><p class="notice">Radio connection and live status are managed by HTCommander. Use Classic mode for connection management and advanced radio settings.</p></div>
+  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
   <div class="card"><h2>Operating preferences</h2>
    <div class="field"><label>Default tuning step</label><select id="defaultStep" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025">25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
    <div class="field" style="margin-top:10px"><label>Default power</label><select disabled><option>Use each channel's saved power setting</option></select></div>
@@ -387,12 +387,12 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   if(importCard)importCard.remove();
 
   window.veroApplyNativeState=function(s){
+    if(!s)return;
     const fmAvailable=s.fmRadioSupported===true&&s.connected===true;
     const fmTop=$('fmTopNav'),fmBottom=$('fmBottomNav');
     if(fmTop)fmTop.hidden=!fmAvailable;
     if(fmBottom)fmBottom.hidden=!fmAvailable;
 
-    if(!s)return;
     if(s.pttAvailable!==undefined)pttAvailable=!!s.pttAvailable;
     if(s.connected!==undefined){
       connected=!!s.connected;
@@ -616,6 +616,10 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
   window.openComms=function(){send('openTab',{tab:'Comms'});};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
+  // Connection is owned by HTCommander's native radio controller. Never
+  // simulate a Bluetooth connection in the Plus web interface.
+  window.toggleBT=function(){window.openClassicRadio();};
+
   window.openLiveMap=function(){send('openTab',{tab:'Map'});};
   window.loadPreset=function(freq,label){
     selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
