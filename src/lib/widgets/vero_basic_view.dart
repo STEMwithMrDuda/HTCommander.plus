@@ -779,6 +779,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final b = settings.channelB >= 0 && settings.channelB < channels.length
         ? channels[settings.channelB]
         : null;
+    if (saved is Map && saved['enabled'] == true &&
+        saved['aprsChannelId'] is num &&
+        b?.channelId != (saved['aprsChannelId'] as num).toInt()) {
+      final previousIndex = (saved['previousBIndex'] as num?)?.toInt();
+      if (previousIndex == null || settings.channelB != previousIndex) {
+        // The user changed B since the last Plus session. Respect that choice
+        // instead of silently moving B back to APRS on reconnect.
+        _saveAprsModeRecord(radioKey, {'enabled': false});
+        _aprsModeAutoCheckedDeviceId = widget.deviceId;
+        return;
+      }
+    }
     if (a?.name.trim().toUpperCase() == 'APRS') {
       _aprsModeAutoCheckedDeviceId = widget.deviceId;
       return;
