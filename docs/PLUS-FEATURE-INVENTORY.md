@@ -545,6 +545,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
 - This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
 
+### License, dependency, and CI audit — source review (2026-12-21)
+
+- The only new runtime dependency in the Plus change is `webview_flutter: ^4.13.0`, a Flutter first-party WebView package under BSD-3-Clause. That is a permissive license compatible with use alongside the upstream Apache-2.0 code; its endorsed platforms are Android, iOS and macOS, matching the Plus WebView scope.
+- `PLUS-LICENSE` is a custom attribution license for original Plus-specific work, separate from the upstream Apache-2.0 license. It permits use/modification/redistribution but requires retention and visible attribution. It is not the same license as Apache-2.0 and is not an OSI-approved open-source license; this may affect upstream contribution, downstream reuse, and any claim that the whole combined app is Apache-2.0. Keep the license separation clear and decide whether the attribution restriction is intentional before public distribution or upstreaming Plus code.
+- `NOTICE` and README correctly distinguish upstream Apache-2.0 code from Plus-specific licensed materials. No third-party code was identified as copied into the Plus UI.
+- The new Flutter CI workflow runs analysis and the full Flutter test suite on pushes to this feature branch and PRs to main. Android debug APK creation is opt-in through `workflow_dispatch` and defaults off, which matches the no-unsolicited-APK rule. The workflow has not been run during this audit.
+
 ### Upstream baseline comparison — source inventory (2026-12-21)
 
 - Compared `STEMwithMrDuda/HTCommander.plus:feature/vero-basic-interface` against `Ylianst/HTCommander:main`. The feature branch has 583 commits ahead and is one upstream commit behind; the comparison reports 44 changed paths: 17 Dart source files, the new Plus HTML asset, one pubspec change, 17 test files, documentation/license/README changes, and CI workflow changes. This defines the custom-code audit surface; upstream code remains the baseline for the rest of the application.
