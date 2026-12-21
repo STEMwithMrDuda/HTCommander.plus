@@ -89,7 +89,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 
 ### Engineering consequence
 
-The first hardware-TNC integration now gates at the radio's final fragment handoff, with a voice hold spanning the complete PCM drain. This covers structured APRS packets from outbox messages, automatic ACKs, beacons, and WXBOT when they use the APRS channel ID. The receive handler also suppresses APRS B RF side effects while live status identifies A receiving. Remaining work is software-modem PCM arbitration, stronger mode/availability validation, and hardware verification of dual-watch and PTT VFO selection.
+The first hardware-TNC integration now gates at the radio's final fragment handoff, with a voice hold spanning the complete PCM drain. This covers structured APRS packets from outbox messages, automatic ACKs, software beacons, and WXBOT when they use the APRS channel ID. The receive handler also suppresses APRS B RF side effects while live status identifies A receiving. However, firmware-originated position beacons enabled by `_syncPositionNotification` bypass this queue and remain an open path. Remaining work is software-modem PCM arbitration, explicit handling of firmware beacons, stronger mode/availability validation, and hardware verification of dual-watch and PTT VFO selection.
 
 
 ## Radio queue boundary findings (2026-12-21)
@@ -101,6 +101,8 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - **Implemented (source-level):** The radio observes the explicit `TransmitVoicePCM {hold:true/false}` lifecycle. The Comms tab claims the hold before the first microphone chunk and keeps it through the 500 ms drain.
 - **Implemented (source-level):** Comms blocks PTT while an APRS hardware-TNC frame is already handed to the radio. Queued-but-not-started APRS yields to PTT; once voice releases its hold, the queue resumes. A started frame is allowed to finish because no verified radio-level abort exists.
 - **Remaining:** Software-modem PCM bypasses the hardware fragment queue and still needs a separate shared arbitration gate. This limitation does not affect APRS-on-B's current hardware-TNC fallback, but it matters for legacy APRS-on-A software-modem use.
+- **Open risk:** `Radio._syncPositionNotification` registers firmware position-change notifications when internal GPS or shared/manual/phone location is enabled. The driver documents that this registration also enables radio-originated APRS position beacons. Those firmware-originated beacons bypass `TransmitDataFrame` and the app TNC queue, so their A-receive/PTT arbitration remains unverified.
+- **Open risk:** The radio's `_syncPositionNotification` registers firmware position-change notifications when internal GPS or shared/manual/phone location is enabled. The driver comment says this also enables radio-originated APRS position beacons, which bypass the app TNC queue. Their interaction with A receive/PTT priority must be verified or explicitly disabled/managed in Plus.
 
 ## Receive-side arbitration boundary (2026-12-21)
 
@@ -135,7 +137,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The radio publishes `AprsRadioTxState` with queued/transmitting/idle phases. The Plus Comms tab blocks PTT only while an APRS frame is already handed to the radio; merely queued APRS traffic yields to voice.
 - PTT claims the radio voice hold before the first microphone PCM chunk. The hold remains until the existing 500 ms post-release drain sends `TransmitVoicePCM {hold:false}`. The radio pauses queued TNC fragments while that hold is active and resumes them on release.
 - Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
-- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM, suppress APRS receive/ACK side effects while A is active, or prove that the physical radio selects A for microphone PTT in dual-channel mode.
+- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM or prove that the physical radio selects A for microphone PTT in dual-channel mode. Firmware-originated position beacons enabled by position notifications also bypass the queue and remain unverified.
 - Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
 
 
