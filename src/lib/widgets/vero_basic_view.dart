@@ -96,6 +96,19 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   Map<String, Object?> _stateSnapshot() {
+    if (widget.deviceId <= 0) {
+      return {
+        'connected': false,
+        'freqA': null,
+        'freqB': null,
+        'selected': 'A',
+        'dualWatch': false,
+        'scanning': false,
+        'squelchLevel': 0,
+        'channels': <Object?>[],
+        'transmitting': false,
+      };
+    }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
     final settings = _broker.getJsonValue<RadioSettings>(
       widget.deviceId, 'Settings', RadioSettings.fromJson,
