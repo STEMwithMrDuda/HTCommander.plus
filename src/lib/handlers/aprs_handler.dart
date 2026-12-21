@@ -318,10 +318,10 @@ class AprsHandler {
       _broker.dispatch(deviceId: 1, name: 'AprsMessageQueued', data: data.toJson(), store: false);
       _broker.dispatch(deviceId: 1, name: 'AprsSendError', data: null, store: true);
       await _processOutbox();
-    });
+    }, requestId: data.requestId);
   }
 
-  void _run(Future<void> Function() action) {
+  void _run(Future<void> Function() action, {String? requestId}) {
     _work = _work.then((_) async {
       if (_disposed) return;
       try {
@@ -332,6 +332,7 @@ class AprsHandler {
           _broker.dispatch(deviceId: 1, name: 'AprsSendError', data: {
             'reason': error is AprsComposeException ? error.reason.name : 'storage',
             'detail': '$error',
+            if (requestId != null) 'requestId': requestId,
           }, store: true);
         }
       }
