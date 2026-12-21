@@ -17,6 +17,7 @@ import '../models/radio_models.dart';
 import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_link_policy.dart';
+import '../aprs/wxbot_request.dart';
 import '../aprs/aprs_conversation.dart';
 import '../aprs/packet_data_type.dart';
 import '../gps/gps_data.dart';
@@ -340,17 +341,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
     if (location.isEmpty || (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) return;
-    const times = <String>[
-      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
-      'monday night', 'tuesday', 'tuesday night', 'wednesday',
-      'wednesday night', 'thursday', 'thursday night', 'friday',
-      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
-    ];
-    const reports = <String>['brief', 'full', 'current', 'metar', 'cwop'];
-    final timeIndex = _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0;
-    final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
-    if (timeIndex < 0 || timeIndex >= times.length ||
-        reportIndex < 0 || reportIndex >= reports.length) return;
+    final request = buildWxBotRequestMessage(
+      location: location,
+      timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
+      reportIndex: _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0,
+    );
+    if (request == null) return;
 
     // Use a connected radio with an actual APRS memory. Never fall back to
     // APRS-IS for unattended requests and never transmit while another app
@@ -385,7 +381,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       name: 'SendAprsMessage',
       data: AprsSendMessageData(
         destination: 'WXBOT',
-        message: '$location ${times[timeIndex]} ${reports[reportIndex]}',
+        message: request,
         radioDeviceId: selectedRadio,
         policy: AprsLinkPolicy.rfOnly,
       ),
