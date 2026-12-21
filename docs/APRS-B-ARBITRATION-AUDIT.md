@@ -66,7 +66,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 - Verify whether any native command can stop an active packet transmission.
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
-**Status update:** APRS-on-B frequency editing and a source-level hardware-TNC/voice PTT interlock are implemented. APRS receive arbitration, A-priority receive suppression, software-modem PCM arbitration, and physical-radio behavior remain unverified.
+**Status update:** APRS-on-B frequency editing, a source-level hardware-TNC/voice PTT interlock, and a source-level A-priority RF receive gate are implemented. Physical-radio behavior, software-modem PCM arbitration, and dual-watch timing remain unverified.
 
 
 ## Additional PTT and WXBOT path audit (2026-12-21)
@@ -105,11 +105,11 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 ## Receive-side arbitration boundary (2026-12-21)
 
 - Hardware TNC receive fragments are assembled in `Radio._handleDataReceived` / `_accumulateFragment`; the complete frame is emitted to `UniqueDataFrame` with channel ID and resolved channel name. APRS decoding and automatic ACK are downstream in `AprsHandler._onUniqueDataFrame`.
-- `AprsHandler._onUniqueDataFrame` currently accepts any incoming frame named `APRS` (or APRS satellite usage) without checking whether the live radio is currently receiving on voice VFO A. This is the correct downstream location to add an RF-only receive gate before decode, history insertion, notification, or ACK side effects, while leaving APRS-IS/historical packets untouched.
-- The receive gate must use the originating radio's live `HtStatus` and `Settings`, and only suppress when the status positively identifies VFO A as the active receiving channel. Unknown/stale status must not be treated as proof that A is receiving. APRSSat remains its existing VFO-A special case and must not be conflated with the new APRS-on-B mode.
+- **Implemented (source-level):** `AprsHandler._onUniqueDataFrame` now checks the originating radio's live `Settings` and `HtStatus` before decoding a frame named `APRS`. When the APRS memory channel is assigned to B and status positively identifies A receiving, it returns before decode, history insertion, message events, automatic ACKs, or notifications.
+- The shared pure predicate deliberately fails open for unknown/stale status, legacy APRS-on-A, APRSSat, transmit state, or a current channel other than A. APRS-IS and historical packet loading use separate paths and are not suppressed by this RF-only check.
+- **Implemented (source-level):** The hardware TNC send boundary uses the live typed radio settings/status to pause queued APRS-on-B while A is receiving.
 - Software-modem PCM receive routing is already channel-tag aware: `AudioDataAvailable` uses the stream's channel name first, selecting the APRS modem only for channel name `APRS`; stale current-channel state is only a fallback when the stream is unnamed. Thus an A-channel voice audio stream is not intentionally fed into the APRS decoder.
-- Software modem transmission already tracks radio receive audio runs and holds all software-modem packet transmissions until reception ends. Hardware TNC queue checks RSSI and TX state but does not explicitly inspect `isInRx` or identify whether the active receiving channel is A or B. Explicit APRS-on-B arbitration still needs a channel-aware check.
-- Existing dual-watch tests verify the UI's active VFO follows reported current channel and receive flags. They do not yet test APRS frame suppression, ACK suppression, or TX arbitration while A is receiving. Add focused tests at both the APRS handler and radio queue boundaries.
+- Existing tests verify dual-watch UI follows reported current channel and receive flags. New pure predicate tests cover positive A receive, B receive, legacy APRS-on-A, idle/TX, APRSSat, same-channel ambiguity, and missing APRS channel. Flutter tests have not yet been executed; radio hardware validation remains outstanding.
 
 
 ## APRS-on-B frequency editing implementation (2026-12-21)
@@ -137,3 +137,12 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 - Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
 - This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM, suppress APRS receive/ACK side effects while A is active, or prove that the physical radio selects A for microphone PTT in dual-channel mode.
 - Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
+
+
+## APRS-on-B A-priority receive/transmit gate (2026-12-21)
+
+- Added a shared pure predicate in `src/lib/radio/aprs_arbitration.dart`. It returns true only when APRS is assigned to B, live status says the current channel is A and receiving, and the radio is not transmitting. It intentionally excludes APRS-on-A, APRSSat, unknown APRS channel, and ambiguous same-channel assignments.
+- The hardware-TNC queue uses the live typed radio settings/status to defer an APRS frame before its first fragment is handed to the radio while A is receiving.
+- `AprsHandler` applies the same predicate to incoming `UniqueDataFrame` events before decoding. This prevents suppressed APRS-on-B RF frames from entering APRS history, message events, automatic ACK generation, or notifications while A is actively receiving.
+- APRS-IS and historical packets are unaffected because they do not pass through this live RF frame gate.
+- New unit tests cover the pure predicate. Flutter tests/analyzer and physical dual-watch tests are still required. The implementation depends on the firmware's `HtStatus.currChId` and `isInRx` accurately reflecting the active receiving VFO.
