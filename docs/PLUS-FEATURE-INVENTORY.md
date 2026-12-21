@@ -529,6 +529,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - **RepeaterBook write confirmation gap:** The RepeaterBook dialog correctly stages slot assignments and validates each repeater against the radio's supported frequency ranges, but its final `_onOk` dispatches all `WriteChannel` events and immediately closes. It does not wait for channel readback, report per-slot write failures, or roll back partial writes. Treat assignment as **requested**, not confirmed, until radio readback is observed. This is an existing Classic dialog behavior reused by Plus.
 - **Plus limitation:** The Plus Channels page is a read-only channel browser with search and Load A / Load B. It does not expose channel editing, channel import/export, region renaming/storage, all-region backup/restore, or a saved repeater-group workflow. Plus RepeaterBook opens the existing Classic dialog, which searches and stages repeater assignments into radio channel slots before a final Write; it does not offer a direct “save to group” action. These workflows remain available in Classic, but are not native Plus workflows. Decide later whether that delegation is intentional or whether Plus should expose a simpler subset; do not add multi-radio selection to Plus.
 
+### APRS Home snapshot data-quality finding — source trace (2026-12-21)
+
+- `AprsTab._publishPlusAprsSnapshot` is the real producer for the Plus Home/APRS activity and message summary; it publishes on `PlusAprsSnapshot`, which `VeroBasicView` consumes. The producer is wired, and the view requests cached APRS packets so the snapshot can populate after Plus opens.
+- The snapshot currently treats a position as present only when **both latitude and longitude are non-zero**. Zero is a valid coordinate on the equator or prime meridian, so those stations lose their position in the Plus activity/map. Use the APRS position validity flag instead.
+- `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
+- This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
+
 ### Plus localization and accessibility review — source finding (2026-12-21)
 
 - **Localization:** The Plus HTML/JavaScript UI and several native bridge status/error strings are hard-coded in English; the WebView does not consume Flutter's ARB/AppLocalizations resources. Classic Flutter screens are localized. Plus therefore does not currently inherit the application's localization coverage.
