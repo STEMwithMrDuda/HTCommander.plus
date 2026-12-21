@@ -4666,7 +4666,6 @@ class _MapTabState extends State<MapTab>
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final showButton = constraints.maxWidth > 220;
           return Row(
             children: [
               // Map label is omitted on very narrow windows to preserve room
