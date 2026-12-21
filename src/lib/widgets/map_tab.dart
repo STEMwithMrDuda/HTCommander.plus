@@ -4685,22 +4685,24 @@ class _MapTabState extends State<MapTab>
               // RF / Internet source selector. Unlike the old "show Internet"
               // checkbox, these modes distinguish packets actually received
               // by radio from packets received through APRS-IS.
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                  textStyle: const TextStyle(fontSize: 11),
+              Tooltip(
+                message: 'Show APRS packets received over radio, Internet, or both',
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    textStyle: const TextStyle(fontSize: 11),
+                  ),
+                  segments: const [
+                    ButtonSegment<int>(value: 1, label: Text('RF')),
+                    ButtonSegment<int>(value: 2, label: Text('NET')),
+                    ButtonSegment<int>(value: 0, label: Text('Both')),
+                  ],
+                  selected: {_mapAprsSourceFilter},
+                  onSelectionChanged: (selection) =>
+                      _setMapAprsSourceFilter(selection.first),
                 ),
-                tooltip: 'Show APRS packets received over radio, Internet, or both',
-                segments: const [
-                  ButtonSegment<int>(value: 1, label: Text('RF')),
-                  ButtonSegment<int>(value: 2, label: Text('NET')),
-                  ButtonSegment<int>(value: 0, label: Text('Both')),
-                ],
-                selected: {_mapAprsSourceFilter},
-                onSelectionChanged: (selection) =>
-                    _setMapAprsSourceFilter(selection.first),
               ),
               const SizedBox(width: 6),
               // Center to GPS button
