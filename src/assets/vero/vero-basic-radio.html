@@ -149,6 +149,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    <h3>Radio controls</h3>
    <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
    <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
+   <div class="field" id="appAudioControls" style="margin-top:10px"><label>Received audio volume <span id="appVolumeValue">100%</span></label><div class="range-row"><span>0%</span><input id="appVolume" type="range" min="0" max="1" step="0.01" value="1" disabled oninput="$('appVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'" onchange="setAppVolume(this.value)"><span>100%</span></div><div class="row" style="margin-top:6px"><button id="appMuteButton" class="small" disabled onclick="toggleAppMute()">Mute received audio</button><span class="tiny muted">Software audio level; separate from the radio speaker volume.</span></div></div>
    <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value"><span>15</span></div></div>
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
@@ -416,6 +417,15 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       if(volume&&s.radioVolume!=null){volume.value=String(Math.max(0,Math.min(15,Number(s.radioVolume)||0)));value.textContent=volume.value;volume.disabled=!s.connected;}
       else if(volume){value.textContent='—';volume.disabled=true;}
     }
+    if(s.audioChannelSupported!==undefined){
+      const supported=s.audioChannelSupported===true&&s.connected===true;
+      const panel=$('appAudioControls'),volume=$('appVolume'),mute=$('appMuteButton');
+      if(panel)panel.hidden=s.audioChannelSupported!==true;
+      if(volume)volume.disabled=!supported;
+      if(mute){mute.disabled=!supported;mute.textContent=s.appMuted?'Unmute received audio':'Mute received audio';}
+      const appValue=$('appVolumeValue');
+      if(volume&&typeof s.appVolume==='number'){volume.value=String(Math.max(0,Math.min(1,s.appVolume)));if(appValue)appValue.textContent=Math.round(Number(volume.value)*100)+'%';}
+    }
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -596,6 +606,8 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   };
   window.toggleBT=function(){if(connected){openClassicRadio();return;}send('connect');};
   window.setRadioVolume=function(level){const value=Number(level);if(!Number.isInteger(value)||value<0||value>15)return;send('setRadioVolume',{level:value});};
+  window.setAppVolume=function(level){const value=Number(level);if(!Number.isFinite(value)||value<0||value>1)return;send('setAppVolume',{level:value});};
+  window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
   window.openComms=function(){send('openTab',{tab:'Comms'});};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
