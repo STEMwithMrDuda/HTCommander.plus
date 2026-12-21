@@ -20,6 +20,31 @@ void main() {
     });
   });
 
+  group('wxBotRouteFromSettings', () {
+    test('uses the selected saved route and preserves path order', () {
+      expect(
+        wxBotRouteFromSettings(
+          'Local|WIDE1-1,WIDE2-1|Alternate|WIDE2-2',
+          1,
+        ),
+        ['Alternate', 'WIDE2-2'],
+      );
+      expect(
+        wxBotRouteFromSettings('Local|WIDE1-1,WIDE2-1', 0),
+        ['Local', 'WIDE1-1', 'WIDE2-1'],
+      );
+    });
+
+    test('falls back to first route for an invalid index and null for none', () {
+      expect(
+        wxBotRouteFromSettings('Local|WIDE1-1|Alternate|WIDE2-2', 8),
+        ['Local', 'WIDE1-1'],
+      );
+      expect(wxBotRouteFromSettings('', 0), isNull);
+      expect(wxBotRouteFromSettings('|', 0), isNull);
+    });
+  });
+
   group('buildWxBotRequestMessage', () {
     test('formats the gateway command using the selected saved options', () {
       expect(
