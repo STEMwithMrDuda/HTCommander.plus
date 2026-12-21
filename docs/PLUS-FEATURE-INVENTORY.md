@@ -907,3 +907,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Both Classic and Plus now use the shared `isMatchingWxBotRfReply` predicate. It accepts only exact `WXBOT` or `WXBOT-0` through `WXBOT-15` callsigns and rejects prefix collisions such as `WXBOTX`. Added tests for valid and invalid callsigns/SSIDs.
 - The shared `AprsSendError` event still lacks request correlation, so a failed automatic request can continue to hold the WXBOT pending gate until timeout. That remains open and is not covered by these changes.
 - CI run [50924789231](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50924789231) was running for the exact-callsign test commit when recorded. Keep these items open until the current branch's CI passes and the dual-scheduler lifecycle is covered by a widget/integration test.
+
+### WXBOT request-failure correlation remediation (2026-12-21)
+
+- Added optional `requestId` to `AprsSendMessageData` and its JSON serialization so the identifier survives DataBroker/host-bridge transport. The APRS handler now includes that identifier on `AprsSendError` when validation or outbox persistence fails.
+- Classic APRS and Plus automatic/manual RF WXBOT requests now assign a unique per-request ID. Each view releases the shared five-minute pending gate only when an error carries the ID of its own outstanding WXBOT request; unrelated APRS send failures do not clear it. APRS-IS-only manual requests do not create an RF pending gate.
+- Added serialization tests for new and legacy payloads. These changes are committed but not yet validated by a completed CI run; the earlier CI attempts were cancelled by subsequent commits. Keep the WXBOT pending-gate finding open until the latest branch passes the complete suite and the event flow is verified.
