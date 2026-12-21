@@ -99,6 +99,21 @@ void main() {
     );
   });
 
+  test('suppresses APRS B while voice PTT hold is active even if status is stale', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14,
+        channelBId: 15,
+        aprsChannelId: 15,
+        currentChannelId: -1,
+        isReceiving: false,
+        isTransmitting: false,
+        isVoiceTransmitHeld: true,
+      ),
+      isTrue,
+    );
+  });
+
   test('unknown APRS channel fails open', () {
     expect(
       shouldSuppressAprsBReceive(
