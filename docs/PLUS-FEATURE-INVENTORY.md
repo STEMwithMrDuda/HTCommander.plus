@@ -296,7 +296,7 @@ Before marking radio behavior complete:
 
 At the time this inventory was created, source-level features described above have not all been revalidated in a full build or on physical hardware. Never claim physical-radio validation without a recorded test.
 
-**Latest automated validation (2026-12-21, commit `6a5738e`):** GitHub Actions run [50861726652](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50861726652) passed Flutter static analysis and the complete Flutter test suite (2,261 tests). This is CI validation only: the workflow did not build a distributable platform package and does not establish behavior on a physical VR-N7500. Hardware validation remains outstanding.
+**Previous successful automated validation (2026-12-21, commit `6a5738e`):** GitHub Actions run [50861726652](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50861726652) passed Flutter static analysis and the complete Flutter test suite (2,261 tests). A later run on commit `f79aede` failed during analysis because an unused local variable was treated as a warning; the variable was removed in commit `2986db9`, and rerun [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957) was in progress when this note was updated. The earlier successful run is not evidence that the later NOAA changes pass. Android package and phone-only smoke checks are still outstanding. No physical VR-N7500 validation is claimed.
 
 ## 9.1 APRS-on-B implementation audit (2026-12-21)
 
