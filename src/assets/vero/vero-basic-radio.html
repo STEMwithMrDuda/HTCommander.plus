@@ -162,43 +162,22 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </section>
 
 <section class="page" id="page-aprs">
-<div class="card" id="aprsStationsCard">
- <div class="section-head"><h2>APRS stations</h2><div class="tabs" style="margin:0"><button class="active" id="mapTab" onclick="setAprsView('map')">Map</button><button id="listTab" onclick="setAprsView('list')">List</button></div></div>
- <div id="aprsMapView"><div class="aprs-map" aria-label="Illustrative APRS map"><button class="aprs-pin me" style="left:47%;top:48%" onclick="stationInfo('Your station','Position is simulated; GPS is not connected.')">ME</button><button class="aprs-pin" style="left:24%;top:24%" onclick="stationInfo('N0CALL-7','Illustrative RF-heard station · last heard 4 min ago.')">N0</button><button class="aprs-pin digi" style="left:68%;top:30%" onclick="stationInfo('WIDE1-1','Illustrative digipeater marker; not live network data.')">D</button><button class="aprs-pin igate" style="left:72%;top:68%" onclick="stationInfo('IGATE-1','Illustrative iGate marker; Internet-only status is not live.')">I</button></div><div class="map-legend"><span class="lg-me">Your position</span><span>Station</span><span class="lg-digi">Digipeater</span><span class="lg-igate">iGate</span></div></div>
- <div id="aprsListView" class="list" style="display:none"><div class="item"><strong>N0CALL-7</strong><div class="sub">Illustrative RF-heard station · 4 min ago · position unavailable</div><button class="small" onclick="stationInfo('N0CALL-7','Sample station detail; no live APRS feed is connected.')">Details / message</button></div><div class="item"><strong>WIDE1-1 · Digipeater</strong><div class="sub">Illustrative marker · no live path evidence</div></div><div class="item"><strong>IGATE-1 · iGate</strong><div class="sub">Illustrative marker · Internet reception not confirmed</div></div></div>
- <div class="row wrap" style="margin-top:10px"><label class="tiny"><input type="checkbox" checked> Nearby</label><label class="tiny"><input type="checkbox" checked> Mobile</label><label class="tiny"><input type="checkbox" checked> Fixed</label><label class="tiny"><input type="checkbox" checked> Digipeaters</label><label class="tiny"><input type="checkbox" checked> iGates</label><label class="tiny"><input type="checkbox"> Weather</label></div>
- <div class="notice">Map and stations are illustrative placeholders. A live version must distinguish stations heard over RF from APRS-IS-only stations, show last-heard time and source, and support cached offline maps.</div>
+<div class="card" id="aprsActivityCard">
+ <div class="section-head"><h2>Recent APRS activity</h2><span class="pill">Live packets</span></div>
+ <div class="activity-list" id="aprsActivityList"><div class="item muted">Decoded station activity will appear when packets are received.</div></div>
+ <div class="notice">Each entry identifies whether it arrived over radio (RF) or APRS-IS. AX.25 path information is shown when it is present; a listed path is not proof that every station retransmitted the packet.</div>
+</div>
+<div class="card" id="aprsMessagesCard" style="margin-top:12px">
+ <div class="section-head"><h2>Recent APRS messages</h2><span class="pill">Decoded messages</span></div>
+ <div class="activity-list" id="aprsMessagesList"><div class="item muted">Incoming and outgoing messages will appear here when available.</div></div>
+ <button class="primary" style="margin-top:10px" onclick="openAprsTools()">Open APRS messaging and tools</button>
+ <div class="notice">Message composition, delivery options, acknowledgements, and advanced APRS controls use HTCommander's existing APRS interface. Plus does not simulate message delivery.</div>
 </div>
 <div class="card" id="aprsWeatherCard" style="margin-top:12px">
  <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
  <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
  <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Forecasts are separate from weather-station observations.</span></div>
 </div>
-<div class="grid">
- <div class="card">
-  <div class="section-head"><h2>APRS message</h2><span class="pill">Guided mode</span></div>
-  <div class="field"><label>Recipient callsign</label><input id="aprsTo" placeholder="e.g. N0CALL-7" value=""></div>
-  <div class="field" style="margin-top:10px"><label>Message</label><textarea id="aprsMessage" maxlength="67" placeholder="Type a short APRS message…"></textarea><div class="row between tiny muted"><span>Keep it concise; APRS message payloads are limited.</span><span id="charCount">0 / 67</span></div></div>
-  <div class="field" style="margin-top:10px"><label>Delivery method</label><select id="delivery" onchange="deliveryChanged()"><option value="nearby">Nearby / direct RF</option><option value="digipeater">Extended range / digipeater path</option><option value="internet">Internet / APRS-IS</option><option value="hybrid">Hybrid (RF + Internet where supported)</option></select></div>
-  <div class="statusline warn" id="deliveryHelp" style="margin-top:10px">Uses the radio's APRS RF path. Direct reach depends on terrain, antenna, power and stations actually heard.</div>
-  <div class="field-grid" style="margin-top:10px">
-   <div class="field"><label>RF path</label><select id="rfPath"><option>WIDE1-1</option><option>WIDE1-1,WIDE2-1</option><option>No digipeater path</option><option>Custom (advanced)</option></select></div>
-   <div class="field"><label>Position source</label><select><option>Phone GPS (simulated)</option><option>Radio GPS (if available)</option><option>Last known position</option></select></div>
-  </div>
-  <div class="row wrap" style="margin-top:12px"><button class="primary grow" onclick="sendAPRS()">Queue message</button><button onclick="useTemplate()">Templates</button><button onclick="requestWxBot()">WXBOT forecast request</button></div>
-  <div class="notice">Simulation only: this screen does not connect to the radio, transmit RF, contact APRS-IS, or send email. A real app must validate paths and service availability before recommending a route.</div>
- </div>
- <div class="stack">
-  <div class="card"><h3>Service shortcuts</h3><div class="list">
-   <div class="item"><strong>Email via APRS gateway</strong><div class="sub">Gateway support and message format vary. Delivery/read confirmation is not guaranteed.</div><button class="small" onclick="setService('email')">Compose email gateway message</button></div>
-   <div class="item"><strong>Winlink</strong><div class="sub">Separate messaging system, not an APRS gateway. Radio/modem compatibility must be confirmed.</div><button class="small" onclick="toast('Winlink is a separate module; VR-N7500 compatibility is not assumed.')">View requirements</button></div>
-   <div class="item"><strong>APRS-IS</strong><div class="sub">Requires Internet access and valid APRS-IS connectivity.</div><button class="small" onclick="document.getElementById('delivery').value='internet';deliveryChanged()">Choose APRS-IS</button></div>
-  </div></div>
-  <div class="card"><h3>Station / network evidence</h3><div class="statusline warn">No live station-heard data is available in this prototype.</div><p class="notice">A production app should show last-heard stations, digipeater path evidence and iGate availability with timestamps. It must not infer coverage from a map or a generic range estimate.</p></div>
- </div>
-</div>
-
-
 </section>
 
 <section class="page" id="page-channels">
@@ -415,6 +394,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
+    if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderAprsPage(s.aprsSnapshot);
     if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
     renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
     if(s.radioVolume!==undefined){
@@ -470,6 +450,36 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       body.append(title,detail,when);row.append(body);messageHost.append(row);
     });
   };
+  window.renderAprsPage=function(snapshot){
+    const activityHost=$('aprsActivityList'),messageHost=$('aprsMessagesList');
+    if(!activityHost||!messageHost)return;
+    const activity=Array.isArray(snapshot?.activity)?snapshot.activity:[];
+    const messages=Array.isArray(snapshot?.messages)?snapshot.messages:[];
+    const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
+    activityHost.replaceChildren();
+    if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
+    activity.forEach(entry=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+(entry.typeLabel||'APRS packet');
+      const details=[entry.summary||'Packet received',entry.source==='APRS-IS'?'Received from APRS-IS (internet)':'Received over radio (RF)'];
+      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → '));
+      if(entry.internetPath)details.push('Includes an internet-gateway path marker');
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
+      body.append(title,detail,when);row.append(body);activityHost.append(row);
+    });
+    messageHost.replaceChildren();
+    if(!messages.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS messages are available yet.';messageHost.append(empty);}
+    messages.forEach(message=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(message.incoming?'From ':'To ')+(message.sender||'Unknown station')+(message.destination?' · '+message.destination:'');
+      const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
+      body.append(title,detail,when);row.append(body);messageHost.append(row);
+    });
+  };
   window.renderHomeContacts=function(contacts){
     const host=$('homeAprsContacts');if(!host)return;
     host.replaceChildren();
@@ -517,6 +527,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       body.append(title,detail,when);row.append(body);host.append(row);
     });
   };
+  window.openAprsTools=function(){send('openTab',{tab:'APRS'});};
   window.requestWxBot=function(){send('requestWxBot');};
   window.sendSstvImage=function(){send('sendSstvImage');};
   // Keep the last decoded weather snapshot so report ages continue to advance
