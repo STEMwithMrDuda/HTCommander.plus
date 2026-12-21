@@ -225,6 +225,10 @@ class _CommsTabState extends State<CommsTab>
   bool _pttStarting = false;
   int _pttStartGeneration = 0;
   int _micStartGeneration = 0;
+  Completer<bool>? _pttVfoSelectionCompleter;
+  int _pttVfoSelectionDeviceId = -1;
+  int? _pttRestoreVfoSelection;
+  int _pttRestoreVfoDeviceId = -1;
 
   /// Absolute path to the application-support directory, resolved on init. Used
   /// to locate decoded SSTV pictures saved by the voice handler.
@@ -1224,6 +1228,13 @@ class _CommsTabState extends State<CommsTab>
   /// Channels change (e.g. the user switches VFO A to/from the APRS channel or
   /// toggles de-emphasis on the channel).
   void _onVfoAInfoChanged(int deviceId, String name, Object? data) {
+    if (name == 'Settings' &&
+        deviceId == _pttVfoSelectionDeviceId &&
+        data is Map &&
+        data['doubleChannel'] == 1) {
+      final pending = _pttVfoSelectionCompleter;
+      if (pending != null && !pending.isCompleted) pending.complete(true);
+    }
     if (deviceId != _currentRadioDeviceId) return;
     final bool prevAprs = _isVfoAAprs;
     final bool prevDeemphasis = _vfoADeemphasis;
@@ -2328,6 +2339,10 @@ class _CommsTabState extends State<CommsTab>
     _pttStartGeneration++;
     _micStartGeneration++;
     _pttStarting = false;
+    final pendingVfo = _pttVfoSelectionCompleter;
+    if (pendingVfo != null && !pendingVfo.isCompleted) {
+      pendingVfo.complete(false);
+    }
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
@@ -2356,6 +2371,23 @@ class _CommsTabState extends State<CommsTab>
     // so the two transmissions merge into a single continuous run.
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
+    // The audio protocol has no VFO selector. Explicitly select A and wait for
+    // the radio's settings readback before allowing microphone PCM to flow.
+    final selectedA = await _preparePttVfoA(targetRadioDeviceId);
+    if (!selectedA ||
+        !mounted ||
+        startGeneration != _pttStartGeneration ||
+        targetRadioDeviceId != _currentRadioDeviceId) {
+      if (!selectedA && mounted &&
+          startGeneration == _pttStartGeneration) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not confirm VFO A selection. PTT was not started.'),
+          ),
+        );
+      }
+      return;
+    }
     // Ensure the microphone is running (normally already warm in PTT mode).
     if (_pttStarting) {
       while (_pttStarting && mounted &&
@@ -2385,14 +2417,74 @@ class _CommsTabState extends State<CommsTab>
     setState(() => _pttActive = true);
   }
 
+  /// Selects VFO A before PTT because the audio PCM protocol has no
+  /// explicit channel selector. If B/C is selected in dual-channel mode, wait
+  /// for the radio's Settings readback before any microphone PCM is forwarded.
+  Future<bool> _preparePttVfoA(int deviceId) async {
+    final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
+    if (raw is! Map || raw['doubleChannel'] is! int) return false;
+    final selected = raw['doubleChannel'] as int;
+    if (selected == 0 || selected == 1) return true;
+
+    _pttRestoreVfoSelection = selected;
+    _pttRestoreVfoDeviceId = deviceId;
+    final completer = Completer<bool>();
+    _pttVfoSelectionCompleter = completer;
+    _pttVfoSelectionDeviceId = deviceId;
+    _broker.dispatch(
+      deviceId: deviceId,
+      name: 'SwitchVfo',
+      data: 1,
+      store: false,
+    );
+    bool confirmed = false;
+    try {
+      confirmed = await completer.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => false,
+      );
+    } finally {
+      if (identical(_pttVfoSelectionCompleter, completer)) {
+        _pttVfoSelectionCompleter = null;
+        _pttVfoSelectionDeviceId = -1;
+      }
+    }
+    if (!confirmed) _restorePttVfoSelection();
+    return confirmed;
+  }
+
+  /// Restores the VFO that was selected before PTT, but only if the radio is
+  /// still on A. A deliberate user selection made during PTT is not overridden.
+  void _restorePttVfoSelection() {
+    final deviceId = _pttRestoreVfoDeviceId;
+    final restore = _pttRestoreVfoSelection;
+    _pttRestoreVfoSelection = null;
+    _pttRestoreVfoDeviceId = -1;
+    if (deviceId <= 0 || restore == null) return;
+    final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
+    if (raw is Map && raw['doubleChannel'] == 1) {
+      _broker.dispatch(
+        deviceId: deviceId,
+        name: 'SwitchVfo',
+        data: restore,
+        store: false,
+      );
+    }
+  }
+
   /// Stops transmitting (the button was released) while keeping the microphone
   /// warm for the next press. Audio already captured but still buffered in the
   /// input pipeline keeps being forwarded for a short drain window so the last
   /// fraction of a second isn't cut off before the transmission is finalized.
   Future<void> _stopPtt() async {
     if (!_pttActive) {
-      // Also cancels a PTT press that is still warming/starting the microphone.
+      // Also cancels a PTT press that is still selecting A or warming the mic.
       _pttStartGeneration++;
+      final pendingVfo = _pttVfoSelectionCompleter;
+      if (pendingVfo != null && !pendingVfo.isCompleted) {
+        pendingVfo.complete(false);
+      }
+      _restorePttVfoSelection();
       return;
     }
     if (mounted) {
@@ -2422,6 +2514,7 @@ class _CommsTabState extends State<CommsTab>
       data: <String, Object?>{'hold': false},
       store: false,
     );
+    _restorePttVfoSelection();
   }
 
   /// Streams a chunk of captured 32 kHz / 16-bit / mono microphone PCM to the
