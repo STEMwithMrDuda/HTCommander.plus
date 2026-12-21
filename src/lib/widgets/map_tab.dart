@@ -3769,6 +3769,17 @@ class _MapTabState extends State<MapTab>
           ),
         ),
         const PopupMenuItem<String>(
+          value: 'copyCoordinates',
+          height: 40,
+          child: Row(
+            children: [
+              Icon(Icons.copy, size: 18),
+              SizedBox(width: 8),
+              Text('Copy coordinates'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
           value: 'externalMaps',
           height: 40,
           child: Row(
