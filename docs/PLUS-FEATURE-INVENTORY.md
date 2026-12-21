@@ -968,3 +968,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
   - SendRawCommand deliberately forwards raw framed commands and can bypass high-level lock checks. It is used by the hosted web/diagnostic bridge, so any restriction must preserve legitimate firmware and diagnostic workflows.
 - VFO switching itself is already guarded inside switchVfo / selectVfo; the event handler delegates to those methods. ChannelChangeVfoA/B, SetRegionName, and SetAprsPath also already have lock checks.
 - **Status:** unresolved review items, not confirmed defects. Determine whether FM/BSS changes can disrupt an active APRS/Winlink/satellite lock, identify all raw-command producers, and add narrowly scoped policy/tests only where behavior is demonstrably unsafe.
+
+
+### Credential inventory update — EchoLink password source identified (2026-12-21)
+
+- The EchoLink credential source is now confirmed: `EchoLinkManager` reads device-0 `EchoLinkPassword` from the DataBroker and passes it as `EchoLinkClient.localPassword`. It is a persisted credential and belongs in the secure-store allowlist alongside `WinlinkPassword`, `AllStarWtToken`, `AllStarPassword`, and `AllStarNodePassword`.
+- The four AllStar/Winlink string keys and EchoLinkPassword are suitable for the existing string-secret migration path. `AllStarNodes` remains a separate typed-data problem because each saved node can embed its own IAX secret in serialized JSON.
+- **Status:** inventory confirmed; secure-store allowlist expansion and migration tests remain pending. Do not mark the credential audit complete yet.
