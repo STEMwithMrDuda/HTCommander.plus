@@ -12,6 +12,7 @@ import '../services/data_broker_client.dart';
 import '../gps/gps_data.dart';
 import '../utils/modem_setting.dart';
 import 'radio_models.dart';
+import 'aprs_arbitration.dart';
 import 'radio_transport.dart';
 import 'tnc_data_fragment.dart';
 import 'ax25_packet.dart';
@@ -3073,12 +3074,15 @@ class Radio implements FirmwareRadio {
     }
     final channelA = channelById(currentSettings.channelA);
     final channelB = channelById(currentSettings.channelB);
-    if (channelA == null ||
-        channelB?.name != 'APRS' ||
-        channelA.name == 'APRS') {
-      return false;
-    }
-    return status.currChId == currentSettings.channelA;
+    if (channelA == null || channelB?.name != 'APRS') return false;
+    return shouldSuppressAprsBReceive(
+      channelAId: currentSettings.channelA,
+      channelBId: currentSettings.channelB,
+      aprsChannelId: channelB!.channelId,
+      currentChannelId: status.currChId,
+      isReceiving: status.isInRx,
+      isTransmitting: status.isInTx,
+    );
   }
 
   void _trySendNextFragment() {
