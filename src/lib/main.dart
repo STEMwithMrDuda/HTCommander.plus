@@ -1147,7 +1147,7 @@ class _MainFormState extends State<MainForm>
   late List<_TabInfo> _currentTabs;
   bool _radioVisible = true;
   // Basic mode renders the approved VERO HTML over the same DataBroker radio state.
-  bool _veroBasicMode = false;
+  bool _veroBasicMode = false; // Modern UI; false keeps the original Classic HTCommander UI.
   bool _showTabNames = true;
   // Whether the tab navigation is shown. Only togglable while
   // in compact mode; always shown when not in compact mode.
@@ -1680,7 +1680,7 @@ class _MainFormState extends State<MainForm>
 
   /// Load settings from DataBroker (device 0).
   void _loadSettingsFromBroker() {
-    _veroBasicMode = DataBroker.getValue<String>(0, 'InterfaceMode', 'advanced') == 'basic';
+    _veroBasicMode = ['modern', 'basic'].contains(DataBroker.getValue<String>(0, 'InterfaceMode', 'classic'));
     _callSign = DataBroker.getValue<String>(0, 'CallSign', '') ?? '';
     _stationId = DataBroker.getValue<int>(0, 'StationId', 0) ?? 0;
     _allowTransmit =
@@ -3899,8 +3899,8 @@ class _MainFormState extends State<MainForm>
         macOSLabel: l10n.menuMacDisplay,
         children: [
           AppMenuAction(
-            label: 'Basic radio interface',
-            onPressed: _showVeroBasicMode,
+            label: 'Modern interface',
+            onPressed: _showModernMode,
             checked: _veroBasicMode,
           ),
           // Only show Radio toggle when not in compact mode
@@ -4054,14 +4054,14 @@ class _MainFormState extends State<MainForm>
     ];
   }
 
-  void _showVeroBasicMode() {
+  void _showModernMode() {
     setState(() => _veroBasicMode = true);
-    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'basic');
+    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'modern');
   }
 
-  void _showAdvancedMode() {
+  void _showClassicMode() {
     setState(() => _veroBasicMode = false);
-    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'advanced');
+    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'classic');
   }
 
   // ============================================================================
@@ -4093,7 +4093,7 @@ class _MainFormState extends State<MainForm>
             child: _veroBasicMode
                 ? VeroBasicView(
                     deviceId: _currentRadioDeviceId,
-                    onAdvanced: _showAdvancedMode,
+                    onClassic: _showClassicMode,
                   )
                 : Column(
               children: [
