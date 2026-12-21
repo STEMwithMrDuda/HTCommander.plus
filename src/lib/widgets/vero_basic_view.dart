@@ -944,17 +944,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           );
           break;
         case 'tune':
-          // The keypad VFO command currently tunes A only.
           final freqHz = (data['freqHz'] as num?)?.toInt();
+          final vfo = data['vfo'] == 'B' ? 2 : 1;
           if (freqHz == null ||
               !tuneVfoFrequency(
                 _broker,
                 deviceId: widget.deviceId,
                 frequencyHz: freqHz,
+                vfo: vfo,
               )) {
-            _showMessage('Could not tune VFO A. Connect and unlock the radio, then choose a frequency within its supported bands.');
+            _showMessage('Could not tune VFO ' + (vfo == 2 ? 'B' : 'A') + '. Connect and unlock the radio, then choose a frequency within its supported bands.');
           } else {
-            _setManualVfo(1);
+            _setManualVfo(vfo);
           }
           break;
         case 'tuneAprsB':
