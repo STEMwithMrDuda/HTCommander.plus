@@ -36,6 +36,9 @@ void main() {
 
   setUp(() async {
     broker = DataBrokerClient();
+    // Radio transmission is opt-in in the shared broker; enable it explicitly
+    // so this test exercises queue arbitration rather than the TX permission.
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
     transport = _RecordingTransport();
     radio = Radio(deviceId: 9160, macAddress: 'test');
     await radio.connect(transport);
