@@ -199,6 +199,7 @@ class _CommsTabState extends State<CommsTab>
   /// True while the PTT button is held down and the microphone is streaming.
   bool _pttActive = false;
   bool _modernPttHeld = false;
+  int _pttRadioDeviceId = -1;
 
   /// Radios with an APRS hardware-TNC frame queued or currently on air.
   final Set<int> _aprsTncTransmitActive = <int>{};
@@ -2346,6 +2347,7 @@ class _CommsTabState extends State<CommsTab>
       return;
     }
     final startGeneration = ++_pttStartGeneration;
+    final targetRadioDeviceId = _currentRadioDeviceId;
     // A new press cancels any pending post-release drain from the previous one
     // so the two transmissions merge into a single continuous run.
     _pttDrainTimer?.cancel();
@@ -2353,10 +2355,13 @@ class _CommsTabState extends State<CommsTab>
     // Ensure the microphone is running (normally already warm in PTT mode).
     await _startPttMic();
     // A release/cancel while the microphone was starting invalidates this run.
-    if (!mounted || _micHandle == null ||
-        startGeneration != _pttStartGeneration) {
+    if (!mounted ||
+        _micHandle == null ||
+        startGeneration != _pttStartGeneration ||
+        targetRadioDeviceId != _currentRadioDeviceId) {
       return;
     }
+    _pttRadioDeviceId = targetRadioDeviceId;
     // Claim the radio voice hold before forwarding the first microphone chunk,
     // so a newly queued TNC frame cannot race the first PCM callback.
     _broker.dispatch(
@@ -2397,7 +2402,8 @@ class _CommsTabState extends State<CommsTab>
   /// Releases the radio transmission hold so the radio finalizes the single
   /// audio run once any remaining queued PCM has been sent.
   void _releasePttHold() {
-    final deviceId = _currentRadioDeviceId;
+    final deviceId = _pttRadioDeviceId;
+    _pttRadioDeviceId = -1;
     if (deviceId <= 0) return;
     _broker.dispatch(
       deviceId: deviceId,
@@ -2412,7 +2418,7 @@ class _CommsTabState extends State<CommsTab>
   /// only forwarded to the radio while the PTT button is held.
   void _onPttPcm(Uint8List pcm16) {
     if (!_pttForwarding) return;
-    final deviceId = _currentRadioDeviceId;
+    final deviceId = _pttRadioDeviceId;
     if (deviceId <= 0) return;
     _broker.dispatch(
       deviceId: deviceId,
