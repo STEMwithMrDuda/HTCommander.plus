@@ -18,6 +18,7 @@ import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
+import '../radio/aprs_frequency.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
@@ -1046,23 +1047,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       return;
     }
     final ranges = _broker.getValueDynamic(widget.deviceId, 'FreqRanges');
-    var supported = false;
-    if (ranges is List) {
-      for (final range in ranges) {
-        if (range is! Map) continue;
-        final low = (range['lowHz'] as num?)?.toInt();
-        final high = (range['highHz'] as num?)?.toInt();
-        final mode = (range['mod'] as num?)?.toInt();
-        // Radio capability code 2 means FM receive/transmit. This is a
-        // hardware capability check, not an amateur-band legality filter.
-        if (low != null && high != null && mode == 2 &&
-            frequencyHz >= low && frequencyHz <= high) {
-          supported = true;
-          break;
-        }
-      }
-    }
-    if (!supported) {
+    if (!isAprsFrequencyWithinRadioCapability(frequencyHz, ranges)) {
       _showMessage('That frequency is outside the radio\'s reported FM transmit/receive ranges, or its band data has not loaded yet.');
       return;
     }
