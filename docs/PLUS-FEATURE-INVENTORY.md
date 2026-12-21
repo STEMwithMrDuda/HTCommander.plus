@@ -386,3 +386,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** The APRS page includes a configurable APRS radio setting for the default frequency. The regional locale default is prefilled; APRS channel configuration also saves the selected regional/custom frequency as the default. The B-card reset button writes that default through the same confirmed channel path.
 - **Tests added:** Unit coverage for FM TX/RX range acceptance, out-of-range rejection, RX-only range rejection, unavailable capability data, and absence of an application-level amateur-band whitelist.
 - **Not yet validated:** Flutter analyzer/test execution, Android runtime, and physical VERO radio confirmation.
+
+
+### Software-modem packet / voice PTT arbitration
+
+- **Implemented (source-level):** The software-modem channel-access queue observes the radio's voice-transmit hold. Queued AFSK/PSK packets wait, and PCM that finishes encoding during PTT is held until voice releases the radio.
+- XARA and VardeFM are also told that the radio is busy for the duration of voice ownership, combined with actual receive activity.
+- **Limitation:** A software-modem PCM burst already handed to the radio cannot be reliably aborted or confirmed complete with the currently identified protocol events. Do not treat this as full preemption protection. APRS-on-B currently routes through the hardware TNC, not APRS software-modem PCM.
+- **Not validated:** Dart analysis/tests, runtime, and hardware behavior.
