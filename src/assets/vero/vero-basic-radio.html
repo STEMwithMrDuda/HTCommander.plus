@@ -211,7 +211,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <section class="page" id="page-channels">
 <div class="card">
  <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="openClassicRadio()">Manage channels in Classic</button></div>
- <div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search radio channels by name or frequency…" oninput="renderChannels()" style="max-width:300px"><span class="pill">Read-only radio list</span></div>
+ <div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search radio channels by name or frequency…" oninput="renderChannels()" style="max-width:300px"><span class="pill" id="channelLibraryStatus">Radio disconnected</span></div>
  <div class="list" id="channelList"></div>
  <div class="notice">This is a live, read-only list of channels loaded from the connected radio. Use Classic mode to create, edit, import, organize, or assign groups.</div>
 </div>
@@ -322,7 +322,33 @@ function toggleTheme(){setTheme(theme==='traditional'?'time-circuits':'tradition
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
 function showModal(content){$('modal').innerHTML=content;$('modal').classList.toggle('sstv-modal',content.includes('sstv-workspace'));$('modalBack').classList.add('show')}
 function closeModal(){$('modalBack').classList.remove('show')}
-function renderChannels(){let q=($('channelSearch')?.value||'').toLowerCase();let list=channels.filter(c=>c.name.toLowerCase().includes(q)||c.freq.includes(q));$('channelList').innerHTML=list.map(c=>`<div class="item"><div class="row between"><strong>${c.name}</strong><span class="pill">Radio</span></div><div class="sub">${c.freq} MHz · ${c.band} · ${c.mode}</div><div class="item-actions"><button class="small" onclick="loadByName('${encodeURIComponent(c.name)}','A')">Load A</button><button class="small" onclick="loadByName('${encodeURIComponent(c.name)}','B')">Load B</button></div></div>`).join('')||'<div class="muted">No matching radio channels.</div>'}
+function renderChannels(){
+ const host=$('channelList');if(!host)return;
+ const query=String($('channelSearch')?.value||'').trim().toLocaleLowerCase();
+ const all=Array.isArray(channels)?channels:[];
+ const list=all.filter(c=>String(c.name||'').toLocaleLowerCase().includes(query)||String(c.freq||'').includes(query));
+ const status=$('channelLibraryStatus');
+ if(status){status.textContent=connected?all.length+' saved radio channel'+(all.length===1?'':'s'):'Radio disconnected';status.classList.toggle('active',connected)}
+ host.replaceChildren();
+ const empty=(message,detail,action)=>{const item=document.createElement('div');item.className='item';const title=document.createElement('strong');title.textContent=message;const sub=document.createElement('div');sub.className='sub';sub.textContent=detail;item.append(title,sub);if(action){const button=document.createElement('button');button.className='small';button.textContent='Open radio setup';button.addEventListener('click',openClassicRadio);item.append(button)}host.append(item)};
+ if(!connected){empty('Connect your radio to view its channels.','The channel library shows memories stored on the connected radio. Nothing is loaded from sample data.',true);return}
+ if(!all.length){empty('No saved radio channels were reported.','Create or import channel memories in Classic, then return here to load them into A or B.',true);return}
+ if(!list.length){empty('No channels match “'+query+'”.','Try a different name or frequency.');return}
+ list.forEach(channel=>{
+  const item=document.createElement('div');item.className='item';
+  const head=document.createElement('div');head.className='row between';
+  const name=document.createElement('strong');name.textContent=String(channel.name||'Unnamed channel');
+  const pill=document.createElement('span');pill.className='pill';pill.textContent='Radio memory';head.append(name,pill);
+  const detail=document.createElement('div');detail.className='sub';detail.textContent=[channel.freq||'Frequency unavailable',channel.band,channel.mode].filter(Boolean).join(' MHz · ');
+  const actions=document.createElement('div');actions.className='item-actions';
+  ['A','B'].forEach(vfo=>{
+   const button=document.createElement('button');button.className='small';button.textContent='Load into '+vfo;
+   button.disabled=!Number.isInteger(channel.channelId)||typeof window.veroLoadChannel!=='function';
+   button.addEventListener('click',()=>window.veroLoadChannel(channel.channelId,vfo));actions.append(button);
+  });
+  item.append(head,detail,actions);host.append(item);
+ });
+}
 function loadByName(name,v){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
 function loadChannel(i,v){let c=channels[i];if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
 function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><button class="small" onclick="closeModal()">✕</button></div><div class="field"><label>Name</label><input id="newName" placeholder="Channel name"></div><div class="field" style="margin-top:9px"><label>Frequency (MHz)</label><input id="newFreq" inputmode="decimal" placeholder="146.520"></div><div class="field" style="margin-top:9px"><label>Group</label><select id="newGroup"><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveChannel()">Save channel</button></div>`)}
@@ -402,6 +428,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       $('btBtn').textContent=s.connected?'Manage':'Connect';
       $('connectionButton').textContent=s.connected?'Open connection controls':'Connect';
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
+      renderChannels();
     }
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
