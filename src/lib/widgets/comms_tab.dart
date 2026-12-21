@@ -267,6 +267,24 @@ class _CommsTabState extends State<CommsTab>
       name: 'ModernPttStop',
       callback: _onModernPttStop,
     );
+    // Plus opens the mature native SSTV image workflow instead of maintaining
+    // a second image encoder or radio-transmit path in the WebView.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'RequestSstvSendFromPlus',
+      callback: (_, __, data) {
+        if (data != true || !mounted) return;
+        if (!_canSendMedia) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('SSTV sending is unavailable while audio is off, the radio is busy, or VFO A is assigned to APRS.'),
+            ),
+          );
+          return;
+        }
+        _pickAndSendImage();
+      },
+    );
 
     _broker.subscribe(
       deviceId: 1,
