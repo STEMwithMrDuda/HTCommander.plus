@@ -413,7 +413,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Not validated:** The new and existing Dart tests have not been executed; analyzer, runtime, and hardware behavior remain unverified.
 
 ### 4.13 Map station source labeling (2026-12-21)
-- **Fixed (source-level):** The selected map info card now identifies voice/BSS decoded markers as radio-originated independently of the APRS RF/Internet filter. Changing the APRS map filter can no longer mislabel a voice/BSS marker as APRS-IS traffic.
+- **Fixed (source-level):** The selected map info card now preserves the identity of the exact tapped station marker (APRS RF, APRS-IS, or voice/BSS), including when different sources report the same callsign. The APRS RF/Internet filter cannot relabel a voice/BSS marker or substitute a same-callsign APRS record in its info card.
 - **Not validated:** Flutter analyzer/widget tests and runtime behavior remain unverified in this environment.
 
 ### 4.14 Automated Flutter validation (2026-12-21)
