@@ -130,9 +130,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final freqAHz = freqModeActive && freqModeHz > 0 ? freqModeHz : a?.rxFreq;
     final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
     String? rxVfo;
-    if (status?.isInRx == true && settings != null) {
-      if (status!.currChId == settings.channelA) rxVfo = 'A';
-      if (status.currChId == settings.channelB) rxVfo = 'B';
+    final htStatus = status;
+    if (htStatus != null && htStatus.isInRx && settings != null) {
+      if (htStatus.currChId == settings.channelA) rxVfo = 'A';
+      if (htStatus.currChId == settings.channelB) rxVfo = 'B';
     }
     return {
       'connected': state == 'Connected',
