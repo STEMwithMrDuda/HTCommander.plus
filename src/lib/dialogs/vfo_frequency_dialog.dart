@@ -64,6 +64,61 @@ class _SavedFreq {
   }
 }
 
+/// Tunes VFO A directly using the same radio-reported band validation and
+/// VfoTune command as the full frequency dialog. Returns false when the
+/// requested frequency is outside the radio's supported bands.
+bool tuneVfoFrequency(
+  DataBrokerClient broker, {
+  required int deviceId,
+  required int frequencyHz,
+}) {
+  if (deviceId <= 0 || frequencyHz <= 0) return false;
+
+  final bands = parseFreqBands(
+    broker.getValueDynamic(deviceId, 'FreqRanges'),
+  );
+  final settings = broker.getValueDynamic(deviceId, 'Settings');
+  final channelA = settings is Map
+      ? (settings['channelA'] as int? ?? -1)
+      : -1;
+  final vfoChannels = ui.parseVfoChannels(
+    broker.getValueDynamic(deviceId, 'VfoChannels'),
+  );
+  final channels = broker.getJsonListValue<ui.RadioChannelInfo>(
+    deviceId,
+    'Channels',
+    (json) => ui.RadioChannelInfo.fromJson(json),
+  ) ?? const <ui.RadioChannelInfo>[];
+
+  ui.RadioChannelInfo? source = vfoChannels[channelA];
+  if (source == null && channelA >= 0) {
+    for (final channel in channels) {
+      if (channel.channelId == channelA) {
+        source = channel;
+        break;
+      }
+    }
+  }
+
+  final isAm = source?.rxMod == ui.RadioModulationType.am;
+  final modulation = isAm
+      ? RadioModulationType.am
+      : RadioModulationType.fm;
+  if (!isFreqAllowed(bands, frequencyHz, modulation)) return false;
+
+  broker.dispatch(
+    deviceId: deviceId,
+    name: 'VfoTune',
+    data: {
+      'freqHz': frequencyHz,
+      'am': isAm,
+      'wide': source?.bandwidth == ui.RadioBandwidthType.wide,
+    },
+    store: false,
+  );
+  return true;
+}
+
 /// Shows the frequency (VFO) mode dialog for radio [deviceId].
 Future<void> showVfoFrequencyDialog(
   BuildContext context, {
