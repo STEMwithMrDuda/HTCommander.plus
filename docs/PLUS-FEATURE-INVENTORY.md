@@ -297,3 +297,23 @@ Requirements for this comparison:
 
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.\n- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
+
+
+### 4.7 APRS-on-B implementation audit — radio status and transmit path (2026-12-21)
+
+Further source tracing establishes the following constraints and opportunities:
+
+- **Live VFO attribution is partially available:** `RadioHtStatus` reports selected dual-channel VFO, receive/transmit flags, and the currently active channel ID. The current channel ID can be compared with `Settings.channelA/channelB` to infer whether the radio's *currently reported* receive activity belongs to A or B when the assignments differ. The existing `displayedVfo()` helper already performs this inference while preserving the manually selected VFO.
+- **This is not simultaneous dual-receiver telemetry:** the status packet describes one current channel/VFO at a time. Dual-watch therefore must be treated as alternating/selected receive activity, not two independently monitored receivers. A/B receive attribution can be ambiguous when both VFOs reference the same channel.
+- **Receive-audio events are radio-global:** `AudioDataStart/End` and the software modem's `_radioReceiving` set track whether the radio is producing receive audio, but do not themselves identify A or B. Combine them with fresh HtStatus/channel attribution; if attribution is stale or ambiguous, the safe choice is to pause APRS.
+- **Hardware TNC routing has an explicit channel ID:** `TransmitDataFrameData` supplies a channel ID and the radio serializes it into each outgoing TNC fragment. This is the likely path for APRS B; however, actual firmware behavior on the VR-N7500 still needs hardware confirmation.
+- **Software AFSK is explicitly A-only:** `Radio._activeSoftwareModemModeFor()` intentionally uses the APRS software modem only when VFO A is the APRS channel, because software-modem PCM keys the radio's voice-audio transmit path on A. With APRS assigned to B, this implementation falls back to the hardware TNC. Do not change that fallback without a verified method to route PCM to B.
+- **The native hardware-TNC queue is cancellable only before transmission:** tagged queued fragments can be marked deleted, but the in-flight fragment is not interrupted by the current queue-cancel mechanism. The radio command path sends fragments one at a time and waits for completion/status; no verified stop-current-packet command has been found.
+- **The software-modem path likewise has no verified active-PCM abort:** queued frames can be removed and channel access pauses while receive/transmit activity is detected, but once packet PCM has been dispatched as `TransmitVoicePCM`, no source-level interrupt/abort API is evident.
+- **PTT safety consequence:** do not implement the agreed “protection OFF means interrupt packet TX” as if it works. Until an actual abort mechanism is proven, active APRS packet TX must finish before microphone PTT is admitted. Protection OFF can only change whether the user is warned/queued for PTT, not create unsafe simultaneous transmission.
+- **Next implementation direction:** add one shared, radio-scoped APRS arbitration state that gates all RF APRS producers (messages, ACKs, WXBOT, beacons, and queued retries), the receive path, and voice PTT. It must fail closed when A/B activity cannot be attributed confidently, cancel/defer queued APRS packets when A becomes active, and expose accurate packet-TX state to Plus UI. Keep the existing A-only software modem restriction.
+
+These are source-level findings, not VR-N7500 hardware verification. No claim of actual APRS-on-B RF operation or packet interruption is made.
+
+
+- 2026-12-21: Extended the APRS-on-B audit through radio status parsing, native hardware-TNC fragmentation, software-modem channel restrictions, and voice PTT integration. Documented receive-attribution limits and the absence of a verified in-flight packet abort mechanism.
