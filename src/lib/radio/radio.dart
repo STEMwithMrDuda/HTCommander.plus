@@ -171,11 +171,10 @@ class Radio implements FirmwareRadio {
   bool _gpsEnabled = false;
 
   // Whether the radio's position-change notification is currently registered.
-  // The radio only transmits APRS position beacons while this is registered, so
-  // it must be active whenever the internal GPS (File > GPS) is on or the user
-  // is sharing a serial GPS position. Tracked so commands are only sent when
-  // the desired state actually changes. Reset on disconnect (a power cycle
-  // clears the radio-side registration).
+  // Registration also enables firmware-originated APRS position beacons. Those
+  // bypass the app's TNC arbitration queue, so registration is suppressed while
+  // APRS is assigned to B and deferred until A/B channel assignment is known.
+  // Reset on disconnect (a power cycle clears radio-side registration).
   bool _positionNotifyRegistered = false;
 
   // GPS serial SmartBeaconing tracking
@@ -2324,13 +2323,14 @@ class Radio implements FirmwareRadio {
 
   bool get gpsEnabled => _gpsEnabled;
 
-  /// Registers or cancels the radio's position-change notification so it
-  /// matches the desired state. The radio only transmits APRS position beacons
-  /// while this notification is registered, so it must be active whenever the
-  /// internal GPS is enabled (File > GPS) or the user is sharing a serial GPS
-  /// position. Sends a command only when the registration state actually needs
-  /// to change, and does nothing while disconnected (registration is
-  /// (re)applied from [_handleDevInfo] on the next connection).
+  /// Registers or cancels the radio's position-change notification.
+  ///
+  /// Registration also enables firmware-originated APRS position beacons.
+  /// Those frames bypass the app's TNC queue and cannot obey APRS-on-B voice
+  /// priority, so registration is suppressed when APRS is assigned to B. The
+  /// decision is deferred until both A/B channel records are known, avoiding
+  /// an early beacon during connection setup. Normal radio position sharing
+  /// remains unchanged outside APRS-on-B mode.
   void _syncPositionNotification() {
     if (_state != RadioState.connected) return;
     // ShareSerialGpsLocation is persisted as an int (0/1); reading it as a bool
