@@ -66,7 +66,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 - Verify whether any native command can stop an active packet transmission.
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
-**No APRS-on-B routing, receive arbitration, or packet-interrupt behavior is claimed as implemented or hardware-verified by this audit.**
+**Status update:** APRS-on-B frequency editing and a source-level hardware-TNC/voice PTT interlock are implemented. APRS receive arbitration, A-priority receive suppression, software-modem PCM arbitration, and physical-radio behavior remain unverified.
 
 
 ## Additional PTT and WXBOT path audit (2026-12-21)
@@ -95,23 +95,12 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 ## Radio queue boundary findings (2026-12-21)
 
 - `Radio._onTransmitDataFrameEvent` is the common broker entry for structured `TransmitDataFrame` requests. It routes AX.25 packets through `transmitTncData`; BSS packets use a separate path and must not be mistaken for APRS.
-- `transmitTncData` resolves the actual target channel before choosing hardware versus software modem. For a default-channel packet it may select VFO B when dual-watch status currently reports B; for an explicit APRS channel ID it retains that channel ID. This is an important distinction for ensuring APRS explicitly targets the assigned B channel rather than relying on whichever VFO is currently selected.
-- APRS software AFSK is explicitly VFO-A-only. When APRS is assigned to B, the current implementation falls back to the hardware TNC rather than sending software-modem PCM on the wrong frequency. Any future B-mode software modem support requires a genuinely B-capable transmit path; changing only the channel ID cannot make A-only PCM transmission safe.
-- Hardware-TNC transmission is fragmented into `_tncFragmentQueue`. The queue entry currently retains bytes, fragment order, tag and deadline, but **does not retain channel ID, region ID, or channel name**. Those fields are present on the complete `TncDataFragment` before fragmentation but are discarded from the queue entry. Therefore a dequeue-time APRS/voice arbitration gate cannot reliably identify the target channel from the queued item as currently designed.
-- A robust hardware queue gate will need to retain immutable per-frame target metadata on every queued fragment (including whether it is APRS and the exact target channel/region), and preserve it across fragment acknowledgements. It must never re-resolve the target from current VFO selection after the frame has been accepted.
-- `_trySendNextFragment` is the final hardware-TNC handoff point and already checks radio status for clear channel / TX. It is a strong enforcement point for pausing a not-yet-started APRS frame while voice A owns the radio, provided queue metadata is first preserved. A frame already in flight must finish under the existing fragment semantics.
-- Software modem PCM bypasses this hardware fragment queue. It therefore needs a separate but coordinated gate before PCM is handed to the radio, and its active transmission state must be held until the modem's final PCM hold=false event. A single hardware-queue check alone would be incomplete.
-- The generic `TransmitVoicePCM` subscription in `Radio` currently only cancels the TNC transmit-stall watchdog; it does not track voice ownership or arbitrate queued APRS packets. This confirms that shared voice/APRS arbitration is not present today.
-
-
-## Voice versus software-modem PCM identification (2026-12-21)
-
-- Voice PTT PCM is dispatched with `hold: true` while forwarding microphone chunks and a final `hold: false` when the post-release drain completes (or immediately on microphone teardown). This provides an explicit voice-session lifecycle signal at the radio broker boundary.
-- Software-modem PCM (AFSK/PSK/XARA/VardeFM) is dispatched with `IsDataFrame: true` (and no voice `hold` lifecycle). This gives the broker consumer a reliable discriminator between voice PCM and packet-modem PCM; do not infer the difference from payload size or timing.
-- This distinction makes a radio-scoped voice ownership latch feasible: set it on voice `hold:true`, clear it only on the matching final `hold:false`, and keep it active through the existing 500 ms microphone drain. Packet-modem PCM must not acquire or release that voice latch.
-- The software modem also has its own clear-channel queue and may hold encoded PCM while receiving. A future APRS-on-B arbitration layer must coordinate the modem's queue/held PCM with voice ownership, rather than merely gating the final hardware TNC fragment queue.
-- Care is required around multiple PTT sources or overlapping sessions: a simple boolean is only safe if the application guarantees one voice producer per radio. Otherwise use a session/token or reference-counted ownership model so one release cannot clear another active voice transmission.
-
+- `transmitTncData` resolves the actual target channel before choosing hardware versus software modem. For a default-channel packet it may select VFO B when dual-watch status currently reports B; for an explicit APRS channel ID it retains that channel ID.
+- APRS software AFSK is explicitly VFO-A-only. When APRS is assigned to B, the current implementation falls back to the hardware TNC rather than sending software-modem PCM on the wrong frequency.
+- **Implemented (source-level):** Each hardware-TNC fragment now retains its target channel name. `_trySendNextFragment` publishes APRS queued/transmitting state at the final handoff point and pauses queued TNC fragments while a voice PTT hold is active.
+- **Implemented (source-level):** The radio observes the explicit `TransmitVoicePCM {hold:true/false}` lifecycle. The Comms tab claims the hold before the first microphone chunk and keeps it through the 500 ms drain.
+- **Implemented (source-level):** Comms blocks PTT while an APRS hardware-TNC frame is already handed to the radio. Queued-but-not-started APRS yields to PTT; once voice releases its hold, the queue resumes. A started frame is allowed to finish because no verified radio-level abort exists.
+- **Remaining:** Software-modem PCM bypasses the hardware fragment queue and still needs a separate shared arbitration gate. This limitation does not affect APRS-on-B's current hardware-TNC fallback, but it matters for legacy APRS-on-A software-modem use.
 
 ## Receive-side arbitration boundary (2026-12-21)
 
@@ -138,3 +127,13 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 - `Radio.setChannel` now retains the requested channel record metadata by channel ID until the matching `WRITE_RF_CH` acknowledgement arrives. The radio publishes a `ChannelWriteResult` event containing channel ID, success/status, and requested RX/TX frequencies, then performs the existing readback after success.
 - Plus correlates the acknowledgement to the requested APRS B frequency, so an unrelated power-setting write to the same channel cannot falsely confirm the frequency change. A rejected write is reported, a missing acknowledgement times out, and the displayed frequency remains derived from radio-confirmed channel state.
 - Pending write metadata is cleared on radio disconnect. The source change has not yet been Flutter-analyzed or hardware-tested.
+
+
+## Hardware-TNC / voice PTT interlock implementation (2026-12-21)
+
+- The hardware fragment queue now retains the target channel name on each fragment, allowing the driver to identify APRS traffic at the final send boundary.
+- The radio publishes `AprsRadioTxState` with queued/transmitting/idle phases. The Plus Comms tab blocks PTT only while an APRS frame is already handed to the radio; merely queued APRS traffic yields to voice.
+- PTT claims the radio voice hold before the first microphone PCM chunk. The hold remains until the existing 500 ms post-release drain sends `TransmitVoicePCM {hold:false}`. The radio pauses queued TNC fragments while that hold is active and resumes them on release.
+- Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
+- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM, suppress APRS receive/ACK side effects while A is active, or prove that the physical radio selects A for microphone PTT in dual-channel mode.
+- Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
