@@ -416,10 +416,39 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null))$('freqInput').value='';
   };
   window.requestWxBot=function(){send('requestWxBot');};
+  window.renderHomeWeather=function(reports){
+    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+    const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
+    if(!count||!list)return;
+    count.textContent=rows.length+' station'+(rows.length===1?'':'s');
+    list.replaceChildren();
+    if(!rows.length){
+      temp.textContent='—';station.textContent='No APRS weather station heard yet';ageNode.textContent='No report';
+      wind.textContent='—';rain.textContent='—';pressure.textContent='—';
+      const empty=document.createElement('div');empty.className='item muted';empty.textContent='Decoded reports from nearby APRS weather stations will appear here.';list.append(empty);return;
+    }
+    const latest=rows[0],report=String(latest.report||''),stamp=Date.parse(latest.time||''),minutes=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000)):null;
+    const t=report.match(/-?\d+(?:\.\d+)?\s*°\s*[FC]/i),w=report.match(/wind\s+[^,]+/i),r=report.match(/rain\s+[^,]+/i),p=report.match(/\d+(?:\.\d+)?\s*(?:hPa|mb|inHg)/i);
+    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source');
+    ageNode.textContent=minutes===null?'Time unavailable':minutes<1?'Just reported':minutes+' min ago'+(minutes>30?' · stale':minutes>10?' · aging':'');
+    ageNode.classList.toggle('stale',minutes!==null&&minutes>30);
+    wind.textContent=w?w[0].replace(/^wind\s*/i,''):'Not reported';
+    rain.textContent=r?r[0].replace(/^rain\s*/i,''):'Not reported';
+    pressure.textContent=p?p[0]:'Not reported';
+    rows.forEach(item=>{
+      const row=document.createElement('div');row.className='item';
+      const title=document.createElement('strong');title.textContent=item.station||'Unknown station';
+      const detail=document.createElement('div');detail.className='sub';detail.textContent=item.report||'Weather values unavailable';
+      const meta=document.createElement('div');meta.className='tiny muted';
+      const when=Date.parse(item.time||''),age=Number.isFinite(when)?Math.max(0,Math.round((Date.now()-when)/60000))+' min ago':'Time unavailable';
+      meta.textContent=age+' · '+(item.source||'Unknown source');row.append(title,detail,meta);list.append(row);
+    });
+  };
   window.renderAprsWeather=function(reports){
     const host=$('aprsWeatherReports'),count=$('weatherCount');
     if(!host||!count)return;
     const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+    renderHomeWeather(rows);
     count.textContent=rows.length+' station'+(rows.length===1?'':'s');
     host.replaceChildren();
     if(!rows.length){
