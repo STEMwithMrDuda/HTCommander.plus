@@ -297,7 +297,7 @@ class _AprsTabState extends State<AprsTab>
     _callsign = _broker.getValue<String>(0, 'CallSign', '') ?? '';
     final stationIdInt = _broker.getValue<int>(0, 'StationId', 0) ?? 0;
     _stationId = stationIdInt > 0 ? stationIdInt.toString() : '';
-    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) != 0;
+    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
     _aprsIsEnabled = (_broker.getValue<int>(0, 'AprsIsEnabled', 0) ?? 0) != 0;
     _aprsIsBulletins = (_broker.getValue<int>(0, 'AprsIsBulletins', 0) ?? 0) != 0;
     _showAllMessages =
