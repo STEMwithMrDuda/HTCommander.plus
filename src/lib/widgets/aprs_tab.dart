@@ -1063,7 +1063,7 @@ class _AprsTabState extends State<AprsTab>
     final isSender = !args.ax25Packet.incoming;
     _addAprsPacket(args.aprsPacket, isSender);
     if (!isSender && args.aprsPacket.dataType == PacketDataType.message &&
-        (args.aprsPacket.packet?.sourceCallsignWithId ?? '')
+        args.aprsPacket.sourceCallsignWithId
             .toUpperCase().startsWith('WXBOT')) {
       _wxBotRequestPending = false;
       _wxBotPendingTimer?.cancel();
@@ -1910,8 +1910,8 @@ class _AprsTabState extends State<AprsTab>
     _wxBotAutoEnabled = enabled;
     _wxBotAutoIntervalMinutes = interval;
     if (!enabled || !mounted) return;
-    // Request once when enabled, then repeat at the selected interval.
-    _sendAutomaticWxBotRequest();
+    // The first automatic request occurs after the selected interval. The
+    // user can always request an immediate forecast with the manual button.
     _wxBotAutoTimer = Timer.periodic(Duration(minutes: interval), (_) {
       _sendAutomaticWxBotRequest();
     });
