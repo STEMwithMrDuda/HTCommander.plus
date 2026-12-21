@@ -235,7 +235,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
 <script>
 const $=id=>document.getElementById(id);
-let selected='A',tx='A',dw=false,connected=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
+let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let repeaters=[];
 let inbox=[];
@@ -357,6 +357,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
 
   window.veroApplyNativeState=function(s){
     if(!s)return;
+    if(s.pttAvailable!==undefined)pttAvailable=!!s.pttAvailable;
     if(s.connected!==undefined){
       connected=!!s.connected;
       $('btDot').classList.toggle('on',!!s.connected);
@@ -452,7 +453,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       }
     }
     $('pttButton').textContent=pttHeld?'PTT REQUESTED · HOLD':'PUSH TO TALK · HOLD';
-    $('pttButton').disabled=!connected;$('pttButton').style.opacity=connected?'1':'.55';
+    $('pttButton').disabled=!pttAvailable;$('pttButton').style.opacity=pttAvailable?'1':'.55';
     $('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');
   };
   window.cyclePower=function(v){
@@ -464,7 +465,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
   let pttHeld=false;
   window.startPtt=function(event){
-    if(pttHeld||!connected)return;
+    if(pttHeld||!pttAvailable)return;
     pttHeld=true;
     if(event&&event.currentTarget&&event.pointerId!==undefined){
       try{event.currentTarget.setPointerCapture(event.pointerId);}catch(_){}
