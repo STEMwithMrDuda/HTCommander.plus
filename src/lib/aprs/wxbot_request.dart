@@ -116,8 +116,24 @@ bool isMatchingWxBotRfReply({
   required String addressee,
   required String localCallsign,
 }) =>
-    incoming && !fromAprsIs &&
-    RegExp(r'^WXBOT(?:-(?:[0-9]|1[0-5]))?    _wxBotPeerKey(addressee) == _wxBotPeerKey(localCallsign);
+    incoming &&
+    !fromAprsIs &&
+    _isWxBotCallsign(source) &&
+    localCallsign.trim().isNotEmpty &&
+    _wxBotPeerKey(addressee) == _wxBotPeerKey(localCallsign);
+
+bool _isWxBotCallsign(String source) {
+  final normalized = source.trim().toUpperCase();
+  if (normalized == 'WXBOT') return true;
+  const prefix = 'WXBOT-';
+  if (!normalized.startsWith(prefix)) return false;
+  final suffix = normalized.substring(prefix.length);
+  final ssid = int.tryParse(suffix);
+  return ssid != null &&
+      ssid >= 0 &&
+      ssid <= 15 &&
+      suffix == ssid.toString();
+}
 
 String _wxBotPeerKey(String callsign) {
   final upper = callsign.trim().toUpperCase();
