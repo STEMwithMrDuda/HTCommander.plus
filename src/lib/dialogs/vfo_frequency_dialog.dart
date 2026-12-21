@@ -90,14 +90,11 @@ bool tuneVfoFrequency(
     (json) => ui.RadioChannelInfo.fromJson(json),
   ) ?? const <ui.RadioChannelInfo>[];
 
+  // Settings.channelA is a channel-list index for ordinary channels;
+  // keypad VFO slots are stored separately in VfoChannels by slot ID.
   ui.RadioChannelInfo? source = vfoChannels[channelA];
-  if (source == null && channelA >= 0) {
-    for (final channel in channels) {
-      if (channel.channelId == channelA) {
-        source = channel;
-        break;
-      }
-    }
+  if (source == null && channelA >= 0 && channelA < channels.length) {
+    source = channels[channelA];
   }
 
   final isAm = source?.rxMod == ui.RadioModulationType.am;
