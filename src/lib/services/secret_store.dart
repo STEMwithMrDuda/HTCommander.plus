@@ -40,16 +40,18 @@ class SecretStore {
   }
 
   /// Writes a secret. A null or empty value deletes the entry.
-  Future<void> write(String name, String? value) async {
-    if (!isSupported) return;
+  Future<bool> write(String name, String? value) async {
+    if (!isSupported) return false;
     try {
       if (value == null || value.isEmpty) {
         await _storage.delete(key: _key(name));
       } else {
         await _storage.write(key: _key(name), value: value);
       }
+      return true;
     } catch (e) {
       debugPrint('SecretStore.write($name) failed: $e');
+      return false;
     }
   }
 }
