@@ -251,6 +251,22 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Meshtastic:** Separate optional section and independently authored PhoneAPI; Android BLE first. Keep separate from APRS and do not merge its protocol into APRS.
 - **NOAA:** Audio-only saved channel group as described in Section 6.3.
 
+### 7.1 APRS position source selection
+- **Planned / agreed:** Let the operator explicitly choose the position source used for APRS software beacons:
+  1. Radio-reported GPS position when the connected radio provides a valid fix.
+  2. Current phone location.
+  3. A manually entered/pinned position.
+- Show which source is active.
+- A manual position must remain in effect until the user changes the source or edits it; phone GPS must never silently overwrite it.
+- Inspect and reuse upstream HTCommander's existing GPS/location handling before adding new providers or commands. Distinguish a radio-reported position from proof that a particular radio contains an onboard GPS receiver.
+
+### 7.2 Deferred future enhancement — Android lock-screen radio display
+- **Deferred:** A persistent Android notification/lock-screen head-unit view showing VFO A and B frequencies, active VFO, and channel names where available.
+- It should update from radio-reported settings/status changes, including channel changes made with the radio microphone, and open the app when tapped.
+- Revisit only after the core Plus experience is working. Reliable implementation likely requires moving Bluetooth Classic connection ownership out of the Activity lifecycle into an Android connected-device foreground service; a persistent notification alone is insufficient.
+- Respect Android notification permission and lock-screen privacy settings. Do not promise visibility or background connectivity when the OS/user has disabled them.
+- This is an optional upgrade and must not delay core radio operation or compromise connection stability.
+
 ## 8. Explicitly rejected or out of scope
 
 - NOAA/NWS text-alert integration, NOAA digital messaging, and NOAA alert decoding — **rejected**.
@@ -315,6 +331,7 @@ Requirements for this comparison:
 ## 11. Change log
 
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
+- **2026-12-21:** Recorded the agreed APRS position-source choices (radio GPS, phone location, or manual position) and the deferred Android lock-screen radio display upgrade. Manual position must not be silently replaced by phone location.
 - **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
 - **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
 - **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame.
