@@ -332,6 +332,34 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     await _controller?.runJavaScript('window.veroApplyNativeState($encoded);');
   }
 
+  /// Writes only the radio settings bits owned by the supplied controls.
+  /// This follows RadioSettingsDialog's verified byte layout and preserves all
+  /// other settings from the latest radio snapshot.
+  void _writeRadioSettings({bool? scan, int? dualChannel, int? squelchLevel}) {
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    if (settings == null) {
+      _showMessage('Radio settings are not available yet. Try again when connected.');
+      return;
+    }
+    final bytes = settings.toByteArrayWith();
+    if (bytes.length <= 1) {
+      _showMessage('The radio returned an incomplete settings record.');
+      return;
+    }
+    var value = bytes[1];
+    if (scan != null) value = (value & 0x7F) | (scan ? 0x80 : 0);
+    if (dualChannel != null) {
+      final mode = dualChannel.clamp(0, 3);
+      value = (value & 0xCF) | ((mode & 0x03) << 4);
+    }
+    if (squelchLevel != null) {
+      value = (value & 0xF0) | (squelchLevel.clamp(0, 15) & 0x0F);
+    }
+    bytes[1] = value;
+    _broker.dispatch(deviceId: widget.deviceId, name: 'WriteSettings', data: bytes, store: false);
+  }
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
@@ -395,10 +423,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           );
           break;
         case 'dualWatch':
-          _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: data['enabled'] == true, store: false);
+          final enabled = data['enabled'] == true;
+          final current = _broker.getJsonValue<RadioSettings>(widget.deviceId, 'Settings', RadioSettings.fromJson);
+          final status = _broker.getJsonValue<RadioHtStatus>(widget.deviceId, 'HtStatus', RadioHtStatus.fromJson);
+          final selected = status?.doubleChannel.index ?? current?.doubleChannel ?? 1;
+          _writeRadioSettings(dualChannel: enabled ? (selected == 2 ? 2 : 1) : 0);
           break;
         case 'scan':
-          _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: data['enabled'] == true, store: false);
+          _writeRadioSettings(scan: data['enabled'] == true);
           break;
          case 'pttStart':
           _broker.dispatch(deviceId: 0, name: 'ModernPttStart', data: true, store: false);
@@ -409,7 +441,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
        case 'squelch':
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
-          _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 15), store: false);
           break;
         case 'setFollow':
           final enabled = data['enabled'] == true;
