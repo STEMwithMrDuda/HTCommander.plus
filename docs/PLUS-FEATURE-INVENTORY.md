@@ -588,6 +588,11 @@ These items are part of the full program-wide audit and must be resolved before 
 - On platforms where `SecretStore.isSupported` is false (notably web), even the three allowlisted secrets fall back to ordinary preferences and are not encrypted at rest.
 - **Release security fix:** Expand the secret allowlist and migration to cover every credential/token above, ensure legacy plaintext values are migrated then removed, and define an explicit web policy (do not silently persist credentials in plaintext; either disable credential persistence or use a user-protected encrypted vault). Add tests for migration, persistence, removal of plaintext copies, and unsupported-platform behavior.
 
+### MeshCore transmit-policy boundary — source finding (2026-12-21)
+
+- MeshCore is an independent BLE-connected LoRa radio path. Direct messages, group messages, adverts and retries are sent by `MeshCoreManager` without consulting the HTCommander `AllowTransmit` setting. It does not use the VERO radio's `RadioAudio` or TNC queue, so the global VERO transmit interlock cannot stop it.
+- This is not automatically a bug: the setting may be intended only for the connected HTCommander/VERO radio. However, its wording can be read as app-wide. Before changing behavior, confirm whether `AllowTransmit` should also block MeshCore LoRa transmissions or whether MeshCore needs its own explicit transmit-enable control. Meshtastic remains a separate deferred integration with no current source implementation.
+
 ### Existing documentation drift — source comparison (2026-12-21)
 
 - `docs/Voice-Clips.md` documents an Audio Clips workflow that is absent from the current Flutter source (see the audio audit finding above).
