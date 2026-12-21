@@ -4117,13 +4117,23 @@ class _MapTabState extends State<MapTab>
     final lastMessage = station.lastMessage.trim();
     final lastWeather = station.lastWeather.trim();
     final license = _buildLicenseLine(station.callsign);
-    final heardVia = switch (_mapAprsSourceFilter) {
-      1 => 'Received over radio (RF)',
-      2 => 'Received via Internet (APRS-IS)',
-      _ => station.fromAprsIs
-          ? 'Last heard via Internet (APRS-IS)'
-          : 'Last heard over radio (RF)',
-    };
+    // Voice/BSS markers share this info card with APRS stations, but the
+    // APRS source filter must never relabel a decoded radio-text marker as
+    // Internet traffic. The selected-station lookup prefers APRS when both
+    // datasets contain the same callsign, so identity is a reliable test here.
+    final isVoiceStation = identical(
+      _voiceStations[station.callsign],
+      station,
+    );
+    final heardVia = isVoiceStation
+        ? 'Received from radio (voice/BSS)'
+        : switch (_mapAprsSourceFilter) {
+            1 => 'Received over radio (RF)',
+            2 => 'Received via Internet (APRS-IS)',
+            _ => station.fromAprsIs
+                ? 'Last heard via Internet (APRS-IS)'
+                : 'Last heard over radio (RF)',
+          };
     final gradeText = _licenseGradeText(station.callsign);
     return Positioned(
       left: 8,
