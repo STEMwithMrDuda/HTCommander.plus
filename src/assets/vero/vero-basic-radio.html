@@ -843,7 +843,6 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   $('uplink').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
 
   const sstvReceive=document.querySelector('button[onclick="simulateSSTVReceive()"]');if(sstvReceive){sstvReceive.disabled=true;sstvReceive.textContent='SSTV receive unavailable';}const sstvSend=document.querySelector('button[onclick="prepareSSTVTransmission()"]');if(sstvSend){sstvSend.disabled=true;sstvSend.textContent='SSTV transmit unavailable';}
-  const repNotice=document.querySelector('#page-channels .card:nth-of-type(2) .notice');if(repNotice)repNotice.textContent='Use Classic mode for HTCommander’s existing RepeaterBook integration. No sample repeater results are shown here.';
   window.loadChannel=function(i,v){
     const c=channels[i];if(!c||c.channelId===undefined)return;
     send('loadChannel',{channelId:c.channelId,vfo:v});
