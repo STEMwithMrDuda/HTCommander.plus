@@ -691,6 +691,23 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
+      if (action == 'setWxBotAuto') {
+        final enabled = data['enabled'] == true;
+        final rawInterval = (data['intervalMinutes'] as num?)?.toInt() ?? 60;
+        final interval = const [30, 60, 120, 240].contains(rawInterval)
+            ? rawInterval
+            : 60;
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'PlusWxBotAuto',
+          data: <String, Object?>{
+            'enabled': enabled,
+            'intervalMinutes': interval,
+          },
+          store: true,
+        );
+        return;
+      }
       if (action == 'fmRadio') {
         final info = widget.deviceId > 0
             ? _broker.getValueDynamic(widget.deviceId, 'Info')
