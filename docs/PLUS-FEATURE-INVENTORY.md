@@ -136,7 +136,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 ### 4.3 User-configurable APRS frequency
 - **Implemented (source-level):** When APRS is actually assigned to B, tapping its displayed frequency opens direct keypad entry; the existing tuning-step controls also adjust it.
 - **Implemented (source-level):** A clearly visible **Set to default frequency** action appears on the APRS B card.
-- **Implemented (source-level):** The default APRS frequency is configurable in Plus Settings and is also saved when configuring an APRS channel. The initial regional default is selected from the device locale (US default 144.390 MHz).
+- **Implemented (source-level):** The default APRS frequency is configurable in the APRS page's APRS radio settings and is also saved when configuring an APRS channel. The initial regional default is selected from the device locale (US default 144.390 MHz).
 - User may choose another frequency for a private/local APRS arrangement (for example, two stations communicating off the standard APRS frequency).
 - Do not impose application-level legality restrictions or hard-code the standard frequency as the only permitted value. The user is responsible for their amateur-radio operating choices.
 - The app must still validate that the radio can accept the requested frequency and report failures honestly.
@@ -310,7 +310,7 @@ Requirements for this comparison:
 
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
 - **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
-- **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in Plus Settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
+- **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
 
 
@@ -368,6 +368,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/fixed-frequency/locked cases, and writes both RX and TX frequency on that APRS channel. It does not call the A-only `VfoTune` helper and does not change VFO A.
 - **Implemented (source-level):** The displayed frequency remains radio-state driven; the radio's existing successful `WRITE_RF_CH` acknowledgement triggers a `READ_RF_CH` refresh before the new channel record is published.
 - **Implemented (source-level):** Frequency input is checked against the radio's reported FM TX/RX capability ranges (`FreqRanges`, capability mode 2). This is hardware capability validation only, not a legal amateur-band restriction. Missing capability data fails closed.
-- **Implemented (source-level):** Plus Settings includes a configurable default APRS frequency. The regional locale default is prefilled; APRS channel configuration also saves the selected regional/custom frequency as the default. The B-card reset button writes that default through the same confirmed channel path.
+- **Implemented (source-level):** The APRS page includes a configurable APRS radio setting for the default frequency. The regional locale default is prefilled; APRS channel configuration also saves the selected regional/custom frequency as the default. The B-card reset button writes that default through the same confirmed channel path.
 - **Tests added:** Unit coverage for FM TX/RX range acceptance, out-of-range rejection, RX-only range rejection, unavailable capability data, and absence of an application-level amateur-band whitelist.
 - **Not yet validated:** Flutter analyzer/test execution, Android runtime, and physical VERO radio confirmation.
