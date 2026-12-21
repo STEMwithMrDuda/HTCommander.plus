@@ -120,4 +120,75 @@ void main() {
     });
   });
 
+
+  group('Plus channel-load command validation', () {
+    const channels = <VeroBridgeChannel>[
+      VeroBridgeChannel(channelId: 41, name: 'Local Repeater'),
+      VeroBridgeChannel(channelId: 72, name: ' aPrS '),
+    ];
+
+    test('resolves channel ID to the channel-list index for A', () {
+      final result = resolveVeroChannelLoad(
+        requestedChannelId: 41,
+        requestedVfo: 'A',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(result.isValid, isTrue);
+      expect(result.channelIndex, 0);
+      expect(result.vfoIndex, 1);
+      expect(result.dualChannel, isNull);
+      expect(result.disableAprsMode, isFalse);
+    });
+
+    test('loads APRS only into B and selects B dual-channel mode', () {
+      final result = resolveVeroChannelLoad(
+        requestedChannelId: 72,
+        requestedVfo: 'B',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(result.isValid, isTrue);
+      expect(result.channelIndex, 1);
+      expect(result.vfoIndex, 2);
+      expect(result.dualChannel, 2);
+      expect(result.disableAprsMode, isFalse);
+    });
+
+    test('rejects loading APRS into A', () {
+      final result = resolveVeroChannelLoad(
+        requestedChannelId: 72,
+        requestedVfo: 'A',
+        channels: channels,
+        currentDoubleChannel: 2,
+      );
+      expect(result.isValid, isFalse);
+      expect(result.error, VeroChannelLoadError.aprsReservedForB);
+    });
+
+    test('loading a normal channel into B exits APRS mode', () {
+      final result = resolveVeroChannelLoad(
+        requestedChannelId: 41,
+        requestedVfo: 'B',
+        channels: channels,
+        currentDoubleChannel: 1,
+      );
+      expect(result.isValid, isTrue);
+      expect(result.channelIndex, 0);
+      expect(result.dualChannel, 2);
+      expect(result.disableAprsMode, isTrue);
+    });
+
+    test('rejects channel IDs that are no longer in the list', () {
+      final result = resolveVeroChannelLoad(
+        requestedChannelId: 999,
+        requestedVfo: 'B',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(result.isValid, isFalse);
+      expect(result.error, VeroChannelLoadError.channelUnavailable);
+    });
+  });
+
 }
