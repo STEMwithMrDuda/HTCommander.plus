@@ -44,6 +44,19 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 .radio-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:12px}
 .radio-vfos{display:grid;grid-template-columns:1fr;gap:9px}
 .radio-vfo{min-width:0}
+/* APRS memory on B gets a distinct, restrained radar identity. The display
+   only activates from native channel state; it is never a simulated tune. */
+#freqCardB.aprs-mode{position:relative;isolation:isolate;overflow:hidden;background:#071b1a;border-color:#397d68}
+#freqCardB.aprs-mode:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.62;background:radial-gradient(circle at 72% 48%,transparent 0 24px,#3b9b7b55 25px 26px,transparent 27px 49px,#3b9b7b44 50px 51px,transparent 52px 74px,#3b9b7b33 75px 76px,transparent 77px),linear-gradient(90deg,transparent 49.7%,#55b99544 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,#55b99544 50%,transparent 50.3%)}
+#freqCardB.aprs-mode:after{content:"";position:absolute;z-index:-1;top:50%;left:72%;width:50%;height:50%;transform-origin:0 0;background:conic-gradient(from 0deg,transparent 0deg,transparent 300deg,#5bd6a455 355deg,#5bd6a488 360deg);animation:aprsRadarSweep 12s linear infinite;pointer-events:none}
+#freqCardB.aprs-mode .vfo-freq{color:#9ce8c7;text-shadow:0 0 12px #4cc99455}
+#freqCardB.aprs-mode .aprs-mode-label{display:inline-flex}
+.aprs-mode-label{display:none;color:#9ce8c7;border-color:#397d68}
+#aprsTopIndicator{display:none}
+#aprsTopIndicator.active{display:inline-flex;color:#9ce8c7;border-color:#397d68}
+@keyframes aprsRadarSweep{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#freqCardB.aprs-mode:after{animation:none;opacity:.18}}
+
 .radio-vfo .freq-head{align-items:flex-start}
 .radio-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .radio-ops button{min-height:46px}
@@ -86,7 +99,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div class="vfo-strip" id="vfoStrip">
   <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">—</b><span class="muted">MHz</span></div>
   <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">—</b><span class="muted">MHz</span></div>
-  <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span></div>
+  <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
 </div>
 <nav id="topnav">
 <button class="active" data-page="home" onclick="go('home')">⌂ Home</button>
@@ -130,7 +143,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
     <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
-    <div class="freq-head"><div class="row"><b>VFO B</b><span class="pill" id="bRole">Standby</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
+    <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
     <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
    </div>
@@ -399,6 +412,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     }
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.aprsOnB!==undefined){const active=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',active);$('aprsTopIndicator').classList.toggle('active',active);$('bTitle').textContent=active?'APRS CHANNEL':'VFO B';$('miniB').textContent=active?'APRS':'B';}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
