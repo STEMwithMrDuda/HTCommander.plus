@@ -129,7 +129,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive'],
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage'],
       callback: (_, __, ___) => _publishState(),
     );
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
@@ -314,6 +314,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'aprsSnapshot': _aprsHomeSnapshot,
         'homeStations': _homeStations.values.toList(),
         'homeLocation': _homeLocationSnapshot(),
+        'batteryPercent': null,
+        'signalLevel': null,
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -410,6 +412,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'aprsSnapshot': _aprsHomeSnapshot,
       'homeStations': _homeStations.values.toList(),
       'homeLocation': _homeLocationSnapshot(),
+      'batteryPercent': _broker.getValue<int>(widget.deviceId, 'BatteryAsPercentage', null),
+      'signalLevel': status?.rssi,
     };
   }
 
