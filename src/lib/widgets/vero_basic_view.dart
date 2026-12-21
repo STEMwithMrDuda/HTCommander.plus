@@ -438,10 +438,20 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
           if (vfo == 'B' && currentSettings?.doubleChannel == 0) {
-            // Atomically assign B and enable dual-channel mode. A separate
-            // SwitchVfo event would be ignored while the radio is in single
-            // channel mode.
-            _writeRadioSettings(channelB: channelId, dualChannel: 2);
+            // Raw RadioSettings stores channel-list indexes, whereas the
+            // Plus channel picker sends each record's channelId. Resolve the
+            // index before writing both fields atomically.
+            final channelIndex = (_broker.getJsonListValue<RadioChannelInfo>(
+              widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+            ) ?? const <RadioChannelInfo>[])
+                .indexWhere((channel) => channel.channelId == channelId);
+            if (channelIndex < 0) {
+              _showMessage('That channel is no longer available. Refresh the channel list and try again.');
+              return;
+            }
+            // A separate ChannelChangeVfoB event is not enough here: the
+            // radio ignores SwitchVfo while dual-channel mode is off.
+            _writeRadioSettings(channelB: channelIndex, dualChannel: 2);
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
           } else {
             _broker.dispatch(
