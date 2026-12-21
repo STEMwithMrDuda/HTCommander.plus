@@ -1484,7 +1484,7 @@ class _MainFormState extends State<MainForm>
       deviceId: 0,
       name: 'RequestOpenSettings',
       callback: (_, __, ___) {
-        _showAdvancedMode();
+        _showClassicMode();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_onSettings());
         });
