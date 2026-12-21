@@ -160,8 +160,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
     <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
     <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
     <div class="vfo-inline-tuning">
-     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" placeholder="146.520"><button class="small primary" onclick="applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="openKeypadFor('A',true)">⌗</button></div>
-     <div class="vfo-step-row"><button onclick="tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
+     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" onclick="event.stopPropagation()" placeholder="146.520"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="event.stopPropagation();openKeypadFor('A',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onfocus="selectVFO('A')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
     </div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
@@ -170,8 +170,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
     <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();selectVFO('B');setAprsDefaultFrequency()">Set to default frequency</button></div>
     <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
     <div class="vfo-inline-tuning">
-     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" onfocus="selectVFO('B')" placeholder="446.000"><button class="small primary" onclick="applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="openKeypadFor('B',true)">⌗</button></div>
-     <div class="vfo-step-row"><button onclick="tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
+     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" onfocus="selectVFO('B')" onclick="event.stopPropagation()" placeholder="446.000"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="event.stopPropagation();openKeypadFor('B',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onfocus="selectVFO('B')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
     </div>
    </div>
   </div>
@@ -804,6 +804,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
   window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequencyFor=function(v){
+    if(selected!==v)window.selectVFO(v);
     const value=Number($('freqEntry'+v)?.value);
     if(!Number.isFinite(value)||value<=0||value>1000){toast('Enter a valid frequency in MHz.');return;}
     const freqHz=Math.round(value*1000000);
@@ -825,6 +826,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   };
 
   window.tuneVfo=function(v,dir){
+    if(selected!==v)window.selectVFO(v);
     const base=v==='A'?fa:fb,step=Number($('step'+v)?.value||.025);
     if(!(base>0)){toast('Connect a radio and load VFO '+v+' before tuning.');return;}
     const next=base+dir*step;
