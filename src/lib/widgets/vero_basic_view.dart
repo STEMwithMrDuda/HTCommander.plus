@@ -881,10 +881,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (b?.name.trim().toUpperCase() == 'APRS') {
-        _saveAprsModeRecord(radioKey, {
-          'enabled': true,
-          'aprsChannelId': b!.channelId,
-        });
+        final existingRecord = saved is Map
+            ? Map<String, Object?>.from(saved)
+            : <String, Object?>{};
+        existingRecord['enabled'] = true;
+        existingRecord['aprsChannelId'] = b!.channelId;
+        _saveAprsModeRecord(radioKey, existingRecord);
         _aprsModeAutoCheckedDeviceId = widget.deviceId;
         return;
       }
@@ -893,7 +895,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       );
       if (aprsIndex == null) {
         if (!automatic) {
-          _showMessage('No APRS memory channel exists yet. Opening Classic APRS setup so you can choose a channel slot.');
+          _showMessage('No APRS memory channel exists yet. Opening the Classic APRS tab; use its Configure APRS action to choose a channel slot.');
           _openClassicTab('APRS');
         }
         return;
