@@ -68,16 +68,21 @@ class _SavedFreq {
 Future<void> showVfoFrequencyDialog(
   BuildContext context, {
   required int deviceId,
+  int? initialFrequencyHz,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (context) => _VfoFrequencyDialog(deviceId: deviceId),
+    builder: (context) => _VfoFrequencyDialog(
+      deviceId: deviceId,
+      initialFrequencyHz: initialFrequencyHz,
+    ),
   );
 }
 
 class _VfoFrequencyDialog extends StatefulWidget {
   final int deviceId;
-  const _VfoFrequencyDialog({required this.deviceId});
+  final int? initialFrequencyHz;
+  const _VfoFrequencyDialog({required this.deviceId, this.initialFrequencyHz});
 
   @override
   State<_VfoFrequencyDialog> createState() => _VfoFrequencyDialogState();
@@ -103,6 +108,10 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     _loadState();
     _loadSaved();
     _initFields();
+    // Seed the editor from Modern's direct-entry keypad when supplied.
+    if (widget.initialFrequencyHz != null && widget.initialFrequencyHz! > 0) {
+      _freqController.text = _formatMhz(widget.initialFrequencyHz!);
+    }
     _freqController.addListener(() => setState(() {}));
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
