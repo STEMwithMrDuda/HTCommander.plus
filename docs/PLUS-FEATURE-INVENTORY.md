@@ -464,3 +464,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Layout behavior:** The active navigation state, layout-editor fallback, page-removal return path, and reset-to-default return path now consistently use Home.
 - **Rationale:** This restores the intended VERO-inspired at-a-glance dashboard rather than treating Plus as a radio-console-first interface.
 - **Validation:** Source change committed; CI and device runtime validation are pending.
+
+
+## Meshtastic integration — reuse-first and upstream maintenance decision (2026-12-21)
+
+- **Planned / agreed:** Reuse official Meshtastic code wherever practical rather than independently recreating proven functionality. Inspect upstream repositories and maintained libraries before implementing a new PhoneAPI, BLE, protobuf, handshake, packet, NodeDB, ACK/retry, or messaging component.
+- **License gate:** Evaluate each candidate's license and dependencies against HTCommander's Apache-2.0 upstream and Plus distribution goals. The official `meshtastic/meshtastic-sdk` is GPL-3.0-or-later and pre-1.0; it must be reviewed rather than automatically copied or linked. The official Android app is GPL-3.0; do not copy its UI/app implementation blindly. If a candidate is incompatible, seek a compatible upstream artifact or interface first, then write only the minimum necessary replacement/adapter.
+- **Planned / agreed:** Monitor official Meshtastic protocol/schema and library releases for relevant changes. Automation should detect and report changes or prepare a review branch/PR, not silently merge or upgrade production code. Updating the Meshtastic app on the phone does not automatically update Plus; Plus requires its own tested release.
+- **Not implemented:** No upstream monitoring automation or Meshtastic integration is currently claimed. See [MESHTASTIC_INTEGRATION.md](MESHTASTIC_INTEGRATION.md) for the detailed requirements and status.
