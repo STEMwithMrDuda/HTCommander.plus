@@ -436,3 +436,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Separated from APRS:** When APRS is assigned to B, Plus continues to use the dedicated APRS memory write/readback workflow; general free-tune does not replace the APRS memory record.
 - **Tests added:** Radio transport tests cover writing slot 253, selecting B, broker event targeting, and restoring the saved B memory. The Plus tuning helper test covers B-side band validation and dispatch.
 - **Validation caveat:** Slot 253 is inferred as the paired B-side slot from the reserved VFO ID range and the existing two-side settings model. These tests prove the emitted protocol writes, not that every supported radio firmware accepts slot 253. Physical VERO radio testing is required before treating B free-tune as hardware-verified.
+
+
+### 4.17 RepeaterBook access from Plus (2026-12-21)
+- **Implemented (source-level):** Replaced the illustrative repeater sample list and nonfunctional import controls with a direct RepeaterBook search action in the Plus channel library.
+- **Reused upstream:** Plus opens the existing `RepeaterBookDialog` and `RepeaterBookClient`, preserving the API-token requirement, live search, open/on-air filtering, distance sorting, map/list views, radio frequency capability checks, staged channel assignment, and confirmed channel writes. No parallel RepeaterBook client or sample database was added.
+- **Location:** Search ordering uses live serial GPS when fixed, then radio position, then the configured manual station location.
+- **Validation:** Source integration is committed; Flutter CI analysis and tests are pending. Live API access and actual radio channel writes still require runtime validation.
