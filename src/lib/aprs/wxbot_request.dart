@@ -84,3 +84,39 @@ String? buildWxBotRequestMessage({
   }
   return '$normalizedLocation ${wxBotTimeOptions[timeIndex]} ${wxBotReportOptions[reportIndex]}';
 }
+
+/// Shared five-minute RF reply gate used by manual and automatic WXBOT sends.
+const Duration wxBotReplyTimeout = Duration(minutes: 5);
+
+int wxBotPendingUntil(DateTime now) =>
+    now.add(wxBotReplyTimeout).millisecondsSinceEpoch;
+
+bool isWxBotRequestPending(Object? value, DateTime now) =>
+    value is num && value.isFinite &&
+    value.toInt() > now.millisecondsSinceEpoch;
+
+/// Automatic requests are RF-only and are skipped when any prerequisite is
+/// missing. Manual requests may separately choose APRS-IS as a fallback.
+bool canSendAutomaticWxBotRequest({
+  required bool enabled,
+  required bool pending,
+  required String location,
+  required int radioDeviceId,
+  required bool allowTransmit,
+  required bool radioLocked,
+}) =>
+    enabled && !pending && location.trim().isNotEmpty &&
+    radioDeviceId > 0 && allowTransmit && !radioLocked;
+
+/// Only a matching, incoming RF message from WXBOT releases an RF request.
+bool isMatchingWxBotRfReply({
+  required bool incoming,
+  required bool fromAprsIs,
+  required String source,
+  required String addressee,
+  required String localCallsign,
+}) =>
+    incoming && !fromAprsIs &&
+    source.toUpperCase().startsWith('WXBOT') &&
+    localCallsign.trim().isNotEmpty &&
+    addressee.trim().toUpperCase() == localCallsign.trim().toUpperCase();
