@@ -148,6 +148,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="card">
    <h3>Radio controls</h3>
    <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
+   <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
    <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value"><span>15</span></div></div>
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
@@ -410,6 +411,11 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
     if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
     renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
+    if(s.radioVolume!==undefined){
+      const volume=$('radioVolume'),value=$('radioVolumeValue');
+      if(volume&&s.radioVolume!=null){volume.value=String(Math.max(0,Math.min(15,Number(s.radioVolume)||0)));value.textContent=volume.value;volume.disabled=!s.connected;}
+      else if(volume){value.textContent='—';volume.disabled=true;}
+    }
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -589,6 +595,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
   };
   window.toggleBT=function(){if(connected){openClassicRadio();return;}send('connect');};
+  window.setRadioVolume=function(level){const value=Number(level);if(!Number.isInteger(value)||value<0||value>15)return;send('setRadioVolume',{level:value});};
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
   window.openComms=function(){send('openTab',{tab:'Comms'});};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
