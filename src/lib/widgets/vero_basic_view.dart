@@ -498,6 +498,22 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: 'APRS', store: false);
         return;
       }
+      if (action == 'sendSstvImage') {
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'RequestSstvSendFromPlus',
+          data: true,
+          store: false,
+        );
+        widget.onClassic();
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'RequestSelectTab',
+          data: 'Comms',
+          store: false,
+        );
+        return;
+      }
       if (action == 'connect') {
         _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
         return;
