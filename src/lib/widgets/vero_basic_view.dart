@@ -44,6 +44,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   final BluetoothService _bluetooth = BluetoothService();
   WebViewController? _controller;
 
+  // Matches AudioTab: software receive-volume controls are not available on
+  // Web or iOS, where HTCommander has no supported radio audio channel.
+  bool get _supportsAppAudioChannel =>
+      !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
+
   bool get _supportsWebView => !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
        defaultTargetPlatform == TargetPlatform.iOS ||
@@ -136,11 +141,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume'],
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute'],
       callback: (_, name, data) {
         if (name == 'State' && data == 'Connected') _requestRadioVolume();
         _publishState();
       },
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'OutputVolume',
+      callback: (_, __, ___) => _publishState(),
     );
     if (_broker.getValue<String>(widget.deviceId, 'State', '') == 'Connected') {
       _requestRadioVolume();
@@ -377,6 +387,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'batteryPercent': null,
         'signalLevel': null,
         'radioVolume': null,
+        'appVolume': _broker.getValue<num>(0, 'OutputVolume', 1.0)?.toDouble() ?? 1.0,
+        'appMuted': false,
+        'audioChannelSupported': _supportsAppAudioChannel,
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -477,6 +490,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'batteryPercent': _broker.getValue<int>(widget.deviceId, 'BatteryAsPercentage', null),
       'signalLevel': status?.rssi,
       'radioVolume': _broker.getValue<int>(widget.deviceId, 'Volume', null),
+      'appVolume': _broker.getValue<num>(0, 'OutputVolume', 1.0)?.toDouble() ?? 1.0,
+      'appMuted': _broker.getValue<bool>(widget.deviceId, 'Mute', false) ?? false,
+      'audioChannelSupported': _supportsAppAudioChannel,
     };
   }
 
@@ -791,6 +807,42 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           if (enableDualForB) {
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
           }
+          break;
+        case 'setAppVolume':
+          if (!_supportsAppAudioChannel) break;
+          final volume = (data['level'] as num?)?.toDouble();
+          if (volume == null || !volume.isFinite || volume < 0 || volume > 1) {
+            _showMessage('Application volume must be between 0 and 100%.');
+            break;
+          }
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'OutputVolume',
+            data: volume,
+            store: true,
+          );
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'SetOutputVolume',
+            data: (volume * 100).round(),
+            store: false,
+          );
+          break;
+        case 'setAppMute':
+          if (!_supportsAppAudioChannel) break;
+          final muted = data['muted'] == true;
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'SetMute',
+            data: muted,
+            store: false,
+          );
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'Mute',
+            data: muted,
+            store: true,
+          );
           break;
         case 'setRadioVolume':
           final level = (data['level'] as num?)?.round();
