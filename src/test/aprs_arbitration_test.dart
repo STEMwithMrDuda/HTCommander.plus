@@ -1,0 +1,105 @@
+/*
+Copyright 2026 Ylian Saint-Hilaire
+Licensed under the Apache License, Version 2.0
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:htcommander/radio/aprs_arbitration.dart';
+
+void main() {
+  test('suppresses APRS B while live status identifies voice A receiving', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14,
+        channelBId: 15,
+        aprsChannelId: 15,
+        currentChannelId: 14,
+        isReceiving: true,
+        isTransmitting: false,
+      ),
+      isTrue,
+    );
+  });
+
+  test('does not suppress when B is the active receiving channel', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14,
+        channelBId: 15,
+        aprsChannelId: 15,
+        currentChannelId: 15,
+        isReceiving: true,
+        isTransmitting: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('does not suppress legacy APRS-on-A', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 15,
+        channelBId: 14,
+        aprsChannelId: 15,
+        currentChannelId: 15,
+        isReceiving: true,
+        isTransmitting: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('does not suppress while idle or transmitting', () {
+    final base = <String, Object>{
+      'channelAId': 14,
+      'channelBId': 15,
+      'aprsChannelId': 15,
+      'currentChannelId': 14,
+      'isTransmitting': false,
+    };
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 14, isReceiving: false, isTransmitting: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 14, isReceiving: true, isTransmitting: true,
+      ),
+      isFalse,
+    );
+    expect(base['channelAId'], 14);
+  });
+
+  test('does not suppress APRS satellite or ambiguous same-channel setups', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 14, isReceiving: true, isTransmitting: false,
+        isAprsSatellite: true,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 15, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 15, isReceiving: true, isTransmitting: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('unknown APRS channel fails open', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14, channelBId: 15, aprsChannelId: -1,
+        currentChannelId: 14, isReceiving: true, isTransmitting: false,
+      ),
+      isFalse,
+    );
+  });
+}
