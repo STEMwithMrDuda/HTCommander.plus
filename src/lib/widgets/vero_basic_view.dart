@@ -493,7 +493,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.info_outline, size: 40),
           const SizedBox(height: 12),
-          const Text('The Modern interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
+          const Text('The Plus interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: widget.onClassic, child: const Text('Open Classic interface')),
         ]),
@@ -518,7 +518,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           height: 44,
           child: Row(children: [
             const SizedBox(width: 12),
-            const Expanded(child: Text('Modern radio interface', style: TextStyle(fontWeight: FontWeight.w600))),
+            const Expanded(child: Text('HTCommander Plus', style: TextStyle(fontWeight: FontWeight.w600))),
             TextButton(onPressed: widget.onClassic, child: const Text('Classic')),
           ]),
         ),
