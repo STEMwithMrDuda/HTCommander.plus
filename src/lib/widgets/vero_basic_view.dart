@@ -707,7 +707,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   /// Writes selected fields through the radio's existing raw settings model.
   /// toByteArrayWith preserves every setting not explicitly changed here.
-  void _writeRadioSettings({
+  bool _writeRadioSettings({
     bool? scan,
     int? dualChannel,
     int? squelchLevel,
@@ -717,21 +717,27 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final settings = _bluetooth.radioInstance(widget.deviceId)?.settings;
     if (settings == null) {
       _showMessage('Radio settings are not available yet. Try again when connected.');
-      return;
+      return false;
     }
-    final bytes = settings.toByteArrayWith(
-      scan: scan,
-      doubleChannel: dualChannel,
-      squelchLevel: squelchLevel,
-      channelA: channelA,
-      channelB: channelB,
-    );
-    _broker.dispatch(
-      deviceId: widget.deviceId,
-      name: 'WriteSettings',
-      data: bytes,
-      store: false,
-    );
+    try {
+      final bytes = settings.toByteArrayWith(
+        scan: scan,
+        doubleChannel: dualChannel,
+        squelchLevel: squelchLevel,
+        channelA: channelA,
+        channelB: channelB,
+      );
+      _broker.dispatch(
+        deviceId: widget.deviceId,
+        name: 'WriteSettings',
+        data: bytes,
+        store: false,
+      );
+      return true;
+    } catch (error) {
+      _showMessage('Radio settings could not be prepared: $error');
+      return false;
+    }
   }
   Map<String, Object?> _aprsModeRecords() {
     final raw = _broker.getValueDynamic(0, 'PlusAprsBModeByRadio');
@@ -905,18 +911,29 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       final aprsChannel = channels[aprsIndex];
+      final previousRecord = saved is Map
+          ? Map<String, Object?>.from(saved)
+          : null;
       _saveAprsModeRecord(radioKey, {
         'enabled': true,
         'previousBIndex': settings.channelB,
         'previousDualChannel': settings.doubleChannel,
         'aprsChannelId': aprsChannel.channelId,
       });
-      _setManualVfo(1);
       // Mark the initial assignment as handled before Settings readback
       // arrives, so the auto-enable observer cannot dispatch a duplicate write.
       _aprsModeAutoCheckedDeviceId = widget.deviceId;
       _aprsModeExpectedBIndex = aprsIndex;
-      _writeRadioSettings(channelB: aprsIndex, dualChannel: 1);
+      if (!_writeRadioSettings(channelB: aprsIndex, dualChannel: 1)) {
+        _aprsModeAutoCheckedDeviceId = null;
+        _aprsModeExpectedBIndex = null;
+        _saveAprsModeRecord(
+          radioKey,
+          previousRecord ?? {'enabled': false},
+        );
+        return;
+      }
+      _setManualVfo(1);
       if (!automatic) _showMessage('APRS is now assigned to B. Voice transmission remains on A.');
       return;
     }
@@ -926,8 +943,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // previous assignment is knowable. Fall back to A's voice channel rather
       // than leaving the mode impossible to turn off or guessing old state.
       if (b?.name.trim().toUpperCase() == 'APRS' && settings.channelA >= 0) {
+        if (!_writeRadioSettings(
+          channelB: settings.channelA,
+          dualChannel: 1,
+        )) return;
         _setManualVfo(1);
-        _writeRadioSettings(channelB: settings.channelA, dualChannel: 1);
         _saveAprsModeRecord(radioKey, {'enabled': false});
         if (!automatic) _showMessage('APRS mode turned off. B now mirrors A because no previous B channel was saved.');
       } else if (!automatic) {
@@ -952,8 +972,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       if (!automatic) _showMessage('The previous B assignment could not be restored safely.');
       return;
     }
+    if (!_writeRadioSettings(
+      channelB: previousIndex,
+      dualChannel: previousDual,
+    )) return;
     _setManualVfo(1);
-    _writeRadioSettings(channelB: previousIndex, dualChannel: previousDual);
     _saveAprsModeRecord(radioKey, {'enabled': false});
     if (!automatic) _showMessage('Previous B channel and dual-watch selection restored.');
   }
