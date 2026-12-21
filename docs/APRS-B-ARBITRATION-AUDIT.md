@@ -124,7 +124,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - Existing radio code confirms a successful `WRITE_RF_CH` reply triggers a serialized `READ_RF_CH` refresh. The UI derives its displayed frequency from the updated channel state, not an optimistic local value.
 - The app checks the reported `FreqRanges` for FM TX/RX capability (mode 2). This is strictly a hardware capability check; no amateur-radio legality whitelist is imposed. Missing range data fails closed.
 - The B card exposes a visible default-reset action. The default can be edited in the APRS page's APRS radio settings, and APRS channel configuration persists the selected regional/custom frequency as the default. Regional fallback uses the locale-derived APRS frequency (US: 144.390 MHz).
-- A pure capability helper and unit tests were added. Tests have not yet been executed; no Flutter analyzer, Android runtime, or physical-radio test is claimed.
+- A pure capability helper and unit tests were added and passed in CI run 50861726652. No Android runtime or physical-radio test is claimed.
 
 
 ## Channel-write confirmation reporting (2026-12-21)
