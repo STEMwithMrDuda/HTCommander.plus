@@ -61,6 +61,9 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 .message-original .item{margin:8px 0}
 @media(max-width:899px){#topnav{display:none}.bottomnav{display:flex}.vfo-strip{top:58px}}
 @media(min-width:900px){.bottomnav{display:none}#topnav{display:flex}}
+/* Plus layout editor: presentation changes remain separate from radio state. */
+.custom-page{display:none;min-height:180px}.custom-page.active{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-content:start;gap:12px}.custom-page .custom-page-title{grid-column:1/-1;margin:0 0 2px}.layout-editor-list{display:grid;gap:8px;margin-top:12px}.layout-editor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.layout-editor-row label{font-size:13px;color:var(--text);margin:0}.layout-editor-row .tiny{margin-top:3px}.layout-editor-actions{display:flex;gap:6px;flex-wrap:wrap}.layout-editor-actions button{padding:6px 9px;font-size:12px}.layout-editor-page{display:grid;gap:8px;margin-top:12px}.layout-editor-danger{border-color:#85434a;color:var(--danger)}
+
 @media(orientation:landscape) and (max-height:600px){.bottomnav{left:0;right:auto;top:58px;bottom:0;width:66px;padding:8px 4px;align-items:center;border-top:0;border-right:1px solid var(--line)}.bottomnav .inner{height:100%;flex-direction:column;justify-content:flex-start;gap:8px}.bottomnav button{width:100%;padding:9px 2px}main{margin-left:76px;max-width:1400px}.radio-layout{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}.radio-vfos{grid-template-columns:1fr 1fr}.radio-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.radio-side .card{margin:0}.aprs-map{height:230px}}
 @media(max-width:600px){.radio-layout{grid-template-columns:1fr}.radio-vfos{grid-template-columns:1fr}.vfo-strip{padding:7px;gap:3px}.vfo-mini{gap:4px;font-size:12px}.vfo-mini b{font-size:12px}.mini-status{font-size:10px}}
 @media(orientation:landscape) and (max-height:600px){.radio-vfos{grid-template-columns:1fr 1fr}}
@@ -76,7 +79,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <body>
 <header><div class="top">
   <div class="brand"><div class="logo">V</div><div>VERO RADIO <div class="tiny muted" style="font-weight:500">VR-N7500 concept interface</div></div></div>
-  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button></div>
+  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button><button class="small" onclick="openLayoutEditor()">Edit layout</button></div>
 </div></header>
 <main>
 <div class="vfo-strip" id="vfoStrip">
@@ -531,5 +534,53 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   };
 })();
 </script>
+
+<script>
+(function(){
+ const KEY='htcPlusLayoutV1';
+ const defaults=[{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'messages',name:'Messages'},{id:'explore',name:'Explore'},{id:'settings',name:'Settings'}];
+ const widgets=[
+  {id:'radio-console',name:'Dual VFO and radio controls',page:'radio',selector:'#page-radio > .radio-layout'},
+  {id:'aprs-stations',name:'APRS map and station list',page:'aprs',selector:'#aprsStationsCard'},
+  {id:'aprs-weather',name:'Live APRS weather',page:'aprs',selector:'#aprsWeatherCard'},
+  {id:'aprs-composer',name:'APRS message composer and service tools',page:'aprs',selector:'#page-aprs > .grid'},
+  {id:'channel-library',name:'Channel library',page:'channels',selector:'#page-channels > .card:nth-of-type(1)'},
+  {id:'repeater-tools',name:'RepeaterBook shortcut',page:'channels',selector:'#page-channels > .card:nth-of-type(2)'},
+  {id:'band-plan',name:'Band plan',page:'channels',selector:'#page-channels > .card:nth-of-type(3)'},
+  {id:'messages-inbox',name:'Unified message inbox',page:'messages',selector:'#page-messages > .card'},
+  {id:'radio-activities',name:'Radio activities and SSTV',page:'explore',selector:'#page-explore > .card'},
+  {id:'plus-settings',name:'Plus settings',page:'settings',selector:'#page-settings > .grid'}
+ ];
+ const pages=new Map(defaults.map(p=>[p.id,p]));let nextPage=1;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const page=id=>document.getElementById('page-'+id);
+ const host=id=>page(id);
+ function addPage(p){const el=document.createElement('section');el.className='page custom-page';el.id='page-'+p.id;const h=document.createElement('h2');h.className='custom-page-title';h.textContent=p.name;el.append(h);document.querySelector('main').append(el)}
+ function navFor(p){['topnav','.bottomnav .inner'].forEach(sel=>{const n=sel==='topnav'?document.getElementById(sel):document.querySelector(sel);if(!n||n.querySelector('[data-page="'+p.id+'"]'))return;const b=document.createElement('button');b.dataset.page=p.id;b.textContent=p.name;b.onclick=()=>window.go(p.id);n.append(b)})}
+ function removeNav(id){document.querySelectorAll('[data-page="'+id+'"]').forEach(n=>n.remove())}
+ function activeId(){return (document.querySelector('.page.active')?.id||'page-radio').replace('page-','')}
+ const baseGo=window.go;
+ window.go=function(id){if(pages.has(id)){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page(id)?.classList.add('active');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'});return}baseGo(id)};
+ widgets.forEach(w=>{w.node=document.querySelector(w.selector);w.current=w.page;w.enabled=true});
+ function save(){try{localStorage.setItem(KEY,JSON.stringify({pages:[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)),widgets:widgets.filter(w=>w.node).map(w=>({id:w.id,page:w.current,enabled:w.enabled}))}))}catch(_){toast('Unable to save this layout on the device.')}}
+ function restore(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return}if(!d)return;
+  (d.pages||[]).forEach(p=>{if(!p||!/^custom-\d+$/.test(p.id)||typeof p.name!=='string')return;const q={id:p.id,name:p.name.slice(0,28)};pages.set(q.id,q);addPage(q);nextPage=Math.max(nextPage,Number(q.id.slice(7))+1)});
+  (d.widgets||[]).forEach(s=>{const w=widgets.find(x=>x.id===s.id);if(!w?.node)return;const target=pages.has(s.page)?s.page:w.page;w.current=target;w.enabled=s.enabled!==false;host(target)?.append(w.node);w.node.hidden=!w.enabled});
+  pages.forEach(p=>{if(!defaults.some(d=>d.id===p.id))navFor(p)});
+ }
+ function pageOpts(id){return [...pages.values()].map(p=>'<option value="'+esc(p.id)+'" '+(p.id===id?'selected':'')+'>'+esc(p.name)+'</option>').join('')}
+ function openLayoutEditor(){const current=activeId();const rows=widgets.filter(w=>w.node).map(w=>'<div class="layout-editor-row"><div><label><input type="checkbox" '+(w.enabled?'checked':'')+' onchange="plusSetWidget(\''+w.id+'\',this.checked)"> '+esc(w.name)+'</label><div class="tiny muted">On '+esc(pages.get(w.current)?.name||'page')+'</div><select aria-label="Move widget" onchange="plusMoveWidget(\''+w.id+'\',this.value)">'+pageOpts(w.current)+'</select></div><div class="layout-editor-actions"><button onclick="plusMoveWidget(\''+w.id+'\',\''+w.current+'\',-1)">↑</button><button onclick="plusMoveWidget(\''+w.id+'\',\''+w.current+'\',1)">↓</button></div></div>').join('');
+  showModal('<div class="modalhead"><h2>Customize Plus layout</h2><button class="small" onclick="closeModal()">Close</button></div><p class="notice">Your VERO arrangement is the built-in default. Hide widgets, move them between pages, or create pages. Layout changes do not alter radio settings, channels, contacts or messages.</p><div class="layout-editor-list">'+rows+'</div><div class="layout-editor-page"><button class="primary" onclick="plusCreatePage()">＋ Create page</button><button onclick="plusResetPage(\''+current+'\')">Reset this page to default</button><button class="layout-editor-danger" onclick="plusResetAll()">Reset all Plus layouts to VERO default</button><button class="layout-editor-danger" onclick="plusDeletePage(\''+current+'\')">Remove this custom page</button></div>')}
+ window.openLayoutEditor=openLayoutEditor;
+ window.plusSetWidget=(id,on)=>{const w=widgets.find(x=>x.id===id);if(!w)return;w.enabled=!!on;w.node.hidden=!w.enabled;save()};
+ window.plusMoveWidget=(id,target,dir)=>{const w=widgets.find(x=>x.id===id);if(!w||!pages.has(target))return;if(dir){const siblings=[...w.node.parentElement.children].filter(n=>n!==w.node);const next=w.node.nextElementSibling,prev=w.node.previousElementSibling;if(dir<0&&prev)w.node.parentElement.insertBefore(w.node,prev);if(dir>0&&next)w.node.parentElement.insertBefore(next,w.node)}else if(w.current!==target){host(target)?.append(w.node);w.current=target}save();if(document.getElementById('modalBack').classList.contains('show'))openLayoutEditor()};
+ window.plusCreatePage=()=>{const name=prompt('Name this Plus page:','My Radio Page');if(!name?.trim())return;const p={id:'custom-'+nextPage++,name:name.trim().slice(0,28)};pages.set(p.id,p);addPage(p);navFor(p);save();closeModal();window.go(p.id);toast('Page created.')};
+ window.plusDeletePage=id=>{const p=pages.get(id);if(!p||defaults.some(d=>d.id===id)){toast('Built-in pages cannot be removed.');return}if(!confirm('Remove "'+p.name+'"? Widgets will return to their original pages.'))return;widgets.filter(w=>w.current===id).forEach(w=>{host(w.page)?.append(w.node);w.current=w.page;w.enabled=true;w.node.hidden=false});page(id)?.remove();pages.delete(id);removeNav(id);save();closeModal();window.go('radio')};
+ window.plusResetPage=id=>{if(!pages.has(id))return;widgets.filter(w=>w.page===id||w.current===id).forEach(w=>{host(w.page)?.append(w.node);w.current=w.page;w.enabled=true;w.node.hidden=false});save();closeModal();window.go(id);toast('Page restored to its VERO default.')};
+ window.plusResetAll=()=>{if(!confirm('Restore the original VERO Plus layout? Custom pages and layout changes will be removed. Radio settings, channels, contacts and messages will remain.'))return;widgets.forEach(w=>{host(w.page)?.append(w.node);w.current=w.page;w.enabled=true;w.node.hidden=false});[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)).forEach(p=>{page(p.id)?.remove();removeNav(p.id);pages.delete(p.id)});nextPage=1;localStorage.removeItem(KEY);closeModal();window.go('radio');toast('Original VERO Plus layout restored.')};
+ restore();
+})();
+</script>
+
 
 </body></html>
