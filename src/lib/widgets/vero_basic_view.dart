@@ -171,6 +171,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
+      // VFO power is stored on each channel record: max=High, med=Medium,
+      // neither=Low. A missing/fixed channel stays unavailable in Modern.
+      'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),
+      'powerB': b == null ? null : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
+      'powerFixedA': a?.fixedTxPower ?? false,
+      'powerFixedB': b?.fixedTxPower ?? false,
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
@@ -253,6 +259,45 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
+          break;
+        case 'setPower':
+          final settings = _broker.getJsonValue<RadioSettings>(
+            widget.deviceId, 'Settings', RadioSettings.fromJson,
+          );
+          final channels = _broker.getJsonListValue<RadioChannelInfo>(
+            widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+          );
+          final level = (data['level'] as num?)?.toInt();
+          if (settings == null || channels == null || level == null ||
+              level < 0 || level > 2) return;
+          final vfoB = data['vfo'] == 'B';
+          final channelId = vfoB ? settings.channelB : settings.channelA;
+          RadioChannelInfo? channel;
+          for (final item in channels) {
+            if (item.channelId == channelId) {
+              channel = item;
+              break;
+            }
+          }
+          if (channel == null) {
+            _showMessage('Power control is available for loaded memory channels, not the free-tune VFO slot.');
+            return;
+          }
+          if (channel.fixedTxPower) {
+            _showMessage('Transmit power is fixed for this channel.');
+            return;
+          }
+          // Match the existing channel editor's proven power encoding:
+          // High = txAtMaxPower, Medium = txAtMedPower, Low = neither.
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'WriteChannel',
+            data: channel.copyWith(
+              txAtMaxPower: level == 2,
+              txAtMedPower: level == 1,
+            ),
+            store: false,
+          );
           break;
         default:
           _showMessage('This control is not connected to an existing HTCommander command yet.');
