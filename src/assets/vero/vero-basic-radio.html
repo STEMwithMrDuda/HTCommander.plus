@@ -21,7 +21,7 @@ input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 14px}
 .top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo{width:34px;height:34px;border-radius:11px;background:var(--accent);display:grid;place-items:center;color:#071b18;font-weight:900}
 .status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}.dot.on{background:var(--good)}
-main{max-width:1100px;margin:18px auto 90px;padding:0 14px}.vfo-strip{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:9px 12px;margin-bottom:15px;flex-wrap:wrap}.vfo-mini{display:flex;gap:7px;align-items:center;font-size:13px}.vfo-mini b{font-variant-numeric:tabular-nums}.pill{font-size:11px;padding:3px 7px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.pill.active{color:var(--accent2);border-color:var(--accent)}
+main{max-width:1100px;margin:18px auto 90px;padding:0 14px}.vfo-strip{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:9px 12px;margin-bottom:15px;flex-wrap:wrap}.vfo-mini{display:flex;gap:7px;align-items:center;font-size:13px}.vfo-mini b{font-variant-numeric:tabular-nums}.pill{font-size:11px;padding:3px 7px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.pill.active{color:var(--accent2);border-color:var(--accent)}.pill.aging{color:var(--warn,#b98526);border-color:var(--warn,#b98526)}.pill.stale{color:var(--danger,#c45b5b);border-color:var(--danger,#c45b5b)}
 nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}nav button{white-space:nowrap;border-radius:10px;padding:9px 13px;color:var(--muted)}nav button.active{background:var(--panel2);border-color:var(--accent);color:var(--text)}
 .page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.stack{display:grid;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}.card h2,.card h3{margin:0 0 12px}.card h2{font-size:18px}.card h3{font-size:15px}.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}.freq-card{padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:9px}.freq-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.freq{font-size:clamp(27px,6vw,42px);font-weight:750;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}.freq small{font-size:14px;color:var(--muted);letter-spacing:0}.freq.selected{color:var(--accent2)}.freq-actions{display:flex;gap:6px}.freq-actions button{padding:7px 10px}.tune-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.tune-row button{font-size:18px;padding:12px}.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.keypad button{font-size:19px;padding:13px}.keypad button:last-child{font-size:13px}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.control-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.control-grid button{min-height:47px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.section-head h2{margin:0}.field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.field{min-width:0}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--panel2)}.item strong{display:block}.item .sub{font-size:12px;color:var(--muted);margin-top:3px}.item-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.statusline{padding:10px 12px;border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}.statusline.good{border-left:3px solid var(--good)}.statusline.warn{border-left:3px solid var(--warn)}.statusline.bad{border-left:3px solid var(--danger)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{font-size:13px;padding:7px 10px}.tabs button.active{border-color:var(--accent);color:var(--accent2)}.mapfake{height:190px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(30deg,transparent 48%,var(--line) 49%,transparent 50%),linear-gradient(120deg,transparent 48%,var(--line) 49%,transparent 50%),var(--panel2);background-size:62px 62px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:18px}.map-pin{display:inline-block;color:var(--accent);font-size:20px}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--panel) 94%,transparent);border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:12}.bottomnav .inner{width:min(1100px,100%);display:flex;justify-content:space-around;gap:5px}.bottomnav button{border:0;background:transparent;padding:6px 8px;font-size:11px;color:var(--muted);display:grid;gap:3px;justify-items:center}.bottomnav button.active{color:var(--accent2)}.bottomnav .ico{font-size:18px}.modalback{position:fixed;inset:0;background:#0009;display:none;align-items:end;justify-content:center;z-index:30;padding:12px}.modalback.show{display:flex}.modal{width:min(480px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:var(--shadow)}.modal h2{margin:0 0 12px}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalfoot{display:flex;gap:8px;margin-top:12px}.modalfoot button{flex:1}.checkrow{display:flex;align-items:center;gap:8px}.checkrow input{width:auto}.checkrow label{margin:0}.notice{font-size:12px;color:var(--muted);margin-top:9px;line-height:1.5}.tag{font-size:11px;border-radius:6px;padding:3px 6px;background:var(--panel);color:var(--muted)}.slider{width:100%}
 @media(max-width:720px){main{margin-top:12px}.grid{grid-template-columns:1fr}.card{padding:14px}.desktop-only{display:none}.vfo-strip{gap:7px}.freq{font-size:32px}.field-grid{grid-template-columns:1fr 1fr}}
@@ -406,7 +406,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
-    if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
+    if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
     if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
     renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
@@ -498,22 +498,41 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   };
   window.requestWxBot=function(){send('requestWxBot');};
   window.sendSstvImage=function(){send('sendSstvImage');};
-  window.renderHomeWeather=function(reports){
-    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+  // Keep the last decoded weather snapshot so report ages continue to advance
+  // even when no new packets arrive. Weather observations are never forecast data.
+  window.__plusWeatherReports=[];
+  window.__plusWeatherLocation=null;
+  window.renderHomeWeather=function(reports,location){
+    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)):[];
     const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
     if(!count||!list)return;
     count.textContent=rows.length+' station'+(rows.length===1?'':'s');
     list.replaceChildren();
+    const ageMinutes=value=>{const stamp=Date.parse(value||'');return Number.isFinite(stamp)?Math.max(0,Math.floor((Date.now()-stamp)/60000)):null;};
+    const ageLabel=mins=>mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
+    const ageClass=mins=>mins!==null&&mins>30?'stale':mins!==null&&mins>10?'aging':'';
+    const distanceLabel=item=>{
+      if(!location||location.fixed!==true||!Number.isFinite(Number(location.latitude))||!Number.isFinite(Number(location.longitude)))return '';
+      const lat=Number(item.latitude),lng=Number(item.longitude),fromLat=Number(location.latitude),fromLng=Number(location.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat===0&&lng===0))return '';
+      const rad=n=>n*Math.PI/180,dLat=rad(lat-fromLat),dLng=rad(lng-fromLng);
+      const a=Math.sin(dLat/2)**2+Math.cos(rad(fromLat))*Math.cos(rad(lat))*Math.sin(dLng/2)**2;
+      const km=6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+      const locale=Intl.NumberFormat().resolvedOptions().locale||'';
+      const metric=!/-(US|LR|MM)$/i.test(locale);
+      const value=metric?km:km*0.621371;
+      return ' · '+value.toFixed(value<10?1:0)+' '+(metric?'km':'mi')+' away';
+    };
     if(!rows.length){
-      temp.textContent='—';station.textContent='No APRS weather station heard yet';ageNode.textContent='No report';
+      temp.textContent='—';station.textContent='No APRS weather station heard yet';ageNode.textContent='No report';ageNode.classList.remove('stale','aging');
       wind.textContent='—';rain.textContent='—';pressure.textContent='—';
       const empty=document.createElement('div');empty.className='item muted';empty.textContent='Decoded reports from nearby APRS weather stations will appear here.';list.append(empty);return;
     }
-    const latest=rows[0],report=String(latest.report||''),stamp=Date.parse(latest.time||''),minutes=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000)):null;
+    const latest=rows[0],report=String(latest.report||''),minutes=ageMinutes(latest.time);
     const t=report.match(/-?\d+(?:\.\d+)?\s*°\s*[FC]/i),w=report.match(/wind\s+[^,]+/i),r=report.match(/rain\s+[^,]+/i),p=report.match(/\d+(?:\.\d+)?\s*(?:hPa|mb|inHg)/i);
-    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source');
-    ageNode.textContent=minutes===null?'Time unavailable':minutes<1?'Just reported':minutes+' min ago'+(minutes>30?' · stale':minutes>10?' · aging':'');
-    ageNode.classList.toggle('stale',minutes!==null&&minutes>30);
+    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source')+distanceLabel(latest);
+    ageNode.textContent=ageLabel(minutes)+(minutes!==null&&minutes>30?' · stale':minutes!==null&&minutes>10?' · aging':'');
+    ageNode.classList.remove('stale','aging');if(ageClass(minutes))ageNode.classList.add(ageClass(minutes));
     wind.textContent=w?w[0].replace(/^wind\s*/i,''):'Not reported';
     rain.textContent=r?r[0].replace(/^rain\s*/i,''):'Not reported';
     pressure.textContent=p?p[0]:'Not reported';
@@ -521,16 +540,18 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const row=document.createElement('div');row.className='item';
       const title=document.createElement('strong');title.textContent=item.station||'Unknown station';
       const detail=document.createElement('div');detail.className='sub';detail.textContent=item.report||'Weather values unavailable';
-      const meta=document.createElement('div');meta.className='tiny muted';
-      const when=Date.parse(item.time||''),age=Number.isFinite(when)?Math.max(0,Math.round((Date.now()-when)/60000))+' min ago':'Time unavailable';
-      meta.textContent=age+' · '+(item.source||'Unknown source');row.append(title,detail,meta);list.append(row);
+      const mins=ageMinutes(item.time),meta=document.createElement('div');meta.className='tiny muted';
+      meta.textContent=ageLabel(mins)+' · '+(item.source||'Unknown source')+distanceLabel(item)+(ageClass(mins)==='stale'?' · STALE':ageClass(mins)==='aging'?' · aging':'');
+      row.append(title,detail,meta);list.append(row);
     });
   };
-  window.renderAprsWeather=function(reports){
+  window.renderAprsWeather=function(reports,location){
+    window.__plusWeatherReports=Array.isArray(reports)?reports.slice():[];
+    window.__plusWeatherLocation=location||null;
     const host=$('aprsWeatherReports'),count=$('weatherCount');
     if(!host||!count)return;
     const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
-    renderHomeWeather(rows);
+    renderHomeWeather(rows,location);
     count.textContent=rows.length+' station'+(rows.length===1?'':'s');
     host.replaceChildren();
     if(!rows.length){
@@ -546,11 +567,18 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const details=document.createElement('div'); details.className='sub'; details.textContent=report.report||'Weather data unavailable';
       const meta=document.createElement('div'); meta.className='tiny muted';
       const timestamp=Date.parse(report.time||'');
-      const age=Number.isFinite(timestamp)?Math.max(0,Math.round((Date.now()-timestamp)/60000))+' min ago':'Time unavailable';
-      meta.textContent=age+' · '+(report.source||'Unknown source');
+      const mins=Number.isFinite(timestamp)?Math.max(0,Math.floor((Date.now()-timestamp)/60000)):null;
+      const age=mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
+      meta.textContent=age+' · '+(report.source||'Unknown source')+(mins!==null&&mins>30?' · STALE':mins!==null&&mins>10?' · aging':'');
       item.append(station,details,meta); host.appendChild(item);
     }
   };
+  // Refresh freshness labels once per minute without requiring another packet.
+  setInterval(function(){
+    if(typeof window.renderAprsWeather==='function'){
+      window.renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+    }
+  },60000);
   window.setFollowEnabled=function(enabled){
     follow=!!enabled;localStorage.setItem('veroTxFollow',follow?'1':'0');updateRadio();
     send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
