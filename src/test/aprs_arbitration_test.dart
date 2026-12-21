@@ -186,4 +186,50 @@ void main() {
       isFalse,
     );
   });
+  group('receive-follow arbitration', () {
+    test('follows voice reception on VFO A or B', () {
+      expect(
+        shouldFollowReceivedVfo(
+          receivingVfo: 1,
+          receivingChannelIsAprs: false,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldFollowReceivedVfo(
+          receivingVfo: 2,
+          receivingChannelIsAprs: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('does not follow APRS reception on either VFO', () {
+      expect(
+        shouldFollowReceivedVfo(
+          receivingVfo: 1,
+          receivingChannelIsAprs: true,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldFollowReceivedVfo(
+          receivingVfo: 2,
+          receivingChannelIsAprs: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('does not follow an invalid VFO index', () {
+      expect(
+        shouldFollowReceivedVfo(
+          receivingVfo: 3,
+          receivingChannelIsAprs: false,
+        ),
+        isFalse,
+      );
+    });
+  });
+
 }

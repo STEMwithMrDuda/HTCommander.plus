@@ -29,6 +29,17 @@ bool shouldSuppressAprsBReceive({
   return currentChannelId == channelAId;
 }
 
+/// Whether receive-follow may temporarily select the receiving VFO for voice PTT.
+/// APRS memory traffic is deliberately excluded so an APRS-on-B receive on B
+/// cannot redirect voice transmission away from the user's selected voice VFO.
+bool shouldFollowReceivedVfo({
+  required int receivingVfo,
+  required bool receivingChannelIsAprs,
+}) {
+  return (receivingVfo == 1 || receivingVfo == 2) &&
+      !receivingChannelIsAprs;
+}
+
 /// Whether the radio's own position-change beacon notification may be enabled.
 ///
 /// APRS-on-B uses the app's hardware-TNC queue so voice A can take priority.

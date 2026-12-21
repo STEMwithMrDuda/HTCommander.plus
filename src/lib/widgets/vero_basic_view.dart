@@ -18,6 +18,7 @@ import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
+import '../radio/aprs_arbitration.dart';
 import '../radio/aprs_frequency.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
@@ -582,19 +583,39 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
     if (receiving) {
       final receivingVfo = status.displayedVfo(settings);
-      if (receivingVfo == 1 || receivingVfo == 2) {
-        _followTimer?.cancel();
-        _followTimer = null;
-        if (_followActiveVfo != receivingVfo) {
-          _followActiveVfo = receivingVfo;
-          if (status.doubleChannel.index != receivingVfo) {
-            _broker.dispatch(
-              deviceId: widget.deviceId,
-              name: 'SwitchVfo',
-              data: receivingVfo,
-              store: false,
-            );
-          }
+      final receivingChannelId = receivingVfo == 1
+          ? settings.channelA
+          : receivingVfo == 2
+          ? settings.channelB
+          : -1;
+      final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+        widget.deviceId,
+        'Channels',
+        radio.RadioChannelInfo.fromJson,
+      ) ?? const <radio.RadioChannelInfo>[];
+      final receivingChannelIsAprs = channels.any(
+        (channel) =>
+            channel.channelId == receivingChannelId && channel.name == 'APRS',
+      );
+      if (!shouldFollowReceivedVfo(
+        receivingVfo: receivingVfo,
+        receivingChannelIsAprs: receivingChannelIsAprs,
+      )) {
+        if (_followActiveVfo != null) _scheduleFollowRestore();
+        return;
+      }
+
+      _followTimer?.cancel();
+      _followTimer = null;
+      if (_followActiveVfo != receivingVfo) {
+        _followActiveVfo = receivingVfo;
+        if (status.doubleChannel.index != receivingVfo) {
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'SwitchVfo',
+            data: receivingVfo,
+            store: false,
+          );
         }
       }
     } else if (_followActiveVfo != null) {
