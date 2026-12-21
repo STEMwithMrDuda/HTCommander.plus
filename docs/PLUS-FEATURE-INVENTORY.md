@@ -415,3 +415,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### 4.13 Map station source labeling (2026-12-21)
 - **Fixed (source-level):** The selected map info card now identifies voice/BSS decoded markers as radio-originated independently of the APRS RF/Internet filter. Changing the APRS map filter can no longer mislabel a voice/BSS marker as APRS-IS traffic.
 - **Not validated:** Flutter analyzer/widget tests and runtime behavior remain unverified in this environment.
+
+### 4.14 Automated Flutter validation (2026-12-21)
+- Added `.github/workflows/flutter-ci.yml` on the development branch.
+- Pushes to `feature/vero-basic-interface`, pull requests targeting `main`, and manual workflow dispatch run Flutter stable setup, dependency resolution, `flutter analyze`, and the complete `flutter test` suite from `src/`.
+- Uses GitHub-hosted `ubuntu-latest` runners with read-only repository permissions and concurrency cancellation; no paid service or secrets are required by the workflow.
+- First run is in progress as of this inventory update. A green result is not assumed until GitHub reports completion.
