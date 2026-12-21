@@ -411,15 +411,19 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo == 'B' ? 2 : 1, store: false);
           break;
         case 'tune':
-          // Reuse HTCommander's existing band-validated VFO tuning workflow.
-          // The dialog checks the radio-reported FreqRanges before dispatching
-          // the established VfoTune command; Plus supplies the keypad value.
+          // Apply the requested A frequency immediately through the existing
+          // band-validated VfoTune command; no local-only frequency simulation.
           final freqHz = (data['freqHz'] as num?)?.toInt();
-          showVfoFrequencyDialog(
-            context,
-            deviceId: widget.deviceId,
-            initialFrequencyHz: freqHz,
-          );
+          if (freqHz == null ||
+              !tuneVfoFrequency(
+                _broker,
+                deviceId: widget.deviceId,
+                frequencyHz: freqHz,
+              )) {
+            _showMessage('That frequency is outside the radio-reported supported bands.');
+          } else {
+            _setManualVfo(1);
+          }
           break;
         case 'dualWatch':
           final enabled = data['enabled'] == true;
