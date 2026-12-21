@@ -476,6 +476,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'pttAvailable': state == 'Connected' && MicrophoneCapture.isSupported && defaultTargetPlatform != TargetPlatform.iOS,
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
+      // The APRS radar treatment is enabled only when the actual B memory slot
+      // is named APRS; a saved preference or frequency alone is not proof.
+      'aprsOnB': b?.name == 'APRS',
       'selected': selected,
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
