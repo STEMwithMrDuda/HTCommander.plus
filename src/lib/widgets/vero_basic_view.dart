@@ -321,11 +321,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _configureWxBotAuto(Object? value) {
     final config = value is Map ? value : const <String, Object?>{};
     final enabled = config['enabled'] == true;
-    final rawInterval = config['intervalMinutes'];
-    final interval = rawInterval is num &&
-            const [30, 60, 120, 240].contains(rawInterval.toInt())
-        ? rawInterval.toInt()
-        : 60;
+    final interval = normalizeWxBotAutoInterval(config['intervalMinutes']);
     _wxBotAutoTimer?.cancel();
     _wxBotAutoTimer = null;
     _wxBotAutoEnabled = enabled;
