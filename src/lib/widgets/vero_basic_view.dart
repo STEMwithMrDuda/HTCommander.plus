@@ -142,6 +142,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       name: 'Stations',
       callback: (_, __, ___) => _publishState(),
     );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AprsDefaultFrequencyHz',
+      callback: (_, __, ___) => _publishState(),
+    );
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
