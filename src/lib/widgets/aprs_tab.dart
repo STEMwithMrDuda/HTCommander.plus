@@ -1240,6 +1240,14 @@ class _AprsTabState extends State<AprsTab>
       'summary': entry.messageText.trim().isEmpty
           ? _plusPacketTypeLabel(entry.messageType)
           : entry.messageText.trim(),
+      'latitude': entry.aprsPacket.position.coordinateSet.latitude.value != 0 &&
+              entry.aprsPacket.position.coordinateSet.longitude.value != 0
+          ? entry.aprsPacket.position.coordinateSet.latitude.value
+          : null,
+      'longitude': entry.aprsPacket.position.coordinateSet.latitude.value != 0 &&
+              entry.aprsPacket.position.coordinateSet.longitude.value != 0
+          ? entry.aprsPacket.position.coordinateSet.longitude.value
+          : null,
     }).toList();
     _broker.dispatch(
       deviceId: _aprsDeviceId,
