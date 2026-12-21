@@ -18,11 +18,11 @@ class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
     required this.deviceId,
-    required this.onAdvanced,
+    required this.onClassic,
   });
 
   final int deviceId;
-  final VoidCallback onAdvanced;
+  final VoidCallback onClassic;
 
   @override
   State<VeroBasicView> createState() => _VeroBasicViewState();
@@ -160,7 +160,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
       if (action == 'openSettings') {
-        widget.onAdvanced();
+        widget.onClassic();
         _broker.dispatch(deviceId: 0, name: 'RequestOpenSettings', data: true, store: false);
         return;
       }
@@ -244,9 +244,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.info_outline, size: 40),
           const SizedBox(height: 12),
-          const Text('The VERO Basic interface is currently supported on Android, iOS and macOS. Use Advanced on this platform.', textAlign: TextAlign.center),
+          const Text('The Modern interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Advanced interface')),
+          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Classic interface')),
         ]),
       ));
     }
@@ -269,8 +269,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           height: 44,
           child: Row(children: [
             const SizedBox(width: 12),
-            const Expanded(child: Text('Basic radio interface', style: TextStyle(fontWeight: FontWeight.w600))),
-            TextButton(onPressed: widget.onAdvanced, child: const Text('Advanced')),
+            const Expanded(child: Text('Modern radio interface', style: TextStyle(fontWeight: FontWeight.w600))),
+            TextButton(onPressed: widget.onAdvanced, child: const Text('Classic')),
           ]),
         ),
       ),
