@@ -368,7 +368,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
     if(s.squelchLevel!==undefined){$('squelch').value=String(s.squelchLevel);$('squelchValue').textContent=String(s.squelchLevel);}
-    if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();}
+    if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>({name:c.name||('Channel '+c.channelId),freq:String(Number(c.rxFreq||0)/1000000),band:Number(c.rxFreq)<200000000?'2m':'70cm',group:'Radio',mode:'FM',tone:'—',offset:'—',channelId:c.channelId}));
