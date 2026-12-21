@@ -4,11 +4,12 @@ Licensed under the Apache License, Version 2.0
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-/// Returns true only when live radio status positively identifies voice VFO A
-/// receiving while the APRS memory channel is assigned to VFO B.
+/// Returns true when APRS is assigned only to VFO B and either a voice
+/// transmit hold is active or live radio status positively identifies voice
+/// VFO A receiving.
 ///
-/// Unknown status fails open. APRS-on-A and APRS satellite operation are
-/// intentionally excluded so legacy APRS behavior is preserved.
+/// Unknown receive status fails open when no voice hold is active. APRS-on-A
+/// and APRS satellite operation are intentionally excluded.
 bool shouldSuppressAprsBReceive({
   required int channelAId,
   required int channelBId,
