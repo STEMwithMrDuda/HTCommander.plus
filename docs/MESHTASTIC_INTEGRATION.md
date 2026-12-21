@@ -30,10 +30,11 @@ The section is intended to bring the useful everyday messaging experience of the
 
 ## Technical direction and constraints
 
-- Use a separately implemented, license-compatible Meshtastic integration/PhoneAPI adapter; do not copy incompatible code or conflate it with MeshCore.
+- **Reuse-first engineering rule:** Treat official Meshtastic code as the preferred starting point. Before writing a new implementation, inspect the official Meshtastic repositories and maintained libraries for an existing component that solves the requirement. Prefer reusing a compatible library or adapting existing code over independently recreating protocol handling, protobuf models, BLE framing, handshake logic, packet decoding, acknowledgements, retries, NodeDB handling, or other established behavior.
 - Initial transport target: Android Bluetooth Low Energy (BLE).
-- The Meshtastic Client API is a protobuf PhoneAPI over BLE. The initial BLE handshake requests the node configuration/NodeDB, then consumes subsequent packet notifications; channel definitions and node identities come from the connected node. Implement this from protocol definitions and independently authored code, with tests for handshake, packet decoding, channel/direct-message classification, and reconnect behavior. See the [official Client API documentation](https://meshtastic.org/docs/development/device/client-api/).
-- **License guardrail:** Do not link or copy code from the official Meshtastic Android app, firmware, or the current `meshtastic/meshtastic-sdk` repository into this project; those repositories are GPL-3.0. Protocol interoperability may be implemented independently from the published protocol definitions. Any third-party Flutter package must undergo a source, maintenance, dependency, and license audit before adoption.
+- The Meshtastic Client API is a protobuf PhoneAPI over BLE. The initial BLE handshake requests the node configuration/NodeDB, then consumes subsequent packet notifications; channel definitions and node identities come from the connected node. See the [official Client API documentation](https://meshtastic.org/docs/development/device/client-api/).
+- **License and compatibility gate:** Audit each candidate component's actual license, dependencies, maintenance state, API stability, platform support, and compatibility with HTCommander's Apache-2.0 upstream before adopting it. The current `meshtastic/meshtastic-sdk` is GPL-3.0-or-later and pre-1.0; do not copy or link it into Plus unless a documented license review confirms that doing so is compatible with the project's distribution and licensing goals. The official Android app is also GPL-3.0; do not copy its UI or app-specific implementation blindly. If a desired component is incompatible, first look for a compatible official artifact or a cleanly separable interface; write only the minimum adapter or replacement code that is genuinely necessary. Protocol definitions and interoperability remain available as a basis for a clean implementation, subject to their own terms.
+- Any third-party Flutter package must undergo a source, maintenance, dependency, platform, and license audit before adoption. Do not reject a useful upstream component merely because it is unfamiliar; investigate it and explain the concrete tradeoff before deciding not to reuse it.
 - A preliminary package search found a `meshtastic_flutter` package whose published release is old (0.0.3, published roughly 15 months before this review). Its feature claims are not sufficient evidence of protocol completeness or suitability; do not add it without auditing its source and license.
 - HTCommander already has a mature MeshCore manager and conversation UI. Reuse only general app architecture and UI interaction patterns (state publication, persistent conversation list, unread indicators, history, and composer). Do not reuse MeshCore protocol classes, persisted message stores, connection state, or label MeshCore as Meshtastic.
 - Keep the Meshtastic manager, PhoneAPI transport, node/config snapshot, message persistence, and UI state under a distinct Meshtastic namespace and feature setting.
@@ -45,7 +46,7 @@ The section is intended to bring the useful everyday messaging experience of the
 - The current Plus branch already has a dedicated MeshCore manager, feature toggle, tab, and a conversation list/detail UI. This is a useful architectural and UX reference, but it is not a Meshtastic implementation.
 - The current `src/pubspec.yaml` already includes Flutter BLE and permission dependencies through other app functionality; dependency reuse still needs a platform/permission compatibility review before implementing a second BLE client.
 - The current Meshtastic official PhoneAPI documentation specifies a protobuf `ToRadio` / `FromRadio` exchange over BLE, with a node configuration/NodeDB download followed by ongoing packet notifications. The initial work should isolate transport from message/conversation presentation.
-- The current official `meshtastic/meshtastic-sdk` repository reports GPL-3.0. The third-party `meshtastic_flutter` package is an unvetted candidate only; no dependency has been selected or added.
+- The current official `meshtastic/meshtastic-sdk` repository reports GPL-3.0-or-later and is pre-1.0. It is a serious reuse candidate to evaluate, not an automatic adoption: assess its license compatibility, API stability, and integration boundary before deciding. The third-party `meshtastic_flutter` package remains unvetted; no dependency has been selected or added.
 
 - Use a separately implemented, license-compatible Meshtastic integration/PhoneAPI adapter; do not copy incompatible code or conflate it with MeshCore.
 - Initial transport target: Android Bluetooth Low Energy (BLE).
@@ -68,3 +69,12 @@ The section is intended to bring the useful everyday messaging experience of the
 ## Implementation status
 
 This document records the agreed product direction. The current codebase has MeshCore integration but does not yet contain a verified Meshtastic implementation. Do not display MeshCore as Meshtastic or claim that Meshtastic connectivity is implemented until a real Meshtastic transport and connection-state path are present.
+
+
+## Upstream update and reuse maintenance policy
+
+- Track the official Meshtastic PhoneAPI documentation, protobuf/schema releases, official SDK, and Android app releases for relevant compatibility changes.
+- The desired automation is **monitor-and-review**, not unattended code replacement: scheduled or CI checks may detect upstream releases/schema changes and report the impact or open a review/update branch or pull request where supported.
+- Do not silently auto-merge upstream changes, automatically upgrade production dependencies, or assume that updating the official Meshtastic app installed on a phone automatically updates HTCommander.plus. Plus ships its own integration and must be updated, tested, and released independently.
+- For each meaningful upstream change, determine whether Plus can consume an updated compatible library/artifact or needs a small adapter change. Run protocol/unit tests and the available CI checks before accepting the update.
+- **Status:** This monitoring workflow is a requirement/proposal; it is not yet implemented or configured. No automated Meshtastic update monitor is currently claimed.
