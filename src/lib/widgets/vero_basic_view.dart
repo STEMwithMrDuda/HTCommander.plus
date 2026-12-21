@@ -84,6 +84,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   bool _aprsBWriteAcknowledged = false;
   Timer? _aprsBWriteTimer;
   int? _aprsModeAutoCheckedDeviceId;
+  int? _aprsModeExpectedBIndex;
 
   @override
   void initState() {
@@ -132,6 +133,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _followActiveVfo = null;
       _manualVfoIndex = null;
       _aprsModeAutoCheckedDeviceId = null;
+      _aprsModeExpectedBIndex = null;
       _suppressFollowUntilRxEnds = false;
       // Radio GPS belongs to the previously selected device; do not leave its
       // coordinates visible after switching radios or entering no-radio mode.
@@ -175,6 +177,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           if (name == 'State' && data == 'Connected') _requestRadioVolume();
           if (name == 'State' && data != 'Connected') {
             _aprsModeAutoCheckedDeviceId = null;
+            _aprsModeExpectedBIndex = null;
             _aprsBWriteTimer?.cancel();
             _aprsBWriteTimer = null;
             _pendingAprsBChannelId = null;
@@ -836,12 +839,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         ? channels[settings.channelB]
         : null;
     final aprsId = (saved['aprsChannelId'] as num).toInt();
-    if (currentB?.channelId == aprsId) return;
+    if (currentB?.channelId == aprsId) {
+      _aprsModeExpectedBIndex = null;
+      return;
+    }
     // While a just-issued enable command is awaiting the radio's Settings
     // readback, B still equals the saved previous index. Do not mistake that
-    // intermediate state for a manual override.
+    // intermediate state for a manual override. Outside that pending window,
+    // even a return to the old index is an intentional manual B selection.
     final previousIndex = (saved['previousBIndex'] as num?)?.toInt();
-    if (previousIndex != null && settings.channelB == previousIndex) return;
+    if (_aprsModeExpectedBIndex != null && previousIndex != null &&
+        settings.channelB == previousIndex) return;
+    _aprsModeExpectedBIndex = null;
     _saveAprsModeRecord(radioKey, {'enabled': false});
   }
 
@@ -897,6 +906,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'aprsChannelId': aprsChannel.channelId,
       });
       _setManualVfo(1);
+      _aprsModeExpectedBIndex = aprsIndex;
       _writeRadioSettings(channelB: aprsIndex, dualChannel: 1);
       if (!automatic) _showMessage('APRS is now assigned to B. Voice transmission remains on A.');
       return;
