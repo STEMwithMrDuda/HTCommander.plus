@@ -8,6 +8,7 @@ HTCommander upstream code remains under its original Apache License 2.0.
 // disabled rather than simulated as if they operated the radio.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
