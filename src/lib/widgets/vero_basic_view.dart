@@ -82,6 +82,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   Timer? _wxBotPendingTimer;
   bool _wxBotAutoEnabled = false;
   bool _wxBotRequestPending = false;
+  String? _wxBotPendingRequestId;
   Map<String, Object?> _aprsHomeSnapshot = const {
     'messages': <Object?>[],
     'activity': <Object?>[],
@@ -172,6 +173,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       callback: (_, __, data) => _configureWxBotAuto(data),
     );
     _configureWxBotAuto(_broker.getValueDynamic(0, 'PlusWxBotAuto'));
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'AprsSendError',
+      callback: _onAprsSendError,
+    );
     _broker.subscribe(
       deviceId: 1,
       name: 'WxBotPendingUntil',
@@ -330,7 +336,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     });
   }
 
-  void _setWxBotRequestPending(bool pending) {
+  void _setWxBotRequestPending(bool pending, {String? requestId}) {
+    _wxBotPendingRequestId = pending ? requestId : null;
     final until = pending
         ? DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch
         : 0;
@@ -343,12 +350,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _applyWxBotPendingUntil(until);
   }
 
+  void _onAprsSendError(int deviceId, String name, Object? data) {
+    if (data is! Map || data['requestId'] != _wxBotPendingRequestId) return;
+    _setWxBotRequestPending(false);
+  }
+
   void _applyWxBotPendingUntil(Object? value) {
     final until = value is num && value.isFinite ? value.toInt() : 0;
     final remainingMs = until - DateTime.now().millisecondsSinceEpoch;
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = null;
     _wxBotRequestPending = remainingMs > 0;
+    if (!_wxBotRequestPending) _wxBotPendingRequestId = null;
     if (_wxBotRequestPending) {
       _wxBotPendingTimer = Timer(Duration(milliseconds: remainingMs), () {
         _setWxBotRequestPending(false);
@@ -397,7 +410,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         lock?.usage != 'Digipeater' &&
         lock?.usage != 'APRSSat') return;
 
-    _setWxBotRequestPending(true);
+    final requestId = '${DateTime.now().microsecondsSinceEpoch}-$selectedRadio';
+    _setWxBotRequestPending(true, requestId: requestId);
     _broker.dispatch(
       deviceId: 1,
       name: 'SendAprsMessage',
@@ -410,6 +424,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _broker.getValue<int>(0, 'SelectedAprsRoute', 0) ?? 0,
         ),
         policy: AprsLinkPolicy.rfOnly,
+        requestId: requestId,
       ),
       store: false,
     );
