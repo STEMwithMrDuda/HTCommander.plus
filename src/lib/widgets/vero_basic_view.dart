@@ -1214,11 +1214,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             currentDoubleChannel: settings?.doubleChannel,
           );
           final vfo = selection.vfoIndex;
-          _setManualVfo(vfo);
           if (selection.enableDualChannel) {
             // The radio firmware only allows explicit A/B selection while
-            // dual-channel mode is active. Selecting B enables that mode.
-            _writeRadioSettings(dualChannel: 2);
+            // dual-channel mode is active. Do not claim selection until the
+            // settings command has at least been dispatched.
+            if (!_writeRadioSettings(dualChannel: 2)) return;
+            _setManualVfo(vfo);
             _showMessage('VFO B selected; dual-channel mode is now enabled.');
           } else {
             _broker.dispatch(
@@ -1227,6 +1228,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
               data: vfo,
               store: false,
             );
+            _setManualVfo(vfo);
           }
           break;
         case 'loadChannel':
