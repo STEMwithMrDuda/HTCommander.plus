@@ -172,6 +172,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
     _configureWxBotAuto(_broker.getValueDynamic(0, 'PlusWxBotAuto'));
     _broker.subscribe(
+      deviceId: 1,
+      name: 'WxBotPendingUntil',
+      callback: (_, __, data) => _applyWxBotPendingUntil(data),
+    );
+    _applyWxBotPendingUntil(_broker.getValueDynamic(1, 'WxBotPendingUntil'));
+    _broker.subscribe(
       deviceId: 0,
       name: 'Stations',
       callback: (_, __, ___) => _publishState(),
@@ -324,14 +330,27 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   void _setWxBotRequestPending(bool pending) {
-    _wxBotRequestPending = pending;
+    final until = pending
+        ? DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch
+        : 0;
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'WxBotPendingUntil',
+      data: until,
+      store: true,
+    );
+    _applyWxBotPendingUntil(until);
+  }
+
+  void _applyWxBotPendingUntil(Object? value) {
+    final until = value is num && value.isFinite ? value.toInt() : 0;
+    final remainingMs = until - DateTime.now().millisecondsSinceEpoch;
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = null;
-    if (pending) {
-      _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
-        _wxBotRequestPending = false;
-        _wxBotPendingTimer = null;
-        _publishState();
+    _wxBotRequestPending = remainingMs > 0;
+    if (_wxBotRequestPending) {
+      _wxBotPendingTimer = Timer(Duration(milliseconds: remainingMs), () {
+        _setWxBotRequestPending(false);
       });
     }
     _publishState();
