@@ -252,6 +252,8 @@ class _CommsTabState extends State<CommsTab>
       name: 'FileTransfers',
       callback: _onFileTransfers,
     );
+    // HTCommander.plus Plus PTT bridge addition: Nick Duda, N9ASE.
+    // Covered by the repository's PLUS-LICENSE; existing audio pipeline remains upstream.
     // Modern VERO keeps this controller mounted offstage and forwards its
     // hold-to-talk pointer events here, reusing the existing microphone/audio
     // pipeline rather than creating a second PTT implementation.
