@@ -2309,8 +2309,11 @@ class _AprsTabState extends State<AprsTab>
     } else {
       return;
     }
-    if (callsign.isEmpty) return;
-    if (_isAprsContact(callsign)) {
+    if (callsign.isEmpty) {
+      // A Plus quick-compose request may intentionally leave the recipient
+      // blank so the operator can choose one in the full APRS Messenger.
+      _openAllMessages();
+    } else if (_isAprsContact(callsign)) {
       _openConversation(callsign);
     } else {
       // No contact for this station: open the combined feed and pre-fill the
