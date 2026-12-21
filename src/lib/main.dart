@@ -4054,6 +4054,8 @@ class _MainFormState extends State<MainForm>
     ];
   }
 
+  // HTCommander.plus Plus/Classic integration added by Nick Duda, N9ASE.
+  // This original contribution is covered by the repository's PLUS-LICENSE.
   void _showModernMode() {
     setState(() => _veroBasicMode = true);
     _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'modern');
