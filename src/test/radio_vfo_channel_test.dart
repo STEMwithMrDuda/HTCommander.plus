@@ -217,6 +217,70 @@ void main() {
       expect(written2.channelB, radio.settings!.channelB);
     });
 
+    test('tunes keypad VFO B through paired slot 253 and selects B', () async {
+      await ready();
+      final regularB = radio.settings!.channelB;
+      expect(
+        radio.tuneKeypadVfo(
+          freqHz: 446000000,
+          mod: RadioModulationType.fm,
+          bandwidth: RadioBandwidthType.narrow,
+          vfo: 2,
+        ),
+        isTrue,
+      );
+      final ch = sentMatching(writeChannel).single;
+      final payload = RadioUtils.hexStringToByteArray(ch)!.sublist(8);
+      final written = RadioChannelInfo.fromBytes(
+        Uint8List.fromList([0, 0, 0, 0, 0, ...payload]),
+      );
+      expect(written.channelId, kKeypadVfoBChannelId);
+      expect(written.rxFreq, 446000000);
+      expect(written.txFreq, 446000000);
+
+      final settingsFrame = RadioUtils.hexStringToByteArray(
+        sentMatching(writeSettings).single,
+      )!;
+      final selected = RadioSettings.fromBytes(
+        Uint8List.fromList([0, 0, 0, 0, 0, ...settingsFrame.sublist(8)]),
+      );
+      expect(selected.channelA, radio.settings!.channelA);
+      expect(selected.channelB, kKeypadVfoBChannelId);
+      expect(selected.doubleChannel, 2);
+      expect(regularB, isNot(kKeypadVfoBChannelId));
+    });
+
+    test('VfoTune broker event can explicitly target B', () async {
+      await ready();
+      broker.dispatch(
+        deviceId: radio.deviceId,
+        name: 'VfoTune',
+        data: {
+          'freqHz': 433500000,
+          'vfo': 'B',
+          'am': false,
+          'wide': true,
+        },
+        store: false,
+      );
+      final ch = sentMatching(writeChannel).single;
+      final payload = RadioUtils.hexStringToByteArray(ch)!.sublist(8);
+      final written = RadioChannelInfo.fromBytes(
+        Uint8List.fromList([0, 0, 0, 0, 0, ...payload]),
+      );
+      expect(written.channelId, kKeypadVfoBChannelId);
+      expect(written.rxFreq, 433500000);
+      expect(written.bandwidth, RadioBandwidthType.wide);
+      final settingsFrame = RadioUtils.hexStringToByteArray(
+        sentMatching(writeSettings).single,
+      )!;
+      final selected = RadioSettings.fromBytes(
+        Uint8List.fromList([0, 0, 0, 0, 0, ...settingsFrame.sublist(8)]),
+      );
+      expect(selected.channelB, kKeypadVfoBChannelId);
+      expect(selected.doubleChannel, 2);
+    });
+
     test(
       'station lock tunes a simplex tone-free VFO and restores channel',
       () async {
