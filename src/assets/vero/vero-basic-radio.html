@@ -124,7 +124,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="card">
    <h3>Radio controls</h3>
    <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="toast('DTMF keypad is a planned module.')">DTMF</button><button onclick="toggleSquelch()">Squelch <span id="squelchValue">5</span></button><button onclick="toast('Audio routing depends on radio firmware.')">Audio</button></div>
-   <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="9" value="5" oninput="$('squelchValue').textContent=this.value"><span>9</span></div></div>
+   <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value"><span>15</span></div></div>
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
    <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
@@ -263,7 +263,7 @@ function toggleFollow(){follow=!follow;updateRadio()}
 function simulateRx(v){if(!dw&&v!==selected){toast('Enable Dual Watch to monitor both VFOs.');return}lastRx=v;lastRxAt=Date.now();if(follow){tx=v;if(followTimer)clearTimeout(followTimer);followTimer=setTimeout(()=>{tx=selected;followTimer=null;updateRadio()},holdSeconds*1000)}updateRadio();toast('Simulated receive activity on VFO '+v+'.')}
 function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
 function toggleScan(){scanOn=!scanOn;$('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');toast(scanOn?'Scan started (simulation only).':'Scan stopped.')}
-function toggleSquelch(){let el=$('squelch');el.value=(Number(el.value)+1)%10;$('squelchValue').textContent=el.value}
+function toggleSquelch(){toast('Adjust squelch with the slider.');}
 
 function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
 function setAprsView(v){$('aprsMapView').style.display=v==='map'?'block':'none';$('aprsListView').style.display=v==='list'?'grid':'none';$('mapTab').classList.toggle('active',v==='map');$('listTab').classList.toggle('active',v==='list')}
