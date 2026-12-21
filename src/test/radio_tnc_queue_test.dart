@@ -196,4 +196,46 @@ void main() {
     expect(phases.last, 'idle');
   });
 
+
+  test('disabling transmit cancels a queued TNC frame before channel becomes idle', () async {
+    await receive('FF0100050002000901B4EB8000');
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList([0x01, 0x02, 0x03]),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 3);
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
+
+    // The channel becoming idle must not resurrect the cancelled queue entry.
+    await receive('FF010005000200090184EB0000');
+    expect(transport.sent, isEmpty);
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    expect(transport.sent, isEmpty);
+  });
+
+  test('disabling transmit during a fragmented frame prevents later fragments', () async {
+    await receive('FF010005000200090184EB0000');
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList(List<int>.generate(120, (i) => i)),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 120);
+    expect(transport.sent, hasLength(1));
+
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
+    await receive('FF0100010002001F00');
+
+    // Fragment zero was already handed to the radio, but no continuation may
+    // be emitted after permission is revoked.
+    expect(transport.sent, hasLength(1));
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    expect(transport.sent, hasLength(1));
+  });
+
 }
