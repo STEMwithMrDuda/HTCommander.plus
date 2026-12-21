@@ -51,6 +51,9 @@ class RadioAudio {
   bool _running = false;
   bool _connecting = false;
   bool _recording = false;
+  // Transmit permission is global and fail-closed. The audio bridge is the
+  // shared ingress for UI, software-modem, AllStar and Morse PCM producers.
+  bool _allowTransmit = false;
 
   // Set when audio was requested but the RFCOMM channel could not be opened
   // because the radio is powered off. The audio path is (re)started
@@ -100,6 +103,15 @@ class RadioAudio {
       deviceId: deviceId,
       name: 'SetAudio',
       callback: _onSetAudio,
+    );
+
+    // Global transmit permission. Disabling it cancels any queued/active PCM
+    // immediately; the ingress check below also rejects late producer events.
+    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AllowTransmit',
+      callback: _onAllowTransmitChanged,
     );
 
     // Subscribe to Data Broker commands for audio control.
@@ -496,6 +508,17 @@ class RadioAudio {
 
   void _onTransmitVoicePCM(int deviceId, String name, Object? data) {
     if (data == null) return;
+    // Parse a hold-only release before enforcing the permission gate: a
+    // producer must always be able to unkey, but may not key or send PCM.
+    final Object? requestedHold = data is Map
+        ? (data['hold'] ?? data['Hold'])
+        : null;
+    if (!_allowTransmit) {
+      if (requestedHold == false) {
+        _sendToEngine(<String, Object?>{'cmd': 'txHold', 'hold': false});
+      }
+      return;
+    }
     if (!_running) {
       _debug('TransmitVoicePCM ignored: audio is not enabled.');
       return;
@@ -548,6 +571,26 @@ class RadioAudio {
       'isBulkData': isBulkData,
       'deadlineMs': deadlineMs,
     });
+  }
+
+  void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
+    final bool allowed = data is bool
+        ? data
+        : data is int
+        ? data == 1
+        : int.tryParse('$data') == 1;
+    _allowTransmit = allowed;
+    if (allowed) return;
+
+    // Cancel at the audio engine, not only in the UI. Also clear the radio's
+    // hardware-TNC queue so an ACK cannot start a later fragment after disable.
+    _sendToEngine(<String, Object?>{'cmd': 'cancelTx'});
+    _broker.dispatch(
+      deviceId: deviceId == 0 ? radio.deviceId : deviceId,
+      name: 'CancelDataTransmit',
+      data: null,
+      store: false,
+    );
   }
 
   void _onCancelVoiceTransmit(int deviceId, String name, Object? data) {
