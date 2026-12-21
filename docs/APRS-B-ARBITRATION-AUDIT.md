@@ -73,9 +73,9 @@ This is an important safety distinction: cancellation before a frame starts can 
 
 ### Voice PTT path
 
-- `CommsTab._canPtt` currently requires audio enabled, a connected current radio, microphone support, no radio usage lock, VFO A not named `APRS`, and no other active voice transmission.
+- `CommsTab._canPtt` requires audio enabled, a connected current radio, microphone support, no radio usage lock, VFO A not named `APRS`, no other active voice transmission, and no APRS hardware-TNC frame already handed to the radio.
 - `_startPtt` rechecks that predicate before opening the PTT forwarding window. Microphone PCM is then dispatched as `TransmitVoicePCM` to the currently selected radio device; it carries no explicit VFO/channel selector. The physical radio's voice transmit selection therefore depends on the radio's live A/B state and firmware behavior, not on a channel ID in the PTT event.
-- This existing A-is-APRS guard is appropriate for the legacy AFSK-on-A path, but it is not an APRS-on-B arbitration mechanism. It does not inspect A receive activity, an APRS packet in progress, or a dedicated APRS mode state.
+- The existing A-is-APRS guard remains appropriate for legacy AFSK-on-A. Plus now separately blocks PTT while an APRS hardware-TNC frame is already in flight, while allowing PTT to preempt a merely queued frame. A-receive arbitration is implemented at the radio queue and APRS receive-handler boundaries; there is not yet a single reusable mode/availability service.
 - Do not remove the legacy A guard globally: non-Plus/Classic workflows and existing A-based APRS/software-modem use still need their protection. A future Plus B mode needs an explicit voice-A route/eligibility signal and a shared packet arbiter, while preserving the legacy guard for A-assigned APRS.
 - The 500 ms post-PTT PCM drain means voice transmission ownership persists briefly after pointer release. Arbitration must retain the voice-priority hold until `TransmitVoicePCM {hold:false}` is dispatched after the drain, not merely until the UI button is released.
 - No code evidence found in this pass proves that `TransmitVoicePCM` explicitly selects VFO A. This must be established from radio protocol/firmware behavior before claiming voice always keys A in dual-channel mode.
@@ -89,7 +89,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 
 ### Engineering consequence
 
-The safest initial integration point remains the radio-scoped RF dispatch boundary, with a separately tracked voice hold spanning the complete PCM drain. UI-level PTT checks alone cannot protect automatic ACKs, beacons, outbox retries, and WXBOT. Before implementation, verify the physical radio's PTT VFO selection in dual-watch and whether native status/transport can distinguish APRS packet TX from voice TX at the required boundary.
+The first hardware-TNC integration now gates at the radio's final fragment handoff, with a voice hold spanning the complete PCM drain. This covers structured APRS packets from outbox messages, automatic ACKs, beacons, and WXBOT when they use the APRS channel ID. The receive handler also suppresses APRS B RF side effects while live status identifies A receiving. Remaining work is software-modem PCM arbitration, stronger mode/availability validation, and hardware verification of dual-watch and PTT VFO selection.
 
 
 ## Radio queue boundary findings (2026-12-21)
