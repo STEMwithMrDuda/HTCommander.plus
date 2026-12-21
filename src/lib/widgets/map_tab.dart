@@ -3290,15 +3290,17 @@ class _MapTabState extends State<MapTab>
             alignment: Alignment.topCenter,
             child: _wrapStationMenu(
               s,
-              Tooltip(
-                message: '${s.callsign}\n${_formatTime(s.time)}',
-                child: _buildAprsSymbolMarker(
-                  table: s.symbolTable,
-                  code: s.symbolCode,
-                  size: size,
-                  spikeHeight: spikeHeight,
-                  spikeColor: color,
-                  chipBg: symbolChipBg,
+              _withIgnoredWeatherBadge(
+                s,
+                Tooltip(
+                  message: '${s.callsign}\n${_formatTime(s.time)}',
+                  child: _buildAprsSymbolMarker(
+                    table: s.symbolTable,
+                    code: s.symbolCode,
+                    size: size,
+                    spikeHeight: spikeHeight,
+                    spikeColor: color,
+                    chipBg: symbolChipBg,
                     symbolColor: symbolFg,
                   ),
                 ),
@@ -3315,9 +3317,12 @@ class _MapTabState extends State<MapTab>
             alignment: Alignment.topCenter,
             child: _wrapStationMenu(
               s,
-              Tooltip(
-                message: '${s.callsign}\n${_formatTime(s.time)}',
-                child: Icon(Icons.location_pin, color: color, size: size),
+              _withIgnoredWeatherBadge(
+                s,
+                Tooltip(
+                  message: '${s.callsign}\n${_formatTime(s.time)}',
+                  child: Icon(Icons.location_pin, color: color, size: size),
+                ),
               ),
             ),
           ),
