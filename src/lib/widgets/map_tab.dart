@@ -165,11 +165,17 @@ class _StationMarkerData {
     String? lastMessage,
     String? lastWeather,
   }) {
-    if (lastMessage != null && lastMessage.isNotEmpty) {
+    if (lastMessage != null &&
+        lastMessage.isNotEmpty &&
+        (lastMessageTime == null || !newTime.isBefore(lastMessageTime!))) {
       this.lastMessage = lastMessage;
       lastMessageTime = newTime;
     }
-    if (lastWeather != null && lastWeather.isNotEmpty) {
+    // Historical packets can arrive after a live report. Never let an older
+    // weather packet replace the newest actual observation.
+    if (lastWeather != null &&
+        lastWeather.isNotEmpty &&
+        (lastWeatherTime == null || !newTime.isBefore(lastWeatherTime!))) {
       this.lastWeather = lastWeather;
       lastWeatherTime = newTime;
     }
@@ -1138,7 +1144,11 @@ class _MapTabState extends State<MapTab>
     final reading = rfStation.lastWeather.trim();
     if (reading.isEmpty) return null;
     final weatherTime = rfStation.lastWeatherTime;
-    final age = weatherTime == null ? '' : ' · ${_formatTime(weatherTime)}';
+    if (weatherTime == null ||
+        DateTime.now().difference(weatherTime) > const Duration(minutes: 60)) {
+      return null;
+    }
+    final age = ' · ${_formatTime(weatherTime)}';
     final label = '$reading$age';
     return label.length > 38 ? '${label.substring(0, 36)}…' : label;
   }
@@ -4021,7 +4031,15 @@ class _MapTabState extends State<MapTab>
       relative = '$compass  •  ${_formatDistanceShort(meters)}';
     }
     final lastMessage = station.lastMessage.trim();
+    final lastWeather = station.lastWeather.trim();
     final license = _buildLicenseLine(station.callsign);
+    final heardVia = switch (_mapAprsSourceFilter) {
+      1 => 'Received over radio (RF)',
+      2 => 'Received via Internet (APRS-IS)',
+      _ => station.fromAprsIs
+          ? 'Last heard via Internet (APRS-IS)'
+          : 'Last heard over radio (RF)',
+    };
     final gradeText = _licenseGradeText(station.callsign);
     return Positioned(
       left: 8,
@@ -4082,11 +4100,25 @@ class _MapTabState extends State<MapTab>
                   ],
                 ),
               ?license,
-              if (lastMessage.isNotEmpty)
+              Text(
+                heardVia,
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
+              if (lastWeather.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    'Weather observation: $lastWeather',
+                    style: TextStyle(fontSize: 12, color: scheme.onSurface),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              if (lastMessage.isNotEmpty && lastMessage != lastWeather)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    lastMessage,
+                    'Station message: $lastMessage',
                     style: TextStyle(fontSize: 12, color: scheme.onSurface),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
