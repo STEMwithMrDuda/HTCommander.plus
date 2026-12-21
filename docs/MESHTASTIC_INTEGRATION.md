@@ -48,9 +48,8 @@ The section is intended to bring the useful everyday messaging experience of the
 - The current Meshtastic official PhoneAPI documentation specifies a protobuf `ToRadio` / `FromRadio` exchange over BLE, with a node configuration/NodeDB download followed by ongoing packet notifications. The initial work should isolate transport from message/conversation presentation.
 - The current official `meshtastic/meshtastic-sdk` repository reports GPL-3.0-or-later and is pre-1.0. It is a serious reuse candidate to evaluate, not an automatic adoption: assess its license compatibility, API stability, and integration boundary before deciding. The third-party `meshtastic_flutter` package remains unvetted; no dependency has been selected or added.
 
-- Use a separately implemented, license-compatible Meshtastic integration/PhoneAPI adapter; do not copy incompatible code or conflate it with MeshCore.
+- Keep Meshtastic protocol handling isolated from MeshCore and APRS, but prefer an existing official, license-compatible Meshtastic library/adapter over a new implementation. Reuse the existing app architecture and platform boundaries where practical.
 - Initial transport target: Android Bluetooth Low Energy (BLE).
-- Reuse the existing app architecture and platform boundaries where practical, while keeping Meshtastic protocol handling isolated.
 - Determine the exact supported platforms and transport coverage from verified implementation capability; do not imply cross-platform support before it exists.
 - Connection status must come from the actual Meshtastic node connection state, not from radio Bluetooth state or MeshCore state.
 - Preserve existing HTCommander radio behavior and APRS functionality. Meshtastic messages are not APRS messages and must not enter APRS history, routing, or transmission paths.
