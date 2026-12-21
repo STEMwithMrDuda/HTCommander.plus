@@ -3774,6 +3774,8 @@ class Radio implements FirmwareRadio {
       // tracked state is cleared here and (re)applied on every connection.
       _positionNotifyRegistered = false;
       _positionNotifyRegistrationKnown = false;
+      _voiceTransmitHeld = false;
+      _dispatch('VoiceTransmitHeld', false);
       _syncPositionNotification();
 
       // Request HT status and channels.
