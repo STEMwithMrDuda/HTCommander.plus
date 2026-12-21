@@ -64,6 +64,7 @@ class _SavedFreq {
   }
 }
 
+/// HTCommander.plus Plus addition by Nick Duda, N9ASE; covered by PLUS-LICENSE.
 /// Tunes VFO A directly using the same radio-reported band validation and
 /// VfoTune command as the full frequency dialog. Returns false when the
 /// requested frequency is outside the radio's supported bands.
