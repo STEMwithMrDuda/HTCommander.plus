@@ -263,7 +263,7 @@ void main() {
       await AppDatabase.close();
       await AppDatabase.open();
       final upgraded = AppDatabase.instance!;
-      expect(await upgraded.db.getVersion(), 13);
+      expect(await upgraded.db.getVersion(), 14);
       for (final table in tables) {
         expect(await upgraded.db.query(table), before[table]);
       }
