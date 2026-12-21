@@ -292,7 +292,7 @@ function tune(dir){let step=Number($('step').value);if(dir===0){toast('Center tu
 function openKeypad(){editingFreq=selected;let val=$('freqInput').value;showModal(`<div class="modalhead"><h2>Frequency keypad · VFO ${editingFreq}</h2><button class="small" onclick="closeModal()">✕</button></div><input id="keyVal" inputmode="decimal" value="${val}" style="font-size:24px;text-align:center;margin-bottom:12px"><div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="keyPress('${k}')">${k}</button>`).join('')}</div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="commitKey()">Set frequency</button></div>`)}
 function keyPress(k){let e=$('keyVal');if(k==='⌫')e.value=e.value.slice(0,-1);else if(k==='.'&&!e.value.includes('.'))e.value+='.';else if(k!=='.')e.value+=k}
 function commitKey(){let v=Number($('keyVal').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Invalid frequency.');return}if(editingFreq==='A')fa=v;else fb=v;selected=editingFreq;closeModal();updateRadio()}
-function toggleBT(){connected=!connected;$('btDot').classList.toggle('on',connected);$('btStatus').textContent=connected?'Radio simulated · connected':'Radio simulated · disconnected';$('btBtn').textContent=connected?'Disconnect':'Connect';$('settingsBT').textContent=connected?'Connected — simulated only':'Disconnected — simulation mode';toast(connected?'Simulated connection on. No radio is connected.':'Simulated connection off.')}
+
 function setTheme(value){const allowed=['traditional','time-circuits','tactical','cyberpunk','industrial','spacecraft'];theme=allowed.includes(value)?value:'traditional';document.body.dataset.theme=theme;$('themeSelect').value=theme;localStorage.setItem('veroTheme',theme)}
 function toggleTheme(){setTheme(theme==='traditional'?'time-circuits':'traditional')}
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
@@ -621,7 +621,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     holdSeconds=next;localStorage.setItem('veroTxFollowHold',String(holdSeconds));
     send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
   };
-  window.toggleBT=function(){if(connected){openClassicRadio();return;}send('connect');};
+
   window.setRadioVolume=function(level){const value=Number(level);if(!Number.isInteger(value)||value<0||value>15)return;send('setRadioVolume',{level:value});};
   window.setAppVolume=function(level){const value=Number(level);if(!Number.isFinite(value)||value<0||value>1)return;send('setAppVolume',{level:value});};
   window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
