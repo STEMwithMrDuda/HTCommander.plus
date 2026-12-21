@@ -119,14 +119,15 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 This is a major agreed feature. The following requirements supersede any assumption that APRS is simply an ordinary memory named APRS.
 
 ### 4.1 Default APRS-on-B mode
-- **Planned / agreed:** APRS is enabled on B by default.
-- B becomes a distinct APRS operating mode, not an ordinary VFO or memory presentation.
-- A remains the user's normal voice/operating channel.
+- **Implemented (source-level, initial mode-control milestone):** When a connected radio has an APRS memory channel and A is not APRS, Plus automatically assigns that memory to B on first use. The preference and B-channel backup are persisted per radio MAC address.
+- **Implemented (source-level):** A small APRS ON/OFF control is available on the Radio page. Enabling uses an existing APRS memory; it never silently overwrites a channel. If none exists, Plus opens the existing Classic APRS setup flow so the user can explicitly choose the memory slot.
+- **Implemented (source-level):** A remains selected for voice operation when APRS is assigned to B. Plus blocks loading an APRS memory into A and blocks enabling APRS-on-B when A is already APRS.
+- **Implemented (source-level):** Disabling restores the prior B channel index and dual-channel selection only if B still contains the APRS channel Plus assigned. If the user manually changes B, Plus discards the stale backup and leaves the manual choice alone.
+- **Implemented (source-level):** If APRS was already on B before Plus had a backup, disabling moves B to A's voice channel rather than guessing at an unknown previous assignment.
+- **Hardware validation pending:** The radio's accepted settings/readback and preservation of VFO-slot assignments must still be tested on the target radio.
 - B's APRS presentation is visually distinct and remains identified as APRS.
-- Add a small APRS ON/OFF control in the Channel B radio-menu area.
-- When APRS is disabled, B returns to ordinary VFO/memory operation.
-- Do not destroy or overwrite the user's previous B VFO/memory configuration when enabling APRS; preserve and restore it where the radio API permits.
-- The UI must reflect actual accepted radio state, not merely a local preference.
+- When APRS is disabled, B returns to the saved channel where that state is available; otherwise B safely mirrors A until the user chooses another memory.
+- The UI reflects actual B channel state, not merely a local preference.
 
 ### 4.2 APRS radar appearance
 - **Implemented (source-level, initial visual milestone):** Channel B has a restrained green radar treatment with concentric rings and a slow sweep animation when native state identifies the B memory as APRS.
@@ -295,7 +296,7 @@ At the time this inventory was created, source-level features described above ha
 
 A focused source audit identified the following integration constraints. These are implementation findings, not hardware-test results:
 
-- The Plus radio snapshot resolves A and B independently from `RadioSettings.channelA/channelB`, the channel list, and VFO channel slots. It currently marks the radar active when the resolved B channel name is exactly `APRS`. This is a valid visual cue for the existing memory-channel arrangement, but it is not yet a dedicated APRS-mode state.
+- The Plus radio snapshot resolves A and B independently from `RadioSettings.channelA/channelB`, the channel list, and VFO channel slots. It marks the radar active from the actual resolved B channel name. The first dedicated mode-control milestone now persists an enabled preference and previous B assignment per radio MAC, auto-assigns an existing APRS memory to B on first use, and provides a guarded ON/OFF control. The display still deliberately follows the accepted live B assignment rather than trusting the preference alone.
 - The existing APRS sender targets the APRS memory-channel ID rather than a VFO number. `AprsTab` discovers a connected radio by finding a saved channel named exactly `APRS` (or an APRS satellite lock), then dispatches the existing `SendAprsMessage` workflow. When that APRS memory is assigned to B, the hardware-TNC transport retains its channel identity and applies the APRS-on-B receive/PTT arbitration described below. The sender still does not independently require that the APRS memory be assigned to B; producer-level mode enforcement remains a verification item.
 - APRS channel discovery still scans the saved channel list rather than requiring B assignment. The Plus UI separately identifies APRS-on-B from the live B memory record, while the native hardware-TNC queue uses the explicit APRS channel ID and applies B-specific arbitration when the live A/B assignment is known. This source-level arrangement still needs verification against the radio firmware and all APRS producers.
 - Existing voice PTT and software-modem safeguards identify whether VFO A is named APRS. This is intentional for the existing AFSK/audio path, which transmits via A. With APRS moved to B, voice PTT must remain associated with A; however, A-priority receive arbitration and APRS packet-TX protection are separate requirements and are not implemented by that existing A-only check.
