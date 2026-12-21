@@ -425,8 +425,24 @@ class _MapTabState extends State<MapTab>
   /// SharedPreferences once when it settles instead of on every camera frame.
   Timer? _positionSaveTimer;
 
-  /// APRS station markers keyed by callsign (red, or blue for "Self").
+  /// Combined APRS markers keyed by callsign (used when Both sources are shown).
   final Map<String, _StationMarkerData> _aprsStations = {};
+
+  /// Independent source histories are required because one callsign may be
+  /// heard directly over RF and also appear through APRS-IS at a different
+  /// position/time. A combined marker cannot accurately answer either filter.
+  final Map<String, _StationMarkerData> _aprsRfStations = {};
+  final Map<String, _StationMarkerData> _aprsInternetStations = {};
+
+  /// 0 = Both, 1 = Radio (RF) only, 2 = Internet (APRS-IS) only.
+  int _mapAprsSourceFilter = 0;
+
+  Iterable<_StationMarkerData> get _visibleAprsStations =>
+      switch (_mapAprsSourceFilter) {
+        1 => _aprsRfStations.values,
+        2 => _aprsInternetStations.values,
+        _ => _aprsStations.values,
+      };
 
   /// Voice / BSS source-station markers keyed by source callsign (orange).
   final Map<String, _StationMarkerData> _voiceStations = {};
@@ -635,17 +651,6 @@ class _MapTabState extends State<MapTab>
       name: 'SatelliteResync',
       data: null,
       store: false,
-    );
-
-    // Keep the APRS-IS visibility filter in sync with the APRS tab.
-    _broker.subscribe(
-      deviceId: 0,
-      name: 'AprsShowAprsIs',
-      callback: (_, _, data) {
-        final show = (data is int ? data : 1) == 1;
-        if (show == _showAprsIs) return;
-        if (mounted) setState(() => _showAprsIs = show);
-      },
     );
 
     // --- APRS markers (mirrors the C# APRS Marker Code region) ---
@@ -1045,12 +1050,16 @@ class _MapTabState extends State<MapTab>
   /// Handles the `AprsPacketsCleared` event - removes all APRS station markers
   /// and tracks from the map and redraws.
   void _onAprsPacketsCleared(int deviceId, String name, Object? data) {
-    if (_aprsStations.isEmpty) {
+    if (_aprsStations.isEmpty &&
+        _aprsRfStations.isEmpty &&
+        _aprsInternetStations.isEmpty) {
       _historicalPacketsLoaded = false;
       _historicalAprsIsLoaded = false;
       return;
     }
     _aprsStations.clear();
+    _aprsRfStations.clear();
+    _aprsInternetStations.clear();
     _stationRevision++;
     _historicalPacketsLoaded = false;
     _historicalAprsIsLoaded = false;
@@ -1079,28 +1088,35 @@ class _MapTabState extends State<MapTab>
     final point = LatLng(lat, lng);
     final lastMessage = _readableTextFor(aprsPacket);
 
-    final existing = _aprsStations[callsign];
-    if (existing != null) {
-      existing.update(
-        point,
-        time,
-        fromAprsIs: aprsPacket.fromAprsIs,
-        symbolTable: aprsPacket.symbolTable,
-        symbolCode: aprsPacket.symbol,
-        lastMessage: lastMessage,
-      );
-    } else {
-      _aprsStations[callsign] = _StationMarkerData(
-        callsign: callsign,
-        position: point,
-        time: time,
-        isSelf: callsign == 'Self',
-        fromAprsIs: aprsPacket.fromAprsIs,
-        symbolTable: aprsPacket.symbolTable,
-        symbolCode: aprsPacket.symbol,
-        lastMessage: lastMessage,
-      );
+    void updateSource(Map<String, _StationMarkerData> sourceStations) {
+      final existing = sourceStations[callsign];
+      if (existing != null) {
+        existing.update(
+          point,
+          time,
+          fromAprsIs: aprsPacket.fromAprsIs,
+          symbolTable: aprsPacket.symbolTable,
+          symbolCode: aprsPacket.symbol,
+          lastMessage: lastMessage,
+        );
+      } else {
+        sourceStations[callsign] = _StationMarkerData(
+          callsign: callsign,
+          position: point,
+          time: time,
+          isSelf: callsign == 'Self',
+          fromAprsIs: aprsPacket.fromAprsIs,
+          symbolTable: aprsPacket.symbolTable,
+          symbolCode: aprsPacket.symbol,
+          lastMessage: lastMessage,
+        );
+      }
     }
+
+    updateSource(_aprsStations);
+    updateSource(aprsPacket.fromAprsIs
+        ? _aprsInternetStations
+        : _aprsRfStations);
     _stationRevision++;
     return true;
   }
@@ -1356,7 +1372,9 @@ class _MapTabState extends State<MapTab>
         (DataBroker.getValue<int>(0, 'MapLargeMarkers', 1) ?? 1) == 1;
     _showAprsSymbols =
         (DataBroker.getValue<int>(0, 'MapShowAprsSymbols', 1) ?? 1) == 1;
-    _showAprsIs = (DataBroker.getValue<int>(0, 'AprsShowAprsIs', 1) ?? 1) == 1;
+    _mapAprsSourceFilter =
+        (DataBroker.getValue<int>(0, 'MapAprsSourceFilter', 0) ?? 0)
+            .clamp(0, 2);
     _markerTimeFilter = DataBroker.getValue<int>(0, 'MapTimeFilter', 0) ?? 0;
     _updateFilterRefreshTimer();
     _showAirplanes =
@@ -1808,14 +1826,6 @@ class _MapTabState extends State<MapTab>
           deviceId: 0,
           name: 'MapLargeMarkers',
           data: _largeMarkers ? 1 : 0,
-        );
-        break;
-      case 'showAprsIs':
-        setState(() => _showAprsIs = !_showAprsIs);
-        _broker.dispatch(
-          deviceId: 0,
-          name: 'AprsShowAprsIs',
-          data: _showAprsIs ? 1 : 0,
         );
         break;
       case 'aprsSymbols':
@@ -3235,8 +3245,7 @@ class _MapTabState extends State<MapTab>
 
     // APRS markers: blue for "Self", red otherwise. Internet (APRS-IS) stations
     // are hidden when the APRS-IS filter is off.
-    for (final station in _aprsStations.values) {
-      if (station.fromAprsIs && !_showAprsIs) continue;
+    for (final station in _visibleAprsStations) {
       addStation(station, station.isSelf ? Colors.blue : Colors.red);
     }
 
@@ -3403,8 +3412,7 @@ class _MapTabState extends State<MapTab>
       }
     }
 
-    for (final s in _aprsStations.values) {
-      if (s.fromAprsIs && !_showAprsIs) continue;
+    for (final s in _visibleAprsStations) {
       considerStation(s);
     }
     for (final s in _voiceStations.values) {
@@ -3733,7 +3741,12 @@ class _MapTabState extends State<MapTab>
   _StationMarkerData? get _selectedStation {
     final callsign = _selectedStationCallsign;
     if (callsign == null) return null;
-    return _aprsStations[callsign] ?? _voiceStations[callsign];
+    final aprsStation = switch (_mapAprsSourceFilter) {
+      1 => _aprsRfStations[callsign],
+      2 => _aprsInternetStations[callsign],
+      _ => _aprsStations[callsign],
+    };
+    return aprsStation ?? _voiceStations[callsign];
   }
 
   /// Great-circle initial bearing from [from] to [to], normalised to 0..360°.
@@ -4013,8 +4026,7 @@ class _MapTabState extends State<MapTab>
       );
     }
 
-    for (final station in _aprsStations.values) {
-      if (station.fromAprsIs && !_showAprsIs) continue;
+    for (final station in _visibleAprsStations) {
       addTrack(station, station.isSelf ? Colors.blue : Colors.red);
     }
     for (final station in _voiceStations.values) {
@@ -4193,14 +4205,14 @@ class _MapTabState extends State<MapTab>
         ? _tracksCache.get((
             _stationRevision,
             filterKey,
-            _showAprsIs,
+            _mapAprsSourceFilter,
           ), _buildTracks)
         : const <Polyline>[];
     final stationMarkers = _stationMarkersCache.get((
       _stationRevision,
       _gpsRevision,
       filterKey,
-      _showAprsIs,
+      _mapAprsSourceFilter,
       _largeMarkers,
       _showAprsSymbols,
       Theme.of(context).brightness,
@@ -4650,6 +4662,16 @@ class _MapTabState extends State<MapTab>
     );
   }
 
+  void _setMapAprsSourceFilter(int value) {
+    if (value < 0 || value > 2 || value == _mapAprsSourceFilter) return;
+    setState(() => _mapAprsSourceFilter = value);
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'MapAprsSourceFilter',
+      data: value,
+    );
+  }
+
   Widget _buildHeader() {
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -4673,8 +4695,28 @@ class _MapTabState extends State<MapTab>
                 ),
               ),
               const Spacer(),
+              // RF / Internet source selector. Unlike the old "show Internet"
+              // checkbox, these modes distinguish packets actually received
+              // by radio from packets received through APRS-IS.
+              SegmentedButton<int>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  textStyle: const TextStyle(fontSize: 11),
+                ),
+                segments: const [
+                  ButtonSegment<int>(value: 1, label: Text('RF')),
+                  ButtonSegment<int>(value: 2, label: Text('Internet')),
+                  ButtonSegment<int>(value: 0, label: Text('Both')),
+                ],
+                selected: {_mapAprsSourceFilter},
+                onSelectionChanged: (selection) =>
+                    _setMapAprsSourceFilter(selection.first),
+              ),
+              const SizedBox(width: 6),
               // Center to GPS button
-              if (showButton) ...[
+              if (constraints.maxWidth > 510) ...[
                 SizedBox(
                   height: 28,
                   child: ElevatedButton(
@@ -4787,7 +4829,6 @@ class _MapTabState extends State<MapTab>
           layer('airplanes', l10n.mapLayerAirplanes, _showAirplanes),
         if (_satelliteSupport)
           layer('satellites', l10n.mapLayerSatellites, _showSatellites),
-        layer('showAprsIs', l10n.mapLayerInternetTraffic, _showAprsIs),
         layer('aprsSymbols', l10n.mapLayerAprsSymbols, _showAprsSymbols),
         layer(
           'winlinkGateways',
