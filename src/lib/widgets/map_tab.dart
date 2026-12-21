@@ -3723,6 +3723,17 @@ class _MapTabState extends State<MapTab>
             ],
           ),
         ),
+        const PopupMenuItem<String>(
+          value: 'messageLocation',
+          height: 40,
+          child: Row(
+            children: [
+              Icon(Icons.location_on_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Message with coordinates'),
+            ],
+          ),
+        ),
         if (!isContact)
           PopupMenuItem<String>(
             value: 'addContact',
@@ -3774,6 +3785,9 @@ class _MapTabState extends State<MapTab>
     switch (action) {
       case 'message':
         _messageStation(station);
+        break;
+      case 'messageLocation':
+        _messageStationWithLocation(station);
         break;
       case 'addContact':
         _addStationContact(station);
@@ -3889,6 +3903,33 @@ class _MapTabState extends State<MapTab>
         deviceId: 0,
         name: 'AprsMessageStation',
         data: callsign,
+        store: false,
+      );
+    });
+  }
+
+  /// Opens an APRS message to this station with its last reported
+  /// coordinates inserted as an editable draft. The draft is never sent
+  /// automatically.
+  void _messageStationWithLocation(_StationMarkerData station) {
+    final coordinates =
+        '${station.position.latitude.toStringAsFixed(5)}, '
+        '${station.position.longitude.toStringAsFixed(5)}';
+    final request = <String, String>{
+      'callsign': station.callsign,
+      'draft': 'Station location: $coordinates',
+    };
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'RequestSelectTab',
+      data: 'APRS',
+      store: false,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _broker.dispatch(
+        deviceId: 0,
+        name: 'AprsMessageStation',
+        data: request,
         store: false,
       );
     });
