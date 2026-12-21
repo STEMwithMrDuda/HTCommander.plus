@@ -3074,7 +3074,11 @@ class Radio implements FirmwareRadio {
     }
     final channelA = channelById(currentSettings.channelA);
     final channelB = channelById(currentSettings.channelB);
-    if (channelA == null || channelB?.name != 'APRS') return false;
+    if (channelA == null ||
+        channelA.name == 'APRS' ||
+        channelB?.name != 'APRS') {
+      return false;
+    }
     return shouldSuppressAprsBReceive(
       channelAId: currentSettings.channelA,
       channelBId: currentSettings.channelB,
