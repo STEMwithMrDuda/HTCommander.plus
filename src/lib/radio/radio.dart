@@ -975,6 +975,12 @@ class Radio implements FirmwareRadio {
 
   void _onWriteChannelEvent(int devId, String name, dynamic data) {
     if (devId != deviceId) return;
+    if (_lockState?.isLocked == true) {
+      _broker.logInfo(
+        '[Radio $deviceId] Ignoring WriteChannel while locked',
+      );
+      return;
+    }
     if (data is RadioChannelInfo) {
       setChannel(data);
     }
