@@ -344,3 +344,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Gap identified:** Hardware fragment queue entries discard channel/region/name metadata. Add immutable per-frame target metadata before implementing dequeue-time APRS arbitration; never infer the target from later VFO selection.
 - **Gap identified:** Hardware TNC queue and software-modem PCM are separate transmit paths. Both require coordinated arbitration. The existing voice PCM subscription does not track voice ownership.
 - **Implementation constraint:** Gate queued hardware APRS at the final fragment handoff when voice A owns the radio, but allow an already-started AX.25 frame to finish. Gate software-modem PCM separately and retain voice ownership through its final drain/hold release.
+
+
+### 4.9 PCM source identification and voice ownership (2026-12-21)
+- **Investigated:** Microphone PTT sends `TransmitVoicePCM` with `hold:true` for active forwarding and a final `hold:false` after the 500 ms drain. Software-modem packet PCM is explicitly marked `IsDataFrame:true`.
+- **Implementation opportunity:** These event fields distinguish voice PCM from packet-modem PCM and provide a lifecycle signal for a radio-scoped voice-priority latch. Keep the latch active through the final voice hold release.
+- **Safety constraint:** Do not use a bare boolean if multiple voice producers can overlap; use a session/token or reference count. Coordinate the software modem's held/queued PCM and hardware TNC queue with the same ownership policy.
