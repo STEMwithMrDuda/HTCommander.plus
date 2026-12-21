@@ -72,6 +72,18 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
+  test('transmission is denied when global permission is disabled', () async {
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList([0x01, 0x02, 0x03]),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 0);
+    expect(transport.sent, isEmpty);
+  });
+
   test('queued APRS-on-B resumes when voice A reception ends', () async {
     // Live status identifies channel A (14) receiving with non-zero RSSI.
     await receive('FF0100050002000901B4EB8000');
