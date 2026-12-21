@@ -197,7 +197,6 @@ void main() {
         ('Weather radar (US)', weatherRadarEnabledKey, false),
         ('Airplanes', 'ShowAirplanesOnMap', true),
         ('Satellites', 'ShowSatellitesOnMap', true),
-        ('Internet Traffic', 'AprsShowAprsIs', true),
         ('APRS Symbols', 'MapShowAprsSymbols', true),
         ('Winlink Gateways', 'MapShowWinlinkGateways', false),
         ('MeshCore Stations', 'MapShowMeshCore', true),
@@ -226,6 +225,18 @@ void main() {
       await tester.tap(layersButton);
       await tester.pumpAndSettle();
       expect(find.byType(CheckboxMenuButton), findsNothing);
+
+      // APRS source filtering now lives in the map header, not the layers menu.
+      await tester.tap(find.text('NET'));
+      await tester.pumpAndSettle();
+      expect(DataBroker.getValue<int>(0, 'MapAprsSourceFilter'), 2);
+      await tester.tap(find.text('RF'));
+      await tester.pumpAndSettle();
+      expect(DataBroker.getValue<int>(0, 'MapAprsSourceFilter'), 1);
+      await tester.tap(find.text('Both'));
+      await tester.pumpAndSettle();
+      expect(DataBroker.getValue<int>(0, 'MapAprsSourceFilter'), 0);
+
       await tester.tap(
         find.byWidgetPredicate(
           (widget) =>
@@ -236,7 +247,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Show Internet Traffic'), findsOneWidget);
       await tester.tap(find.text('Show Tracks'));
       await tester.pumpAndSettle();
       expect(DataBroker.getValue<int>(0, 'MapShowTracks'), 1);
