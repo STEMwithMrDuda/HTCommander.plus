@@ -371,34 +371,29 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     // Use a connected radio with an actual APRS memory. Never fall back to
     // APRS-IS for unattended requests and never transmit while another app
     // workflow owns the radio.
-    final radioIds = <int>{if (widget.deviceId > 0) widget.deviceId};
-    final rawConnected = _broker.getValueDynamic(1, 'ConnectedRadios');
-    if (rawConnected is List) {
-      for (final item in rawConnected) {
-        if (item is! Map) continue;
-        final id = item['DeviceId'] ?? item['deviceId'];
-        final state = item['State'] ?? item['state'];
-        if (id is int && state == 'Connected') radioIds.add(id);
-      }
+    // Plus is a one-radio experience: use only the radio selected for this
+    // Plus screen. If it has no APRS channel or is disconnected/locked, skip
+    // the request rather than silently routing through another connected radio.
+    final selectedRadio = widget.deviceId;
+    if (selectedRadio <= 0 ||
+        (_broker.getValue<String>(selectedRadio, 'State', '') ?? '') != 'Connected') {
+      return;
     }
-    int selectedRadio = -1;
-    for (final id in radioIds) {
-      if ((_broker.getValue<String>(id, 'State', '') ?? '') != 'Connected') continue;
-      final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
-        id, 'Channels', radio.RadioChannelInfo.fromJson,
-      ) ?? const <radio.RadioChannelInfo>[];
-      if (!channels.any((channel) => channel.name == 'APRS')) continue;
-      final rawLock = _broker.getValueDynamic(id, 'LockState');
-      final lock = rawLock is Map
-          ? RadioLockState.fromJson(Map<String, dynamic>.from(rawLock))
-          : null;
-      if (lock?.isLocked == true &&
-          lock?.usage != 'Digipeater' &&
-          lock?.usage != 'APRSSat') continue;
-      selectedRadio = id;
-      break;
-    }
-    if (selectedRadio <= 0) return;
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      selectedRadio, 'Channels', radio.RadioChannelInfo.fromJson,
+    ) ?? const <radio.RadioChannelInfo>[];
+    if (selectedPlusWxBotRadioDeviceId(
+      selectedRadioDeviceId: selectedRadio,
+      selectedRadioConnected: true,
+      selectedRadioHasAprsChannel: channels.any((channel) => channel.name == 'APRS'),
+    ) == null) return;
+    final rawLock = _broker.getValueDynamic(selectedRadio, 'LockState');
+    final lock = rawLock is Map
+        ? RadioLockState.fromJson(Map<String, dynamic>.from(rawLock))
+        : null;
+    if (lock?.isLocked == true &&
+        lock?.usage != 'Digipeater' &&
+        lock?.usage != 'APRSSat') return;
 
     _setWxBotRequestPending(true);
     _broker.dispatch(
