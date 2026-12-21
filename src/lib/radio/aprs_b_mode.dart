@@ -28,3 +28,16 @@ bool canRestoreAprsBBackup({
   required int aprsChannelId,
 }) =>
     currentBChannelId != null && currentBChannelId == aprsChannelId;
+
+
+/// True while the radio still reports the previous B assignment after Plus
+/// has requested APRS-on-B. This is a transient readback state, not a manual
+/// override of the APRS assignment.
+bool isAprsBModeAssignmentPending({
+  required int? expectedBIndex,
+  required int? previousBIndex,
+  required int currentBIndex,
+}) =>
+    expectedBIndex != null &&
+    previousBIndex != null &&
+    currentBIndex == previousBIndex;
