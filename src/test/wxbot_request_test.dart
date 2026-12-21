@@ -138,6 +138,41 @@ void main() {
       expect(allowed(radioLocked: true), isFalse);
     });
 
+    test('Plus automatic WXBOT uses only the selected radio', () {
+      expect(
+        selectedPlusWxBotRadioDeviceId(
+          selectedRadioDeviceId: 7,
+          selectedRadioConnected: true,
+          selectedRadioHasAprsChannel: true,
+        ),
+        7,
+      );
+      expect(
+        selectedPlusWxBotRadioDeviceId(
+          selectedRadioDeviceId: 0,
+          selectedRadioConnected: true,
+          selectedRadioHasAprsChannel: true,
+        ),
+        isNull,
+      );
+      expect(
+        selectedPlusWxBotRadioDeviceId(
+          selectedRadioDeviceId: 7,
+          selectedRadioConnected: false,
+          selectedRadioHasAprsChannel: true,
+        ),
+        isNull,
+      );
+      expect(
+        selectedPlusWxBotRadioDeviceId(
+          selectedRadioDeviceId: 7,
+          selectedRadioConnected: true,
+          selectedRadioHasAprsChannel: false,
+        ),
+        isNull,
+      );
+    });
+
     test('only a matching incoming RF WXBOT reply releases the pending request', () {
       bool matches({
         bool incoming = true,
