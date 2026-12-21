@@ -1352,9 +1352,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           return;
         }
         final settings = _bluetooth.radioInstance(widget.deviceId)?.settings;
-        final status = _broker.getJsonValue<RadioHtStatus>(
-          widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
-        );
         if (settings == null) {
           _showMessage('Radio settings are not available yet. Try again when connected.');
           return;
