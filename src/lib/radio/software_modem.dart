@@ -1078,7 +1078,7 @@ class SoftwareModem {
       instance.xara!.setListen(
         _broker.getValue<bool>(state.deviceId, 'BbsEnabled', true) ?? true,
       );
-      if (_radioReceiving.contains(state.deviceId)) {
+      if (state.voiceTransmitHeld || _radioReceiving.contains(state.deviceId)) {
         instance.xara!.setRadioReceiving(true);
       }
       _debug('Built XARA modem instance for device ${state.deviceId}');
@@ -1118,7 +1118,7 @@ class SoftwareModem {
         onEvent: (Map<String, Object?> event) =>
             _onVardeFmEvent(state, instance, event),
       );
-      if (_radioReceiving.contains(state.deviceId)) {
+      if (state.voiceTransmitHeld || _radioReceiving.contains(state.deviceId)) {
         instance.vardefm!.setRadioReceiving(true);
       }
       if (_signalAnalysisEnabled) instance.vardefm!.setAnalysis(true);
