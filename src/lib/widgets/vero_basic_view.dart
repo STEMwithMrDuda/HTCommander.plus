@@ -17,6 +17,7 @@ import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
 import '../services/bluetooth_service.dart';
+import '../services/microphone_capture.dart';
 import 'comms_tab.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -129,6 +130,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) {
       return {
         'connected': false,
+        'pttAvailable': false,
         'freqA': null,
         'freqB': null,
         'selected': 'A',
@@ -194,6 +196,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     return {
       'connected': state == 'Connected',
+      // Physical radio audio/PTT is unavailable on iOS BLE connections.
+      'pttAvailable': state == 'Connected' && MicrophoneCapture.isSupported && defaultTargetPlatform != TargetPlatform.iOS,
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
       'selected': selected,
