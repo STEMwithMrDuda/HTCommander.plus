@@ -378,7 +378,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
-      channels=s.channels.map(c=>({name:c.name||('Channel '+c.channelId),freq:String(Number(c.rxFreq||0)/1000000),band:Number(c.rxFreq)<200000000?'2m':'70cm',group:'Radio',mode:'FM',tone:'—',offset:'—',channelId:c.channelId}));
+      channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
       renderChannels();
     }
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
