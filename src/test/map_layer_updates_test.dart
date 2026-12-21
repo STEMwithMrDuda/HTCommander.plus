@@ -160,6 +160,11 @@ void main() {
     tester,
   ) async {
     _send(0, 'MapAprsSourceFilter', 2);
+    // Keep the selected voice marker inside the map viewport; the default
+    // map center is unrelated to this fixture's coordinates.
+    _send(0, 'MapLatitude', '39');
+    _send(0, 'MapLongitude', '-98');
+    _send(0, 'MapZoom', 7);
     await tester.pumpWidget(_app(smallText: true));
     await tester.pumpAndSettle();
 
