@@ -183,7 +183,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           }
           if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
           if (name == 'Channels') _confirmAprsBReadback();
-          if (name == 'Settings' || name == 'Channels' || name == 'State') _maybeAutoEnableAprsB();
+          if (name == 'Settings' || name == 'Channels' || name == 'State') {
+            _maybeAutoEnableAprsB();
+            if (name == 'Settings') _observeAprsBModeAssignment();
+          }
           _publishState();
         },
       );
@@ -798,6 +801,36 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (aprsIndex == null) return;
     _aprsModeAutoCheckedDeviceId = widget.deviceId;
     _setAprsBMode(true, automatic: true);
+  }
+
+  void _observeAprsBModeAssignment() {
+    if (widget.deviceId <= 0 ||
+        _broker.getValue<String>(widget.deviceId, 'State', '') != 'Connected') {
+      return;
+    }
+    final radioKey = _aprsModeRadioKey();
+    if (radioKey == null) return;
+    final saved = _aprsModeRecords()[radioKey];
+    if (saved is! Map || saved['enabled'] != true ||
+        saved['aprsChannelId'] is! num) return;
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    if (settings == null) return;
+    final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+      widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+    ) ?? const <radio.RadioChannelInfo>[];
+    final currentB = settings.channelB >= 0 && settings.channelB < channels.length
+        ? channels[settings.channelB]
+        : null;
+    final aprsId = (saved['aprsChannelId'] as num).toInt();
+    if (currentB?.channelId == aprsId) return;
+    // While a just-issued enable command is awaiting the radio's Settings
+    // readback, B still equals the saved previous index. Do not mistake that
+    // intermediate state for a manual override.
+    final previousIndex = (saved['previousBIndex'] as num?)?.toInt();
+    if (previousIndex != null && settings.channelB == previousIndex) return;
+    _saveAprsModeRecord(radioKey, {'enabled': false});
   }
 
   void _setAprsBMode(bool enabled, {bool automatic = false}) {
