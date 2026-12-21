@@ -545,6 +545,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - **Plus DTMF shortcut handoff:** The Radio page's “DTMF · Classic” button is active again, but its `openComms()` handler only opens the generic Classic Comms tab. It does not request/select `VoiceTransmitMode.dtmf`; the user may land in Chat, PTT, Speak, or the last saved mode. Treat this as a partial shortcut, not a verified one-tap DTMF workflow.
 - **Plus limitation:** The Plus Channels page is a read-only channel browser with search and Load A / Load B. It does not expose channel editing, channel import/export, region renaming/storage, all-region backup/restore, or a saved repeater-group workflow. Plus RepeaterBook opens the existing Classic dialog, which searches and stages repeater assignments into radio channel slots before a final Write; it does not offer a direct “save to group” action. These workflows remain available in Classic, but are not native Plus workflows. Decide later whether that delegation is intentional or whether Plus should expose a simpler subset; do not add multi-radio selection to Plus.
 
+### APRS OTA / FIND / JOKE conversation features — source trace (2026-12-21)
+
+- The Classic APRS Messenger includes dedicated OTA, FIND, JOKE, WXBOT, and Winlink conversation handling, with structured message bodies/cards and contextual command menus. Plus Messages intentionally hands off to this existing Messenger.
+- OTA commands are parsed/validated before sending, must fit a single APRS message, enforce local operator-wide command-family cooldowns, and require RF for HOST/QSL. The UI warns/asks for command confirmation for sensitive HOST/BLAST/DONE operations, supports beacon configuration and external handbook/activity links, and only renders structured OTA reply cards for the OTA peer when message authentication has not failed.
+- HOST/QSL routing uses the existing APRS outbox and sender; the OTA flow does not create a second RF transport. The current implementation is user-initiated; it does not automatically beacon, poll, chase, or send QSLs in the background.
+- The branch adds extensive `ota_test.dart` coverage for command validation, cooldowns, RF-only requests, message cards, and conversation behavior. Tests have not been run in this audit.
+
 ### Custom APRS map enhancements — source trace (2026-12-21)
 
 - The branch adds an APRS source filter for **Both / RF only / APRS-IS only**, with separate RF and Internet station histories so stale packets from one source do not overwrite a newer position from the other. It tracks last heard time and preserves a station's RF-heard identity when it has been heard over radio.
