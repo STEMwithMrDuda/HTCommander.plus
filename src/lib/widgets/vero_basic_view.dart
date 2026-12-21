@@ -22,6 +22,7 @@ import '../radio/aprs_frequency.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
+import '../dialogs/repeaterbook_dialog.dart';
 import '../services/data_broker_client.dart';
 import '../services/bluetooth_service.dart';
 import '../services/microphone_capture.dart';
@@ -721,6 +722,61 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     });
   }
 
+  Future<void> _openRepeaterBook() async {
+    final token = (_broker.getValue<String>(0, 'RepeaterBookToken', '') ?? '')
+        .trim();
+    if (token.isEmpty) {
+      _showMessage('Set your RepeaterBook API token in Settings → Comms first.');
+      return;
+    }
+
+    // Prefer a live GPS fix, then the radio's position, then the configured
+    // manual station location. The existing RepeaterBook dialog owns searching,
+    // filtering, frequency-capability checks, map display, and staged writes.
+    double? lat;
+    double? lon;
+    if (_serialGps?.isFixed == true) {
+      lat = _serialGps!.latitude;
+      lon = _serialGps!.longitude;
+    } else if (_radioGps != null &&
+        (_radioGps!.locked ||
+            _radioGps!.latitude != 0 ||
+            _radioGps!.longitude != 0)) {
+      lat = _radioGps!.latitude;
+      lon = _radioGps!.longitude;
+    } else {
+      final manualLat = _broker.getValue<double>(0, 'ManualLatitude', 0.0) ?? 0.0;
+      final manualLon = _broker.getValue<double>(0, 'ManualLongitude', 0.0) ?? 0.0;
+      if (manualLat != 0 || manualLon != 0) {
+        lat = manualLat;
+        lon = manualLon;
+      }
+    }
+
+    final channels = widget.deviceId > 0
+        ? (_broker.getJsonListValue<radio.RadioChannelInfo>(
+              widget.deviceId,
+              'Channels',
+              radio.RadioChannelInfo.fromJson,
+            ) ??
+            const <radio.RadioChannelInfo>[])
+        : const <radio.RadioChannelInfo>[];
+    final radioName = widget.deviceId > 0
+        ? (_broker.getValue<String>(widget.deviceId, 'FriendlyName', '') ?? '')
+        : '';
+
+    if (!mounted) return;
+    await showRepeaterBookDialog(
+      context,
+      token: token,
+      deviceId: widget.deviceId,
+      radioName: radioName,
+      radioChannels: channels,
+      currentLat: lat,
+      currentLon: lon,
+    );
+  }
+
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
@@ -771,6 +827,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           return;
         }
         showFmRadioDialog(context, deviceId: widget.deviceId);
+        return;
+      }
+      if (action == 'searchRepeaters') {
+        await _openRepeaterBook();
         return;
       }
       if (action == 'openSettings') {
