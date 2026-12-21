@@ -2354,16 +2354,17 @@ class _CommsTabState extends State<CommsTab>
     final pendingVfo = _pttVfoSelectionCompleter;
     if (pendingVfo != null && !pendingVfo.isCompleted) {
       pendingVfo.complete(false);
-      _restorePttVfoSelection(force: true);
     }
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
-    if (_pttActive || _pttForwarding) {
+    if (_pttRadioDeviceId > 0) {
       _pttActive = false;
       _pttForwarding = false;
-      _releasePttHold();
+      _releasePttHold(forceRestore: hadPendingVfo);
+    } else if (hadPendingVfo) {
+      _restorePttVfoSelection(force: true);
     } else {
       _restorePttVfoSelection();
     }
@@ -2391,6 +2392,19 @@ class _CommsTabState extends State<CommsTab>
     }
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
+    // Claim the physical radio before selecting A. This prevents a concurrent
+    // UI VFO change and suppresses APRS reception throughout PTT preparation.
+    final physicalRadio =
+        _isPhysicalRadioSelected && targetRadioDeviceId > 0;
+    if (physicalRadio && _pttRadioDeviceId != targetRadioDeviceId) {
+      _pttRadioDeviceId = targetRadioDeviceId;
+      _broker.dispatch(
+        deviceId: targetRadioDeviceId,
+        name: 'TransmitVoicePCM',
+        data: <String, Object?>{'hold': true},
+        store: false,
+      );
+    }
     // The audio protocol has no VFO selector. Explicitly select A and wait for
     // the radio's settings readback before allowing microphone PCM to flow.
     final selectedA = await _preparePttVfoA(targetRadioDeviceId);
@@ -2398,6 +2412,11 @@ class _CommsTabState extends State<CommsTab>
         !mounted ||
         startGeneration != _pttStartGeneration ||
         targetRadioDeviceId != _currentRadioDeviceId) {
+      if (_pttRadioDeviceId == targetRadioDeviceId) {
+        _releasePttHold(forceRestore: !selectedA);
+      } else {
+        _restorePttVfoSelection(force: !selectedA);
+      }
       if (!selectedA && mounted &&
           startGeneration == _pttStartGeneration) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2422,18 +2441,23 @@ class _CommsTabState extends State<CommsTab>
         _micHandle == null ||
         startGeneration != _pttStartGeneration ||
         targetRadioDeviceId != _currentRadioDeviceId) {
-      _restorePttVfoSelection();
+      if (_pttRadioDeviceId == targetRadioDeviceId) {
+        _releasePttHold();
+      } else {
+        _restorePttVfoSelection();
+      }
       return;
     }
-    _pttRadioDeviceId = targetRadioDeviceId;
-    // Claim the radio voice hold before forwarding the first microphone chunk,
-    // so a newly queued TNC frame cannot race the first PCM callback.
-    _broker.dispatch(
-      deviceId: _currentRadioDeviceId,
-      name: 'TransmitVoicePCM',
-      data: <String, Object?>{'hold': true},
-      store: false,
-    );
+    if (_pttRadioDeviceId != targetRadioDeviceId) {
+      _pttRadioDeviceId = targetRadioDeviceId;
+      // Internet pseudo-radios do not need the early physical VFO hold.
+      _broker.dispatch(
+        deviceId: targetRadioDeviceId,
+        name: 'TransmitVoicePCM',
+        data: <String, Object?>{'hold': true},
+        store: false,
+      );
+    }
     _pttForwarding = true;
     setState(() => _pttActive = true);
   }
@@ -2501,7 +2525,6 @@ class _CommsTabState extends State<CommsTab>
         _pttVfoSelectionDeviceId = -1;
       }
     }
-    if (!confirmed) _restorePttVfoSelection(force: true);
     return confirmed;
   }
 
@@ -2535,11 +2558,14 @@ class _CommsTabState extends State<CommsTab>
       // Also cancels a PTT press that is still selecting A or warming the mic.
       _pttStartGeneration++;
       final pendingVfo = _pttVfoSelectionCompleter;
+      final hadPendingVfo = pendingVfo != null && !pendingVfo.isCompleted;
       if (pendingVfo != null && !pendingVfo.isCompleted) {
         pendingVfo.complete(false);
-        _restorePttVfoSelection(force: true);
+      }
+      if (_pttRadioDeviceId > 0) {
+        _releasePttHold(forceRestore: hadPendingVfo);
       } else {
-        _restorePttVfoSelection();
+        _restorePttVfoSelection(force: hadPendingVfo);
       }
       return;
     }
@@ -2560,7 +2586,7 @@ class _CommsTabState extends State<CommsTab>
 
   /// Releases the radio transmission hold so the radio finalizes the single
   /// audio run once any remaining queued PCM has been sent.
-  void _releasePttHold() {
+  void _releasePttHold({bool forceRestore = false}) {
     final deviceId = _pttRadioDeviceId;
     _pttRadioDeviceId = -1;
     if (deviceId <= 0) return;
@@ -2570,7 +2596,7 @@ class _CommsTabState extends State<CommsTab>
       data: <String, Object?>{'hold': false},
       store: false,
     );
-    _restorePttVfoSelection();
+    _restorePttVfoSelection(force: forceRestore);
   }
 
   /// Streams a chunk of captured 32 kHz / 16-bit / mono microphone PCM to the
