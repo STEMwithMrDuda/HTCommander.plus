@@ -3899,7 +3899,7 @@ class _MainFormState extends State<MainForm>
         macOSLabel: l10n.menuMacDisplay,
         children: [
           AppMenuAction(
-            label: 'Modern interface',
+            label: 'Plus interface',
             onPressed: _showModernMode,
             checked: _veroBasicMode,
           ),
