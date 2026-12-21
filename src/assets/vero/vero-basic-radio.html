@@ -112,6 +112,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
  <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
  <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
+ <div class="card" id="homeContactsCard"><div class="section-head"><h2>APRS contacts</h2><span class="pill">Address book</span></div><div class="activity-list" id="homeAprsContacts"><div class="item muted">Saved APRS contacts will appear here.</div></div></div>
 </div>
 </section>
 
@@ -407,6 +408,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
+    if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
     renderHomeMap(Array.isArray(s.homeStations)?s.homeStations:[],s.homeLocation||{fixed:false,source:'No GPS fix'},s.batteryPercent,s.signalLevel);
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
@@ -444,6 +446,23 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       body.append(title,detail,when);row.append(body);messageHost.append(row);
     });
   };
+  window.renderHomeContacts=function(contacts){
+    const host=$('homeAprsContacts');if(!host)return;
+    host.replaceChildren();
+    const list=Array.isArray(contacts)?contacts:[];
+    if(!list.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No saved APRS contacts yet. Add contacts in Classic Contacts.';host.append(empty);return;}
+    list.slice(0,8).forEach(contact=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=contact.name||contact.callsign||'Unknown contact';
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=contact.callsign||'';
+      body.append(title,detail);
+      const action=document.createElement('button');action.className='small';action.textContent='Message';
+      action.addEventListener('click',()=>messageContact(contact.callsign));
+      row.append(body,action);host.append(row);
+    });
+  };
+  window.messageContact=function(callsign){if(!callsign)return;send('messageContact',{callsign:String(callsign)});};
   window.renderHomeMap=function(stations,location,battery,signal){
     const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList');
     if(!summary||!gpsHost||!host)return;
