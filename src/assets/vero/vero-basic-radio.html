@@ -211,8 +211,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
    <div class="field" id="appAudioControls" style="margin-top:10px"><label>Received audio volume <span id="appVolumeValue">100%</span></label><div class="range-row"><span>0%</span><input id="appVolume" type="range" min="0" max="1" step="0.01" value="1" disabled oninput="$('appVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'" onchange="setAppVolume(this.value)"><span>100%</span></div><div class="row" style="margin-top:6px"><button id="appMuteButton" class="small" disabled onclick="toggleAppMute()">Mute received audio</button><span class="tiny muted">Software audio level; separate from the radio speaker volume.</span></div></div>
  
-   <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
-   <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
+   <div class="statusline">Uplink monitoring is not currently available in Plus.</div>
    <div class="tiny muted" id="pttStatus" style="margin-top:10px">Connect a radio and enable radio audio to use PTT.</div>
    <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
    <div class="tiny muted" style="margin-top:7px">Hold to transmit; release to stop. PTT uses HTCommander's shared microphone and radio audio pipeline.</div>
@@ -1025,7 +1024,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   };
   // Power controls are enabled after channel-backed settings arrive.
   $('squelch').disabled=false;
-  $('uplink').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
+  document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();
 
   const sstvReceive=document.querySelector('button[onclick="simulateSSTVReceive()"]');if(sstvReceive){sstvReceive.disabled=true;sstvReceive.textContent='SSTV receive unavailable';}const sstvSend=document.querySelector('button[onclick="prepareSSTVTransmission()"]');if(sstvSend){sstvSend.disabled=true;sstvSend.textContent='SSTV transmit unavailable';}
   window.loadChannel=function(i,v){
