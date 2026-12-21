@@ -32,7 +32,13 @@ Queue cancellation, modem encoding, audio handoff, radio key-up, and completed t
 
 ### 5. Other packet sources
 
-The outbox and automatic ACK paths are confirmed direct RF producers. WXBOT and beacon actions enter through separate UI/broker workflows, so they must be traced into their final dispatch paths and moved behind the same gate. Any future telemetry or position packet producer must use that shared authority too. Do not assume a UI-level pause blocks all packet sources.
+The outbox and automatic ACK paths are confirmed direct RF producers. The software beacon handler is a third independent producer: it resolves a radio with an APRS channel and directly dispatches `TransmitDataFrame`. A shared gate must therefore sit below all three producers or be called consistently by each. WXBOT's final RF path still needs an end-to-end trace; do not assume its UI-level scheduling checks are sufficient. Any future telemetry or position packet producer must use that shared authority too.
+
+### 6. Hardware TNC fragment cancellation
+
+The radio driver fragments hardware-TNC frames for transport. `CancelAprsTransmit` marks matching queued fragments deleted, but if a fragment is already in flight it deliberately does not clear the queue. On fragment acknowledgement, the driver advances the queue. The queue cleanup routine only discards deleted/expired entries when the next queued fragment is fragment zero; this avoids dropping the tail of a frame after its first fragment has already been sent.
+
+This is an important safety distinction: cancellation before a frame starts can remove it; cancellation after the first transport fragment is in flight cannot safely be treated as a successful abort. The remaining fragments may need to finish so the radio can reconstruct the complete AX.25 frame. The UI must not offer an "interrupt now" promise for this state. Voice PTT should wait until the whole frame has completed unless a separate, documented radio-level abort is found.
 
 ## Required architecture before APRS-on-B implementation
 
