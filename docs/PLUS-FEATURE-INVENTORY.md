@@ -255,6 +255,22 @@ Before marking radio behavior complete:
 
 At the time this inventory was created, source-level features described above have not all been revalidated in a full build or on physical hardware. Never claim physical-radio validation without a recorded test.
 
+## 9.1 APRS-on-B implementation audit (2026-12-21)
+
+A focused source audit identified the following integration constraints. These are implementation findings, not hardware-test results:
+
+- The Plus radio snapshot resolves A and B independently from `RadioSettings.channelA/channelB`, the channel list, and VFO channel slots. It currently marks the radar active when the resolved B channel name is exactly `APRS`. This is a valid visual cue for the existing memory-channel arrangement, but it is not yet a dedicated APRS-mode state.
+- The current APRS sender does not target a VFO directly. `AprsTab` discovers a connected radio by finding a saved channel named exactly `APRS` (or an APRS satellite lock), then dispatches the existing `SendAprsMessage` workflow with a radio device ID. The APRS send/decoder handlers and routing assumptions therefore need a coordinated extension before B-only mode can work reliably.
+- The existing APRS channel discovery currently scans the whole saved channel list; it does not establish that the APRS channel is assigned to B. The new mode must identify the active B slot and route APRS packet audio to that slot without changing ordinary A operation.
+- Existing voice PTT and software-modem safeguards identify whether VFO A is named APRS. This is intentional for the existing AFSK/audio path, which transmits via A. With APRS moved to B, voice PTT must remain associated with A; however, A-priority receive arbitration and APRS packet-TX protection are separate requirements and are not implemented by that existing A-only check.
+- `AprsFrameEventArgs` currently carries parsed APRS/AX.25 packet data, fragment and historical status, but no explicit receiving radio/VFO identity. Therefore Plus cannot safely infer from an APRS frame alone that it arrived on B, nor distinguish B reception from another source solely using this event payload.
+- The current radio receive snapshot uses `HtStatus` and `RadioSettings` to derive the displayed/receiving VFO. That can support UI indication, but the exact semantics and timing must be verified against the VERO dual-watch firmware before using it as a hard receive gate.
+- `WriteSettings` supports changing channelA/channelB indexes and dual-channel mode. This is a candidate for assigning a pre-existing APRS memory to B, but it does not itself create a channel, tune a free VFO, or prove the radio accepted the requested configuration.
+- The current `VfoTune` helper is A-oriented. No verified B-specific direct-tune command has yet been identified. Do not implement the APRS frequency editor by calling the A-only tune helper or by changing A as a side effect.
+- The existing WXBOT automatic scheduler checks for an available APRS radio and general radio lock, but it does not yet coordinate with A receive activity or a dedicated APRS-on-B transmit lock. Its timer and send path must be integrated with the eventual shared APRS radio-arbitration mechanism.
+
+**Implementation consequence:** Do not add a superficial APRS ON/OFF toggle or frequency editor that only changes local UI state. The next APRS-on-B engineering step is to trace the native APRS transmit/receive handlers and radio audio routing, identify a safe channel-B configuration mechanism, and design one shared arbitration state consumed by APRS messages, WXBOT, beacons, voice PTT, and receive handling. If the radio cannot report per-VFO packet reception or interrupt an active packet transmission, expose that limitation and fail safely rather than promising the requested behavior.
+
 ## 10. HTCommander.plus vs. standard HTCommander — user-facing feature comparison
 
 **Planned / agreed documentation deliverable:** Before public release, create a clear, accurate comparison explaining what HTCommander.plus adds beyond the standard upstream HTCommander experience. Its purpose is to help prospective users decide whether the Plus interface and workflows are useful to them.
