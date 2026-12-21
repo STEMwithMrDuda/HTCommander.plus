@@ -393,6 +393,7 @@ class RadioSettings {
     bool? scan,
     int? squelchLevel,
     int? wxMode,
+    int? noaaCh,
     bool? autoRelayEn,
     int? autoShareLocCh,
   }) {
@@ -421,9 +422,20 @@ class RadioSettings {
       data[5] = (data[5] & 0xE0) | (autoShareLocCh & 0x1F);
       data[11] = (data[11] & 0xF8) | ((autoShareLocCh >> 5) & 0x07);
     }
-    // Weather mode (0=off, 1=monitor, 2=alert) is the top 2 bits of raw byte
-    // 15, i.e. index 10 of the header-stripped write buffer.
-    if (wxMode != null && data.length > 10) {
+    // Weather mode (0=off, 1=monitor, 2=alert) and NOAA channel (0-15)
+    // share raw byte 15: mode occupies bits 7-6, channel bits 5-2.
+    if (noaaCh != null) {
+      RangeError.checkValueInInterval(noaaCh, 0, 15, 'noaaCh');
+      if (data.length <= 10) {
+        throw StateError('Settings block is too short to change NOAA channel');
+      }
+      data[10] = (data[10] & 0xC3) | ((noaaCh & 0x0F) << 2);
+    }
+    if (wxMode != null) {
+      RangeError.checkValueInInterval(wxMode, 0, 3, 'wxMode');
+      if (data.length <= 10) {
+        throw StateError('Settings block is too short to change weather mode');
+      }
       data[10] = (data[10] & 0x3F) | ((wxMode & 0x03) << 6);
     }
     return data;
