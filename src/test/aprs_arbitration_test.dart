@@ -51,13 +51,6 @@ void main() {
   });
 
   test('does not suppress while idle or transmitting', () {
-    final base = <String, Object>{
-      'channelAId': 14,
-      'channelBId': 15,
-      'aprsChannelId': 15,
-      'currentChannelId': 14,
-      'isTransmitting': false,
-    };
     expect(
       shouldSuppressAprsBReceive(
         channelAId: 14, channelBId: 15, aprsChannelId: 15,
@@ -72,7 +65,6 @@ void main() {
       ),
       isFalse,
     );
-    expect(base['channelAId'], 14);
   });
 
   test('does not suppress APRS satellite or ambiguous same-channel setups', () {
