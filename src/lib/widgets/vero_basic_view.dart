@@ -173,6 +173,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         callback: (_, name, data) {
           if (name == 'State' && data == 'Connected') _requestRadioVolume();
           if (name == 'State' && data != 'Connected') {
+            _aprsModeAutoCheckedDeviceId = null;
             _aprsBWriteTimer?.cancel();
             _aprsBWriteTimer = null;
             _pendingAprsBChannelId = null;
@@ -856,7 +857,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
 
     if (saved is! Map || saved['aprsChannelId'] is! num) {
-      if (!automatic) _showMessage('No previous B channel was saved. Change B manually to leave the APRS channel assigned there.');
+      // APRS may have already been on B before Plus first connected, so no
+      // previous assignment is knowable. Fall back to A's voice channel rather
+      // than leaving the mode impossible to turn off or guessing old state.
+      if (b?.name.trim().toUpperCase() == 'APRS' && settings.channelA >= 0) {
+        _setManualVfo(1);
+        _writeRadioSettings(channelB: settings.channelA, dualChannel: 1);
+        _saveAprsModeRecord(radioKey, {'enabled': false});
+        if (!automatic) _showMessage('APRS mode turned off. B now mirrors A because no previous B channel was saved.');
+      } else if (!automatic) {
+        _showMessage('No previous B channel was saved. B was left untouched.');
+      }
       return;
     }
     final savedAprsId = (saved['aprsChannelId'] as num).toInt();
