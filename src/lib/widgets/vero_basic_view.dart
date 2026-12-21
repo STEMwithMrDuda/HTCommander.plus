@@ -578,6 +578,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       return {
         'connected': false,
         'fmRadioSupported': false,
+        'noaaSupported': false,
+        'noaaChannel': null,
+        'weatherMode': 0,
         'pttAvailable': false,
         'freqA': null,
         'freqB': null,
@@ -682,6 +685,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     return {
       'connected': state == 'Connected',
       'fmRadioSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportRadio'] == true),
+      'noaaSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportNoaa'] == true),
+      'noaaChannel': settings?.noaaCh,
+      'weatherMode': settings?.wxMode ?? 0,
       // PTT readiness is owned by the shared Comms controller below.
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
@@ -1320,6 +1326,58 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           },
           store: true,
         );
+        return;
+      }
+      if (action == 'selectNoaaChannel' || action == 'leaveNoaaWeather') {
+        if (widget.deviceId <= 0 ||
+            (_broker.getValue<String>(widget.deviceId, 'State', '') ?? '') != 'Connected') {
+          _showMessage('Connect a radio before using NOAA Weather Radio.');
+          return;
+        }
+        final info = _broker.getValueDynamic(widget.deviceId, 'Info');
+        if (info is! Map || info['supportNoaa'] != true) {
+          _showMessage('This radio does not report native NOAA Weather Radio support.');
+          return;
+        }
+        final rawLock = _broker.getValueDynamic(widget.deviceId, 'LockState');
+        final lock = rawLock is Map
+            ? RadioLockState.fromJson(Map<String, dynamic>.from(rawLock))
+            : null;
+        if (lock?.isLocked == true) {
+          _showMessage('NOAA Weather Radio is unavailable while the radio is locked by another operation.');
+          return;
+        }
+        final settings = _broker.getJsonValue<RadioSettings>(
+          widget.deviceId, 'Settings', RadioSettings.fromJson,
+        );
+        if (settings == null) {
+          _showMessage('Radio settings are not available yet. Try again when connected.');
+          return;
+        }
+        final channel = action == 'leaveNoaaWeather'
+            ? null
+            : parseVeroBridgeInteger(data['channel'], minimum: 0, maximum: 6);
+        if (action == 'selectNoaaChannel' && channel == null) {
+          _showMessage('Choose one of the seven NOAA weather channels.');
+          return;
+        }
+        try {
+          final bytes = settings.toByteArrayWith(
+            noaaCh: channel,
+            wxMode: action == 'leaveNoaaWeather' ? 0 : 1,
+          );
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'WriteSettings',
+            data: bytes,
+            store: false,
+          );
+          _showMessage(action == 'leaveNoaaWeather'
+              ? 'NOAA Weather Radio monitoring turned off.'
+              : 'NOAA Weather Radio set to channel ${channel! + 1}. Receive-only monitoring enabled.');
+        } catch (error) {
+          _showMessage('NOAA Weather Radio setting could not be prepared: $error');
+        }
         return;
       }
       if (action == 'fmRadio') {
