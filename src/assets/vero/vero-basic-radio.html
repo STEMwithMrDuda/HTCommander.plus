@@ -207,7 +207,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   </div>
  </div>
  <div class="stack">
-  <div class="card"><h2>Data & privacy</h2><button class="small" onclick="exportData()">Export prototype data (JSON)</button> <button class="small" onclick="resetData()">Reset sample data</button><p class="notice">This demo stores preferences, channels and simulated messages locally in this browser. No account or server is involved.</p></div>
+  <div class="card"><h2>Data & privacy</h2><p class="notice">Radio configuration, channel data, and application settings are managed by HTCommander. Basic mode does not maintain a separate radio database.</p></div>
   <div class="card"><h2>About this concept</h2><p class="muted">A phone-first control surface for the VERO VR-N7500. It aims to make core radio operation obvious while keeping APRS, channel management and advanced tools discoverable.</p><div class="statusline warn">Prototype only — no Bluetooth, RF transmission, GPS, APRS-IS, RepeaterBook API or Winlink connection.</div></div>
  </div>
 </div>
@@ -374,8 +374,8 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     }
   };
   window.toggleBT=function(){if(connected){toast('Use Advanced mode to disconnect the radio.');return;}send('connect');};
-  window.go=function(page){const tabs={aprs:'APRS',messages:'Comms'};if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
-  window.selectVFO=function(v){selected=v;updateRadio();send('selectVfo',{vfo:v});};
+  window.go=function(page){const tabs={aprs:'APRS',messages:'Comms'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+  window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequency=function(){
     const value=Number($('freqInput').value);
     if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
@@ -391,7 +391,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
   window.cyclePower=function(){toast('Per-VFO transmit power is not exposed by the current HTCommander API.');};
   const originalUpdateRadio=window.updateRadio;
-  window.updateRadio=function(){originalUpdateRadio();['powerA','powerB'].forEach(id=>{const e=$(id);e.innerHTML='N/A<small>Not exposed</small>';e.disabled=true;});$('powerMetaA').textContent='Per-VFO power unavailable';$('powerMetaB').textContent='Per-VFO power unavailable';$('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';};
+  window.updateRadio=function(){originalUpdateRadio();tx=selected;['powerA','powerB'].forEach(id=>{const e=$(id);e.innerHTML='N/A<small>Not exposed</small>';e.disabled=true;});$('powerMetaA').textContent='Per-VFO power unavailable';$('powerMetaB').textContent='Per-VFO power unavailable';$('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';$('followBtn').disabled=true;$('followBtn').textContent='TX follow unavailable';};
   window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
   window.simulatePTT=function(){toast('PTT is not connected: no verified transmit command is exposed by the existing radio panel API.');};
   $('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';
