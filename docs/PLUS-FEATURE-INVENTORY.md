@@ -950,3 +950,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Further source tracing found additional persisted credentials that are **not** in `DataBroker._secretKeys`: `WinlinkPassword` (used by `WinlinkClient` for password challenges), `AllStarWtToken`, `AllStarPassword`, and `AllStarNodePassword`. These should be migrated to the secure store with backward-compatible migration. They are simple string values and can use the current string secret path.
 - A more complex case exists in the persisted `AllStarNodes` collection: `AllStarNode.iaxSecret` is serialized into each node's JSON (`Secret` field). Do not add the whole list to the current secret allowlist yet: `_persistSecret` currently converts non-strings with `toString()`, and `loadSecrets` currently restores secrets as strings, which would break the list's runtime type. A typed JSON-secret encoding/decoding migration or a separate per-node secret store is needed.
 - `EchoLinkClient` accepts a `localPassword`, but the persisted source/key was not yet identified; continue tracing before deciding whether it is a stored credential.
+
+
+### Radio lock enforcement remediation — WriteChannel event bypass (2026-12-21)
+
+- **Fix committed; validation pending:** the central `Radio._onWriteChannelEvent` handler now rejects channel-write broker events while any radio lock is active. Internal lock setup remains valid because it calls `setChannel` directly; the guard is intentionally at the UI/event boundary rather than inside the shared low-level method.
+- Added a regression test that acquires an APRS lock, verifies a `WriteChannel` event produces no transport write, unlocks, then verifies the same event is accepted. This is an **inherited upstream defect** fixed in the Plus branch.
+- Keep the finding open until the full Flutter suite and Android debug build pass. Also audit other broker-level mutation events for equivalent lock bypasses; this targeted fix does not claim the entire lock surface is complete.
