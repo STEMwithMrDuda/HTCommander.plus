@@ -1019,8 +1019,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final settings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
-          final channels = _broker.getJsonListValue<RadioChannelInfo>(
-            widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+          final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
           );
           final level = (data['level'] as num?)?.toInt();
           if (settings == null || channels == null || level == null ||
