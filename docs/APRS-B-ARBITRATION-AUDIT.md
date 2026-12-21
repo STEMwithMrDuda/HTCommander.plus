@@ -4,6 +4,8 @@
 **Branch:** `feature/vero-basic-interface`  
 **Status:** Source audit; no radio hardware validation performed.
 
+**Automated validation update (2026-12-21):** GitHub Actions run [50861726652](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50861726652), on commit `6a5738e`, passed Flutter static analysis and all 2,261 Flutter tests. This does not validate RF behavior, firmware timing, or a platform package build.
+
 ## Findings
 
 ### 1. Outgoing APRS messages
@@ -66,7 +68,7 @@ This is an important safety distinction: cancellation before a frame starts can 
 - Verify whether any native command can stop an active packet transmission.
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
-**Status update:** APRS-on-B frequency editing, hardware-TNC/voice PTT arbitration, firmware position-beacon suppression, PTT VFO-A selection, an A-priority RF receive gate, and software-modem queued-packet voice-PTT deferral are implemented at source level. The software-modem regression tests have been added but not executed. Physical-radio behavior, active PCM interruption/completion, and dual-watch timing remain unverified.
+**Status update:** APRS-on-B frequency editing, hardware-TNC/voice PTT arbitration, firmware position-beacon suppression, PTT VFO-A selection, an A-priority RF receive gate, and software-modem queued-packet voice-PTT deferral are implemented at source level. The software-modem regression tests have been added and passed in CI run 50861726652. Physical-radio behavior, active PCM interruption/completion, and dual-watch timing remain unverified.
 
 
 ## Additional PTT and WXBOT path audit (2026-12-21)
@@ -112,7 +114,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The shared pure predicate deliberately fails open for unknown/stale receive status when no voice hold is active, legacy APRS-on-A, APRSSat, or a current channel other than A. APRS-IS and historical packet loading use separate paths and are not suppressed by this RF-only check.
 - **Implemented (source-level):** The hardware TNC send boundary uses the live typed radio settings/status to pause queued APRS-on-B while A is receiving.
 - Software-modem PCM receive routing is already channel-tag aware: `AudioDataAvailable` uses the stream's channel name first, selecting the APRS modem only for channel name `APRS`; stale current-channel state is only a fallback when the stream is unnamed. Thus an A-channel voice audio stream is not intentionally fed into the APRS decoder.
-- Existing tests verify dual-watch UI follows reported current channel and receive flags. New pure predicate tests cover positive A receive, B receive, legacy APRS-on-A, idle/TX, APRSSat, same-channel ambiguity, missing APRS channel, and active voice-transmit hold with stale status. Flutter tests have not yet been executed; radio hardware validation remains outstanding.
+- Existing tests verify dual-watch UI follows reported current channel and receive flags. New pure predicate tests cover positive A receive, B receive, legacy APRS-on-A, idle/TX, APRSSat, same-channel ambiguity, missing APRS channel, and active voice-transmit hold with stale status. Flutter tests passed in CI run 50861726652; radio hardware validation remains outstanding.
 
 
 ## APRS-on-B frequency editing implementation (2026-12-21)
@@ -129,7 +131,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 
 - `Radio.setChannel` now retains the requested channel record metadata by channel ID until the matching `WRITE_RF_CH` acknowledgement arrives. The radio publishes a `ChannelWriteResult` event containing channel ID, success/status, and requested RX/TX frequencies, then performs the existing readback after success.
 - Plus correlates the acknowledgement to the requested APRS B frequency, so an unrelated power-setting write to the same channel cannot falsely confirm the frequency change. A rejected write is reported, a missing acknowledgement times out, and the displayed frequency remains derived from radio-confirmed channel state.
-- Pending write metadata is cleared on radio disconnect. The source change has not yet been Flutter-analyzed or hardware-tested.
+- Pending write metadata is cleared on radio disconnect. The source change passed Flutter analysis and automated tests in CI run 50861726652; hardware testing remains outstanding.
 
 
 ## Hardware-TNC / voice PTT interlock implementation (2026-12-21)
@@ -139,7 +141,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - Physical-radio PTT claims the radio voice hold before VFO-A selection, preventing a concurrent B/C selection while the Settings readback is pending. The hold remains through microphone PCM and the existing 500 ms post-release drain until `TransmitVoicePCM {hold:false}`. The radio pauses queued TNC fragments and the APRS receive handler suppresses B RF side effects while that hold is active.
 - Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
 - This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. A further source-level gate now pauses the software-modem packet queue during voice PTT, holds a bundle whose encoding finishes during PTT, and informs XARA/VARA that the radio is busy. This prevents queued/not-yet-handed software packet audio from starting over voice. It does not provide a verified abort or completion signal for a PCM burst already handed to the radio; PTT admission against that already-dispatched software burst remains a limitation. Physical PTT now selects A and waits for Settings readback before PCM, but actual RF VFO behavior still needs hardware confirmation. Firmware-originated position beacons are now suppressed in APRS-on-B by withholding position-notification registration.
-- Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
+- Validation completed in CI: Flutter analysis and the full automated test suite passed in run 50861726652. Still required: radio hardware tests for queued-vs-in-flight PTT behavior and firmware confirmation of voice VFO selection.
 
 
 ## APRS-on-B A-priority receive/transmit gate (2026-12-21)
@@ -148,7 +150,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The hardware-TNC queue uses the live typed radio settings/status to defer an APRS frame before its first fragment is handed to the radio while A is receiving.
 - `AprsHandler` applies the same predicate to incoming `UniqueDataFrame` events before decoding. This prevents suppressed APRS-on-B RF frames from entering APRS history, message events, automatic ACK generation, or notifications while A is actively receiving.
 - APRS-IS and historical packets are unaffected because they do not pass through this live RF frame gate.
-- New unit tests cover the pure predicate. Flutter tests/analyzer and physical dual-watch tests are still required. The implementation depends on the firmware's `HtStatus.currChId` and `isInRx` accurately reflecting the active receiving VFO.
+- New unit tests cover the pure predicate and passed in CI run 50861726652; physical dual-watch tests are still required. The implementation depends on the firmware's `HtStatus.currChId` and `isInRx` accurately reflecting the active receiving VFO.
 
 
 ## Software-modem / voice ownership gate (2026-12-21)
@@ -158,11 +160,11 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - Previously encoded PCM is not released until the voice hold clears and channel-clear checks pass. The same hold is combined with actual receive activity for XARA and VardeFM channel-access inputs.
 - The voice hold is initialized from the broker's stored state when a modem pipeline is created, avoiding a missed hold when a pipeline is created after PTT starts.
 - **Limitation:** Once a software-modem PCM burst has already been dispatched to the radio audio path, the inspected protocol exposes no reliable completion callback or abort command. This change does not claim that such a burst can be safely interrupted or that PTT will always wait for its final RF tail. APRS-on-B currently uses the hardware-TNC fallback, so this caveat principally affects legacy software-modem operation.
-- **Validation:** Source-level checks only. Dart analysis, Flutter tests, radio runtime, and hardware verification have not been performed.
+- **Validation:** Source-level checks plus successful Flutter analysis and full automated test suite in CI run 50861726652. Radio runtime and hardware verification have not been performed.
 
 
 ## Software-modem voice-PTT regression coverage (2026-12-21)
 
 - **Tests added:** `software_modem_rx_gate_test.dart` now exercises the radio-scoped `VoiceTransmitHeld` event for AFSK1200, AFSK1200Dart, and XARA. Each case queues a packet while voice owns the radio, asserts that no PCM transmit starts during the hold, then releases the hold and verifies the packet resumes.
-- **Not executed:** Flutter/Dart tooling is unavailable in the current development environment. The tests are source-reviewed only and must be run in a Flutter-enabled environment.
+- **Executed:** The tests passed in GitHub Actions run 50861726652 (2,261 total Flutter tests passed).
 - **Scope:** These tests cover queued/not-yet-handed packets. They do not establish an abort or completion signal for PCM already dispatched to the radio.
