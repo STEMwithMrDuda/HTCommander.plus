@@ -127,18 +127,40 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final b = settings == null ? null : channel(settings.channelB);
     final freqModeActive = _broker.getValue<bool>(widget.deviceId, 'FreqModeActive', false) ?? false;
     final freqModeHz = _broker.getValue<int>(widget.deviceId, 'FreqModeFreq', 0) ?? 0;
-    final freqAHz = freqModeActive && freqModeHz > 0 ? freqModeHz : a?.rxFreq;
+
+    // Prefer the radio's actual VFO frequency fields. Channel records are only
+    // fallbacks: a VFO can be tuned independently of its channel assignment.
+    var freqAHz = settings != null && settings.vfo1FreqHz > 0
+        ? settings.vfo1FreqHz
+        : a?.rxFreq;
+    var freqBHz = settings != null && settings.vfo2FreqHz > 0
+        ? settings.vfo2FreqHz
+        : b?.rxFreq;
+
+    // Frequency mode belongs to the VFO selected by the radio firmware.
+    // Do not always overwrite A; VFO X identifies which VFO is in frequency mode.
+    if (freqModeActive && freqModeHz > 0 && settings != null) {
+      if (settings.vfoX == 2) {
+        freqBHz = freqModeHz;
+      } else {
+        freqAHz = freqModeHz;
+      }
+    }
+
     final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
     String? rxVfo;
-    final htStatus = status;
-    if (htStatus != null && htStatus.isInRx && settings != null) {
-      if (htStatus.currChId == settings.channelA) rxVfo = 'A';
-      if (htStatus.currChId == settings.channelB) rxVfo = 'B';
+    if (settings != null && status != null) {
+      final displayedVfo = status.displayedVfo(settings);
+      // Keep manual VFO selection distinct from the temporary receive highlight.
+      if (displayedVfo != settings.doubleChannel &&
+          (displayedVfo == 1 || displayedVfo == 2)) {
+        rxVfo = displayedVfo == 2 ? 'B' : 'A';
+      }
     }
     return {
       'connected': state == 'Connected',
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
-      'freqB': b == null ? null : b.rxFreq / 1000000,
+      'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
       'selected': selected,
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
@@ -197,13 +219,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo == 'B' ? 2 : 1, store: false);
           break;
         case 'tune':
-          final freqHz = (data['freqHz'] as num?)?.toInt();
-          if (freqHz == null) return;
-          _broker.dispatch(
-            deviceId: widget.deviceId,
-            name: 'VfoTune',
-            data: {'freqHz': freqHz, 'am': false, 'wide': false},
-            store: false,
+          // HTCommander currently exposes channel selection and frequency-mode
+          // status here, but no verified direct VFO-tune command. Never dispatch
+          // a guessed broker event that could be silently ignored by the radio.
+          _showMessage(
+            'Direct frequency tuning is not available through the current HTCommander API. Load a saved channel instead.',
           );
           break;
         case 'dualWatch':
