@@ -51,6 +51,9 @@ A source-level implementation is not proof of successful hardware behavior. Do n
 - **Implemented (source-level):** When APRS is assigned to B, its displayed frequency opens the keypad and can be changed by writing the actual APRS memory-channel record; the UI waits for the radio's channel-write acknowledgement/readback before the display changes.
 - **Implemented (source-level; hardware validation pending):** General-purpose direct keypad tuning of VFO B uses the paired hidden slot 253, selects B in the same settings write, and restores the previous regular B memory when leaving free-tune. The slot pairing is inferred from the radio's reserved VFO channel-ID range and still requires physical confirmation.
 - **Implemented (source-level):** Top A/B frequency visibility and channel selection behavior from the approved design.
+- **Implemented (source-level):** Each stacked VFO card now owns its numeric MHz entry, keypad shortcut, tuning-step selector, and step-down/step-up controls; no separate tuning panel is required.
+- **Implemented (source-level):** Squelch is placed directly above the A/B cards, with Scan beside Dual Watch.
+- **Implemented (source-level):** The TX indicator distinguishes voice transmission on A from APRS packet operation on B when APRS mode is enabled.
 
 ### 2.2 Themes
 All themes are CSS-only; Traditional Amateur Radio is the default.
@@ -94,6 +97,7 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 
 ### 3.3 Power, scan, dual-watch, squelch
 - **Implemented (source-level):** Per-VFO L/M/H selector based on verified channel power flags and existing WriteChannel workflow.
+- **Implemented (source-level):** Scan and Dual Watch are adjacent on the main Radio screen; squelch is available above the stacked VFO cards.
 - Nominal VERO labels: Low 8 W, Medium 25 W, High 50 W VHF / 40 W UHF.
 - Power control is unavailable for free-tune slots without a loaded memory channel or fixed-power channels.
 - **Implemented (source-level):** Dual-watch, scan, and squelch controls use existing WriteSettings serialization.

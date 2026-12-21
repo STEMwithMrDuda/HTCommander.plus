@@ -58,6 +58,19 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 @media(prefers-reduced-motion:reduce){#freqCardB.aprs-mode:after{animation:none;opacity:.18}}
 
 .radio-vfo .freq-head{align-items:flex-start}
+.vfo-inline-tuning{display:grid;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.vfo-frequency-entry{display:flex;gap:7px;align-items:center}
+.vfo-frequency-entry input{min-width:0;font-size:17px;font-variant-numeric:tabular-nums;padding:8px 9px}
+.vfo-frequency-entry button{flex:0 0 auto}
+.vfo-step-row{display:grid;grid-template-columns:1fr minmax(100px,.9fr) 1fr;gap:7px;align-items:center}
+.vfo-step-row button{padding:8px;font-size:18px}
+.vfo-step-row select{padding:8px 5px;font-size:12px}
+.radio-squelch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:11px}
+.radio-squelch label{margin:0;white-space:nowrap}
+.radio-squelch input{flex:1;min-width:100px}
+.radio-mode-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.radio-mode-actions button{min-height:44px}
+@media(max-width:600px){.vfo-step-row{grid-template-columns:1fr 1.2fr 1fr}.vfo-frequency-entry input{font-size:16px}}
 .radio-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .radio-ops button{min-height:46px}
 .range-row{display:flex;align-items:center;gap:10px}
@@ -136,39 +149,45 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div class="radio-layout">
  <div class="card">
   <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
+  <div class="radio-squelch">
+   <label for="squelch">Squelch <b id="squelchValue">5</b></label><span class="tiny muted">0</span>
+   <input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value" onchange="setSquelch(this.value)">
+   <span class="tiny muted">15</span>
+  </div>
   <div class="radio-vfos">
    <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
     <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
     <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
+    <div class="vfo-inline-tuning">
+     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" placeholder="146.520"><button class="small primary" onclick="applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="openKeypadFor('A',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
+    </div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
     <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
     <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();setAprsDefaultFrequency()">Set to default frequency</button></div>
-    <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
+    <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
+    <div class="vfo-inline-tuning">
+     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" placeholder="446.000"><button class="small primary" onclick="applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="openKeypadFor('B',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
+    </div>
    </div>
   </div>
-  <div class="row wrap" style="margin-top:10px"><button class="grow" id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button></div>
-  <div class="row wrap" style="margin-top:8px"><button class="grow" id="aprsModeBtn" onclick="toggleAprsMode()" disabled>APRS on B: Waiting for radio</button></div>
+  <div class="radio-mode-actions"><button id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button></div>
+  <div class="row wrap" style="margin-top:8px"><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button><button class="grow" id="aprsModeBtn" onclick="toggleAprsMode()" disabled>APRS on B: Waiting for radio</button></div>
   <div class="statusline warn" style="margin-top:10px" id="txNotice">TX status: waiting for radio status.</div>
    
   <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive activity are shown from live radio status. Manual A/B selection takes priority.</div>
  </div>
  <div class="radio-side">
-  <div class="card">
-   <h3>Tuning</h3>
-   <div class="field"><label>Selected VFO · direct frequency (MHz)</label><input id="freqInput" inputmode="decimal" value="" placeholder="146.520"></div>
-   <div class="row"><button class="primary grow" onclick="applyFrequency()">Set frequency</button><button onclick="openKeypad()">Keypad</button></div>
-   <div class="field" style="margin-top:10px"><label>Tuning step</label><select id="step" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
-   <div class="tune-row"><button onclick="tune(-1)">−</button><button onclick="tune(0)">◎</button><button onclick="tune(1)">+</button></div>
-  </div>
-  <div class="card">
+   <div class="card">
    <h3>Radio controls</h3>
-   <div class="radio-ops"><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
+   <div class="radio-ops"><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">Audio settings</button></div>
    <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
    <div class="field" id="appAudioControls" style="margin-top:10px"><label>Received audio volume <span id="appVolumeValue">100%</span></label><div class="range-row"><span>0%</span><input id="appVolume" type="range" min="0" max="1" step="0.01" value="1" disabled oninput="$('appVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'" onchange="setAppVolume(this.value)"><span>100%</span></div><div class="row" style="margin-top:6px"><button id="appMuteButton" class="small" disabled onclick="toggleAppMute()">Mute received audio</button><span class="tiny muted">Software audio level; separate from the radio speaker volume.</span></div></div>
-   <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value"><span id="squelchValue">5</span><span>15</span></div></div>
+ 
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
    <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
@@ -288,8 +307,9 @@ function updateRadio(){
   $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
  }
  $('miniAf').textContent=fmt(fa);$('miniBf').textContent=fmt(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
- $('freqInput').value=fmt(selected==='A'?fa:fb);$('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
- $('txNotice').textContent='TX destination: '+tx+'. Selected VFO: '+selected+'. This is not a live transmit indicator.';
+ for(const v of ['A','B']){const entry=$('freqEntry'+v),value=v==='A'?fa:fb;if(entry&&document.activeElement!==entry)entry.value=value>0?fmt(value):'';}
+ $('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
+ $('txNotice').textContent='Voice TX VFO: '+tx+'.';
 }
 window.fa=0;window.fb=0;
 function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
@@ -302,7 +322,7 @@ function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);retu
 function toggleSquelch(){toast('Adjust squelch with the slider.');}
 
 function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';$('showVfoStrip').checked=on;localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
- function setDefaultStep(value){if(!['.005','.00625','.010','.0125','.025','.050','.100'].includes(String(value)))return;$('step').value=String(value);$('defaultStep').value=String(value);localStorage.setItem('veroDefaultStep',String(value))}
+ function setDefaultStep(value){if(!['.005','.00625','.010','.0125','.025','.050','.100'].includes(String(value)))return;['stepA','stepB'].forEach(id=>{if($(id))$(id).value=String(value)});$('defaultStep').value=String(value);localStorage.setItem('veroDefaultStep',String(value))}
 function setAprsView(v){$('aprsMapView').style.display=v==='map'?'block':'none';$('aprsListView').style.display=v==='list'?'grid':'none';$('mapTab').classList.toggle('active',v==='map');$('listTab').classList.toggle('active',v==='list')}
 function stationInfo(name,detail){showModal(`<div class="modalhead"><h2>${name}</h2><button class="small" onclick="closeModal()">Close</button></div><p class="muted">${detail}</p><button class="primary" onclick="closeModal();go('aprs')">Open APRS composer</button>`)}
 
@@ -312,9 +332,9 @@ function splitCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){l
 function setTx(v){tx=v;selected=v;updateRadio();toast('Transmit VFO set to '+v+' (simulated).')}
 function swapVFO(){let t=fa;fa=fb;fb=t;updateRadio();toast('A/B frequencies swapped.')}
 function toggleDW(){dw=!dw;updateRadio()}
-function applyFrequency(){let v=Number($('freqInput').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Enter a valid frequency in MHz.');return}if(selected==='A')fa=v;else fb=v;updateRadio()}
+function applyFrequency(){let v=Number($('freqEntry'+selected)?.value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Enter a valid frequency in MHz.');return}if(selected==='A')fa=v;else fb=v;updateRadio()}
 function tune(dir){let step=Number($('step').value);if(dir===0){toast('Center tune is not available in simulation.');return}if(selected==='A')fa=Math.round((fa+dir*step)*1000000)/1000000;else fb=Math.round((fb+dir*step)*1000000)/1000000;updateRadio()}
-function openKeypad(){editingFreq=selected;let val=$('freqInput').value;showModal(`<div class="modalhead"><h2>Frequency keypad · VFO ${editingFreq}</h2><button class="small" onclick="closeModal()">✕</button></div><input id="keyVal" inputmode="decimal" value="${val}" style="font-size:24px;text-align:center;margin-bottom:12px"><div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="keyPress('${k}')">${k}</button>`).join('')}</div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="commitKey()">Set frequency</button></div>`)}
+function openKeypad(){editingFreq=selected;let val=$('freqEntry'+editingFreq)?.value||fmt(editingFreq==='A'?fa:fb);showModal(`<div class="modalhead"><h2>Frequency keypad · VFO ${editingFreq}</h2><button class="small" onclick="closeModal()">✕</button></div><input id="keyVal" inputmode="decimal" value="${val}" style="font-size:24px;text-align:center;margin-bottom:12px"><div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="keyPress('${k}')">${k}</button>`).join('')}</div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="commitKey()">Set frequency</button></div>`)}
 function keyPress(k){let e=$('keyVal');if(k==='⌫')e.value=e.value.slice(0,-1);else if(k==='.'&&!e.value.includes('.'))e.value+='.';else if(k!=='.')e.value+=k}
 function commitKey(){let v=Number($('keyVal').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Invalid frequency.');return}if(editingFreq==='A')fa=v;else fb=v;selected=editingFreq;closeModal();updateRadio()}
 
@@ -443,6 +463,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(s.powerB!==undefined)nativePower.B=s.powerB==null?null:Number(s.powerB);
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
+    updateRadio();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
     if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
@@ -463,14 +484,14 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const appValue=$('appVolumeValue');
       if(volume&&typeof s.appVolume==='number'){volume.value=String(Math.max(0,Math.min(1,s.appVolume)));if(appValue)appValue.textContent=Math.round(Number(volume.value)*100)+'%';}
     }
-    if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
+    if(s.transmitting!==undefined){const voiceTx=aprsOnB?'A':selected;$('txMini').textContent='TX: '+voiceTx+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission on the voice path.':(aprsOnB?'Voice PTT: A · APRS packets: B.':'Voice TX VFO: '+voiceTx+'.');}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
       renderChannels();
     }
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
     if(s.freqB==null){$('freqB').textContent='—';$('miniBf').textContent='—';}
-    if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null))$('freqInput').value='';
+    if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null)){const entry=$('freqEntry'+selected);if(entry&&document.activeElement!==entry)entry.value='';}
   };
   window.renderHomeAprs=function(snapshot){
     const activityHost=$('homeActivityList'),messageHost=$('homeRecentMessages');
@@ -782,14 +803,15 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
 
   window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
   window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
-  window.applyFrequency=function(){
-    const value=Number($('freqInput').value);
-    if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
+  window.applyFrequencyFor=function(v){
+    const value=Number($('freqEntry'+v)?.value);
+    if(!Number.isFinite(value)||value<=0||value>1000){toast('Enter a valid frequency in MHz.');return;}
     const freqHz=Math.round(value*1000000);
-    if(selected==='A')send('tune',{freqHz,vfo:'A'});
+    if(v==='A')send('tune',{freqHz,vfo:'A'});
     else if(aprsOnB)send('tuneAprsB',{freqHz});
     else send('tune',{freqHz,vfo:'B'});
   };
+  window.applyFrequency=function(){applyFrequencyFor(selected);};
   // The modal keypad must use the same validated native tuner as the inline
   // frequency field; never let a local HTML edit masquerade as a radio tune.
   window.commitKey=function(){
@@ -802,16 +824,17 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     closeModal();
   };
 
-  window.tune=function(dir){
-    const base=selected==='A'?fa:fb;
-    if(!(base>0)){toast('Connect a radio and load the selected VFO before tuning.');return;}
-    if(dir===0){toast('Center tune is not available for the live radio.');return;}
-    const step=Number($('step').value);
-    const freqHz=Math.round((base+dir*step)*1000000);
-    if(selected==='A')send('tune',{freqHz,vfo:'A'});
+  window.tuneVfo=function(v,dir){
+    const base=v==='A'?fa:fb,step=Number($('step'+v)?.value||.025);
+    if(!(base>0)){toast('Connect a radio and load VFO '+v+' before tuning.');return;}
+    const next=base+dir*step;
+    if(!(next>0)){toast('Frequency must remain above zero.');return;}
+    const freqHz=Math.round(next*1000000);
+    if(v==='A')send('tune',{freqHz,vfo:'A'});
     else if(aprsOnB)send('tuneAprsB',{freqHz});
     else send('tune',{freqHz,vfo:'B'});
   };
+  window.tune=function(dir){if(dir!==0)tuneVfo(selected,dir);};
   window.setAprsDefaultFrequency=function(){
     if(!aprsOnB)return;
     send('setAprsDefaultFrequency');
@@ -822,11 +845,13 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     send('saveAprsDefaultFrequencySetting',{freqHz:Math.round(value*1000000)});
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.toggleScan=function(){send('scan',{enabled:!scanOn});};
+  window.setSquelch=function(value){const level=Number(value);if(!Number.isInteger(level)||level<0||level>15)return;send('squelch',{level});};
   window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
   const originalUpdateRadio=window.updateRadio;
   window.updateRadio=function(){
-    originalUpdateRadio();tx=selected;
+    tx=aprsOnB?'A':selected;originalUpdateRadio();
     for(const v of ['A','B']){
       const level=nativePower[v],button=$('power'+v),meta=$('powerMeta'+v);
       const fixed=nativePower['fixed'+v];
@@ -842,6 +867,9 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     }
     $('pttButton').textContent=pttHeld?'PTT REQUESTED · HOLD':'PUSH TO TALK · HOLD';
     $('pttButton').disabled=!pttAvailable;$('pttButton').style.opacity=pttAvailable?'1':'.55';
+    $('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');
+    const voiceTx=aprsOnB?'A':selected;tx=voiceTx;$('txMini').textContent='TX: '+voiceTx;
+    $('txNotice').textContent=aprsOnB?'Voice PTT: A · APRS packets: B.':'Voice TX VFO: '+voiceTx+'.';
     $('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');
   };
   window.cyclePower=function(v){
@@ -850,7 +878,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(nativePower['fixed'+v]){toast('Transmit power is fixed for this channel.');return;}
     send('setPower',{vfo:v,level:(current+1)%3});
   };
-  window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
+  window.toggleScan=function(){send('scan',{enabled:!scanOn});};
   let pttHeld=false;
   window.startPtt=function(event){
     if(pttHeld||!pttAvailable)return;
@@ -870,7 +898,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     send('pttStop');
   };
   // Power controls are enabled after channel-backed settings arrive.
-  $('squelch').disabled=false;$('squelch').addEventListener('change',()=>send('squelch',{level:Number($('squelch').value)}));const sq=document.querySelector('button[onclick="toggleSquelch()"]');if(sq){sq.disabled=true;sq.textContent='Squelch level';}
+  $('squelch').disabled=false;
   $('uplink').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
 
   const sstvReceive=document.querySelector('button[onclick="simulateSSTVReceive()"]');if(sstvReceive){sstvReceive.disabled=true;sstvReceive.textContent='SSTV receive unavailable';}const sstvSend=document.querySelector('button[onclick="prepareSSTVTransmission()"]');if(sstvSend){sstvSend.disabled=true;sstvSend.textContent='SSTV transmit unavailable';}
