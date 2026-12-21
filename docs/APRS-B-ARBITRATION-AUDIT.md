@@ -67,3 +67,26 @@ This is an important safety distinction: cancellation before a frame starts can 
 - End-to-end tests covering messages, ACKs, WXBOT, beacons, and other RF APRS producers through the shared gate.
 
 **No APRS-on-B routing, receive arbitration, or packet-interrupt behavior is claimed as implemented or hardware-verified by this audit.**
+
+
+## Additional PTT and WXBOT path audit (2026-12-21)
+
+### Voice PTT path
+
+- `CommsTab._canPtt` currently requires audio enabled, a connected current radio, microphone support, no radio usage lock, VFO A not named `APRS`, and no other active voice transmission.
+- `_startPtt` rechecks that predicate before opening the PTT forwarding window. Microphone PCM is then dispatched as `TransmitVoicePCM` to the currently selected radio device; it carries no explicit VFO/channel selector. The physical radio's voice transmit selection therefore depends on the radio's live A/B state and firmware behavior, not on a channel ID in the PTT event.
+- This existing A-is-APRS guard is appropriate for the legacy AFSK-on-A path, but it is not an APRS-on-B arbitration mechanism. It does not inspect A receive activity, an APRS packet in progress, or a dedicated APRS mode state.
+- Do not remove the legacy A guard globally: non-Plus/Classic workflows and existing A-based APRS/software-modem use still need their protection. A future Plus B mode needs an explicit voice-A route/eligibility signal and a shared packet arbiter, while preserving the legacy guard for A-assigned APRS.
+- The 500 ms post-PTT PCM drain means voice transmission ownership persists briefly after pointer release. Arbitration must retain the voice-priority hold until `TransmitVoicePCM {hold:false}` is dispatched after the drain, not merely until the UI button is released.
+- No code evidence found in this pass proves that `TransmitVoicePCM` explicitly selects VFO A. This must be established from radio protocol/firmware behavior before claiming voice always keys A in dual-channel mode.
+
+### WXBOT path
+
+- Manual Plus WXBOT requests reuse the existing APRS weather-report composition/sending path.
+- Automatic Plus requests read the saved WXBOT location, time and report settings, create an APRS message addressed to `WXBOT`, and are explicitly RF-only; the scheduler does not use APRS-IS as a fallback.
+- Both manual and automatic requests ultimately enter the APRS message workflow/outbox. Consequently, they can inherit a central gate only if that gate is applied at the actual RF dispatch boundary (not just in the Plus scheduler).
+- The existing automatic scheduler has a pending-request timeout, but no A receive/PTT arbitration of its own. A queued WXBOT request must remain queued/deferred or report a clear unavailable result while A has priority; it must not silently switch to Internet.
+
+### Engineering consequence
+
+The safest initial integration point remains the radio-scoped RF dispatch boundary, with a separately tracked voice hold spanning the complete PCM drain. UI-level PTT checks alone cannot protect automatic ACKs, beacons, outbox retries, and WXBOT. Before implementation, verify the physical radio's PTT VFO selection in dual-watch and whether native status/transport can distinguish APRS packet TX from voice TX at the required boundary.
