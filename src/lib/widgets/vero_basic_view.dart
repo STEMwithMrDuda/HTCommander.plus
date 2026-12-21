@@ -77,6 +77,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   GpsData? _serialGps;
   RadioPosition? _radioGps;
   int? _pendingAprsBChannelId;
+  Timer? _aprsBWriteTimer;
 
   @override
   void initState() {
@@ -105,6 +106,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void didUpdateWidget(covariant VeroBasicView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.deviceId != widget.deviceId) {
+      _aprsBWriteTimer?.cancel();
+      _aprsBWriteTimer = null;
+      _pendingAprsBChannelId = null;
       _followTimer?.cancel();
       _followTimer = null;
       if (_followActiveVfo != null &&
@@ -155,6 +159,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       callback: (_, name, data) {
         if (name == 'State' && data == 'Connected') _requestRadioVolume();
         if (name == 'State' && data != 'Connected') {
+          _aprsBWriteTimer?.cancel();
+          _aprsBWriteTimer = null;
           _pendingAprsBChannelId = null;
         }
         if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
@@ -1050,6 +1056,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _showMessage('Connect a radio and enter a valid frequency.');
       return;
     }
+    if (_pendingAprsBChannelId != null) {
+      _showMessage('Wait for the radio to confirm the previous APRS frequency change.');
+      return;
+    }
     final lock = _broker.getValueDynamic(widget.deviceId, 'LockState');
     if (lock is Map &&
         (lock['isLocked'] == true || lock['IsLocked'] == true)) {
@@ -1096,6 +1106,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       data: channel.copyWith(rxFreq: frequencyHz, txFreq: frequencyHz),
       store: false,
     );
+    _aprsBWriteTimer?.cancel();
+    _aprsBWriteTimer = Timer(const Duration(seconds: 8), () {
+      if (_pendingAprsBChannelId != channel.channelId) return;
+      _pendingAprsBChannelId = null;
+      _aprsBWriteTimer = null;
+      _showMessage('No confirmation was received from the radio. The displayed frequency was not changed.');
+    });
     _showMessage('APRS frequency change requested. The display updates after the radio confirms it.');
   }
 
@@ -1103,6 +1120,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (data is! Map || _pendingAprsBChannelId == null) return;
     final channelId = (data['channelId'] as num?)?.toInt();
     if (channelId != _pendingAprsBChannelId) return;
+    _aprsBWriteTimer?.cancel();
+    _aprsBWriteTimer = null;
     _pendingAprsBChannelId = null;
     if (data['success'] != true) {
       final status = (data['status'] as num?)?.toInt();
@@ -1120,6 +1139,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   @override
   void dispose() {
+    _aprsBWriteTimer?.cancel();
+    _aprsBWriteTimer = null;
+    _pendingAprsBChannelId = null;
     _followTimer?.cancel();
     if (_followActiveVfo != null &&
         (_manualVfoIndex == 1 || _manualVfoIndex == 2) &&
