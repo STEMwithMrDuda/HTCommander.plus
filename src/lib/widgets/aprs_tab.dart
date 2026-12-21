@@ -1171,6 +1171,36 @@ class _AprsTabState extends State<AprsTab>
     _publishPlusAprsSnapshot();
   }
 
+  String _plusPacketTypeLabel(PacketDataType type) {
+    switch (type) {
+      case PacketDataType.message:
+        return 'Message';
+      case PacketDataType.position:
+      case PacketDataType.positionMsg:
+      case PacketDataType.positionTime:
+      case PacketDataType.positionTimeMsg:
+      case PacketDataType.micE:
+      case PacketDataType.micECurrent:
+      case PacketDataType.micEOld:
+      case PacketDataType.tmd700:
+        return 'Position report';
+      case PacketDataType.weatherReport:
+      case PacketDataType.peetBrosUII1:
+      case PacketDataType.peetBrosUII2:
+        return 'Weather report';
+      case PacketDataType.status:
+        return 'Station status';
+      case PacketDataType.telemetry:
+        return 'Telemetry';
+      case PacketDataType.object:
+        return 'Object report';
+      case PacketDataType.beacon:
+        return 'Beacon';
+      default:
+        return 'APRS packet';
+    }
+  }
+
   /// Publishes a small, presentation-only snapshot for the Plus Home widgets.
   /// The Classic APRS views remain the source of truth for full message history,
   /// delivery state, filtering, and conversation actions.
@@ -1198,10 +1228,17 @@ class _AprsTabState extends State<AprsTab>
     final activity = recentEntries.map((entry) => <String, Object?>{
       'station': entry.senderCallsign,
       'type': entry.messageType.name,
+      'typeLabel': _plusPacketTypeLabel(entry.messageType),
       'time': entry.time.toIso8601String(),
       'source': entry.aprsPacket.fromAprsIs ? 'APRS-IS' : 'RF',
+      'internetPath': entry.aprsPacket.hasInternetPath,
+      // AX.25 addresses after destination are the packet's path field. Keep
+      // the original hop names; aliases are not proof that a hop retransmitted.
+      'path': entry.packet.addresses.length > 2
+          ? entry.packet.addresses.skip(2).map((address) => address.toString()).toList()
+          : <String>[],
       'summary': entry.messageText.trim().isEmpty
-          ? entry.messageType.name
+          ? _plusPacketTypeLabel(entry.messageType)
           : entry.messageText.trim(),
     }).toList();
     _broker.dispatch(
