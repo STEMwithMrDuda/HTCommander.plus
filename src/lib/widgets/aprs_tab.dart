@@ -261,6 +261,20 @@ class _AprsTabState extends State<AprsTab>
   bool get wantKeepAlive => true;
 
   @override
+  void onTabVisibilityChanged(bool visible) {
+    super.onTabVisibilityChanged(visible);
+    if (!visible) {
+      // This tab remains mounted offstage in the Plus layout to keep APRS
+      // decoding/snapshots alive, but it must not own a second auto-WXBOT timer.
+      _wxBotAutoTimer?.cancel();
+      _wxBotAutoTimer = null;
+      return;
+    }
+    // Re-arm the Classic scheduler only when this APRS tab is actually shown.
+    _configureWxBotAuto(_broker.getValueDynamic(0, 'PlusWxBotAuto'));
+  }
+
+  @override
   void initState() {
     super.initState();
     _broker.subscribe(
@@ -1946,13 +1960,16 @@ class _AprsTabState extends State<AprsTab>
   /// Applies the Plus automatic WXBOT preference. Minimum interval is 30
   /// minutes to avoid unnecessarily busy APRS traffic.
   void _configureWxBotAuto(Object? value) {
-    if (value is! Map) return;
-    final enabled = value['enabled'] == true;
-    final interval = normalizeWxBotAutoInterval(value['intervalMinutes']);
     _wxBotAutoTimer?.cancel();
     _wxBotAutoTimer = null;
+    if (value is! Map) {
+      _wxBotAutoEnabled = false;
+      return;
+    }
+    final enabled = value['enabled'] == true;
+    final interval = normalizeWxBotAutoInterval(value['intervalMinutes']);
     _wxBotAutoEnabled = enabled;
-    if (!enabled || !mounted) return;
+    if (!enabled || !mounted || !isTabVisible) return;
     // The first automatic request occurs after the selected interval. The
     // user can always request an immediate forecast with the manual button.
     _wxBotAutoTimer = Timer.periodic(Duration(minutes: interval), (_) {
@@ -1964,7 +1981,7 @@ class _AprsTabState extends State<AprsTab>
   /// fallback is permitted for automatic requests; missing RF prerequisites
   /// simply skip this cycle without transmitting.
   void _sendAutomaticWxBotRequest() {
-    if (!mounted) return;
+    if (!mounted || !isTabVisible) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
     final radioDeviceId = _getPreferredAprsRadioDeviceId();
     if (!canSendAutomaticWxBotRequest(
