@@ -371,7 +371,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
 - **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
 - **Implemented (source-level, hardware TNC):** The radio queue now publishes per-radio APRS queued/transmitting/idle state. Queued APRS yields to voice PTT; a frame already handed to the radio blocks PTT until its final fragment acknowledgement. The Comms UI subscribes to this state and disables PTT during that non-interruptible interval.
-- **Remaining:** This is a focused hardware-TNC arbitration path, not yet a complete mode/availability service. Software-modem queued PCM also observes voice PTT at source level; the new regression test still needs execution. Hardware validation remains outstanding; A-receive suppression is implemented at both the radio queue and APRS handler boundaries.
+- **Remaining:** This is a focused hardware-TNC arbitration path, not yet a complete mode/availability service. Software-modem queued PCM also observes voice PTT at source level; the new regression test passed in CI run 50861726652.  Hardware validation remains outstanding; A-receive suppression is implemented at both the radio queue and APRS handler boundaries.
 
 
 ### 4.8 Radio transmission queue boundary (2026-12-21)
@@ -404,7 +404,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** Frequency input is checked against the radio's reported FM TX/RX capability ranges (`FreqRanges`, capability mode 2). This is hardware capability validation only, not a legal amateur-band restriction. Missing capability data fails closed.
 - **Implemented (source-level):** The APRS page includes a configurable APRS radio setting for the default frequency. The regional locale default is prefilled; APRS channel configuration also saves the selected regional/custom frequency as the default. The B-card reset button writes that default through the same confirmed channel path.
 - **Tests added:** Unit coverage for FM TX/RX range acceptance, out-of-range rejection, RX-only range rejection, unavailable capability data, and absence of an application-level amateur-band whitelist.
-- **Not yet validated:** Flutter analyzer/test execution, Android runtime, and physical VERO radio confirmation.
+- **Automated validation:** Flutter analysis and the full test suite passed in CI run 50861726652. Android runtime and physical VERO radio confirmation remain outstanding.
 
 
 ### 4.12 Software-modem packet / voice PTT arbitration
@@ -417,20 +417,20 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### 4.13 Map station source labeling (2026-12-21)
 - **Fixed (source-level):** The selected map info card now preserves the identity of the exact tapped station marker (APRS RF, APRS-IS, or voice/BSS), including when different sources report the same callsign. The APRS RF/Internet filter cannot relabel a voice/BSS marker or substitute a same-callsign APRS record in its info card.
-- **Not validated:** Flutter analyzer/widget tests and runtime behavior remain unverified in this environment.
+- **Automated validation:** Flutter analysis and widget tests passed in CI run 50861726652. App runtime behavior remains to be checked.
 
 ### 4.14 Automated Flutter validation (2026-12-21)
 - Added `.github/workflows/flutter-ci.yml` on the development branch.
 - Pushes to `feature/vero-basic-interface`, pull requests targeting `main`, and manual workflow dispatch run Flutter stable setup, dependency resolution, `flutter analyze`, and the complete `flutter test` suite from `src/`.
 - Uses GitHub-hosted `ubuntu-latest` runners with read-only repository permissions and concurrency cancellation; no paid service or secrets are required by the workflow.
-- GitHub Actions provisions Flutter stable, resolves dependencies, and runs analysis plus the full test suite. The first completed analysis found no errors or warnings, but Flutter stable reported 191 info-level deprecation notices and returned a failing status. The workflow now uses `--no-fatal-infos` so genuine warnings/errors remain blocking while existing info notices do not prevent tests. A new run is pending.
+- GitHub Actions provisions Flutter stable, resolves dependencies, and runs analysis plus the full test suite. The first completed analysis found no errors or warnings, but Flutter stable reported 191 info-level deprecation notices and returned a failing status. The workflow now uses `--no-fatal-infos` so genuine warnings/errors remain blocking while existing info notices do not prevent tests. The subsequent run 50861726652 completed successfully: analysis passed and all 2,261 Flutter tests passed.
 
 ### 4.15 Plus APRS compose handoff and live channel loading (2026-12-21)
 - Added a quick-compose entry point on the Plus APRS page. It collects an optional recipient and a short draft, then opens the existing HTCommander APRS Messenger with those fields prefilled. The operator reviews the actual delivery route and sends from the native Messenger; Plus does not claim to transmit or queue a message itself.
 - Extended the existing `AprsMessageStation` request to accept an optional draft and an empty recipient for compose-first workflows. Existing map/contact callsign requests remain supported.
 - Corrected Plus channel-library actions to call the existing native `loadChannel` bridge using the radio's actual channel ID. A tap now requests a real A/B memory selection rather than changing only the WebView's displayed frequency. Channel programming and editing remain in Classic, as the Plus page identifies.
 - These changes reuse the established APRS Messenger, broker request, and radio channel-selection pathways rather than creating parallel implementations.
-- Static source review completed. GitHub Actions Flutter analysis now passes with zero errors and zero warnings; the full Flutter test suite is currently running on this batch.
+- Static source review completed. GitHub Actions Flutter analysis passed with zero errors and zero warnings; the full Flutter test suite subsequently passed (2,261 tests) in run 50861726652.
 
 ### 4.16 General-purpose keypad VFO B tuning (2026-12-21)
 - **Implemented (source-level):** Extended the existing upstream A-only `tuneKeypadVfo` path with an explicit VFO target while preserving A as the default for existing callers.
@@ -445,12 +445,12 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implemented (source-level):** Replaced the illustrative repeater sample list and nonfunctional import controls with a direct RepeaterBook search action in the Plus channel library.
 - **Reused upstream:** Plus opens the existing `RepeaterBookDialog` and `RepeaterBookClient`, preserving the API-token requirement, live search, open/on-air filtering, distance sorting, map/list views, radio frequency capability checks, staged channel assignment, and confirmed channel writes. No parallel RepeaterBook client or sample database was added.
 - **Location:** Search ordering uses live serial GPS when fixed, then radio position, then the configured manual station location.
-- **Validation:** Source integration is committed; Flutter CI analysis and tests are pending. Live API access and actual radio channel writes still require runtime validation.
+- **Validation:** Source integration passed Flutter CI analysis and automated tests in run 50861726652. Live API access and actual radio channel writes still require runtime validation.
 
 ### 4.18 Plus channel library empty states and live-memory clarity (2026-12-21)
 - **Implemented (source-level):** The channel library now distinguishes a disconnected radio, a connected radio with no reported memories, and a search with no matches. Each state explains the next useful action rather than showing the same generic empty message.
 - **Implemented (source-level):** The header reports the live saved-memory count, and channel rows are built with safe text nodes rather than interpolating radio-provided names into HTML. A/B load actions remain connected to the existing native channel-selection bridge.
-- **Validation:** Flutter CI is being rerun for this commit. Runtime behavior remains to be checked in the app with a connected radio and populated channel list.
+- **Validation:** Flutter CI analysis and tests passed in run 50861726652. Runtime behavior remains to be checked in the app with a connected radio and populated channel list.
 
 ### 4.19 Plus radio connection shortcut (2026-12-21)
 - **Implemented (source-level):** The Plus header and Settings “Connect” actions now dispatch HTCommander's existing RadioConnect request when disconnected, opening the native radio picker. When already connected, the same action opens the existing radio controls for management or switching.
