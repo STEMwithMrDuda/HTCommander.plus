@@ -19,6 +19,7 @@ import '../aprs/aprs_events.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
 import '../radio/aprs_arbitration.dart';
+import '../radio/aprs_b_mode.dart';
 import '../radio/aprs_frequency.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
@@ -789,12 +790,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
       return;
     }
-    final aprsIndex = channels.indexWhere(
-      (channel) => channel.name.trim().toUpperCase() == 'APRS',
+    final aprsIndex = findAprsMemoryIndex(
+      channels, excludedChannelId: a?.channelId,
     );
     // If no APRS memory exists, leave the user's channels untouched. The
     // explicit toggle opens Classic APRS setup rather than overwriting a slot.
-    if (aprsIndex < 0) return;
+    if (aprsIndex == null) return;
     _aprsModeAutoCheckedDeviceId = widget.deviceId;
     _setAprsBMode(true, automatic: true);
   }
@@ -833,10 +834,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _aprsModeAutoCheckedDeviceId = widget.deviceId;
         return;
       }
-      final aprsIndex = channels.indexWhere(
-        (channel) => channel.name.trim().toUpperCase() == 'APRS',
+      final aprsIndex = findAprsMemoryIndex(
+        channels, excludedChannelId: a?.channelId,
       );
-      if (aprsIndex < 0) {
+      if (aprsIndex == null) {
         if (!automatic) {
           _showMessage('No APRS memory channel exists yet. Opening Classic APRS setup so you can choose a channel slot.');
           _openClassicTab('APRS');
@@ -871,7 +872,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       return;
     }
     final savedAprsId = (saved['aprsChannelId'] as num).toInt();
-    if (b == null || b.channelId != savedAprsId) {
+    if (!canRestoreAprsBBackup(
+      currentBChannelId: b?.channelId,
+      aprsChannelId: savedAprsId,
+    )) {
       _saveAprsModeRecord(radioKey, {'enabled': false});
       if (!automatic) _showMessage('B was changed manually, so its current channel was left untouched.');
       return;
