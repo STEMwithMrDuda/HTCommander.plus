@@ -326,6 +326,11 @@ class _AprsTabState extends State<AprsTab>
     _broker.subscribe(deviceId: 1, name: 'AprsAuthenticatedDestinations',
       callback: (_, _, _) { if (mounted) setState(() {}); });
 
+    // Plus routes forecast requests through the same existing WXBOT workflow.
+    _broker.subscribe(deviceId: 1, name: 'RequestWxBotFromPlus', callback: (_, _, data) {
+      if (data == true && mounted) _sendWeatherReport();
+    });
+
     // Subscribe to live APRS events.
     _broker.subscribe(
       deviceId: _aprsDeviceId,
