@@ -151,7 +151,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - Keep the configured APRS frequency distinct from a confirmed live radio frequency. Never claim a tune succeeded until confirmed.
 
 ### 4.4 Dual-watch and receive arbitration
-- **Planned / agreed:** With APRS enabled on B, use the VERO's supported dual-watch functionality to monitor A and B.
+- **Implemented (source-level):** Enabling APRS on B assigns the APRS memory to B and enables the radio's dual-channel mode with A selected, allowing the radio's existing A/B receive-watch behavior. Whether the firmware alternates between both channels as expected remains a physical-radio validation item.
 - **Implemented (source-level):** Hardware-TNC APRS transmission waits while live status positively identifies voice A receiving.
 - **Implemented (source-level):** Incoming APRS RF frames are suppressed before APRS decode/history/ACK/notification side effects when live status positively identifies voice A receiving and APRS is assigned to B.
 - When A is no longer active, APRS may resume if B and the radio are available.
@@ -171,7 +171,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
   - A user-toggleable protection setting remains deferred until a real radio-level abort capability is verified.
   - Never allow simultaneous conflicting voice and packet transmissions.
 - PTT always overrides APRS reception and any APRS receive activity when A is available.
-- **Planned / agreed:** APRS must neither transmit nor receive while the user is transmitting via PTT or while A is actively receiving.
+- **Implemented (source-level):** APRS-on-B is held during voice PTT and while live radio status identifies voice A receiving; receive-side filtering occurs before APRS decode and side effects. Firmware timing and the actual receiver behavior remain hardware-validation items.
 - **Source-level implementation now present:** Queued APRS hardware-TNC packets yield to voice PTT; a frame already handed to the radio completes before PTT is admitted. A-priority receive/transmit checks are also implemented at the hardware queue and APRS receive-handler boundaries.
 - **Source-level implementation now present:** Physical-radio PTT selects VFO A and waits for the radio's settings readback before sending microphone PCM. VFO A remains pinned during the complete PCM run and 500 ms drain; the previous B/C selection is restored afterward unless the user deliberately changed it. The audio protocol itself has no VFO field, so the actual RF result still requires hardware verification.
 
@@ -258,6 +258,8 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **SSTV:** Plus send shortcut reuses the existing Classic Comms picker/preview/encoder/transmit workflow. Received image browsing remains in Classic; full Plus receive-history integration is deferred.
 - **FM broadcast:** See Section 3.5.
 - **Audio controls:** See Section 3.4.
+- **DTMF:** The Plus Radio screen provides a shortcut to the existing Classic Comms DTMF workflow; Plus does not implement a separate DTMF engine.
+- **Uplink monitoring:** Not currently available in Plus. The nonfunctional toggle was replaced with an explicit unavailable status; do not describe this as implemented.
 - **Meshtastic:** **Deferred / back burner.** Reconsider only if a suitable official implementation can be reused under licensing terms compatible with the project's distribution goals. If not, Meshtastic is omitted from Plus. Do not write a new PhoneAPI, BLE transport, protocol stack, or clone as a workaround. See [Meshtastic Integration](MESHTASTIC_INTEGRATION.md) for the explicit stop condition.
 - **NOAA:** Audio-only saved channel group as described in Section 6.3.
 
@@ -365,6 +367,14 @@ A focused source audit identified the following integration constraints. These a
 - **Execution evidence:** Focused tests were added but have not yet been executed in this environment. Task 4's current full CI run must execute and pass them before the pre-hardware checklist can be considered fully green.
 
 **Completion evidence:** The lifecycle decision paths and listed regression cases are now covered in automated tests; execution is explicitly pending Task 4 CI.
+
+**Pre-Task 4 product and wiring audit (2026-12-21):** Reviewed the current Plus WebView UI, its native bridge, radio/APRS/WXBOT state wiring, Home/Radio/APRS/Weather/Channels/Explore/Settings surfaces, and the Plus-versus-Classic boundaries against the agreed requirements. This was a source/product review, not a replacement for Task 4 CI or Task 6 phone runtime checks.
+
+- **Fixed — Plus single-radio boundary:** Plus automatic WXBOT scheduling previously searched all connected radios when the currently selected Plus radio lacked an APRS channel. That could silently transmit through a different radio, contrary to the one-radio Plus product decision. It now uses only the radio selected for the Plus screen and skips the automatic request if that radio is disconnected, lacks an APRS memory, or is locked. Classic retains its existing multi-radio behavior. Added a focused helper test; execution is pending Task 4 CI.
+- **Fixed — DTMF handoff:** The Radio screen's DTMF button was being disabled by leftover prototype cleanup even though it already had a valid handoff to Classic Comms. Restored the handoff to the existing DTMF workflow.
+- **Clarified — uplink monitoring:** The Plus UI exposed a disabled toggle with no native bridge action. It now states plainly that uplink monitoring is not currently available in Plus; no unsupported radio command is sent.
+- **Removed — inert setting:** Removed the emergency-template confirmation checkbox because Plus has no corresponding emergency-template transmit workflow and the setting was not connected to any behavior.
+- **Validation boundary:** No full test suite, static analysis, Android build, or device smoke test was run as part of this review. Those checks remain in Tasks 4–6. No physical-radio behavior was tested.
 
 ### Task 4 — Run and obtain a fully green CI workflow
 
