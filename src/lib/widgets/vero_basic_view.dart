@@ -373,7 +373,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _sendAutomaticWxBotRequest() {
     if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
-    if (location.isEmpty || (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) return;
+    if (location.isEmpty || (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) != 1) return;
     final request = buildWxBotRequestMessage(
       location: location,
       timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
