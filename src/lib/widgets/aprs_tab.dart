@@ -192,6 +192,11 @@ class _AprsTabState extends State<AprsTab>
   bool _historyLoading = false;
   String? _historyError;
   Timer? _historyTimeout;
+  Timer? _wxBotAutoTimer;
+  Timer? _wxBotPendingTimer;
+  bool _wxBotAutoEnabled = false;
+  int _wxBotAutoIntervalMinutes = 60;
+  bool _wxBotRequestPending = false;
 
   // The APRS tab shows a Signal-style conversation list by default. Selecting
   // "All Messages" opens the combined APRS feed ([_viewAllMessages]); selecting
@@ -326,10 +331,17 @@ class _AprsTabState extends State<AprsTab>
     _broker.subscribe(deviceId: 1, name: 'AprsAuthenticatedDestinations',
       callback: (_, _, _) { if (mounted) setState(() {}); });
 
-    // Plus routes forecast requests through the same existing WXBOT workflow.
+    // Plus manual requests reuse the existing WXBOT dialog and APRS sender.
     _broker.subscribe(deviceId: 1, name: 'RequestWxBotFromPlus', callback: (_, _, data) {
       if (data == true && mounted) _sendWeatherReport();
     });
+    // Automatic requests are an explicit Plus preference. They are sent RF-only
+    // using the saved WXBOT location/time/report settings; APRS-IS is never used
+    // as an implicit fallback for scheduled transmissions.
+    _broker.subscribe(deviceId: 0, name: 'PlusWxBotAuto', callback: (_, _, data) {
+      _configureWxBotAuto(data);
+    });
+    _configureWxBotAuto(_broker.getValueDynamic(0, 'PlusWxBotAuto'));
 
     // Subscribe to live APRS events.
     _broker.subscribe(
@@ -530,6 +542,8 @@ class _AprsTabState extends State<AprsTab>
   void dispose() {
     _historyTimeout?.cancel();
     _pendingComposeTimer?.cancel();
+    _wxBotAutoTimer?.cancel();
+    _wxBotPendingTimer?.cancel();
     _broker.dispose();
     _messageController.dispose();
     _destinationController.dispose();
@@ -1048,6 +1062,13 @@ class _AprsTabState extends State<AprsTab>
     final args = data;
     final isSender = !args.ax25Packet.incoming;
     _addAprsPacket(args.aprsPacket, isSender);
+    if (!isSender && args.aprsPacket.dataType == PacketDataType.message &&
+        (args.aprsPacket.packet?.sourceCallsignWithId ?? '')
+            .toUpperCase().startsWith('WXBOT')) {
+      _wxBotRequestPending = false;
+      _wxBotPendingTimer?.cancel();
+      _wxBotPendingTimer = null;
+    }
   }
 
   ChatAuthState _mapAuth(AuthState s) {
@@ -1206,6 +1227,18 @@ class _AprsTabState extends State<AprsTab>
   /// delivery state, filtering, and conversation actions.
   void _publishPlusAprsSnapshot() {
     final recentEntries = _entries.reversed.take(8).toList();
+    final wxBotForecasts = _entries.reversed
+        .where((entry) => !entry.sender &&
+            entry.messageType == PacketDataType.message &&
+            entry.senderCallsign.toUpperCase().startsWith('WXBOT'))
+        .take(3)
+        .map((entry) => <String, Object?>{
+          'sender': entry.senderCallsign,
+          'text': entry.messageText,
+          'time': entry.time.toIso8601String(),
+          'source': entry.aprsPacket.fromAprsIs ? 'APRS-IS' : 'RF',
+        })
+        .toList();
     final messages = recentEntries
         .where((entry) => entry.messageType == PacketDataType.message &&
             entry.aprsPacket.messageData.bulletin == null)
@@ -1255,6 +1288,7 @@ class _AprsTabState extends State<AprsTab>
       data: <String, Object?>{
         'messages': messages,
         'activity': activity,
+        'wxBotForecasts': wxBotForecasts,
       },
       store: true,
     );
@@ -1858,6 +1892,68 @@ class _AprsTabState extends State<AprsTab>
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
         policy: _messageLinkPolicy,
+      ),
+      store: false,
+    );
+  }
+
+  /// Applies the Plus automatic WXBOT preference. Minimum interval is 30
+  /// minutes to avoid unnecessarily busy APRS traffic.
+  void _configureWxBotAuto(Object? value) {
+    if (value is! Map) return;
+    final enabled = value['enabled'] == true;
+    final rawInterval = (value['intervalMinutes'] as num?)?.toInt() ?? 60;
+    const allowed = <int>{30, 60, 120, 240};
+    final interval = allowed.contains(rawInterval) ? rawInterval : 60;
+    _wxBotAutoTimer?.cancel();
+    _wxBotAutoTimer = null;
+    _wxBotAutoEnabled = enabled;
+    _wxBotAutoIntervalMinutes = interval;
+    if (!enabled || !mounted) return;
+    // Request once when enabled, then repeat at the selected interval.
+    _sendAutomaticWxBotRequest();
+    _wxBotAutoTimer = Timer.periodic(Duration(minutes: interval), (_) {
+      _sendAutomaticWxBotRequest();
+    });
+  }
+
+  /// Sends a saved WXBOT forecast request directly over RF. No Internet
+  /// fallback is permitted for automatic requests; missing RF prerequisites
+  /// simply skip this cycle without transmitting.
+  void _sendAutomaticWxBotRequest() {
+    if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
+    final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
+    if (location.isEmpty) return;
+    const times = <String>[
+      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
+      'monday night', 'tuesday', 'tuesday night', 'wednesday',
+      'wednesday night', 'thursday', 'thursday night', 'friday',
+      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
+    ];
+    const reports = <String>['brief', 'full', 'current', 'metar', 'cwop'];
+    final timeIndex = _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0;
+    final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
+    if (timeIndex < 0 || timeIndex >= times.length ||
+        reportIndex < 0 || reportIndex >= reports.length) return;
+    // _radioForMessage enforces RF availability for this policy and reports
+    // the normal no-channel explanation if no RF route is configured.
+    final radioDeviceId = _radioForMessage(policy: AprsLinkPolicy.rfOnly);
+    if (radioDeviceId == null || radioDeviceId <= 0) return;
+    _wxBotRequestPending = true;
+    _wxBotPendingTimer?.cancel();
+    _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
+      _wxBotRequestPending = false;
+      _wxBotPendingTimer = null;
+    });
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'SendAprsMessage',
+      data: AprsSendMessageData(
+        destination: 'WXBOT',
+        message: '$location ${times[timeIndex]} ${reports[reportIndex]}',
+        radioDeviceId: radioDeviceId,
+        route: _getSelectedRoute(),
+        policy: AprsLinkPolicy.rfOnly,
       ),
       store: false,
     );
