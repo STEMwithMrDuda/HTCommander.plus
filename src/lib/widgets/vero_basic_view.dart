@@ -129,6 +129,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final freqModeHz = _broker.getValue<int>(widget.deviceId, 'FreqModeFreq', 0) ?? 0;
     final freqAHz = freqModeActive && freqModeHz > 0 ? freqModeHz : a?.rxFreq;
     final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
+    String? rxVfo;
+    if (status?.isInRx == true && settings != null) {
+      if (status!.currChId == settings.channelA) rxVfo = 'A';
+      if (status.currChId == settings.channelB) rxVfo = 'B';
+    }
     return {
       'connected': state == 'Connected',
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
@@ -139,6 +144,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'squelchLevel': settings?.squelchLevel ?? 0,
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
+      'rxVfo': rxVfo,
     };
   }
 
