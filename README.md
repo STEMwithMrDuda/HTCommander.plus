@@ -66,6 +66,15 @@ This is a demonstration of the older Windows-only version of HTCommander.
 
 [![HTCommander - Introduction](https://img.youtube.com/vi/JJ6E7fRQD7o/mqdefault.jpg)](https://www.youtube.com/watch?v=JJ6E7fRQD7o)
 
+### HTCommander.plus Attribution
+
+HTCommander.plus is a fork of HTCommander. The HTCommander.plus modifications
+and Plus interface are maintained by **Nick Duda, N9ASE**.
+
+If you use, redistribute, or build upon HTCommander.plus, I would appreciate
+being credited as **Nick Duda, N9ASE**. This is a request for recognition,
+not an additional condition of the Apache License, Version 2.0. See [NOTICE](NOTICE).
+
 ### Credits
 
 - This tool is based on the decoding work done by Kyle Husmann, KC3SLD and this [BenLink](https://github.com/khusmann/benlink) project which decoded the Bluetooth commands for these radios. Also [APRS-Parser](https://github.com/k0qed/aprs-parser) by Lee, K0QED.
