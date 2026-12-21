@@ -429,6 +429,7 @@ class _MapTabState extends State<MapTab>
   /// Periodic timer that triggers a rebuild so markers that have aged past the
   /// time filter threshold are removed from the display.
   Timer? _filterRefreshTimer;
+  Timer? _weatherIgnoreRefreshTimer;
 
   /// Debounces persisting the map center/zoom so a zoom/pan gesture writes to
   /// SharedPreferences once when it settles instead of on every camera frame.
@@ -1089,6 +1090,30 @@ class _MapTabState extends State<MapTab>
         ..clear()
         ..addAll(next);
     });
+    _refreshWeatherIgnoreTimer();
+  }
+
+  void _refreshWeatherIgnoreTimer() {
+    if (_ignoredWeatherUntil.isEmpty) {
+      _weatherIgnoreRefreshTimer?.cancel();
+      _weatherIgnoreRefreshTimer = null;
+      return;
+    }
+    if (_weatherIgnoreRefreshTimer != null) return;
+    _weatherIgnoreRefreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) {
+        final now = DateTime.now();
+        _ignoredWeatherUntil.removeWhere(
+          (_, expiry) => !expiry.isAfter(now),
+        );
+        if (mounted) setState(() {});
+        if (_ignoredWeatherUntil.isEmpty) {
+          _weatherIgnoreRefreshTimer?.cancel();
+          _weatherIgnoreRefreshTimer = null;
+        }
+      },
+    );
   }
 
   String? _ignoredWeatherBadgeText(_StationMarkerData station) {
@@ -1443,6 +1468,7 @@ class _MapTabState extends State<MapTab>
   @override
   void dispose() {
     _filterRefreshTimer?.cancel();
+    _weatherIgnoreRefreshTimer?.cancel();
     _positionSaveTimer?.cancel();
     _broker.dispose();
     _airplaneUpdates.dispose();
