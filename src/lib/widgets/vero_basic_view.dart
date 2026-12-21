@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../radio/radio_models.dart';
+import '../models/radio_models.dart';
 import '../services/data_broker_client.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -28,7 +28,7 @@ class VeroBasicView extends StatefulWidget {
 }
 
 class _VeroBasicViewState extends State<VeroBasicView> {
-  final DataBrokerClient _broker = DataBrokerClient();
+  DataBrokerClient _broker = DataBrokerClient();
   late final WebViewController _controller;
   bool _pageReady = false;
   String? _error;
@@ -52,6 +52,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       ));
     _loadPage();
     _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(covariant VeroBasicView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceId != widget.deviceId) {
+      _broker.dispose();
+      _broker = DataBrokerClient();
+      _subscribe();
+      _publishState();
+    }
   }
 
   Future<void> _loadPage() async {
@@ -113,17 +124,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   void _onBridgeMessage(JavaScriptMessage message) {
-    if (widget.deviceId <= 0) {
-      _showMessage('Connect a radio before using radio controls.');
-      return;
-    }
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
+      if (action == 'connect') {
+        _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
+        return;
+      }
+      if (widget.deviceId <= 0) {
+      _showMessage('Connect a radio before using radio controls.');
+      return;
+    }
       switch (action) {
-        case 'connect':
-          _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
-          break;
         case 'selectVfo':
           final vfo = data['vfo'] == 'B' ? 2 : 1;
           _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo, store: false);
