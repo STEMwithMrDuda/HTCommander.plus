@@ -12,7 +12,7 @@ An Amateur radio license is required to transmit using this software. You can ge
 
 ## Plus feature inventory
 
-The canonical, continuously maintained record of Plus product requirements, agreed features, implementation status, and deferred or rejected ideas is [docs/PLUS-FEATURE-INVENTORY.md](docs/PLUS-FEATURE-INVENTORY.md). This document is updated as features are agreed and implemented.
+The canonical, continuously maintained record of Plus product requirements, agreed features, implementation status, and deferred or rejected ideas is [docs/PLUS-FEATURE-INVENTORY.md](docs/PLUS-FEATURE-INVENTORY.md). This document is updated as features are agreed and implemented. The agreed [Meshtastic Conversations integration](docs/MESHTASTIC_INTEGRATION.md) has its own detailed requirements document.
 
 ## Plus and Classic interfaces
 
