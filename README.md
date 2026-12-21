@@ -1,91 +1,108 @@
 > [!NOTE]
-> Official web site at: [https://ylianst.github.io/HTCommanderSite/](https://ylianst.github.io/HTCommanderSite/).
+> Official upstream project website: [HTCommander documentation](https://ylianst.github.io/HTCommanderSite/).
 
 # HTCommander.plus
 
-A fork of [Handi-Talky Commander](https://github.com/Ylianst/HTCommander), preserving the upstream application and adding an optional Plus interface.
+**HTCommander.plus** is a fork of [Handi-Talky Commander (HTCommander)](https://github.com/Ylianst/HTCommander). It preserves the upstream application and adds an optional, VERO-inspired **Plus** interface alongside the original **Classic** interface.
 
-This is an Amateur Radio (HAM Radio) multiplatform tool for the EchoLink and UV-Pro, UV-50Pro, GA-5WB, VR-N75, VR-N76, VR-N7500, VR-N7600 radios that works on Windows, macOS, Linux, iOS, Android and web as long as you have Bluetooth support. It allows for easy control over the radio with range of feature including channel programming, APRS, WinLink, terminal, torrent file transfer, BBS and more. On some platforms you also have audio support along with speech-to-text and text-to-speech.
+HTCommander is a multiplatform Amateur Radio tool for supported radios and services including EchoLink and AllStarLink. The upstream application supports a range of radios and platforms; actual radio, Bluetooth, audio, and feature availability depends on the device and platform.
 
-![image](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
-An Amateur radio license is required to transmit using this software. You can get [information on a license here](https://www.arrl.org/getting-licensed).
+An amateur-radio license is required to transmit where required by local regulations. In the United States, see the [ARRL licensing information](https://www.arrl.org/getting-licensed).
+
+![HTCommander application](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 
 ## Plus feature inventory
 
-The canonical, continuously maintained record of Plus product requirements, agreed features, implementation status, and deferred or rejected ideas is [docs/PLUS-FEATURE-INVENTORY.md](docs/PLUS-FEATURE-INVENTORY.md). This document is updated as features are agreed and implemented. [Meshtastic integration](docs/MESHTASTIC_INTEGRATION.md) is deferred: it will be reconsidered only if suitable official code can be reused under compatible licensing; we will not write a replacement implementation.
+The [Plus Feature Inventory](docs/PLUS-FEATURE-INVENTORY.md) is the canonical, continuously maintained record of Plus product requirements, implementation status, validation caveats, and deferred or rejected ideas. It is more detailed and current than this overview.
 
 ## Plus and Classic interfaces
 
-The **Plus** interface sits alongside the original **Classic** interface. Plus opens to the VERO-inspired Home dashboard; a separate Radio screen provides hands-on A/B tuning and controls. Supported controls connect to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
+HTCommander.plus contains two interfaces in the same application:
 
-The VERO Home dashboard includes a live APRS weather-station snapshot populated from decoded weather packets, with station identity, source, report age and reported measurements. Forecast requests remain a separate WXBOT action; no sample weather values are presented as live observations. The Home page also provides an APRS map shortcut and dedicated nearby-activity and recent-message areas, ready for live packet and inbox bindings.
+- **Plus** is the VERO-inspired interface. It opens on a customizable Home dashboard, with a separate Radio screen for A/B operation, direct tuning, and radio controls.
+- **Classic** is the original HTCommander interface and remains available for existing workflows and features that have not yet been integrated into Plus.
 
-The Plus interface includes an optional layout editor. Users can hide and move available widgets between pages, reorder widgets, create custom pages, and remove custom pages. Layouts are saved locally. Each built-in page can be restored independently, or the entire Plus interface can be reset to the original VERO arrangement without erasing radio configuration, channels, contacts, or messages. The original VERO layout remains the built-in default. The widget catalog will grow as additional verified HTCommander features are integrated into Plus.
+Plus reuses HTCommander's existing radio services, models, protocol handling, and feature implementations wherever possible. It is not a separate radio driver or a replacement backend. When a workflow is not yet available in Plus, use the corresponding Classic feature where supported; Plus should not pretend an unimplemented action succeeded.
 
-The Plus interface is currently supported on Android, iOS, and macOS. Selecting VFO B automatically enables dual-channel mode when needed, because the radio firmware only permits explicit A/B selection in that mode. Direct keypad tuning is implemented for both VFOs at source level: A uses HTCommander's existing tuning workflow, while B uses the paired hidden VFO slot 253. The B-slot mapping is inferred from the reserved VFO ID range and still requires physical radio validation. APRS-on-B frequency editing uses its separate confirmed channel-write workflow. Saved channels can also be loaded into either VFO.
+### Current Plus implementation
 
+The current Plus work focuses on the VERO-inspired Home and Radio experience:
 
-### Radio Support
+- Home dashboard with APRS-related activity areas, map access, contacts, recent messages, and a weather-station snapshot populated from decoded weather packets. Forecast requests are a separate WXBOT action; sample values are not presented as live observations.
+- Stacked A/B radio display, persistent compact A/B frequency strip, channel selection, direct keypad tuning, and saved-channel loading.
+- APRS-on-B controls and frequency editing through the existing channel-write and acknowledgement/readback workflow.
+- RepeaterBook search by reusing HTCommander's existing RepeaterBook client and dialog.
+- Customizable Plus pages and widgets, with local layout persistence and reset/restore controls.
+- Existing Classic handoffs for workflows that have not been fully brought into Plus.
 
-EchoLink, AllStarLink and the following radios should work with this application:
+**Implementation status is not the same as hardware verification.** Some Plus radio paths are implemented and covered by automated source-level tests but still require testing with the actual radio and firmware. In particular, general-purpose VFO B free-tuning uses an inferred paired hidden slot (253) and is not yet physically validated. APRS-on-B dual-watch and voice/packet arbitration also require target-radio validation. See the feature inventory for precise status and limitations.
+
+### Platform scope
+
+The current Plus interface is intended for **Android, iOS, and macOS**. This does not mean every Plus feature has been runtime-validated on every platform. The broader upstream HTCommander application supports additional platforms; that upstream support should not be interpreted as a promise that the Plus interface is available or validated there.
+
+## Radio compatibility
+
+The upstream HTCommander project documents support for the following radios and radio families. This is the upstream compatibility list, **not a claim that every model has been tested with HTCommander.plus or that every Plus control is supported by every model**.
 
 - BTech UV-Pro, UV-50Pro
 - Radioddity GA-5WB, DB50-B Mini
 - Vero VR-N75, VR-N76, VR-N7500, VR-N7600
 - Radtel RT-660
-- Benshi AP-2 (Experimental)
-- Zastone D9000-APP (Experimental)
-- Hongkaide HK-7000APP (Not verified)
+- Benshi AP-2 (experimental upstream support)
+- Zastone D9000-APP (experimental upstream support)
+- Hongkaide HK-7000APP (upstream support not verified)
 
-### Installation
+EchoLink and AllStarLink are also part of the upstream application's supported services. Check the [upstream project](https://github.com/Ylianst/HTCommander) and its documentation for the latest compatibility information. Plus-specific controls are further limited by the connected radio's reported capabilities.
 
-**HTCommander.plus installers are not published yet.** The download links below will be added here when this fork has its own tested release artifacts. Do not use the upstream HTCommander downloads as if they were HTCommander.plus builds.
+## Installation
 
-For now, you can obtain the source code from this repository and build it yourself using the development instructions. The upstream project's existing [HTCommander downloads](https://github.com/Ylianst/HTCommander/releases) and [web version](https://ylianst.github.io/HTCommanderWeb/) are separate products and do not include or guarantee the Plus interface.
+**HTCommander.plus installers are not published yet.** Download links will be added when this fork has its own tested release artifacts. Do not use upstream HTCommander downloads as if they were HTCommander.plus builds.
 
-### Features
+For now, you can obtain the source code from this repository and build it using the development instructions. The upstream project's [HTCommander releases](https://github.com/Ylianst/HTCommander/releases) and [web version](https://ylianst.github.io/HTCommanderWeb/) are separate products and do not include or guarantee the Plus interface.
 
-Handi-Talky Commander has a lot of features. There are the features available on all platforms:
+## Upstream HTCommander features
 
-- [Channel Programming](https://ylianst.github.io/HTCommanderSite/features/channels.html). Configure, import, export and drag & drop channels to create the perfect configuration for your usages.
-- [APRS support](https://ylianst.github.io/HTCommanderSite/features/aprs.html). You can receive and sent APRS messages, set APRS routes, send [SMS message](https://ylianst.github.io/HTCommanderSite/features/aprs.html#sms) to normal phones, request [weather reports](https://ylianst.github.io/HTCommanderSite/features/aprs.html#weather), send [authenticated messages](https://ylianst.github.io/HTCommanderSite/features/aprs.html#authentication), get details on each APRS message.
-- [BSS support](https://ylianst.github.io/HTCommanderSite/features/bss.html). Support for the propriatary short message binary protocol from Baofeng / BTech.
-- [APRS map](https://ylianst.github.io/HTCommanderSite/features/map.html). With Open Street Map support, you can see all the APRS stations at a glance.
-- [Winlink mail support](https://ylianst.github.io/HTCommanderSite/features/winlink.html). Send and receive email on the [Winlink network](https://winlink.org/), this includes support to attachments.
-- [Address book](https://ylianst.github.io/HTCommanderSite/features/address-book.html). Store your APRS, Winlink and Terminal contacts in the address book to quick access.
-- [Terminal support](https://ylianst.github.io/HTCommanderSite/features/terminal.html). Communicate in packet mode with other stations, users or BBS'es.
-- [BBS support](https://ylianst.github.io/HTCommanderSite/features/bbs.html). Built-in very basic BBS and acts as a Winlink gateway.
-- [Packet Capture](https://ylianst.github.io/HTCommanderSite/features/capture.html). Use this application to capture and decode packets with the built-in packet capture feature.
-- [GPS Support](https://ylianst.github.io/HTCommanderSite/features/gps.html). Support for the radio's built in GPS if you have radio firmware that supports it.
-- [Torrent file exchange](https://ylianst.github.io/HTCommanderSite/features/torrent.html). Many-to-many file exchange with a torrent file transfer system.
+The features below describe capabilities documented by the **upstream HTCommander project**. They are useful context for what remains available through Classic, but they are not a checklist of features already integrated into Plus. Availability can vary by radio model and platform. For current details, consult the [upstream feature documentation](https://ylianst.github.io/HTCommanderSite/).
 
-The following features are available on Windows, Linux, macOS, Android.
+### Radio and messaging features
 
-- [Bluetooth Audio](https://ylianst.github.io/HTCommanderSite/features/bluetooth-audio.html). Uses audio connectivity to listen and transmit with your computer speakers, microphone or headset.
-- [SSTV](https://ylianst.github.io/HTCommanderSite/features/sstv.html) send and receive images. Reception is auto-detected, drag & drop to sent.
-- [Speech-to-Text](https://ylianst.github.io/HTCommanderSite/features/voice.html). Converts speech-to-text and text-to-speech.
+- [Channel programming](https://ylianst.github.io/HTCommanderSite/features/channels.html): configure, import, export, and organize radio channels.
+- [APRS](https://ylianst.github.io/HTCommanderSite/features/aprs.html): APRS messaging, routing, SMS gateways, weather requests, authenticated messages, and message details.
+- [BSS](https://ylianst.github.io/HTCommanderSite/features/bss.html): support for the proprietary short-message binary protocol used by some Baofeng/BTech radios.
+- [APRS map](https://ylianst.github.io/HTCommanderSite/features/map.html): view APRS stations on an OpenStreetMap-based map.
+- [Winlink](https://ylianst.github.io/HTCommanderSite/features/winlink.html): send and receive messages and attachments over the Winlink network.
+- [Address book](https://ylianst.github.io/HTCommanderSite/features/address-book.html): manage APRS, Winlink, and Terminal contacts.
+- [Terminal](https://ylianst.github.io/HTCommanderSite/features/terminal.html): packet-mode communication with stations and BBS systems.
+- [BBS](https://ylianst.github.io/HTCommanderSite/features/bbs.html): a basic built-in bulletin-board system and Winlink gateway.
+- [Packet capture](https://ylianst.github.io/HTCommanderSite/features/capture.html): capture and decode packets.
+- [GPS](https://ylianst.github.io/HTCommanderSite/features/gps.html): access radio GPS data on firmware that supports it.
+- [Torrent file exchange](https://ylianst.github.io/HTCommanderSite/features/torrent.html): many-to-many file transfer.
 
-The following are for desktop platforms only: Windows, Linux, macOS.
+### Audio and image features
 
-- [AGWPE Protocol](https://ylianst.github.io/HTCommanderSite/features/agwpe.html). Supports routing other application's traffic over the radio using the AGWPE protocol.
+The upstream documentation lists these features for Windows, Linux, macOS, and Android; availability depends on platform and device support.
 
-### Technology Blog
+- [Bluetooth audio](https://ylianst.github.io/HTCommanderSite/features/bluetooth-audio.html): use supported audio connections for radio listening and transmission.
+- [SSTV](https://ylianst.github.io/HTCommanderSite/features/sstv.html): send and receive slow-scan television images.
+- [Speech-to-text and text-to-speech](https://ylianst.github.io/HTCommanderSite/features/voice.html): speech conversion features.
 
-Field notes and deep dives on the technology behind HTCommander — real-world findings, protocol reverse-engineering and DSP experiments. See the [HTCommander Technology Blog](https://github.com/Ylianst/HTCommander/blob/main/docs/blogs/README.md).
+### Desktop-only upstream feature
 
-### Demonstration Video
+- [AGWPE protocol](https://ylianst.github.io/HTCommanderSite/features/agwpe.html): route other applications' traffic over the radio using the AGWPE protocol on Windows, Linux, and macOS.
 
-This is a demonstration of the older Windows-only version of HTCommander.
+## Upstream development resources
+
+The [HTCommander Technology Blog](https://github.com/Ylianst/HTCommander/blob/main/docs/blogs/README.md) contains upstream field notes and technical articles about protocols, radio behavior, and DSP. It is maintained by the upstream project and is not a Plus-specific development log.
+
+## Demonstration video
+
+The video below demonstrates an older, Windows-only version of upstream HTCommander. It does **not** demonstrate the current Plus interface.
 
 [![HTCommander - Introduction](https://img.youtube.com/vi/JJ6E7fRQD7o/mqdefault.jpg)](https://www.youtube.com/watch?v=JJ6E7fRQD7o)
 
-### HTCommander.plus Plus Interface Attribution
+## HTCommander.plus attribution and licensing
 
-The original Plus interface design and independently authored Plus-specific
-materials are covered by [PLUS-LICENSE](PLUS-LICENSE). Redistributions and
-derivative works containing those covered materials must retain the license
-and credit **Nick Duda, N9ASE**, as described there.
+The original Plus interface design and independently authored Plus-specific materials are covered by [PLUS-LICENSE](PLUS-LICENSE). Redistributions and derivative works containing those covered materials must retain the license and credit **Nick Duda, N9ASE**, as described there.
 
-The upstream HTCommander code remains under its existing Apache License 2.0.
-See [NOTICE](NOTICE) for the project attribution summary.
-
+The upstream HTCommander code remains under its existing Apache License 2.0. See [NOTICE](NOTICE) for the project attribution summary.
