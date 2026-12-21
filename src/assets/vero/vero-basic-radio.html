@@ -766,9 +766,9 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     const value=Number($('freqInput').value);
     if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
     const freqHz=Math.round(value*1000000);
-    if(selected==='A')send('tune',{freqHz});
+    if(selected==='A')send('tune',{freqHz,vfo:'A'});
     else if(aprsOnB)send('tuneAprsB',{freqHz});
-    else toast('Direct frequency editing on B is available when APRS is assigned to Channel B.');
+    else send('tune',{freqHz,vfo:'B'});
   };
   // The modal keypad must use the same validated native tuner as the inline
   // frequency field; never let a local HTML edit masquerade as a radio tune.
@@ -776,20 +776,21 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     const value=Number($('keyVal').value);
     if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
     const freqHz=Math.round(value*1000000);
-    if(editingFreq==='A')send('tune',{freqHz});
+    if(editingFreq==='A')send('tune',{freqHz,vfo:'A'});
     else if(aprsOnB)send('tuneAprsB',{freqHz});
-    else{toast('Direct frequency editing on B is available when APRS is assigned to Channel B.');return;}
+    else send('tune',{freqHz,vfo:'B'});
     closeModal();
   };
 
   window.tune=function(dir){
     const base=selected==='A'?fa:fb;
     if(!(base>0)){toast('Connect a radio and load the selected VFO before tuning.');return;}
-    if(selected==='B'&&!aprsOnB){toast('Direct frequency tuning on B is available when APRS is assigned to Channel B.');return;}
     if(dir===0){toast('Center tune is not available for the live radio.');return;}
     const step=Number($('step').value);
     const freqHz=Math.round((base+dir*step)*1000000);
-    if(selected==='A')send('tune',{freqHz});else send('tuneAprsB',{freqHz});
+    if(selected==='A')send('tune',{freqHz,vfo:'A'});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else send('tune',{freqHz,vfo:'B'});
   };
   window.setAprsDefaultFrequency=function(){
     if(!aprsOnB)return;
