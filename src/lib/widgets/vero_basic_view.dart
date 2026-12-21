@@ -1,0 +1,207 @@
+/*
+Copyright 2026 HTCommander.plus contributors
+Licensed under the Apache License, Version 2.0.
+*/
+// Hosts the approved VERO HTML unchanged and routes supported controls into
+// HTCommander's existing DataBroker. Unsupported controls are explicitly
+// disabled rather than simulated as if they operated the radio.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../radio/radio_models.dart';
+import '../services/data_broker_client.dart';
+
+class VeroBasicView extends StatefulWidget {
+  const VeroBasicView({
+    super.key,
+    required this.deviceId,
+    required this.onAdvanced,
+  });
+
+  final int deviceId;
+  final VoidCallback onAdvanced;
+
+  @override
+  State<VeroBasicView> createState() => _VeroBasicViewState();
+}
+
+class _VeroBasicViewState extends State<VeroBasicView> {
+  final DataBrokerClient _broker = DataBrokerClient();
+  late final WebViewController _controller;
+  bool _pageReady = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('VeroBridge', onMessageReceived: _onBridgeMessage)
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) {
+          _pageReady = true;
+          _publishState();
+        },
+        onWebResourceError: (error) {
+          if (mounted && error.isForMainFrame == true) {
+            setState(() => _error = error.description);
+          }
+        },
+      ));
+    _loadPage();
+    _subscribe();
+  }
+
+  Future<void> _loadPage() async {
+    try {
+      await _controller.loadFlutterAsset('assets/vero/vero-basic-radio.html');
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  void _subscribe() {
+    if (widget.deviceId <= 0) return;
+    _broker.subscribeMultiple(
+      deviceId: widget.deviceId,
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq'],
+      callback: (_, __, ___) => _publishState(),
+    );
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'ConnectedRadios',
+      callback: (_, __, ___) => _publishState(),
+    );
+  }
+
+  Map<String, Object?> _stateSnapshot() {
+    final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final status = _broker.getJsonValue<RadioHtStatus>(
+      widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
+    );
+    final channels = _broker.getJsonListValue<RadioChannelInfo>(
+      widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+    ) ?? const <RadioChannelInfo>[];
+    RadioChannelInfo? channel(int index) {
+      if (index < 0 || index >= channels.length) return null;
+      return channels[index];
+    }
+    final a = settings == null ? null : channel(settings.channelA);
+    final b = settings == null ? null : channel(settings.channelB);
+    final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
+    return {
+      'connected': state == 'Connected',
+      'freqA': a == null ? null : a.rxFreq / 1000000,
+      'freqB': b == null ? null : b.rxFreq / 1000000,
+      'selected': selected,
+      'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
+      'scanning': settings?.scan ?? false,
+      'channels': channels.map((c) => c.toJson()).toList(),
+      'transmitting': status?.isInTx ?? false,
+    };
+  }
+
+  Future<void> _publishState() async {
+    if (!_pageReady || !mounted) return;
+    final encoded = jsonEncode(_stateSnapshot());
+    await _controller.runJavaScript('window.veroApplyNativeState($encoded);');
+  }
+
+  void _onBridgeMessage(JavaScriptMessage message) {
+    if (widget.deviceId <= 0) {
+      _showMessage('Connect a radio before using radio controls.');
+      return;
+    }
+    try {
+      final data = jsonDecode(message.message) as Map<String, dynamic>;
+      final action = data['action'] as String?;
+      switch (action) {
+        case 'connect':
+          _broker.dispatch(deviceId: 1, name: 'RadioConnect', data: true, store: false);
+          break;
+        case 'selectVfo':
+          final vfo = data['vfo'] == 'B' ? 2 : 1;
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo, store: false);
+          break;
+        case 'loadChannel':
+          final channelId = (data['channelId'] as num?)?.toInt();
+          final vfo = data['vfo'] == 'B' ? 'B' : 'A';
+          if (channelId == null) return;
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: vfo == 'B' ? 'ChannelChangeVfoB' : 'ChannelChangeVfoA',
+            data: channelId,
+            store: false,
+          );
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo == 'B' ? 2 : 1, store: false);
+          break;
+        case 'tune':
+          final freqHz = (data['freqHz'] as num?)?.toInt();
+          if (freqHz == null) return;
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'VfoTune',
+            data: {'freqHz': freqHz, 'am': false, 'wide': false},
+            store: false,
+          );
+          break;
+        case 'dualWatch':
+          _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: data['enabled'] == true, store: false);
+          break;
+        case 'scan':
+          _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: data['enabled'] == true, store: false);
+          break;
+        default:
+          _showMessage('This control is not connected to an existing HTCommander command yet.');
+      }
+    } catch (e) {
+      _showMessage('Could not process radio control: $e');
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  void dispose() {
+    _broker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.error_outline, size: 40),
+          const SizedBox(height: 12),
+          Text('VERO interface could not load: $_error', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: widget.onAdvanced, child: const Text('Open Advanced interface')),
+        ]),
+      ));
+    }
+    return Column(children: [
+      Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: SizedBox(
+          height: 44,
+          child: Row(children: [
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Basic radio interface', style: TextStyle(fontWeight: FontWeight.w600))),
+            TextButton(onPressed: widget.onAdvanced, child: const Text('Advanced')),
+          ]),
+        ),
+      ),
+      Expanded(child: WebViewWidget(controller: _controller)),
+    ]);
+  }
+}
