@@ -28,3 +28,21 @@ bool shouldSuppressAprsBReceive({
       channelAId != aprsChannelId &&
       currentChannelId == channelAId;
 }
+
+/// Whether the radio's own position-change beacon notification may be enabled.
+///
+/// APRS-on-B uses the app's hardware-TNC queue so voice A can take priority.
+/// The radio's internal position beacon bypasses that queue and cannot be
+/// arbitrated by the app. Until firmware offers a safe channel-aware gate,
+/// suppress its notification in APRS-on-B mode. Unknown channel assignment
+/// also defers registration during startup, avoiding a beacon before the mode
+/// can be identified.
+bool shouldRegisterRadioPositionBeacon({
+  required bool locationSharingRequested,
+  required bool channelAssignmentKnown,
+  required bool aprsAssignedToB,
+}) {
+  return locationSharingRequested &&
+      channelAssignmentKnown &&
+      !aprsAssignedToB;
+}
