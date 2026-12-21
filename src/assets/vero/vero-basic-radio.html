@@ -271,7 +271,7 @@ function toggleDW(){dw=!dw;updateRadio()}
 function toggleFollow(){follow=!follow;updateRadio()}
 
 function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
-function toggleScan(){scanOn=!scanOn;$('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');toast(scanOn?'Scan started (simulation only).':'Scan stopped.')}
+
 function toggleSquelch(){toast('Adjust squelch with the slider.');}
 
 function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';$('showVfoStrip').checked=on;localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
