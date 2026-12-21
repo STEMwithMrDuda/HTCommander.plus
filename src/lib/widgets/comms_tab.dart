@@ -2344,6 +2344,14 @@ class _CommsTabState extends State<CommsTab>
     // so the two transmissions merge into a single continuous run.
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
+    // Claim the radio voice hold immediately, before the next microphone
+    // callback, so a newly queued TNC frame cannot race the first PCM chunk.
+    _broker.dispatch(
+      deviceId: _currentRadioDeviceId,
+      name: 'TransmitVoicePCM',
+      data: <String, Object?>{'hold': true},
+      store: false,
+    );
     // Ensure the microphone is running (normally already warm in PTT mode).
     await _startPttMic();
     if (!mounted || _micHandle == null) return;
