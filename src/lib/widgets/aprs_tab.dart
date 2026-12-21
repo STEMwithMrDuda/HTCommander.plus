@@ -4249,9 +4249,15 @@ class _AprsTabState extends State<AprsTab>
       return;
     }
 
+    final savedDefaultHz = _broker.getValue<int>(
+      0, 'AprsDefaultFrequencyHz', null,
+    );
     final result = await showAprsConfigurationDialog(
       context,
       channels: channels,
+      initialFrequencyMhz: savedDefaultHz != null
+          ? savedDefaultHz / 1000000
+          : regionalAprsDefaultFrequencyMhz(),
     );
     if (result == null || !mounted) return;
 
