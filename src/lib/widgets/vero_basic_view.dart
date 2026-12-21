@@ -78,6 +78,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   RadioPosition? _radioGps;
   int? _pendingAprsBChannelId;
   int? _pendingAprsBFrequencyHz;
+  bool _aprsBWriteAcknowledged = false;
   Timer? _aprsBWriteTimer;
 
   @override
@@ -111,6 +112,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _aprsBWriteTimer = null;
       _pendingAprsBChannelId = null;
       _pendingAprsBFrequencyHz = null;
+      _aprsBWriteAcknowledged = false;
       _followTimer?.cancel();
       _followTimer = null;
       if (_followActiveVfo != null &&
@@ -165,8 +167,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _aprsBWriteTimer = null;
           _pendingAprsBChannelId = null;
           _pendingAprsBFrequencyHz = null;
+          _aprsBWriteAcknowledged = false;
         }
         if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
+        if (name == 'Channels') _confirmAprsBReadback();
         _publishState();
       },
     );
@@ -1104,6 +1108,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _setManualVfo(2);
     _pendingAprsBChannelId = channel.channelId;
     _pendingAprsBFrequencyHz = frequencyHz;
+    _aprsBWriteAcknowledged = false;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'WriteChannel',
@@ -1116,6 +1121,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _pendingAprsBFrequencyHz != frequencyHz) return;
       _pendingAprsBChannelId = null;
       _pendingAprsBFrequencyHz = null;
+      _aprsBWriteAcknowledged = false;
       _aprsBWriteTimer = null;
       _showMessage('No confirmation was received from the radio. The displayed frequency was not changed.');
     });
@@ -1128,17 +1134,46 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final requestedRxFreq = (data['rxFreq'] as num?)?.toInt();
     if (channelId != _pendingAprsBChannelId ||
         requestedRxFreq != _pendingAprsBFrequencyHz) return;
+    if (data['success'] == true) {
+      // WRITE_RF_CH acceptance is not the displayed-state confirmation. Keep
+      // waiting for the subsequent READ_RF_CH to publish the updated channel.
+      _aprsBWriteAcknowledged = true;
+      return;
+    }
     _aprsBWriteTimer?.cancel();
     _aprsBWriteTimer = null;
     _pendingAprsBChannelId = null;
     _pendingAprsBFrequencyHz = null;
-    if (data['success'] != true) {
-      final status = (data['status'] as num?)?.toInt();
-      final message = status == null
-          ? 'The radio rejected the APRS frequency change.'
-          : 'The radio rejected the APRS frequency change (status $status).';
-      _showMessage(message);
-    }
+    _aprsBWriteAcknowledged = false;
+    final status = (data['status'] as num?)?.toInt();
+    final message = status == null
+        ? 'The radio rejected the APRS frequency change.'
+        : 'The radio rejected the APRS frequency change (status $status).';
+    _showMessage(message);
+  }
+
+  void _confirmAprsBReadback() {
+    if (!_aprsBWriteAcknowledged ||
+        _pendingAprsBChannelId == null ||
+        _pendingAprsBFrequencyHz == null) return;
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final channels = _broker.getJsonListValue<RadioChannelInfo>(
+      widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+    );
+    if (settings == null || channels == null ||
+        settings.channelB < 0 || settings.channelB >= channels.length) return;
+    final channel = channels[settings.channelB];
+    if (channel.channelId != _pendingAprsBChannelId ||
+        channel.rxFreq != _pendingAprsBFrequencyHz ||
+        channel.txFreq != _pendingAprsBFrequencyHz) return;
+    _aprsBWriteTimer?.cancel();
+    _aprsBWriteTimer = null;
+    _pendingAprsBChannelId = null;
+    _pendingAprsBFrequencyHz = null;
+    _aprsBWriteAcknowledged = false;
+    _showMessage('APRS frequency confirmed by the radio.');
   }
 
   void _showMessage(String message) {
@@ -1152,6 +1187,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _aprsBWriteTimer = null;
     _pendingAprsBChannelId = null;
     _pendingAprsBFrequencyHz = null;
+    _aprsBWriteAcknowledged = false;
     _followTimer?.cancel();
     if (_followActiveVfo != null &&
         (_manualVfoIndex == 1 || _manualVfoIndex == 2) &&
