@@ -320,21 +320,81 @@ A focused source audit identified the following integration constraints. These a
 **Implementation consequence (updated 2026-12-21):** APRS-on-B frequency editing, hardware-TNC queue arbitration, A-receive suppression before APRS side effects, firmware-position-beacon suppression, physical PTT's confirmed VFO-A selection, and software-modem queue awareness of voice PTT are present at source level. Remaining work is to verify APRS mode/B assignment at every producer and validate dual-watch, PTT, and transmit timing on hardware. Neither an in-flight hardware-TNC frame nor PCM already handed to the radio can be promised interruptible.
 
 
-## 9.2 Revised pre-hardware readiness checklist
+## 9.2 Ordered pre-hardware completion tasks
 
-**Cross-reference completed 2026-12-21 against the current source tree, existing test files, and GitHub Actions.** Items already implemented and covered sufficiently at source level have been moved to Section 9.3, where they await physical-radio testing. This list contains only work that still needs to happen before connecting the VR-N7500.
+**Purpose:** This is the execution order for completing the Plus application before its first connection to the physical VR-N7500. Complete these tasks in sequence. A task may expose work that must be fixed before proceeding; do not skip ahead and mark it complete on assumption.
 
-### Remaining tasks before hardware connection
+### Task 1 — Finish the APRS-on-B producer-routing audit
 
-1. **Get a fully green CI run.** On run [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957), Flutter dependency resolution and static analysis have completed successfully. The full Flutter test suite was still running at the time of this audit; Android debug build and artifact upload are downstream steps and have not yet run. Wait for the full suite to pass. If it fails, inspect and fix the failures, then rerun. This also provides the broad Classic-mode non-regression check; do not count the older successful run as validation of newer changes.
-2. **Close the APRS-on-B producer-routing audit.** Source review shows that messages, automatic ACKs, WXBOT requests, software beacons, and firmware-originated position notifications have been addressed at the shared radio/TNC layer. However, the inventory still records that APRS producer discovery does not independently require B assignment, and the automatic WXBOT scheduler does not itself verify the APRS memory's B assignment. Finish the source audit for every RF producer, legacy APRS-on-A, APRSSat, and multiple-radio selection. Add tests proving that each producer targets the intended APRS memory and obeys the same A-priority/PTT arbitration. Reuse the existing sender and queue; do not create another transport.
-3. **Close the remaining APRS arbitration regression-test gaps.** Existing tests already cover receive suppression predicates, unknown/stale status, legacy APRS-on-A, voice-hold behavior, queued versus in-flight frame ownership, and software-modem voice holds. Add any missing end-to-end unit/widget coverage for disabling APRS-on-B while work is queued, release/resume after A reception and PTT, producer routing through the queue, and multi-radio isolation. Respect the documented limitation that a frame/PCM burst already handed to the radio cannot be promised interruptible.
-4. **Complete weather/WXBOT lifecycle tests.** Weather observation and display functionality is implemented, and the WXBOT helper tests cover request formatting, route parsing, and interval validation. The remaining gap is scheduler/lifecycle coverage: manual-versus-automatic de-duplication, pending-state sharing between Plus and Classic, matching RF reply clearing, five-minute timeout, no-radio/permission/lock/invalid-settings skip conditions, and ensuring APRS-IS replies do not falsely satisfy an RF request. Keep the scheduler's in-process-only limitation documented; do not add background-service complexity.
-5. **Build and retain the Android debug APK.** After Steps 1–4 pass, confirm the CI Android debug build succeeds and the APK artifact is uploaded and downloadable. Record the exact workflow and artifact link. This is an Android packaging check, not radio validation.
-6. **Install and smoke-test the APK on the Android phone with no radio connected.** Confirm clean install, first launch, permission prompts, Plus/Home startup, no-radio states, and navigation through Home, Radio, APRS, and Weather. Check the dashboard's available APRS/history data, map/station selection, message handoffs, page/widget customization and reset, and available RepeaterBook/SSTV/FM/audio/settings handoffs. Confirm unavailable radio operations are clearly disabled or handed to Classic rather than pretending to succeed. Do not pair or connect the VR-N7500 during this step.
-7. **Record evidence and freeze the hardware test sequence.** Update this inventory with the final CI run, total test result, APK artifact, and phone-only smoke result. Then use Section 9.3 as the hardware test queue. No radio-dependent uncertainty should be silently treated as passed.
+- Audit every RF producer, including user messages, automatic ACKs, WXBOT requests, software beacons, and firmware-originated position notifications.
+- Verify that APRS-on-B producers resolve the correct radio and APRS memory, and that they cannot silently route through the wrong VFO or another connected radio.
+- Preserve legacy APRS-on-A and APRSSat behavior.
+- Resolve the documented gaps: APRS producer discovery does not independently require B assignment, and the automatic WXBOT scheduler does not itself verify that the APRS memory is assigned to B.
+- Reuse the existing sender and radio/TNC queue. Do not create a parallel transport.
+- Add or update focused tests for each producer-routing decision.
 
-**Pre-hardware exit condition:** Steps 1–7 are complete; CI is green, the Android debug APK is built, and it installs and launches on the phone without a radio. At that point the app is ready to connect to the VR-N7500 for the separate hardware test sequence below.
+**Completion evidence:** Source audit findings are resolved or explicitly documented as supported limitations; tests prove intended radio/channel selection for the relevant APRS modes and multi-radio cases.
+
+### Task 2 — Close APRS arbitration and regression-test gaps
+
+- Add missing unit/widget/integration coverage for disabling APRS-on-B while work is queued, release/resume after A reception and PTT, producer routing through the shared queue, and multi-radio isolation.
+- Confirm queued APRS work yields to voice PTT and resumes only when the relevant conditions clear.
+- Preserve the distinction between queued work and a frame/PCM burst already handed to the radio. Do not claim that an in-flight transmission can be interrupted when no verified abort exists.
+- Keep legacy APRS-on-A and APRSSat regression coverage intact.
+
+**Completion evidence:** The identified arbitration gaps have automated regression tests, and the tests pass locally or in CI.
+
+### Task 3 — Complete weather/WXBOT lifecycle tests
+
+- Test manual-versus-automatic request de-duplication.
+- Test pending-state sharing between Plus and Classic.
+- Test that a matching RF reply clears the pending request and that the five-minute timeout releases it if no matching reply arrives.
+- Test no-radio, permission-disabled, radio-locked, and invalid-settings skip conditions.
+- Verify that an APRS-IS reply does not falsely satisfy an RF-only WXBOT request.
+- Keep the scheduler's documented in-process-only behavior. Do not add background-service complexity.
+
+**Completion evidence:** The lifecycle and skip-condition tests cover the listed cases and pass.
+
+### Task 4 — Run and obtain a fully green CI workflow
+
+- Run the complete workflow after Tasks 1–3 are complete.
+- Require dependency resolution, Flutter static analysis, the complete Flutter test suite, Android debug APK build, and artifact upload to succeed.
+- If any step fails, inspect the actual logs, fix the cause, and rerun the workflow. Do not rely on an older green run to validate newer commits.
+- Record the final run URL, commit SHA, analysis result, and exact test count.
+
+**Current recorded run:** [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957) had dependency resolution and static analysis pass, while the Flutter test suite was still running at the last status check. Android build and artifact upload were pending. Recheck this run before starting a replacement run.
+
+**Completion evidence:** A current run for the final pre-hardware code is green, including the Android build and artifact upload.
+
+### Task 5 — Verify and retain the Android debug APK artifact
+
+- Confirm the APK artifact from the successful CI run is present and downloadable.
+- Record the exact workflow run and artifact details in this inventory.
+- Treat this as an Android packaging check, not proof of radio compatibility.
+
+**Completion evidence:** The APK artifact is accessible from the recorded successful workflow run.
+
+### Task 6 — Install and smoke-test the APK on the Android phone without a radio
+
+- Perform a clean install, first launch, and permission-prompt check.
+- Confirm Plus/Home startup and no-radio states.
+- Navigate through Home, Radio, APRS, and Weather.
+- Check available APRS/history dashboard data, map/station selection, message handoffs, page/widget customization and reset, and available RepeaterBook/SSTV/FM/audio/settings handoffs.
+- Confirm unavailable radio operations are clearly disabled or handed off to Classic rather than pretending to succeed.
+- Do not pair or connect the VR-N7500 during this task.
+
+**Completion evidence:** The app installs, launches, and completes the phone-only smoke checks; record the Android version/device and any defects found.
+
+### Task 7 — Record final evidence and approve the hardware-test handoff
+
+- Update this inventory with the final CI run, commit SHA, analysis result, test count, APK artifact link, and phone-only smoke-test result.
+- Resolve or explicitly record every remaining phone-only defect.
+- Confirm Section 9.3 contains the physical-radio test sequence and that no radio-dependent behavior has been incorrectly marked as passed.
+- Only after Tasks 1–6 are complete, declare the app ready to connect to the VR-N7500.
+
+**Completion evidence:** This document contains the evidence for Tasks 1–6 and an explicit hardware-test handoff decision.
+
+**Pre-hardware exit condition:** Tasks 1–7 are complete; current CI is green, the Android debug APK is built and retained, and it installs and launches on the phone without a radio. This establishes readiness to begin the separate physical-radio test sequence in Section 9.3; it does not claim radio compatibility or successful RF operation.
 
 ## 9.3 Implemented features awaiting physical-radio testing
 
