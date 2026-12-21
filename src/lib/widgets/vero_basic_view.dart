@@ -772,7 +772,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             deviceId: widget.deviceId,
             name: 'Volume',
             data: level,
-            store: false,
+            store: true,
           );
           break;
         case 'tune':
