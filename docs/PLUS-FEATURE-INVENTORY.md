@@ -328,3 +328,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - 2026-12-21: Extended the APRS-on-B audit through radio status parsing, native hardware-TNC fragmentation, software-modem channel restrictions, and voice PTT integration. Documented receive-attribution limits and the absence of a verified in-flight packet abort mechanism.
+
+
+### 4.7 Additional PTT and WXBOT arbitration findings (2026-12-21)
+- **Investigated:** Existing Comms PTT checks that VFO A is not named APRS, and checks connected/audio/microphone/lock/transmit state. This is a legacy AFSK-on-A safety guard, not APRS-on-B arbitration; preserve it for legacy A-mode use.
+- **Investigated:** PTT microphone PCM is dispatched to the selected radio without an explicit VFO selector. The actual voice transmit VFO in dual-channel mode still requires protocol/firmware verification; do not assume the event itself guarantees A.
+- **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
+- **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
+- **Implementation requirement:** Central APRS arbitration must gate at the actual RF dispatch boundary and coordinate with the full voice PCM hold lifecycle. UI-only gating is insufficient.
