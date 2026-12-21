@@ -282,9 +282,9 @@ function updateRadio(){
  $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
  for(const v of ['A','B']){
   const card=$('freqCard'+v),role=$(v.toLowerCase()+'Role'),mini=$('miniCard'+v),miniPill=$('mini'+v);
-  card.classList.toggle('selected-vfo',selected===v);card.classList.toggle('monitored',dw);card.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);
-  role.textContent=(selected===v?'Selected':'Standby')+(tx===v?' · TX':'')+(lastRx===v?' · RX':'');
-  mini.classList.toggle('monitored',dw);mini.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);miniPill.classList.toggle('active',selected===v);
+  card.classList.toggle('selected-vfo',selected===v);card.classList.toggle('monitored',dw&&selected!==v);card.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);
+  role.textContent=(selected===v?'Selected':(dw?'Dual watch':'Standby'))+(tx===v?' · TX':'')+(lastRx===v?' · RX':'');
+  mini.classList.toggle('monitored',dw&&selected!==v);mini.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);miniPill.classList.toggle('active',selected===v);
   const p=2,bandName=(v==='A'?fa:fb)<300?'VHF':'UHF',watts=bandName==='VHF'?'50 W':'40 W';
   $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
  }
