@@ -209,6 +209,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 
 ### 5.3 APRS contacts
 - **Implemented (source-level):** Home contact snapshot from radio station data and Message action handing off to existing APRS conversation workflow.
+- **Implemented (source-level):** Global APRS packet, APRS-IS, GPS, and cached-history subscriptions remain active when Plus opens without a connected radio; only radio-specific subscriptions are conditional on a selected radio. This keeps the no-radio Home dashboard populated from available APRS services.
 - Preserve native contact/message handling rather than duplicating protocol logic.
 
 ## 6. APRS weather and WXBOT
