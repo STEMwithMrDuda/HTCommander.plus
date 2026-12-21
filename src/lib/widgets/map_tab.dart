@@ -165,41 +165,45 @@ class _StationMarkerData {
     String? lastMessage,
     String? lastWeather,
   }) {
+    // Histories are loaded asynchronously and may be delivered after live
+    // packets. Keep descriptive fields independently timestamped, but never
+    // let an older position move the marker or append a backwards track point.
     if (lastMessage != null &&
         lastMessage.isNotEmpty &&
         (lastMessageTime == null || !newTime.isBefore(lastMessageTime!))) {
       this.lastMessage = lastMessage;
       lastMessageTime = newTime;
     }
-    // Historical packets can arrive after a live report. Never let an older
-    // weather packet replace the newest actual observation.
     if (lastWeather != null &&
         lastWeather.isNotEmpty &&
         (lastWeatherTime == null || !newTime.isBefore(lastWeatherTime!))) {
       this.lastWeather = lastWeather;
       lastWeatherTime = newTime;
     }
-    final last = track.isNotEmpty ? track.last : null;
-    if (last == null ||
-        last.latitude != newPosition.latitude ||
-        last.longitude != newPosition.longitude) {
-      track.add(newPosition);
+
+    final isNewestPosition = !newTime.isBefore(time);
+    if (isNewestPosition) {
+      final last = track.isNotEmpty ? track.last : null;
+      if (last == null ||
+          last.latitude != newPosition.latitude ||
+          last.longitude != newPosition.longitude) {
+        track.add(newPosition);
+      }
+      position = newPosition;
+      time = newTime;
+      if (isTest != null) this.isTest = isTest;
+      if (symbolTable != null && symbolTable.isNotEmpty) {
+        this.symbolTable = symbolTable;
+      }
+      if (symbolCode != null && symbolCode.isNotEmpty) {
+        this.symbolCode = symbolCode;
+      }
     }
-    position = newPosition;
-    time = newTime;
-    if (isTest != null) this.isTest = isTest;
-    // `fromAprsIs` is sticky-false: a station is only treated as internet-only
-    // while every packet for it has come from APRS-IS. Once it is heard on RF
-    // (fromAprsIs == false) it stays visible even after the internet echoes the
-    // same packet back (e.g. when we ourselves gate it up), so the "Show
-    // Internet Traffic" filter never hides an RF-heard station.
+
+    // `fromAprsIs` is sticky-false: any RF reception proves the station is
+    // locally heard, even if a later-arriving historical APRS-IS packet has
+    // an older timestamp. This source fact is independent of position age.
     if (fromAprsIs != null) this.fromAprsIs = this.fromAprsIs && fromAprsIs;
-    if (symbolTable != null && symbolTable.isNotEmpty) {
-      this.symbolTable = symbolTable;
-    }
-    if (symbolCode != null && symbolCode.isNotEmpty) {
-      this.symbolCode = symbolCode;
-    }
   }
 }
 
