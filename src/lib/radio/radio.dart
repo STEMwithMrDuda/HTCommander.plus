@@ -3059,10 +3059,38 @@ class Radio implements FirmwareRadio {
     }, store: false);
   }
 
+  /// True only when live status positively identifies voice VFO A as receiving
+  /// while the APRS memory channel is assigned to B. Unknown status fails open;
+  /// legacy APRS-on-A and APRS satellite operation are intentionally excluded.
+  bool get _aprsBBlockedByVoiceAReceive {
+    final currentSettings = settings;
+    final status = htStatus;
+    if (currentSettings == null ||
+        status == null ||
+        !status.isInRx ||
+        status.isInTx) {
+      return false;
+    }
+    final channelA = channelById(currentSettings.channelA);
+    final channelB = channelById(currentSettings.channelB);
+    if (channelA == null ||
+        channelB?.name != 'APRS' ||
+        channelA.name == 'APRS') {
+      return false;
+    }
+    return status.currChId == currentSettings.channelA;
+  }
+
   void _trySendNextFragment() {
     if (_tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
     // A held voice PTT owns the transmitter through the microphone drain window.
     if (_voiceTransmitHeld) return;
+    // When A is audibly receiving, an APRS-on-B frame must wait. This is an
+    // explicit channel-aware guard in addition to the general RSSI check.
+    if (_tncFragmentQueue.first.channelName == 'APRS' &&
+        _aprsBBlockedByVoiceAReceive) {
+      return;
+    }
     if (htStatus == null || htStatus!.rssi != 0 || htStatus!.isInTx) return;
 
     _tncFragmentInFlight = true;
