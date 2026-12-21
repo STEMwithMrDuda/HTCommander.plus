@@ -14,7 +14,7 @@ An Amateur radio license is required to transmit using this software. You can ge
 
 The **Plus** interface sits alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
 
-The Plus interface is currently supported on Android, iOS, and macOS. Direct keypad-frequency tuning currently uses HTCommander's verified VFO A workflow; direct tuning of VFO B is not yet exposed by the upstream radio interface. Saved channels can still be loaded into either VFO.
+The Plus interface is currently supported on Android, iOS, and macOS. Selecting VFO B automatically enables dual-channel mode when needed, because the radio firmware only permits explicit A/B selection in that mode. Direct keypad-frequency tuning currently uses HTCommander's verified VFO A workflow; direct tuning of VFO B is not yet exposed by the upstream radio interface. Saved channels can still be loaded into either VFO.
 
 
 ### Radio Support
