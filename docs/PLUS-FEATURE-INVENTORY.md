@@ -532,7 +532,7 @@ These items are part of the full program-wide audit and must be resolved before 
 ### APRS Home snapshot data-quality finding — source trace (2026-12-21)
 
 - `AprsTab._publishPlusAprsSnapshot` is the real producer for the Plus Home/APRS activity and message summary; it publishes on `PlusAprsSnapshot`, which `VeroBasicView` consumes. The producer is wired, and the view requests cached APRS packets so the snapshot can populate after Plus opens.
-- The snapshot currently treats a position as present only when **both latitude and longitude are non-zero**. Zero is a valid coordinate on the equator or prime meridian, so those stations lose their position in the Plus activity/map. Use the APRS position validity flag instead.
+- The snapshot currently treats a position as present only when **both latitude and longitude are non-zero**. The Classic APRS entry builder uses the same test when setting its position marker. Zero is a valid coordinate on the equator or prime meridian, so those stations lose their position marker/coordinates in both Classic APRS message history and Plus activity. Use the APRS position validity flag instead.
 - `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
 - This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
 
