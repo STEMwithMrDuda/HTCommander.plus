@@ -129,6 +129,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _followActiveVfo = null;
       _manualVfoIndex = null;
       _suppressFollowUntilRxEnds = false;
+      // Radio GPS belongs to the previously selected device; do not leave its
+      // coordinates visible after switching radios or entering no-radio mode.
+      _radioGps = null;
       _broker.dispose();
       _broker = DataBrokerClient();
       _subscribe();
