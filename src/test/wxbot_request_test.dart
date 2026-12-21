@@ -189,8 +189,10 @@ void main() {
       );
 
       expect(matches(), isTrue);
+      expect(matches(source: 'WXBOT-0'), isTrue);
       expect(matches(source: 'WXBOT-1'), isTrue);
       expect(matches(source: 'wxbot-15'), isTrue);
+      expect(matches(source: 'WXBOT-01'), isFalse);
       expect(matches(addressee: 'N0CALL', localCallsign: 'N0CALL-0'), isTrue);
       expect(matches(source: 'WXBOTX'), isFalse);
       expect(matches(source: 'WXBOT-16'), isFalse);
