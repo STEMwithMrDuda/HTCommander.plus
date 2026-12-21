@@ -72,6 +72,49 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
+  test('WriteChannel is rejected during a radio lock and restored after unlock', () async {
+    await receive('FF010005000200090184EB0000');
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetLock',
+      data: SetLockData(usage: 'APRS', regionId: 0, channelId: 15),
+    );
+    expect(radio.lockUsage, 'APRS');
+
+    transport.sent.clear();
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'WriteChannel',
+      data: RadioChannelInfo(
+        channelId: 15,
+        name: 'Changed while locked',
+        rxFreq: 145000000,
+        txFreq: 145000000,
+      ),
+    );
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetUnlock',
+      data: SetUnlockData(usage: 'APRS'),
+    );
+    expect(radio.lockUsage, isNull);
+    transport.sent.clear();
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'WriteChannel',
+      data: RadioChannelInfo(
+        channelId: 15,
+        name: 'Changed after unlock',
+        rxFreq: 145000000,
+        txFreq: 145000000,
+      ),
+    );
+    expect(transport.sent, isNotEmpty);
+  });
+
   test('transmission is denied when global permission is disabled', () async {
     broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
     final accepted = radio.transmitTncData(
