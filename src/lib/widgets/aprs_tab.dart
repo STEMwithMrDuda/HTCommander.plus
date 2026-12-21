@@ -1168,6 +1168,47 @@ class _AprsTabState extends State<AprsTab>
     } else {
       _messages = messages;
     }
+    _publishPlusAprsSnapshot();
+  }
+
+  /// Publishes a small, presentation-only snapshot for the Plus Home widgets.
+  /// The Classic APRS views remain the source of truth for full message history,
+  /// delivery state, filtering, and conversation actions.
+  void _publishPlusAprsSnapshot() {
+    final recentEntries = _entries.reversed.take(8).toList();
+    final messages = recentEntries
+        .where((entry) => entry.messageType == PacketDataType.message &&
+            entry.aprsPacket.messageData.bulletin == null)
+        .take(5)
+        .map((entry) => <String, Object?>{
+          'sender': entry.senderCallsign,
+          'destination': entry.aprsPacket.messageData.addressee,
+          'text': entry.messageText,
+          'time': entry.time.toIso8601String(),
+          'source': entry.aprsPacket.fromAprsIs ? 'APRS-IS' : 'RF',
+          'incoming': !entry.sender,
+          'acknowledged': entry.imageIndex == 0,
+          'rejected': entry.imageIndex == 1,
+        })
+        .toList();
+    final activity = recentEntries.map((entry) => <String, Object?>{
+      'station': entry.senderCallsign,
+      'type': entry.messageType.name,
+      'time': entry.time.toIso8601String(),
+      'source': entry.aprsPacket.fromAprsIs ? 'APRS-IS' : 'RF',
+      'summary': entry.messageText.trim().isEmpty
+          ? entry.messageType.name
+          : entry.messageText.trim(),
+    }).toList();
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'PlusAprsSnapshot',
+      data: <String, Object?>{
+        'messages': messages,
+        'activity': activity,
+      },
+      store: true,
+    );
   }
 
   /// Whether [e] should appear in the chat view given the current filters and,
@@ -1204,6 +1245,7 @@ class _AprsTabState extends State<AprsTab>
     } else {
       _messages.add(msg);
     }
+    _publishPlusAprsSnapshot();
   }
 
   /// Ports the C# `AddAprsPacket` display logic.
