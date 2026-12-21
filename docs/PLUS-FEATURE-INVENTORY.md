@@ -248,7 +248,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **SSTV:** Plus send shortcut reuses the existing Classic Comms picker/preview/encoder/transmit workflow. Received image browsing remains in Classic; full Plus receive-history integration is deferred.
 - **FM broadcast:** See Section 3.5.
 - **Audio controls:** See Section 3.4.
-- **Meshtastic:** **Planned / agreed.** Dedicated optional Plus section controlled in Settings, centered on a Conversations page aggregating direct-message and configured-channel conversations, with history and send/reply. Read existing node/channel configuration; keep full node setup in the official Meshtastic app. Disabling hides the section without deleting history. Android BLE first using a separately implemented, license-compatible PhoneAPI adapter. Keep Meshtastic distinct from MeshCore and APRS. See [Meshtastic Integration](MESHTASTIC_INTEGRATION.md). Initial architecture/licensing research is recorded in that document; the official SDK and Android client are GPL-3.0 and are not to be linked or copied into this project.
+- **Meshtastic:** **Deferred / back burner.** Reconsider only if a suitable official implementation can be reused under licensing terms compatible with the project's distribution goals. If not, Meshtastic is omitted from Plus. Do not write a new PhoneAPI, BLE transport, protocol stack, or clone as a workaround. See [Meshtastic Integration](MESHTASTIC_INTEGRATION.md) for the explicit stop condition.
 - **NOAA:** Audio-only saved channel group as described in Section 6.3.
 
 ### 7.1 APRS position source selection
