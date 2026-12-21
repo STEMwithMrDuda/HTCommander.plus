@@ -195,7 +195,6 @@ class _AprsTabState extends State<AprsTab>
   Timer? _wxBotAutoTimer;
   Timer? _wxBotPendingTimer;
   bool _wxBotAutoEnabled = false;
-  int _wxBotAutoIntervalMinutes = 60;
   bool _wxBotRequestPending = false;
 
   // The APRS tab shows a Signal-style conversation list by default. Selecting
@@ -1062,9 +1061,14 @@ class _AprsTabState extends State<AprsTab>
     final args = data;
     final isSender = !args.ax25Packet.incoming;
     _addAprsPacket(args.aprsPacket, isSender);
-    if (!isSender && args.aprsPacket.dataType == PacketDataType.message &&
+    if (!isSender &&
+        !args.aprsPacket.fromAprsIs &&
+        args.aprsPacket.dataType == PacketDataType.message &&
         args.aprsPacket.sourceCallsignWithId
-            .toUpperCase().startsWith('WXBOT')) {
+            .toUpperCase().startsWith('WXBOT') &&
+        _callsign.trim().isNotEmpty &&
+        aprsPeerKey(args.aprsPacket.messageData.addressee) ==
+            aprsPeerKey(_callsign)) {
       _wxBotRequestPending = false;
       _wxBotPendingTimer?.cancel();
       _wxBotPendingTimer = null;
@@ -1230,7 +1234,10 @@ class _AprsTabState extends State<AprsTab>
     final wxBotForecasts = _entries.reversed
         .where((entry) => !entry.sender &&
             entry.messageType == PacketDataType.message &&
-            entry.senderCallsign.toUpperCase().startsWith('WXBOT'))
+            entry.senderCallsign.toUpperCase().startsWith('WXBOT') &&
+            _callsign.trim().isNotEmpty &&
+            aprsPeerKey(entry.aprsPacket.messageData.addressee) ==
+                aprsPeerKey(_callsign))
         .take(3)
         .map((entry) => <String, Object?>{
           'sender': entry.senderCallsign,
@@ -1908,7 +1915,6 @@ class _AprsTabState extends State<AprsTab>
     _wxBotAutoTimer?.cancel();
     _wxBotAutoTimer = null;
     _wxBotAutoEnabled = enabled;
-    _wxBotAutoIntervalMinutes = interval;
     if (!enabled || !mounted) return;
     // The first automatic request occurs after the selected interval. The
     // user can always request an immediate forecast with the manual button.
