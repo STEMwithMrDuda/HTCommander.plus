@@ -24,7 +24,7 @@ A source-level implementation is not proof of successful hardware behavior. Do n
 ### 1.1 Plus and Classic modes
 - Preserve the original HTCommander functionality.
 - Provide two modes in the same app/backend:
-  - **Plus:** VERO-inspired, radio-first interface.
+  - **Plus:** VERO-inspired interface with the Home dashboard as the default landing screen and a separate A/B radio-control screen.
   - **Classic:** Original HTCommander interface and workflows.
 - Plus uses the approved VERO HTML design inside Flutter WebView on supported platforms; do not rebuild that design from scratch in Flutter.
 - Classic should remain unchanged by Plus-specific work.
@@ -43,7 +43,7 @@ A source-level implementation is not proof of successful hardware behavior. Do n
 
 ## 2. Plus interface, appearance, and layout
 
-### 2.1 Radio-first UI
+### 2.1 Radio control UI
 - **Implemented (source-level):** Approved VERO-inspired radio UI is the Plus foundation.
 - **Implemented (source-level):** Stacked A/B radio display, live radio state, selected-VFO indication, and native bridge.
 - **Implemented (source-level):** Direct VFO A tuning through the existing validated HTCommander workflow.
@@ -316,7 +316,7 @@ A focused source audit identified the following integration constraints. These a
 Requirements for this comparison:
 - Compare Plus against the standard HTCommander application/interface, not against an imagined or outdated feature set.
 - Clearly separate genuinely new Plus capabilities from existing HTCommander features that Plus merely presents in a different, simpler, or more convenient way.
-- Include the VERO-inspired radio-first interface, Plus themes, customizable pages/widgets and reset-to-default controls, and other Plus-only workflows that are actually implemented.
+- Include the VERO-inspired Home dashboard, A/B radio-control interface, Plus themes, customizable pages/widgets and reset-to-default controls, and other Plus-only workflows that are actually implemented.
 - Explain that Classic mode retains the original HTCommander interface and its existing capabilities; Plus is an additional experience, not a claim that every upstream feature has been replaced.
 - Identify platform and radio-model availability where it differs.
 - Mark planned or experimental features as such; do not advertise them as currently available.
