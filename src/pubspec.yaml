@@ -202,6 +202,9 @@ flutter:
 
   assets:
     - assets/images/
+    # VERO-inspired Basic radio interface. Kept as a standalone HTML asset so
+    # the approved layout and interactions remain the source of truth.
+    - assets/vero/
     - assets/images/tabs/
     # Offline callsign -> country/DXCC-entity table (AD1C country-files.com),
     # gzip-compressed JSON loaded into memory at startup. See tools/build_cty.py.
