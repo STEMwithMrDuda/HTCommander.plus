@@ -464,6 +464,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
+    final pttStatus = _modernPttStatusSnapshot();
     final settings = _broker.getJsonValue<RadioSettings>(
       widget.deviceId, 'Settings', RadioSettings.fromJson,
     );
@@ -577,15 +578,29 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'appMuted': _broker.getValue<bool>(widget.deviceId, 'Mute', false) ?? false,
       'micGain': _broker.getValue<num>(0, 'MicrophoneGain', 1.0)?.toDouble() ?? 1.0,
       'microphoneSupported': MicrophoneCapture.isSupported,
-      'pttStatus': _modernPttStatusSnapshot(),
-      'pttAvailable': _modernPttStatusSnapshot()['available'] == true,
+      'pttStatus': pttStatus,
+      'pttAvailable': pttStatus['available'] == true,
       'audioChannelSupported': _supportsAppAudioChannel,
     };
   }
 
   Map<String, Object?> _modernPttStatusSnapshot() {
     final value = _broker.getValueDynamic(0, 'ModernPttStatus');
-    if (value is Map) return Map<String, Object?>.from(value);
+    if (value is Map) {
+      final status = Map<String, Object?>.from(value);
+      final statusRadioId = status['radioDeviceId'];
+      if (widget.deviceId > 0 &&
+          statusRadioId is int &&
+          statusRadioId != widget.deviceId) {
+        return <String, Object?>{
+          ...status,
+          'available': false,
+          'active': false,
+          'reason': 'Select this radio as the active HTCommander radio before using PTT.',
+        };
+      }
+      return status;
+    }
     return const <String, Object?>{
       'available': false,
       'active': false,
