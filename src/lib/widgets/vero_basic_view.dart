@@ -16,6 +16,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../models/radio_models.dart';
 import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
+import '../aprs/aprs_link_policy.dart';
+import '../aprs/aprs_conversation.dart';
+import '../aprs/packet_data_type.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
 import '../radio/aprs_arbitration.dart';
@@ -73,6 +76,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   Timer? _followTimer;
   bool _suppressFollowUntilRxEnds = false;
   final Map<String, Map<String, Object?>> _weatherReports = {};
+  Timer? _wxBotAutoTimer;
+  Timer? _wxBotPendingTimer;
+  bool _wxBotAutoEnabled = false;
+  bool _wxBotRequestPending = false;
   Map<String, Object?> _aprsHomeSnapshot = const {
     'messages': <Object?>[],
     'activity': <Object?>[],
@@ -157,6 +164,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _subscribe() {
     // The address book belongs to device 0 and remains available even when no
     // radio is connected. Plus launches the existing APRS conversation flow.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'PlusWxBotAuto',
+      callback: (_, __, data) => _configureWxBotAuto(data),
+    );
+    _configureWxBotAuto(_broker.getValueDynamic(0, 'PlusWxBotAuto'));
     _broker.subscribe(
       deviceId: 0,
       name: 'Stations',
@@ -287,6 +300,99 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
 
+  /// Keeps automatic WXBOT requests alive while Plus Home is the active UI.
+  /// The APRS tab has its own equivalent scheduler while Classic is active;
+  /// both use the same SendAprsMessage transport and RF-only policy.
+  void _configureWxBotAuto(Object? value) {
+    final config = value is Map ? value : const <String, Object?>{};
+    final enabled = config['enabled'] == true;
+    final rawInterval = config['intervalMinutes'];
+    final interval = rawInterval is num &&
+            const [30, 60, 120, 240].contains(rawInterval.toInt())
+        ? rawInterval.toInt()
+        : 60;
+    _wxBotAutoTimer?.cancel();
+    _wxBotAutoTimer = null;
+    _wxBotAutoEnabled = enabled;
+    if (!enabled) return;
+    // First request is intentionally delayed; enabling the feature never
+    // causes an immediate unattended RF transmission.
+    _wxBotAutoTimer = Timer.periodic(Duration(minutes: interval), (_) {
+      _sendAutomaticWxBotRequest();
+    });
+  }
+
+  void _setWxBotRequestPending(bool pending) {
+    _wxBotRequestPending = pending;
+    _wxBotPendingTimer?.cancel();
+    _wxBotPendingTimer = null;
+    if (pending) {
+      _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
+        _wxBotRequestPending = false;
+        _wxBotPendingTimer = null;
+        _publishState();
+      });
+    }
+    _publishState();
+  }
+
+  void _sendAutomaticWxBotRequest() {
+    if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
+    final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
+    if (location.isEmpty || (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) return;
+    const times = <String>[
+      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
+      'monday night', 'tuesday', 'tuesday night', 'wednesday',
+      'wednesday night', 'thursday', 'thursday night', 'friday',
+      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
+    ];
+    const reports = <String>['brief', 'full', 'current', 'metar', 'cwop'];
+    final timeIndex = _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0;
+    final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
+    if (timeIndex < 0 || timeIndex >= times.length ||
+        reportIndex < 0 || reportIndex >= reports.length) return;
+
+    // Use a connected radio with an actual APRS memory. Never fall back to
+    // APRS-IS for unattended requests and never transmit while another app
+    // workflow owns the radio.
+    final radioIds = <int>{if (widget.deviceId > 0) widget.deviceId};
+    final connected = _broker.getJsonListValue<radio.ConnectedRadioInfo>(
+      1, 'ConnectedRadios', radio.ConnectedRadioInfo.fromJson,
+    ) ?? const <radio.ConnectedRadioInfo>[];
+    radioIds.addAll(connected.where((r) => r.state == 'Connected').map((r) => r.deviceId));
+    int selectedRadio = -1;
+    for (final id in radioIds) {
+      if ((_broker.getValue<String>(id, 'State', '') ?? '') != 'Connected') continue;
+      final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+        id, 'Channels', radio.RadioChannelInfo.fromJson,
+      ) ?? const <radio.RadioChannelInfo>[];
+      if (!channels.any((channel) => channel.name == 'APRS')) continue;
+      final rawLock = _broker.getValueDynamic(id, 'LockState');
+      final lock = rawLock is Map
+          ? RadioLockState.fromJson(Map<String, dynamic>.from(rawLock))
+          : null;
+      if (lock?.isLocked == true &&
+          lock?.usage != 'Digipeater' &&
+          lock?.usage != 'APRSSat') continue;
+      selectedRadio = id;
+      break;
+    }
+    if (selectedRadio <= 0) return;
+
+    _setWxBotRequestPending(true);
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'SendAprsMessage',
+      data: AprsSendMessageData(
+        destination: 'WXBOT',
+        message: '$location ${times[timeIndex]} ${reports[reportIndex]}',
+        radioDeviceId: selectedRadio,
+        policy: AprsLinkPolicy.rfOnly,
+      ),
+      store: false,
+    );
+  }
+
   void _requestRadioVolume() {
     if (widget.deviceId <= 0) return;
     _broker.dispatch(
@@ -319,7 +425,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   void _onAprsFrame(int deviceId, String name, Object? data) {
     if (data is! AprsFrameEventArgs) return;
-    _recordWeatherPacket(data.aprsPacket);
+    final packet = data.aprsPacket;
+    final callsign = _broker.getValue<String>(0, 'CallSign', '')?.trim() ?? '';
+    if (!packet.fromAprsIs &&
+        packet.dataType == PacketDataType.message &&
+        packet.sourceCallsignWithId.toUpperCase().startsWith('WXBOT') &&
+        callsign.isNotEmpty &&
+        aprsPeerKey(packet.messageData.addressee) == aprsPeerKey(callsign)) {
+      _setWxBotRequestPending(false);
+    }
+    _recordWeatherPacket(packet);
     _recordHomeStation(data.aprsPacket);
     _publishState();
   }
@@ -449,7 +564,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'channels': <Object?>[],
         'transmitting': false,
         'weatherReports': <Object?>[],
-        'aprsSnapshot': _aprsHomeSnapshot,
+        'aprsSnapshot': <String, Object?>{..._aprsHomeSnapshot, 'wxBotPending': _wxBotRequestPending},
         'aprsContacts': _aprsContactsSnapshot(),
         'homeStations': _homeStations.values.toList(),
         'homeLocation': _homeLocationSnapshot(),
@@ -567,7 +682,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
       'weatherReports': _weatherReports.values.toList(),
-      'aprsSnapshot': _aprsHomeSnapshot,
+      'aprsSnapshot': <String, Object?>{..._aprsHomeSnapshot, 'wxBotPending': _wxBotRequestPending},
       'aprsContacts': _aprsContactsSnapshot(),
       'homeStations': _homeStations.values.toList(),
       'homeLocation': _homeLocationSnapshot(),
@@ -1666,6 +1781,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   @override
   void dispose() {
+    _wxBotAutoTimer?.cancel();
+    _wxBotPendingTimer?.cancel();
     _aprsBWriteTimer?.cancel();
     _aprsBWriteTimer = null;
     _pendingAprsBChannelId = null;
