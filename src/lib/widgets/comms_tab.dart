@@ -140,7 +140,7 @@ class _CommsTabState extends State<CommsTab>
   bool _sttModelReady = false;
   bool _recordAudio = false;
   bool _decodeMorse = false;
-  bool _allowTransmit = true;
+  bool _allowTransmit = false;
 
   /// Morse Key mode sub-state (Off/Test/Live), the configured USB key settings,
   /// and live feedback published by the MorseKeyHandler.
@@ -535,7 +535,7 @@ class _CommsTabState extends State<CommsTab>
     if (storedMorse != null) {
       _morseKeySettings = MorseKeySettings.fromJson(storedMorse);
     }
-    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) != 0;
+    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
     _speechToTextEnabled =
         _broker.getValue<bool>(0, 'SpeechToTextEnabled', true) ?? true;
     _initSttModelStatus();
@@ -606,7 +606,11 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoATransmitBlocked;
+      _allowTransmit &&
+      _audioEnabled &&
+      !_isTransmitting &&
+      !_isRadioLocked &&
+      !_isVfoATransmitBlocked;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -1392,8 +1396,12 @@ class _CommsTabState extends State<CommsTab>
   }
 
   void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
-    final int v = data is int ? data : int.tryParse('$data') ?? 1;
-    setState(() => _allowTransmit = v != 0);
+    final bool allowed = data is bool
+        ? data
+        : data is int
+        ? data == 1
+        : int.tryParse('$data') == 1;
+    setState(() => _allowTransmit = allowed);
     _updatePttMic();
   }
 
@@ -2184,6 +2192,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether Live morse can be used right now (needs the audio channel, a
   /// connected radio, and a channel that is free to transmit on).
   bool get _canMorseLive =>
+      _allowTransmit &&
       _audioEnabled &&
       _isCurrentRadioConnected &&
       !_isRadioLocked &&
