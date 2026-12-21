@@ -255,10 +255,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final station = packet.sourceCallsignWithId.trim();
     if (station.isEmpty) return;
     final position = packet.position.coordinateSet;
+    final reportTime = packet.packet!.time;
+    final previousTime = DateTime.tryParse(
+      _weatherReports[station]?['time'] as String? ?? '',
+    );
+    // Cached APRS history is not guaranteed to arrive oldest-first. Never let
+    // an older packet replace a station's newer weather observation.
+    if (previousTime != null && reportTime.isBefore(previousTime)) return;
     _weatherReports[station] = {
       'station': station,
       'report': weather.toReadableString(),
-      'time': packet.packet!.time.toIso8601String(),
+      'time': reportTime.toIso8601String(),
       'latitude': position.latitude.value,
       'longitude': position.longitude.value,
       'source': packet.fromAprsIs ? 'APRS-IS' : 'RF',
@@ -280,11 +287,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         (lat == 0 && lng == 0)) return;
     final callsign = packet.sourceCallsignWithId.trim();
     if (callsign.isEmpty) return;
+    final reportTime = packet.timeStamp ?? packet.packet!.time;
+    final previousTime = DateTime.tryParse(
+      _homeStations[callsign]?['time'] as String? ?? '',
+    );
+    // A late historical position must not move a station back in time.
+    if (previousTime != null && reportTime.isBefore(previousTime)) return;
     _homeStations[callsign] = {
       'station': callsign,
       'latitude': lat,
       'longitude': lng,
-      'time': (packet.timeStamp ?? packet.packet!.time).toIso8601String(),
+      'time': reportTime.toIso8601String(),
       'source': packet.fromAprsIs ? 'APRS-IS' : 'RF',
       'symbol': packet.symbol,
       'symbolTable': packet.symbolTable,
