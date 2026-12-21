@@ -328,7 +328,7 @@ A focused source audit identified the following integration constraints. These a
 
 ### Task 1 — Finish the APRS-on-B producer-routing audit
 
-<badge>Completed — source audit</badge>
+**Status: Completed — source audit**
 
 - Traced user messages/retries, automatic RF acknowledgements, manual and scheduled WXBOT requests, software beacons, and firmware-originated position notifications.
 - Confirmed user messages retain the intended radio identity (device ID plus MAC where available), resolve that radio's APRS memory channel, and dispatch through the existing sender and radio/TNC queue.
