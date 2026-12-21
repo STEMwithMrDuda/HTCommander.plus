@@ -19,6 +19,7 @@ import '../dialogs/aprs_outbox_dialog.dart';
 import '../dialogs/aprs_observations_dialog.dart';
 import '../aprs/aprs_outbox.dart';
 import '../aprs/aprs_link_policy.dart';
+import '../aprs/wxbot_request.dart';
 import '../dialogs/aprs_details_dialog.dart';
 import '../dialogs/aprs_sms_dialog.dart';
 import '../dialogs/aprs_weather_dialog.dart';
@@ -1930,9 +1931,7 @@ class _AprsTabState extends State<AprsTab>
   void _configureWxBotAuto(Object? value) {
     if (value is! Map) return;
     final enabled = value['enabled'] == true;
-    final rawInterval = (value['intervalMinutes'] as num?)?.toInt() ?? 60;
-    const allowed = <int>{30, 60, 120, 240};
-    final interval = allowed.contains(rawInterval) ? rawInterval : 60;
+    final interval = normalizeWxBotAutoInterval(value['intervalMinutes']);
     _wxBotAutoTimer?.cancel();
     _wxBotAutoTimer = null;
     _wxBotAutoEnabled = enabled;
@@ -1951,17 +1950,12 @@ class _AprsTabState extends State<AprsTab>
     if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
     if (location.isEmpty) return;
-    const times = <String>[
-      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
-      'monday night', 'tuesday', 'tuesday night', 'wednesday',
-      'wednesday night', 'thursday', 'thursday night', 'friday',
-      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
-    ];
-    const reports = <String>['brief', 'full', 'current', 'metar', 'cwop'];
-    final timeIndex = _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0;
-    final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
-    if (timeIndex < 0 || timeIndex >= times.length ||
-        reportIndex < 0 || reportIndex >= reports.length) return;
+    final request = buildWxBotRequestMessage(
+      location: location,
+      timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
+      reportIndex: _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0,
+    );
+    if (request == null) return;
     // Scheduled requests fail quietly when there is no usable RF path.
     // Do not show a repeated snackbar every interval while disconnected.
     final radioDeviceId = _getPreferredAprsRadioDeviceId();
@@ -1974,7 +1968,7 @@ class _AprsTabState extends State<AprsTab>
       name: 'SendAprsMessage',
       data: AprsSendMessageData(
         destination: 'WXBOT',
-        message: '$location ${times[timeIndex]} ${reports[reportIndex]}',
+        message: request,
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
         policy: AprsLinkPolicy.rfOnly,
