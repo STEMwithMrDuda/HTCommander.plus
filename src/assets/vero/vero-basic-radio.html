@@ -145,6 +145,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
     <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
+    <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();setAprsDefaultFrequency()">Set to default frequency</button></div>
     <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
    </div>
   </div>
@@ -379,6 +380,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       window.VeroBridge.postMessage(JSON.stringify({action,...data}));
     else toast('Radio bridge is not available.');
   };
+  let aprsOnB=false;
   // Restore Plus WXBOT automation controls. The native APRS tab owns the
   // scheduler and performs scheduled transmissions over RF only.
   let wxAuto=false,wxInterval=60;
@@ -412,7 +414,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     }
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
-    if(s.aprsOnB!==undefined){const active=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',active);$('aprsTopIndicator').classList.toggle('active',active);$('bTitle').textContent=active?'APRS CHANNEL':'VFO B';$('miniB').textContent=active?'APRS':'B';}
+    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
@@ -753,25 +755,35 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.applyFrequency=function(){
     const value=Number($('freqInput').value);
     if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
-    if(selected!=='A'){toast('Direct keypad tuning for VFO B is not exposed by the current HTCommander radio API.');return;}
-    send('tune',{freqHz:Math.round(value*1000000)});
+    const freqHz=Math.round(value*1000000);
+    if(selected==='A')send('tune',{freqHz});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else toast('Direct frequency editing on B is available when APRS is assigned to Channel B.');
   };
   // The modal keypad must use the same validated native tuner as the inline
   // frequency field; never let a local HTML edit masquerade as a radio tune.
   window.commitKey=function(){
     const value=Number($('keyVal').value);
     if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
-    if(editingFreq!=='A'){toast('Direct keypad tuning for VFO B is not exposed by the current HTCommander radio API.');return;}
+    const freqHz=Math.round(value*1000000);
+    if(editingFreq==='A')send('tune',{freqHz});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else{toast('Direct frequency editing on B is available when APRS is assigned to Channel B.');return;}
     closeModal();
-    send('tune',{freqHz:Math.round(value*1000000)});
   };
 
   window.tune=function(dir){
-    if(selected!=='A'){toast('Tuning VFO B is not exposed by the current HTCommander radio API.');return;}
-    if(!(fa>0)){toast('Connect a radio and load VFO A before tuning.');return;}
+    const base=selected==='A'?fa:fb;
+    if(!(base>0)){toast('Connect a radio and load the selected VFO before tuning.');return;}
+    if(selected==='B'&&!aprsOnB){toast('Direct frequency tuning on B is available when APRS is assigned to Channel B.');return;}
+    if(dir===0){toast('Center tune is not available for the live radio.');return;}
     const step=Number($('step').value);
-    const base=fa+dir*step;
-    send('tune',{freqHz:Math.round(base*1000000)});
+    const freqHz=Math.round((base+dir*step)*1000000);
+    if(selected==='A')send('tune',{freqHz});else send('tuneAprsB',{freqHz});
+  };
+  window.setAprsDefaultFrequency=function(){
+    if(!aprsOnB)return;
+    send('setAprsDefaultFrequency');
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
