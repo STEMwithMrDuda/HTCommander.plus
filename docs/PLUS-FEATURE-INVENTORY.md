@@ -957,3 +957,14 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Fix committed; validation pending:** the central `Radio._onWriteChannelEvent` handler now rejects channel-write broker events while any radio lock is active. Internal lock setup remains valid because it calls `setChannel` directly; the guard is intentionally at the UI/event boundary rather than inside the shared low-level method.
 - Added a regression test that acquires an APRS lock, verifies a `WriteChannel` event produces no transport write, unlocks, then verifies the same event is accepted. This is an **inherited upstream defect** fixed in the Plus branch.
 - Keep the finding open until the full Flutter suite and Android debug build pass. Also audit other broker-level mutation events for equivalent lock bypasses; this targeted fix does not claim the entire lock surface is complete.
+
+
+### Follow-up lock-surface review — adjacent radio controls (2026-12-21)
+
+- The WriteChannel bypass has been guarded, but a first-pass scan of the other event handlers found adjacent operations that deserve explicit policy review before calling lock enforcement complete:
+  - FM broadcast mode/frequency/seek events do not check _lockState.
+  - SetBssSettings does not check _lockState.
+  - SetRadioPower is not lock-gated; this may be intentional so the operator can always power down, and should not be blocked without a clear product rule.
+  - SendRawCommand deliberately forwards raw framed commands and can bypass high-level lock checks. It is used by the hosted web/diagnostic bridge, so any restriction must preserve legitimate firmware and diagnostic workflows.
+- VFO switching itself is already guarded inside switchVfo / selectVfo; the event handler delegates to those methods. ChannelChangeVfoA/B, SetRegionName, and SetAprsPath also already have lock checks.
+- **Status:** unresolved review items, not confirmed defects. Determine whether FM/BSS changes can disrupt an active APRS/Winlink/satellite lock, identify all raw-command producers, and add narrowly scoped policy/tests only where behavior is demonstrably unsafe.
