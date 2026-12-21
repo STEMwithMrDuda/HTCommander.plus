@@ -19,7 +19,6 @@ import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_link_policy.dart';
 import '../aprs/wxbot_request.dart';
-import '../aprs/aprs_conversation.dart';
 import '../aprs/packet_data_type.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
