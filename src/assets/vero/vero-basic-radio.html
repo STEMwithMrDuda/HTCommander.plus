@@ -405,7 +405,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     send('tune',{freqHz:Math.round(Number(freq)*1000000)});
     toast(label+' · confirm the frequency in the HTCommander tuner.');
   };
-  // Restore the user's Modern TX-follow preference into the native controller.
+  // Restore the user's Plus TX-follow preference into the native controller.
   send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
 
 
