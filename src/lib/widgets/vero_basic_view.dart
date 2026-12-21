@@ -918,10 +918,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           break;
         case 'pttStop':
           _broker.dispatch(deviceId: 0, name: 'ModernPttStop', data: true, store: false);
-          break;
-       case 'squelch':
+          break;        case 'squelch':
           final level = (data['level'] as num?)?.toInt();
-          if (level == null) return;
+          // RadioSettings encodes squelch in the low four bits (0–15).
+          if (level == null || level < 0 || level > 15) {
+            _showMessage('Squelch level must be between 0 and 15.');
+            break;
+          }
           _writeRadioSettings(squelchLevel: level);
           break;
         case 'setPower':
