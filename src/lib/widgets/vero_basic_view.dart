@@ -459,7 +459,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'micGain': _broker.getValue<num>(0, 'MicrophoneGain', 1.0)?.toDouble() ?? 1.0,
         'microphoneSupported': MicrophoneCapture.isSupported,
         'pttStatus': const {'available': false, 'active': false, 'draining': false, 'reason': 'Connect a radio first.'},
-        'pttAvailable': false,
         'audioChannelSupported': _supportsAppAudioChannel,
       };
     }
@@ -541,8 +540,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     return {
       'connected': state == 'Connected',
       'fmRadioSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportRadio'] == true),
-      // Physical radio audio/PTT is unavailable on iOS BLE connections.
-      'pttAvailable': state == 'Connected' && MicrophoneCapture.isSupported && defaultTargetPlatform != TargetPlatform.iOS,
+      // PTT readiness is owned by the shared Comms controller below.
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
       // The APRS radar treatment is enabled only when the actual B memory slot
