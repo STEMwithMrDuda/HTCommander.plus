@@ -2342,6 +2342,7 @@ class _CommsTabState extends State<CommsTab>
     final pendingVfo = _pttVfoSelectionCompleter;
     if (pendingVfo != null && !pendingVfo.isCompleted) {
       pendingVfo.complete(false);
+      _restorePttVfoSelection(force: true);
     }
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
@@ -2421,6 +2422,8 @@ class _CommsTabState extends State<CommsTab>
   /// explicit channel selector. If B/C is selected in dual-channel mode, wait
   /// for the radio's Settings readback before any microphone PCM is forwarded.
   Future<bool> _preparePttVfoA(int deviceId) async {
+    // Internet pseudo-radios have no hardware VFO selection.
+    if (!_isPhysicalRadioSelected || deviceId <= 0) return true;
     final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
     if (raw is! Map || raw['doubleChannel'] is! int) return false;
     final selected = raw['doubleChannel'] as int;
@@ -2449,20 +2452,22 @@ class _CommsTabState extends State<CommsTab>
         _pttVfoSelectionDeviceId = -1;
       }
     }
-    if (!confirmed) _restorePttVfoSelection();
+    if (!confirmed) _restorePttVfoSelection(force: true);
     return confirmed;
   }
 
   /// Restores the VFO that was selected before PTT, but only if the radio is
   /// still on A. A deliberate user selection made during PTT is not overridden.
-  void _restorePttVfoSelection() {
+  /// [force] queues the original selection after an unconfirmed A-selection
+  /// request, so a late radio acknowledgement cannot leave the radio on A.
+  void _restorePttVfoSelection({bool force = false}) {
     final deviceId = _pttRestoreVfoDeviceId;
     final restore = _pttRestoreVfoSelection;
     _pttRestoreVfoSelection = null;
     _pttRestoreVfoDeviceId = -1;
     if (deviceId <= 0 || restore == null) return;
     final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
-    if (raw is Map && raw['doubleChannel'] == 1) {
+    if (force || (raw is Map && raw['doubleChannel'] == 1)) {
       _broker.dispatch(
         deviceId: deviceId,
         name: 'SwitchVfo',
@@ -2483,8 +2488,10 @@ class _CommsTabState extends State<CommsTab>
       final pendingVfo = _pttVfoSelectionCompleter;
       if (pendingVfo != null && !pendingVfo.isCompleted) {
         pendingVfo.complete(false);
+        _restorePttVfoSelection(force: true);
+      } else {
+        _restorePttVfoSelection();
       }
-      _restorePttVfoSelection();
       return;
     }
     if (mounted) {
