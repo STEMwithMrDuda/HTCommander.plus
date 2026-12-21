@@ -176,6 +176,7 @@ class Radio implements FirmwareRadio {
   // APRS is assigned to B and deferred until A/B channel assignment is known.
   // Reset on disconnect (a power cycle clears radio-side registration).
   bool _positionNotifyRegistered = false;
+  bool _positionNotifyRegistrationKnown = false;
 
   // GPS serial SmartBeaconing tracking
   DateTime? _lastGpsSentTime;
@@ -1907,6 +1908,7 @@ class Radio implements FirmwareRadio {
     _satelliteRxActive = false;
     _gpsEnabled = false;
     _positionNotifyRegistered = false;
+    _positionNotifyRegistrationKnown = false;
     _cancelPendingChannelReads();
     _receiveBuffer.clear();
     _clearChannelTimer?.cancel();
@@ -2363,8 +2365,12 @@ class Radio implements FirmwareRadio {
       channelAssignmentKnown: channelAssignmentKnown,
       aprsAssignedToB: aprsAssignedToB,
     );
-    if (wantRegistered == _positionNotifyRegistered) return;
+    if (_positionNotifyRegistrationKnown &&
+        wantRegistered == _positionNotifyRegistered) {
+      return;
+    }
     _positionNotifyRegistered = wantRegistered;
+    _positionNotifyRegistrationKnown = true;
     _sendCommand(
       RadioCommandGroup.basic,
       wantRegistered
@@ -3764,6 +3770,7 @@ class Radio implements FirmwareRadio {
       // via setPosition. A radio power cycle resets this registration, so the
       // tracked state is cleared here and (re)applied on every connection.
       _positionNotifyRegistered = false;
+      _positionNotifyRegistrationKnown = false;
       _syncPositionNotification();
 
       // Request HT status and channels.
