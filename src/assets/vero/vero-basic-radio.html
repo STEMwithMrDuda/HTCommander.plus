@@ -359,7 +359,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       connected=!!s.connected;
       $('btDot').classList.toggle('on',!!s.connected);
       $('btStatus').textContent=s.connected?'Radio connected':'Radio disconnected';
-      $('btBtn').textContent=s.connected?'Disconnect':'Connect';
+      $('btBtn').textContent=s.connected?'Connected':'Connect';
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
     }
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
@@ -369,7 +369,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
     if(s.squelchLevel!==undefined){$('squelch').value=String(s.squelchLevel);$('squelchValue').textContent=String(s.squelchLevel);}
     if(Array.isArray(s.channels)){
-      channels=s.channels.map(c=>({name:c.name||('Channel '+c.channelId),freq:(Number(c.rxFreq||0)/1000000).toFixed(5).replace(/0+$/,'').replace(/\\.$/,''),band:Number(c.rxFreq)<200000000?'2m':'70cm',group:'Radio',mode:'FM',tone:'—',offset:'—',channelId:c.channelId}));
+      channels=s.channels.map(c=>({name:c.name||('Channel '+c.channelId),freq:String(Number(c.rxFreq||0)/1000000),band:Number(c.rxFreq)<200000000?'2m':'70cm',group:'Radio',mode:'FM',tone:'—',offset:'—',channelId:c.channelId}));
       renderChannels();
     }
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
