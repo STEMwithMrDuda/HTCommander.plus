@@ -571,6 +571,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - No dedicated tests were found for all six Plus themes, theme persistence, the WAV file decoder, a Voice Clips workflow, the Talk Around Plus toggle, RepeaterBook dialog write/readback outcomes, the full global AllowTransmit interlock across direct PCM producers and already-queued TNC traffic, or encrypted-at-rest coverage for every credential.
 - Task 2 APRS-on-B arbitration tests and Task 3 WXBOT lifecycle tests are present in source but remain **unexecuted**. No tests, analyzer, build, or CI workflow were run during this broad source audit; Task 4 remains pending explicit approval.
 
+### WebView/native-bridge security review — source finding (2026-12-21)
+
+- Plus enables unrestricted JavaScript and exposes the `VeroBridge` JavaScript channel. Its `NavigationDelegate` handles page-finished and resource-error events but does **not** implement `onNavigationRequest` or restrict navigation to the bundled local asset/origin. The bridge message parser validates action names and payload shape, but the channel callback has no page-origin information.
+- The current bundled HTML contains no external anchors, iframes, or remote script sources, and the active APRS/Home renderers mostly use DOM `textContent`/element construction for packet-derived values. I did not find a confirmed remote APRS-to-JavaScript injection path in those active renderers.
+- There are still unsafe legacy HTML sinks: `renderInbox()` interpolates locally entered feedback title/body/status into `innerHTML`, and the dead `stationInfo()` helper interpolates its arguments into modal HTML. These are not currently fed by live APRS snapshot data, but they should be removed or rewritten with `textContent`/DOM nodes.
+- **Release hardening required:** Add a strict navigation allowlist for the bundled Plus asset (block all external main-frame navigations; open explicitly approved external URLs outside the WebView), keep the bridge unavailable on any non-local page, and eliminate dynamic `innerHTML` sinks for user- or radio-sourced strings. Add tests for blocked navigation and hostile APRS/feedback strings before public distribution. This is a defense-in-depth gap, not a demonstrated exploit from the current static page.
+
 ### Plus localization and accessibility review — source finding (2026-12-21)
 
 - **Localization:** The Plus HTML/JavaScript UI and several native bridge status/error strings are hard-coded in English; the WebView does not consume Flutter's ARB/AppLocalizations resources. Classic Flutter screens are localized. Plus therefore does not currently inherit the application's localization coverage.
