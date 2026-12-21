@@ -395,7 +395,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### 4.11 APRS-on-B frequency editing implementation (2026-12-21)
 - **Implemented (source-level):** APRS B frequency keypad entry and tuning-step controls dispatch a dedicated Plus bridge action only while the actual B memory slot is named `APRS`.
-- **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/fixed-frequency/locked cases, and writes both RX and TX frequency on that APRS channel. It does not call the A-only `VfoTune` helper and does not change VFO A.
+- **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/fixed-frequency/locked cases, and writes both RX and TX frequency on that APRS channel. It does not call the general-purpose `VfoTune` free-tune path or replace the APRS memory with a hidden VFO slot.
 - **Implemented (source-level):** The displayed frequency remains radio-state driven; the radio's existing successful `WRITE_RF_CH` acknowledgement triggers a `READ_RF_CH` refresh before the new channel record is published.
 - **Implemented (source-level):** `Radio` publishes a channel-write result correlated with the requested RX/TX values. Plus reports rejected writes, prevents duplicate pending edits, and times out if no acknowledgement arrives; unrelated writes to the same channel do not falsely confirm a frequency change.
 - **Implemented (source-level):** Frequency input is checked against the radio's reported FM TX/RX capability ranges (`FreqRanges`, capability mode 2). This is hardware capability validation only, not a legal amateur-band restriction. Missing capability data fails closed.
@@ -427,7 +427,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Extended the existing `AprsMessageStation` request to accept an optional draft and an empty recipient for compose-first workflows. Existing map/contact callsign requests remain supported.
 - Corrected Plus channel-library actions to call the existing native `loadChannel` bridge using the radio's actual channel ID. A tap now requests a real A/B memory selection rather than changing only the WebView's displayed frequency. Channel programming and editing remain in Classic, as the Plus page identifies.
 - These changes reuse the established APRS Messenger, broker request, and radio channel-selection pathways rather than creating parallel implementations.
-- Static source review completed. The latest analysis pass reported zero errors and zero warnings; it failed only because info-level Flutter material-library deprecation notices were treated as fatal. The CI command has been adjusted; the test suite has not yet completed on this batch.
+- Static source review completed. GitHub Actions Flutter analysis now passes with zero errors and zero warnings; the full Flutter test suite is currently running on this batch.
 
 ### 4.16 General-purpose keypad VFO B tuning (2026-12-21)
 - **Implemented (source-level):** Extended the existing upstream A-only `tuneKeypadVfo` path with an explicit VFO target while preserving A as the default for existing callers.
