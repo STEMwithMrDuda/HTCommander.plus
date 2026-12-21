@@ -350,3 +350,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Investigated:** Microphone PTT sends `TransmitVoicePCM` with `hold:true` for active forwarding and a final `hold:false` after the 500 ms drain. Software-modem packet PCM is explicitly marked `IsDataFrame:true`.
 - **Implementation opportunity:** These event fields distinguish voice PCM from packet-modem PCM and provide a lifecycle signal for a radio-scoped voice-priority latch. Keep the latch active through the final voice hold release.
 - **Safety constraint:** Do not use a bare boolean if multiple voice producers can overlap; use a session/token or reference count. Coordinate the software modem's held/queued PCM and hardware TNC queue with the same ownership policy.
+
+
+### 4.10 Receive-side arbitration findings (2026-12-21)
+- **Investigated:** Hardware frames retain radio device/channel identity through `UniqueDataFrame`; APRS handler decodes and auto-ACKs there. It currently has no live A-receive check.
+- **Implementation requirement:** Add a radio-specific RF receive gate before APRS decode/history/notification/ACK side effects, only when live status positively identifies VFO A receiving. Preserve APRS-IS and historical processing; preserve APRSSat semantics separately.
+- **Investigated:** Software-modem receive routing prefers the PCM stream's channel name and selects the APRS decoder only for APRS-tagged audio. It does not normally redirect A voice audio into APRS based on stale channel state.
+- **Gap:** Hardware TNC transmit queue checks RSSI/TX but not explicit A/B receive identity. Existing dual-watch tests do not cover APRS receive/ACK/TX arbitration.
