@@ -23,6 +23,7 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/packet_data_type.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
+import '../radio/transmit_permission.dart';
 import '../radio/aprs_arbitration.dart';
 import '../radio/aprs_b_mode.dart';
 import '../radio/aprs_frequency.dart';
@@ -373,7 +374,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _sendAutomaticWxBotRequest() {
     if (!_wxBotAutoEnabled || _wxBotRequestPending || !mounted) return;
     final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
-    if (location.isEmpty || (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) != 1) return;
+    if (location.isEmpty ||
+        !transmitPermissionEnabled(
+          _broker.getValueDynamic(0, 'AllowTransmit', 0),
+        )) return;
     final request = buildWxBotRequestMessage(
       location: location,
       timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
