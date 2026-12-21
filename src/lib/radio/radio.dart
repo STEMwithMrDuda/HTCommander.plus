@@ -3064,6 +3064,10 @@ class Radio implements FirmwareRadio {
   /// while the APRS memory channel is assigned to B. Unknown status fails open;
   /// legacy APRS-on-A and APRS satellite operation are intentionally excluded.
   bool get _aprsBBlockedByVoiceAReceive {
+    if (_lockState?.isLocked == true &&
+        _lockState?.usage == kAprsSatLockUsage) {
+      return false;
+    }
     final currentSettings = settings;
     final status = htStatus;
     if (currentSettings == null ||
