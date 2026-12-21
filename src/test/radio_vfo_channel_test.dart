@@ -257,7 +257,10 @@ void main() {
       active[5] = (active[5] & 0xF0) | 0x0D;
       active[6] = (active[6] & 0xCF) | 0x20;
       active[14] = (active[14] & 0xF0) | 0x0F;
-      await receive(RadioUtils.bytesToHex(active));
+      final settingsFrame = Uint8List.fromList([
+        0xFF, 0x01, 0x00, 0x17, ...active,
+      ]);
+      await receive(RadioUtils.bytesToHex(settingsFrame));
       expect(radio.settings!.channelB, kKeypadVfoBChannelId);
       expect(radio.isKeypadVfoBActive, isTrue);
 
