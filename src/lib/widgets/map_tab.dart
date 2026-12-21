@@ -113,7 +113,10 @@ class _StationMarkerData {
     this.isTest = false,
     String lastMessage = '',
     DateTime? lastMessageTime,
+    String lastWeather = '',
   }) : lastMessage = lastMessage,
+       lastWeather = lastWeather,
+       lastWeatherTime = lastWeather.isNotEmpty ? time : null,
        lastMessageTime = lastMessage.isNotEmpty
            ? (lastMessageTime ?? time)
            : null,
@@ -130,6 +133,10 @@ class _StationMarkerData {
   /// sent a bare position. Shown in the map's station info overlay.
   String lastMessage;
   DateTime? lastMessageTime;
+
+  /// Most recent actual APRS weather observation, kept separate from comments.
+  String lastWeather;
+  DateTime? lastWeatherTime;
 
   /// True when this marker is a SARSAT self-test beacon (drawn differently
   /// from a real distress beacon). Unused for non-SARSAT markers.
@@ -156,10 +163,15 @@ class _StationMarkerData {
     String? symbolCode,
     bool? isTest,
     String? lastMessage,
+    String? lastWeather,
   }) {
     if (lastMessage != null && lastMessage.isNotEmpty) {
       this.lastMessage = lastMessage;
       lastMessageTime = newTime;
+    }
+    if (lastWeather != null && lastWeather.isNotEmpty) {
+      this.lastWeather = lastWeather;
+      lastWeatherTime = newTime;
     }
     final last = track.isNotEmpty ? track.last : null;
     if (last == null ||
@@ -1098,9 +1110,12 @@ class _MapTabState extends State<MapTab>
       rfStation.position,
     );
     if (_mapAprsSourceFilter == 0 && separation > 100) return null;
-    final reading = rfStation.lastMessage.trim();
+    final reading = rfStation.lastWeather.trim();
     if (reading.isEmpty) return null;
-    return reading.length > 38 ? '${reading.substring(0, 36)}…' : reading;
+    final weatherTime = rfStation.lastWeatherTime;
+    final age = weatherTime == null ? '' : ' · ${_formatTime(weatherTime)}';
+    final label = '$reading$age';
+    return label.length > 38 ? '${label.substring(0, 36)}…' : label;
   }
 
   Widget _withIgnoredWeatherBadge(_StationMarkerData station, Widget marker) {
@@ -1189,6 +1204,10 @@ class _MapTabState extends State<MapTab>
     final time = aprsPacket.timeStamp ?? packet.time;
     final point = LatLng(lat, lng);
     final lastMessage = _readableTextFor(aprsPacket);
+    final weather = aprsPacket.weather;
+    final lastWeather = weather != null && weather.hasData
+        ? weather.toReadableString().trim()
+        : '';
 
     void updateSource(Map<String, _StationMarkerData> sourceStations) {
       final existing = sourceStations[callsign];
@@ -1200,6 +1219,7 @@ class _MapTabState extends State<MapTab>
           symbolTable: aprsPacket.symbolTable,
           symbolCode: aprsPacket.symbol,
           lastMessage: lastMessage,
+          lastWeather: lastWeather,
         );
       } else {
         sourceStations[callsign] = _StationMarkerData(
@@ -1211,6 +1231,7 @@ class _MapTabState extends State<MapTab>
           symbolTable: aprsPacket.symbolTable,
           symbolCode: aprsPacket.symbol,
           lastMessage: lastMessage,
+          lastWeather: lastWeather,
         );
       }
     }
