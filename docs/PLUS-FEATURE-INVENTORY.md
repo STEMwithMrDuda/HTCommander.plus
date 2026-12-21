@@ -366,7 +366,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### 4.9 PCM source identification and voice ownership (2026-12-21)
 - **Investigated:** Microphone PTT sends `TransmitVoicePCM` with `hold:true` for active forwarding and a final `hold:false` after the 500 ms drain. Software-modem packet PCM is explicitly marked `IsDataFrame:true`.
-- **Implemented (source-level):** The radio observes the explicit voice `hold:true/false` lifecycle, distinct from software-modem PCM marked `IsDataFrame:true`. The PTT UI claims the hold before its first microphone chunk and releases it after the 500 ms drain; the hardware TNC queue waits while the hold is active.
+- **Implemented (source-level):** The radio observes the explicit voice `hold:true/false` lifecycle, distinct from software-modem PCM marked `IsDataFrame:true`. Physical-radio PTT claims the hold before VFO-A preparation (preventing a concurrent B selection), keeps it through the microphone stream and 500 ms drain, then releases it; the hardware TNC queue and APRS receive handler observe that hold.
 - **Remaining:** The current latch is a per-radio boolean and assumes one active PTT owner. If additional overlapping voice producers are introduced, replace it with session/token or reference-counted ownership. Software-modem PCM still needs coordinated arbitration.
 
 
