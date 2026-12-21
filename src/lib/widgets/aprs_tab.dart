@@ -1069,9 +1069,9 @@ class _AprsTabState extends State<AprsTab>
         _callsign.trim().isNotEmpty &&
         aprsPeerKey(args.aprsPacket.messageData.addressee) ==
             aprsPeerKey(_callsign)) {
-      _wxBotRequestPending = false;
-      _wxBotPendingTimer?.cancel();
-      _wxBotPendingTimer = null;
+      // Only a real RF reply satisfies an RF request. APRS-IS copies are
+      // displayed in the forecast list but do not release the RF pending gate.
+      _setWxBotRequestPending(false);
     }
   }
 
@@ -1299,6 +1299,7 @@ class _AprsTabState extends State<AprsTab>
         'messages': messages,
         'activity': activity,
         'wxBotForecasts': wxBotForecasts,
+        'wxBotPending': _wxBotRequestPending,
       },
       store: true,
     );
@@ -1907,6 +1908,23 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
+  /// Tracks one outstanding RF request and publishes its state to Plus Home.
+  /// The timeout prevents a missing gateway reply from permanently blocking
+  /// future requests. Only an actual matching RF reply clears this early.
+  void _setWxBotRequestPending(bool pending) {
+    _wxBotRequestPending = pending;
+    _wxBotPendingTimer?.cancel();
+    _wxBotPendingTimer = null;
+    if (pending) {
+      _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
+        _wxBotRequestPending = false;
+        _wxBotPendingTimer = null;
+        _publishPlusAprsSnapshot();
+      });
+    }
+    _publishPlusAprsSnapshot();
+  }
+
   /// Applies the Plus automatic WXBOT preference. Minimum interval is 30
   /// minutes to avoid unnecessarily busy APRS traffic.
   void _configureWxBotAuto(Object? value) {
@@ -1950,12 +1968,7 @@ class _AprsTabState extends State<AprsTab>
     if (radioDeviceId <= 0 || !_allowTransmit || _isRadioLockedForOtherUsage) {
       return;
     }
-    _wxBotRequestPending = true;
-    _wxBotPendingTimer?.cancel();
-    _wxBotPendingTimer = Timer(const Duration(minutes: 5), () {
-      _wxBotRequestPending = false;
-      _wxBotPendingTimer = null;
-    });
+    _setWxBotRequestPending(true);
     _broker.dispatch(
       deviceId: _aprsDeviceId,
       name: 'SendAprsMessage',
@@ -1973,15 +1986,24 @@ class _AprsTabState extends State<AprsTab>
   /// Opens the weather dialog and, on confirmation, sends a weather request to
   /// the "WXBOT" APRS gateway (mirrors the C# `weatherReportToolStripMenuItem_Click`).
   Future<void> _sendWeatherReport() async {
+    if (_wxBotRequestPending) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('A WXBOT RF request is already waiting for a reply.'),
+        duration: Duration(seconds: 2),
+      ));
+      return;
+    }
     final weatherMessage = await showAprsWeatherDialog(context);
     if (weatherMessage == null || !mounted) return;
+    // The user may have started another request while the dialog was open.
+    if (_wxBotRequestPending) return;
 
     // Manual WXBOT requests are RF-first, with APRS-IS used only when no
     // usable RF route exists at request time. Do not use AprsLinkPolicy
     // automatic here: it intentionally sends over both links when Internet
     // is enabled, which would create duplicate requests.
     final candidateRadioId = _getPreferredAprsRadioDeviceId();
-    final rfAvailable = candidateRadioId > 0 &&
+    final rfAvailable = _allowTransmit && candidateRadioId > 0 &&
         (!_isRadioLockedForOtherUsage || _isAprsSatActive);
     final internetAvailable = _aprsIsTransmitAvailable;
     if (!rfAvailable && !internetAvailable) {
@@ -1997,6 +2019,7 @@ class _AprsTabState extends State<AprsTab>
         ? AprsLinkPolicy.rfOnly
         : AprsLinkPolicy.internetOnly;
 
+    if (rfAvailable) _setWxBotRequestPending(true);
     _broker.dispatch(
       deviceId: _aprsDeviceId,
       name: 'SendAprsMessage',
