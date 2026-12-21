@@ -74,11 +74,11 @@ This is an important safety distinction: cancellation before a frame starts can 
 ### Voice PTT path
 
 - `CommsTab._canPtt` requires audio enabled, a connected current radio, microphone support, no radio usage lock, VFO A not named `APRS`, no other active voice transmission, and no APRS hardware-TNC frame already handed to the radio.
-- `_startPtt` rechecks that predicate before opening the PTT forwarding window. Microphone PCM is then dispatched as `TransmitVoicePCM` to the currently selected radio device; it carries no explicit VFO/channel selector. The physical radio's voice transmit selection therefore depends on the radio's live A/B state and firmware behavior, not on a channel ID in the PTT event.
+- `_startPtt` rechecks that predicate. Since `TransmitVoicePCM` has no VFO/channel selector, Plus now reads the physical radio's `Settings.doubleChannel`; if B/C is selected it dispatches `SwitchVfo(1)` and waits for a Settings readback confirming A before forwarding any microphone PCM. The previous B/C selection is restored after the 500 ms drain. If settings are unavailable or A cannot be confirmed, PTT is not started. Internet pseudo-radio PTT is unchanged.
 - The existing A-is-APRS guard remains appropriate for legacy AFSK-on-A. Plus now separately blocks PTT while an APRS hardware-TNC frame is already in flight, while allowing PTT to preempt a merely queued frame. A-receive arbitration is implemented at the radio queue and APRS receive-handler boundaries; there is not yet a single reusable mode/availability service.
 - Do not remove the legacy A guard globally: non-Plus/Classic workflows and existing A-based APRS/software-modem use still need their protection. A future Plus B mode needs an explicit voice-A route/eligibility signal and a shared packet arbiter, while preserving the legacy guard for A-assigned APRS.
 - The 500 ms post-PTT PCM drain means voice transmission ownership persists briefly after pointer release. Arbitration must retain the voice-priority hold until `TransmitVoicePCM {hold:false}` is dispatched after the drain, not merely until the UI button is released.
-- No code evidence found in this pass proves that `TransmitVoicePCM` explicitly selects VFO A. This must be established from radio protocol/firmware behavior before claiming voice always keys A in dual-channel mode.
+- **Remaining hardware validation:** The app now explicitly selects A before PTT, but the PCM protocol itself still has no channel selector. Confirm on the VR-N7500 that changing `doubleChannel` to A before PTT guarantees RF transmission on A, including while dual-watch had most recently received on B.
 
 ### WXBOT path
 
@@ -137,7 +137,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The radio publishes `AprsRadioTxState` with queued/transmitting/idle phases. The Plus Comms tab blocks PTT only while an APRS frame is already handed to the radio; merely queued APRS traffic yields to voice.
 - PTT claims the radio voice hold before the first microphone PCM chunk. The hold remains until the existing 500 ms post-release drain sends `TransmitVoicePCM {hold:false}`. The radio pauses queued TNC fragments while that hold is active and resumes them on release.
 - Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
-- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM or prove that the physical radio selects A for microphone PTT in dual-channel mode. Firmware-originated position beacons enabled by position notifications also bypass the queue and remain unverified.
+- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM. Physical PTT now selects A and waits for Settings readback before PCM, but actual RF VFO behavior still needs hardware confirmation. Firmware-originated position beacons are now suppressed in APRS-on-B by withholding position-notification registration.
 - Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
 
 
