@@ -34,7 +34,15 @@ Queue cancellation, modem encoding, audio handoff, radio key-up, and completed t
 
 The outbox and automatic ACK paths are confirmed direct RF producers. The software beacon handler is a third independent producer: it resolves a radio with an APRS channel and directly dispatches `TransmitDataFrame`. A shared gate must therefore sit below all three producers or be called consistently by each. WXBOT's final RF path still needs an end-to-end trace; do not assume its UI-level scheduling checks are sufficient. Any future telemetry or position packet producer must use that shared authority too.
 
-### 6. Hardware TNC fragment cancellation
+### 6. VFO B assignment and frequency control
+
+The radio settings model exposes independent `channelA` and `channelB` assignments, and `WriteSettings` serializes both. The dual-watch status reports the currently active channel ID; existing dual-watch UI tests exercise reception on either assigned channel and distinguish A from B using `HtStatus.currChId`.
+
+However, the existing `VfoTune` / `tuneKeypadVfo()` path is explicitly A-only: it writes the keypad VFO slot and selects that slot as `channelA`. Reusing it for APRS B would risk retuning or replacing the voice channel. A B-frequency implementation must instead configure the channel assigned to B (and confirm the radio reports the resulting channel/frequency), while preserving the user's previous B assignment and channel data for restoration when APRS mode is disabled.
+
+This gives a plausible route to APRS B without changing A, but it is not yet a verified end-to-end feature. The radio's actual acceptance of channel writes and B reassignment still needs transport/hardware validation.
+
+### 7. Hardware TNC fragment cancellation
 
 The radio driver fragments hardware-TNC frames for transport. `CancelAprsTransmit` marks matching queued fragments deleted, but if a fragment is already in flight it deliberately does not clear the queue. On fragment acknowledgement, the driver advances the queue. The queue cleanup routine only discards deleted/expired entries when the next queued fragment is fragment zero; this avoids dropping the tail of a frame after its first fragment has already been sent.
 
