@@ -920,3 +920,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Applied the same parser/default to `Radio`, `RadioAudio`, `CommsTab`, `AprsTab`, and the Plus automatic WXBOT sender. This removes the prior mismatch where Radio defaulted to disabled but Comms/APRS UI paths defaulted to enabled.
 - Added unit tests for explicit permission values, PCM rejection, key-up exception, and enabled transmission; added a TNC regression case for disabled permission in addition to queue/in-flight cancellation tests.
 - **Still pending:** CI has not completed against the latest code. No physical radio test has yet confirmed key-up, queued PCM cancellation, or the boundary between a frame already handed to the radio and fragments not yet sent.
+
+### BluetoothService shutdown resource audit (2026-12-21)
+
+- **Severity: Medium / P2; inherited upstream lifecycle leak.** `BluetoothService.dispose()` previously disposed the `Radio` instances and control transports but did not dispose the `_radioAudioInstances` map. Each `RadioAudio` owns audio data/connection stream subscriptions, a background audio-engine isolate, and an RFCOMM audio channel. On service/app shutdown, those resources could outlive the service until the transport or process happened to close them. The same omission exists in `Ylianst/HTCommander:main`.
+- **Fix committed:** `BluetoothService.dispose()` now awaits every `RadioAudio.dispose()` and clears the map before disposing the Radio instances and control transports. This follows the same ordering already used by explicit disconnect and unexpected-disconnect cleanup. Automated lifecycle validation is still pending; physical/audio shutdown verification remains part of the integration test milestone.
