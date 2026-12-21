@@ -97,6 +97,54 @@ void main() {
     // The status transition itself must wake the queue and hand off the frame.
     expect(transport.sent, isNotEmpty);
   });
+  test('queued APRS-on-B waits for voice PTT release, then resumes', () async {
+    await receive('FF010005000200090184EB0000');
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'TransmitVoicePCM',
+      data: <String, Object?>{'hold': true},
+      store: false,
+    );
+
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList([0x01, 0x02, 0x03]),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 3);
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'TransmitVoicePCM',
+      data: <String, Object?>{'hold': false},
+      store: false,
+    );
+    expect(transport.sent, hasLength(1));
+  });
+
+  test('queued APRS-on-B waits while B is receiving, then resumes when idle', () async {
+    // B is the active receiving channel. The general clear-channel gate must
+    // prevent a packet handoff even though A-priority arbitration is not active.
+    await receive('FF0100050002000901B5EB8000');
+    expect(radio.htStatus!.currChId, 15);
+    expect(radio.htStatus!.isInRx, isTrue);
+
+    final accepted = radio.transmitTncData(
+      Uint8List.fromList([0x01, 0x02, 0x03]),
+      'APRS',
+      channelId: 15,
+      regionId: 0,
+    );
+    expect(accepted, 3);
+    expect(transport.sent, isEmpty);
+
+    await receive('FF010005000200090185EB0000');
+    expect(radio.htStatus!.isInRx, isFalse);
+    expect(transport.sent, hasLength(1));
+  });
+
   test('started APRS frame keeps PTT interlock through fragment ACK gaps', () async {
     final phases = <String>[];
     broker.subscribe(
