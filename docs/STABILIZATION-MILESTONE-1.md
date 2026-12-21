@@ -97,3 +97,13 @@ These are findings, not assertions that fixes have been implemented. No physical
 Proceed independently with source review, code changes, tests, documentation, and CI where available. Contact the user only for information or actions that cannot be safely inferred or completed remotely (for example, physical radio testing, credentials, licensing decisions, or product-scope decisions). If work is blocked by unavailable tooling, repository permissions, or a required external action, document the exact blocker and ask one concise question.
 
 **Session limitation:** Work does not continue autonomously after a chat/session stops or freezes. The user should be told clearly when an action needs their attention; do not imply background monitoring or guaranteed proactive notification.
+
+## Active remediation work (2026-12-21)
+
+Code changes have begun on the Critical transmit-permission item and the High WXBOT scheduler/pending-gate items. They are deliberately **not checked off** in the acceptance checklist yet: the latest commits still need a completed full CI run and targeted integration coverage. The detailed implementation notes and commit evidence are in `PLUS-FEATURE-INVENTORY.md`.
+
+- [ ] Verify all audio PCM producers are blocked at the shared `RadioAudio` ingress when permission is disabled, while hold-release remains possible.
+- [ ] Verify global permission revocation cancels the engine's queued PCM and prevents subsequent hardware-TNC fragments after ACK.
+- [ ] Verify hidden Classic APRS tab cannot schedule WXBOT while Plus Home is active.
+- [ ] Verify exact WXBOT callsign matching and correlated send-error release.
+- [ ] Complete full CI on the latest branch head; previous attempts were cancelled by later commits and do not count as validation.
