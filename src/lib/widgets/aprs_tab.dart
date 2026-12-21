@@ -1245,7 +1245,6 @@ class _AprsTabState extends State<AprsTab>
     } else {
       _messages.add(msg);
     }
-    _publishPlusAprsSnapshot();
   }
 
   /// Ports the C# `AddAprsPacket` display logic.
@@ -1512,6 +1511,9 @@ class _AprsTabState extends State<AprsTab>
     } else {
       _appendMessage(entry);
     }
+    // Keep Plus Home informed even when the packet is hidden by Classic's
+    // current feed filters (e.g. position or telemetry packets).
+    _publishPlusAprsSnapshot();
   }
 
   static const int _maxEntriesPerSource = 1000;
