@@ -876,7 +876,9 @@ class Radio implements FirmwareRadio {
 
     switch (name) {
       case 'WriteSettings':
-        if (_lockState != null) return;
+        // Keep the selected transmit VFO pinned to A for the full voice PCM
+        // run, including its post-release drain.
+        if (_lockState != null || _voiceTransmitHeld) return;
         if (data is Uint8List) {
           writeSettings(data);
         }
@@ -2027,7 +2029,7 @@ class Radio implements FirmwareRadio {
   /// [selectVfo] when the target VFO is known, since a toggle can land on the
   /// wrong VFO if the app's view of the current selection is stale.
   void switchVfo() {
-    if (_lockState?.isLocked == true) return;
+    if (_lockState?.isLocked == true || _voiceTransmitHeld) return;
     doProgFunc(PFEffectType.toggleAbCh);
   }
 
@@ -2038,6 +2040,7 @@ class Radio implements FirmwareRadio {
   /// or when that VFO is already selected.
   void selectVfo(int vfoIndex) {
     if (_lockState?.isLocked == true) return;
+    if (_voiceTransmitHeld && vfoIndex != 1) return;
     if (settings == null) return;
     if (settings!.doubleChannel == 0) return;
     if (vfoIndex != 1 && vfoIndex != 2) return;
