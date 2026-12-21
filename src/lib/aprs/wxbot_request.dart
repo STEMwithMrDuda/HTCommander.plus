@@ -48,6 +48,26 @@ int normalizeWxBotAutoInterval(Object? value, {int fallback = 60}) {
   return wxBotAutoIntervals.contains(interval) ? interval : fallback;
 }
 
+/// Returns the configured APRS route using the same persisted format as
+/// Classic: alternating route name and comma-separated path fields.
+List<String>? wxBotRouteFromSettings(String routesValue, int selectedIndex) {
+  if (routesValue.isEmpty) return null;
+  final parts = routesValue.split('|');
+  final routes = <List<String>>[];
+  for (var i = 0; i + 1 < parts.length; i += 2) {
+    if (parts[i].isEmpty) continue;
+    routes.add([
+      parts[i],
+      ...parts[i + 1].split(',').where((part) => part.isNotEmpty),
+    ]);
+  }
+  if (routes.isEmpty) return null;
+  final index = selectedIndex >= 0 && selectedIndex < routes.length
+      ? selectedIndex
+      : 0;
+  return routes[index];
+}
+
 /// Builds the APRS message body expected by WXBOT, or null for invalid input.
 String? buildWxBotRequestMessage({
   required String location,
