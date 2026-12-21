@@ -255,7 +255,24 @@ Before marking radio behavior complete:
 
 At the time this inventory was created, source-level features described above have not all been revalidated in a full build or on physical hardware. Never claim physical-radio validation without a recorded test.
 
-## 10. Change log
+## 10. HTCommander.plus vs. standard HTCommander — user-facing feature comparison
 
-- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
+**Planned / agreed documentation deliverable:** Before public release, create a clear, accurate comparison explaining what HTCommander.plus adds beyond the standard upstream HTCommander experience. Its purpose is to help prospective users decide whether the Plus interface and workflows are useful to them.
+
+Requirements for this comparison:
+- Compare Plus against the standard HTCommander application/interface, not against an imagined or outdated feature set.
+- Clearly separate genuinely new Plus capabilities from existing HTCommander features that Plus merely presents in a different, simpler, or more convenient way.
+- Include the VERO-inspired radio-first interface, Plus themes, customizable pages/widgets and reset-to-default controls, and other Plus-only workflows that are actually implemented.
+- Explain that Classic mode retains the original HTCommander interface and its existing capabilities; Plus is an additional experience, not a claim that every upstream feature has been replaced.
+- Identify platform and radio-model availability where it differs.
+- Mark planned or experimental features as such; do not advertise them as currently available.
+- Be candid about limitations and dependencies, including features that still open Classic, unsupported radio capabilities, and anything not yet verified on hardware.
+- Use concise, user-oriented language and practical examples rather than internal implementation details.
+- Keep the comparison current as features are implemented, changed, or removed.
+- Publish it in a discoverable location (for example, a dedicated `docs/PLUS-VS-HTCOMMANDER.md`) and link it from the README and project feature inventory.
+- Recheck the comparison against the actual upstream HTCommander feature set before publishing so it does not misrepresent what standard HTCommander already provides.
+
+## 11. Change log
+
+- **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.\n- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
