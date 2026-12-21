@@ -240,14 +240,14 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - WXBOT is the chosen forecast/automated weather request solution.
 
 ### 6.3 NOAA weather radio — audio only
-- **Planned / agreed:** Provide a default group of seven NOAA weather-radio frequencies (162.400–162.550 MHz) as saved channel memories.
-- Add a Weather Radio shortcut in the Plus Weather section that opens/selects this group.
-- Preserve ordinary VFO A/B operation and the user's existing VFO memories.
-- Provide a simple VFO / Memory mode switch where supported.
-- NOAA use is ordinary **audio broadcast reception only**.
-- No NOAA digital data, text, SAME decoding, NOAA/NWS text alerts, or NOAA alert integration.
+- **Implemented (source-level):** Plus Home weather card links to a seven-channel NOAA preset page: 162.400, 162.425, 162.450, 162.475, 162.500, 162.525, and 162.550 MHz.
+- Uses the radio's native NOAA selector fields (noaaCh and wxMode) and reserved NOAA channel ID 254; it does not create or overwrite ordinary memory-channel records.
+- Saves the current VFO A channel and dual-watch selection per radio before entering NOAA mode, and offers a stop action that restores the saved state.
+- NOAA mode is treated as receive-only in Plus: microphone PTT, voice messaging, SSTV/audio file transmission, Morse live keying, and file transfer are blocked while VFO A is on the NOAA channel. APRS on the independent B channel remains governed by the existing APRS arbitration rules.
+- The UI uses the live HT status channel ID (254+) to indicate active NOAA reception; the persisted weather-mode preference alone is not treated as proof that the tuner is on NOAA.
+- **Hardware verification still required:** Confirm the zero-based noaaCh mapping and the firmware's channel-A 254 entry/restore behavior on a supported physical radio before calling this fully verified.
+- NOAA use is ordinary **audio broadcast reception only**. No NOAA digital data, text, SAME decoding, NOAA/NWS text alerts, or NOAA alert integration.
 - WXBOT, not NOAA, is used for APRS-based weather forecasts and requests.
-- **Investigating:** Exact radio memory/channel behavior for the seven-channel group; use existing channel-management capability if possible. Do not guess undocumented NOAA channel-selection commands or overwrite VFO memories.
 
 ## 7. Other Plus feature integrations
 
