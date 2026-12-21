@@ -432,40 +432,36 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'loadChannel':
           final channelId = (data['channelId'] as num?)?.toInt();
           final vfo = data['vfo'] == 'B' ? 'B' : 'A';
-          _setManualVfo(vfo == 'B' ? 2 : 1);
           if (channelId == null) return;
+          final channels = _broker.getJsonListValue<RadioChannelInfo>(
+            widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+          ) ?? const <RadioChannelInfo>[];
+          final channelIndex = channels.indexWhere(
+            (channel) => channel.channelId == channelId,
+          );
+          if (channelIndex < 0) {
+            _showMessage('That channel is no longer available. Refresh the channel list and try again.');
+            return;
+          }
+          _setManualVfo(vfo == 'B' ? 2 : 1);
           final currentSettings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
           );
-          if (vfo == 'B' && currentSettings?.doubleChannel == 0) {
-            // Raw RadioSettings stores channel-list indexes, whereas the
-            // Plus channel picker sends each record's channelId. Resolve the
-            // index before writing both fields atomically.
-            final channelIndex = (_broker.getJsonListValue<RadioChannelInfo>(
-              widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
-            ) ?? const <RadioChannelInfo>[])
-                .indexWhere((channel) => channel.channelId == channelId);
-            if (channelIndex < 0) {
-              _showMessage('That channel is no longer available. Refresh the channel list and try again.');
-              return;
-            }
-            // A separate ChannelChangeVfoB event is not enough here: the
-            // radio ignores SwitchVfo while dual-channel mode is off.
-            _writeRadioSettings(channelB: channelIndex, dualChannel: 2);
+          final enableDualForB = vfo == 'B' && currentSettings?.doubleChannel == 0;
+          // Settings stores channel-list indexes, not the channel records'
+          // channelId values. Update the chosen slot and selected VFO in one
+          // verified WriteSettings operation to avoid a race between commands.
+          _writeRadioSettings(
+            channelA: vfo == 'A' ? channelIndex : null,
+            channelB: vfo == 'B' ? channelIndex : null,
+            dualChannel: vfo == 'B'
+                ? 2
+                : (currentSettings != null && currentSettings.doubleChannel != 0
+                    ? 1
+                    : null),
+          );
+          if (enableDualForB) {
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
-          } else {
-            _broker.dispatch(
-              deviceId: widget.deviceId,
-              name: vfo == 'B' ? 'ChannelChangeVfoB' : 'ChannelChangeVfoA',
-              data: channelId,
-              store: false,
-            );
-            _broker.dispatch(
-              deviceId: widget.deviceId,
-              name: 'SwitchVfo',
-              data: vfo == 'B' ? 2 : 1,
-              store: false,
-            );
           }
           break;
         case 'tune':
