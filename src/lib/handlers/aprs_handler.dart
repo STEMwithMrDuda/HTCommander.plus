@@ -777,7 +777,7 @@ class AprsHandler {
     if (data is! TncDataFragment) return;
     final frame = data;
     // APRS-on-B RF receive must not produce decode/history/ACK/notification
-    // side effects while the radio positively reports voice VFO A receiving.
+    // side effects while voice owns the radio or VFO A is actively receiving.
     if (frame.usage != 'APRSSat' &&
         _isAprsBReceiveSuppressed(deviceId)) {
       return;
