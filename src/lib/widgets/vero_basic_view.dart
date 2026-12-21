@@ -481,6 +481,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // The APRS radar treatment is enabled only when the actual B memory slot
       // is named APRS; a saved preference or frequency alone is not proof.
       'aprsOnB': b?.name == 'APRS',
+      'aprsDefaultFrequency': (_broker.getValue<int>(
+        0, 'AprsDefaultFrequencyHz', null,
+      ) ?? (regionalAprsDefaultFrequencyMhz() * 1000000).round()) / 1000000,
       'selected': selected,
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
@@ -942,6 +945,20 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final defaultHz = savedDefault ??
               (regionalAprsDefaultFrequencyMhz() * 1000000).round();
           _writeAprsBFrequency(defaultHz);
+          break;
+        case 'saveAprsDefaultFrequencySetting':
+          final freqHz = (data['freqHz'] as num?)?.toInt();
+          if (freqHz == null || freqHz <= 0) {
+            _showMessage('Enter a valid default APRS frequency.');
+            break;
+          }
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'AprsDefaultFrequencyHz',
+            data: freqHz,
+            store: true,
+          );
+          _showMessage('Default APRS frequency saved.');
           break;
         case 'dualWatch':
           final enabled = data['enabled'] == true;
