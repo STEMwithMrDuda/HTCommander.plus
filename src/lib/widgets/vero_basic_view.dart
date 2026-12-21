@@ -371,10 +371,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     // APRS-IS for unattended requests and never transmit while another app
     // workflow owns the radio.
     final radioIds = <int>{if (widget.deviceId > 0) widget.deviceId};
-    final connected = _broker.getJsonListValue<radio.ConnectedRadioInfo>(
-      1, 'ConnectedRadios', radio.ConnectedRadioInfo.fromJson,
-    ) ?? const <radio.ConnectedRadioInfo>[];
-    radioIds.addAll(connected.where((r) => r.state == 'Connected').map((r) => r.deviceId));
+    final rawConnected = _broker.getValueDynamic(1, 'ConnectedRadios');
+    if (rawConnected is List) {
+      for (final item in rawConnected) {
+        if (item is! Map) continue;
+        final id = item['DeviceId'] ?? item['deviceId'];
+        final state = item['State'] ?? item['state'];
+        if (id is int && state == 'Connected') radioIds.add(id);
+      }
+    }
     int selectedRadio = -1;
     for (final id in radioIds) {
       if ((_broker.getValue<String>(id, 'State', '') ?? '') != 'Connected') continue;
