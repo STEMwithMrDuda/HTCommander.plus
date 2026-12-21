@@ -85,7 +85,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq'],
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive'],
       callback: (_, __, ___) => _publishState(),
     );
     _broker.subscribe(
@@ -112,10 +112,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     final a = settings == null ? null : channel(settings.channelA);
     final b = settings == null ? null : channel(settings.channelB);
+    final freqModeActive = _broker.getValue<bool>(widget.deviceId, 'FreqModeActive', false) ?? false;
+    final freqModeHz = _broker.getValue<int>(widget.deviceId, 'FreqModeFreq', 0) ?? 0;
+    final freqAHz = freqModeActive && freqModeHz > 0 ? freqModeHz : a?.rxFreq;
     final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
     return {
       'connected': state == 'Connected',
-      'freqA': a == null ? null : a.rxFreq / 1000000,
+      'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': b == null ? null : b.rxFreq / 1000000,
       'selected': selected,
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
