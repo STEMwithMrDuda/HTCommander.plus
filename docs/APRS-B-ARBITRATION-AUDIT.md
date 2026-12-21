@@ -131,3 +131,10 @@ The safest initial integration point remains the radio-scoped RF dispatch bounda
 - The app checks the reported `FreqRanges` for FM TX/RX capability (mode 2). This is strictly a hardware capability check; no amateur-radio legality whitelist is imposed. Missing range data fails closed.
 - The B card exposes a visible default-reset action. The default can be edited in the APRS page's APRS radio settings, and APRS channel configuration persists the selected regional/custom frequency as the default. Regional fallback uses the locale-derived APRS frequency (US: 144.390 MHz).
 - A pure capability helper and unit tests were added. Tests have not yet been executed; no Flutter analyzer, Android runtime, or physical-radio test is claimed.
+
+
+## Channel-write confirmation reporting (2026-12-21)
+
+- `Radio.setChannel` now retains the requested channel record metadata by channel ID until the matching `WRITE_RF_CH` acknowledgement arrives. The radio publishes a `ChannelWriteResult` event containing channel ID, success/status, and requested RX/TX frequencies, then performs the existing readback after success.
+- Plus correlates the acknowledgement to the requested APRS B frequency, so an unrelated power-setting write to the same channel cannot falsely confirm the frequency change. A rejected write is reported, a missing acknowledgement times out, and the displayed frequency remains derived from radio-confirmed channel state.
+- Pending write metadata is cleared on radio disconnect. The source change has not yet been Flutter-analyzed or hardware-tested.
