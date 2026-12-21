@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/radio_models.dart';
+import '../dialogs/fm_radio_dialog.dart';
 import '../services/data_broker_client.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -185,6 +186,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
+      if (action == 'fmRadio') {
+        if (widget.deviceId <= 0) {
+          _showMessage('Connect a radio before using FM broadcast radio.');
+          return;
+        }
+        showFmRadioDialog(context, deviceId: widget.deviceId);
+        return;
+      }
       if (action == 'openSettings') {
         widget.onClassic();
         _broker.dispatch(deviceId: 0, name: 'RequestOpenSettings', data: true, store: false);
