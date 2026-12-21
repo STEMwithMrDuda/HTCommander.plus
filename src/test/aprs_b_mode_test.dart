@@ -36,6 +36,15 @@ void main() {
     });
   });
 
+  group('APRS-on-B voice VFO selection', () {
+    test('selects A whenever B APRS mode is not already dual-channel A-selected', () {
+      expect(needsAprsBVoiceVfoSelection(0), isTrue);
+      expect(needsAprsBVoiceVfoSelection(2), isTrue);
+      expect(needsAprsBVoiceVfoSelection(3), isTrue);
+      expect(needsAprsBVoiceVfoSelection(1), isFalse);
+    });
+  });
+
   group('APRS-on-B backup restoration guard', () {
     test('restores only while the APRS channel still occupies B', () {
       expect(
