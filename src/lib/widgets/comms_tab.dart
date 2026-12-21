@@ -45,6 +45,7 @@ import '../handlers/android_speech_to_text_engine.dart';
 import '../handlers/speech_to_text_engine.dart';
 import '../models/radio_models.dart';
 import '../radio/radio_models.dart' as radio;
+import '../radio/transmit_permission.dart';
 import '../utils/channel_share.dart';
 import '../utils/comms_export.dart';
 import '../utils/format_utils.dart';
@@ -535,7 +536,9 @@ class _CommsTabState extends State<CommsTab>
     if (storedMorse != null) {
       _morseKeySettings = MorseKeySettings.fromJson(storedMorse);
     }
-    _allowTransmit = (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
+    _allowTransmit = transmitPermissionEnabled(
+      _broker.getValueDynamic(0, 'AllowTransmit', 0),
+    );
     _speechToTextEnabled =
         _broker.getValue<bool>(0, 'SpeechToTextEnabled', true) ?? true;
     _initSttModelStatus();
@@ -1396,11 +1399,7 @@ class _CommsTabState extends State<CommsTab>
   }
 
   void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
-    final bool allowed = data is bool
-        ? data
-        : data is int
-        ? data == 1
-        : int.tryParse('$data') == 1;
+    final bool allowed = transmitPermissionEnabled(data);
     setState(() => _allowTransmit = allowed);
     _updatePttMic();
   }
