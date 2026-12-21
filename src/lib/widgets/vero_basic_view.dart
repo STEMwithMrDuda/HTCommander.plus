@@ -59,6 +59,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   Timer? _followTimer;
   bool _suppressFollowUntilRxEnds = false;
   final Map<String, Map<String, Object?>> _weatherReports = {};
+  Map<String, Object?> _aprsHomeSnapshot = const {
+    'messages': <Object?>[],
+    'activity': <Object?>[],
+  };
 
   @override
   void initState() {
@@ -126,6 +130,20 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'PlusAprsSnapshot',
+      callback: (_, __, data) {
+        if (data is! Map) return;
+        _aprsHomeSnapshot = Map<String, Object?>.from(data);
+        _publishState();
+      },
+    );
+    _aprsHomeSnapshot = Map<String, Object?>.from(
+      _broker.getValueDynamic(1, 'PlusAprsSnapshot') is Map
+          ? _broker.getValueDynamic(1, 'PlusAprsSnapshot') as Map
+          : const <String, Object?>{},
+    );
     // Request cached APRS packets so the Home weather snapshot can populate
     // from reports already received before Plus was opened. Request again when
     // the packet store announces readiness in case the first request was early.
@@ -202,6 +220,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'channels': <Object?>[],
         'transmitting': false,
         'weatherReports': <Object?>[],
+        'aprsSnapshot': _aprsHomeSnapshot,
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -295,6 +314,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
       'weatherReports': _weatherReports.values.toList(),
+      'aprsSnapshot': _aprsHomeSnapshot,
     };
   }
 
