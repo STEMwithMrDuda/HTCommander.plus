@@ -120,7 +120,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 
 ### 4.1 Default APRS-on-B mode
 - **Implemented (source-level, initial mode-control milestone):** When a connected radio has an APRS memory channel and A is not APRS, Plus automatically assigns that memory to B on first use. The preference and B-channel backup are persisted per radio MAC address.
-- **Implemented (source-level):** A small APRS ON/OFF control is available on the Radio page. Enabling uses an existing APRS memory; it never silently overwrites a channel. If none exists, Plus opens the existing Classic APRS setup flow so the user can explicitly choose the memory slot.
+- **Implemented (source-level):** A small APRS ON/OFF control is available on the Radio page. Enabling uses an existing APRS memory; it never silently overwrites a channel. If none exists, Plus opens the Classic APRS tab, where the user can explicitly invoke APRS configuration and choose the memory slot.
 - **Implemented (source-level):** A remains selected for voice operation when APRS is assigned to B. Plus blocks loading an APRS memory into A and blocks enabling APRS-on-B when A is already APRS.
 - **Implemented (source-level):** Disabling restores the prior B channel index and dual-channel selection only if B still contains the APRS channel Plus assigned. If the user manually changes B, Plus discards the stale backup and leaves the manual choice alone.
 - **Implemented (source-level):** If APRS was already on B before Plus had a backup, disabling moves B to A's voice channel rather than guessing at an unknown previous assignment.
@@ -133,7 +133,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Implemented (source-level, initial visual milestone):** Channel B has a restrained green radar treatment with concentric rings and a slow sweep animation when native state identifies the B memory as APRS.
 - **Implemented (source-level):** Persistent APRS · B indicator at the top of the radio display.
 - Reduced-motion preference disables the animation.
-- **Partial:** The current detection is based on B's actual channel name being APRS. The future dedicated mode must use authoritative APRS-mode state, not depend solely on a memory name.
+- **Implemented (source-level, initial mode milestone):** The ON/OFF preference and backup are persisted per radio, but the radar and APRS · B indicator continue to follow the actual accepted B channel named APRS. This avoids showing APRS mode when the radio has not actually assigned the APRS memory to B.
 - Keep the radar subtle; frequency and radio state remain the focus. Do not use a map background for this mode.
 
 ### 4.3 User-configurable APRS frequency
