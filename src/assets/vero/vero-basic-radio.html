@@ -264,7 +264,7 @@ function simulateRx(v){if(!dw&&v!==selected){toast('Enable Dual Watch to monitor
 function openKeypadFor(v,force=false){if(selected!==v&&!force){selectVFO(v);return}editingFreq=v;selected=v;updateRadio();openKeypad() }
 function toggleScan(){scanOn=!scanOn;$('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');toast(scanOn?'Scan started (simulation only).':'Scan stopped.')}
 function toggleSquelch(){let el=$('squelch');el.value=(Number(el.value)+1)%10;$('squelchValue').textContent=el.value}
-function simulatePTT(){let b=$('pttButton');b.classList.add('pressed');b.textContent='PTT ACTIVE · NO RF';setTimeout(()=>{b.classList.remove('pressed');b.textContent='PUSH TO TALK · SIMULATED'},650);toast('PTT simulation only — no transmission.')}
+
 function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
 function setAprsView(v){$('aprsMapView').style.display=v==='map'?'block':'none';$('aprsListView').style.display=v==='list'?'grid':'none';$('mapTab').classList.toggle('active',v==='map');$('listTab').classList.toggle('active',v==='list')}
 function stationInfo(name,detail){showModal(`<div class="modalhead"><h2>${name}</h2><button class="small" onclick="closeModal()">Close</button></div><p class="muted">${detail}</p><button class="primary" onclick="closeModal();go('aprs')">Open APRS composer</button>`)}
