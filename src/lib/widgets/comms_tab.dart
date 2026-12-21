@@ -859,10 +859,10 @@ class _CommsTabState extends State<CommsTab>
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
-    if (_pttActive || _pttForwarding) {
+    if (_pttRadioDeviceId > 0) {
       _pttActive = false;
       _pttForwarding = false;
-      _releasePttHold();
+      _releasePttHold(forceRestore: hadPendingVfo);
     } else if (hadPendingVfo) {
       _restorePttVfoSelection(force: true);
     } else {
@@ -2352,6 +2352,7 @@ class _CommsTabState extends State<CommsTab>
     _micStartGeneration++;
     _pttStarting = false;
     final pendingVfo = _pttVfoSelectionCompleter;
+    final hadPendingVfo = pendingVfo != null && !pendingVfo.isCompleted;
     if (pendingVfo != null && !pendingVfo.isCompleted) {
       pendingVfo.complete(false);
     }
