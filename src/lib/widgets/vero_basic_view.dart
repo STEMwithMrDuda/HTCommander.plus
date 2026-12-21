@@ -66,7 +66,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   };
   final Map<String, Map<String, Object?>> _homeStations = {};
   GpsData? _serialGps;
-  radio.RadioPosition? _radioGps;
+  RadioPosition? _radioGps;
 
   @override
   void initState() {
@@ -153,10 +153,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       deviceId: widget.deviceId,
       name: 'Position',
       callback: (_, __, data) {
-        final position = data is radio.RadioPosition
+        final position = data is RadioPosition
             ? data
             : data is Map
-                ? radio.RadioPosition.fromJson(Map<String, dynamic>.from(data))
+                ? RadioPosition.fromJson(Map<String, dynamic>.from(data))
                 : null;
         if (position != null &&
             (position.locked || position.latitude != 0 || position.longitude != 0)) {
@@ -167,7 +167,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _publishState();
       },
     );
-    _radioGps = _broker.getValue<radio.RadioPosition>(widget.deviceId, 'Position', null);
+    _radioGps = _broker.getValue<RadioPosition>(widget.deviceId, 'Position', null);
     _broker.subscribe(
       deviceId: 1,
       name: 'PlusAprsSnapshot',
