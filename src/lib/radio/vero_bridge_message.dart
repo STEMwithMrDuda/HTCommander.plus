@@ -52,8 +52,6 @@ int? parseVeroBridgeFrequencyHz(Object? value) {
   return value.toInt();
 }
 
-/// Parses the three supported channel power levels: Low=0, Medium=1, High=2.
-int? parseVeroBridgePowerLevel(Object? value) {
 /// Parses the shared microphone gain multiplier (1×–8×) from Plus input.
 double? parseVeroBridgeMicrophoneGain(Object? value) {
   if (value is! num || !value.isFinite) return null;
@@ -61,7 +59,8 @@ double? parseVeroBridgeMicrophoneGain(Object? value) {
   return gain >= 1.0 && gain <= 8.0 ? gain : null;
 }
 
-
+/// Parses the three supported channel power levels: Low=0, Medium=1, High=2.
+int? parseVeroBridgePowerLevel(Object? value) {
   if (value is! num || !value.isFinite ||
       value != value.roundToDouble()) {
     return null;

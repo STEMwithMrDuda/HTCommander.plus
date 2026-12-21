@@ -64,7 +64,6 @@ void main() {
     });
   });
 
-  group('Plus bridge power validation', () {
   group('Plus microphone gain validation', () {
     test('accepts finite gain multipliers from 1× through 8×', () {
       expect(parseVeroBridgeMicrophoneGain(1), 1.0);
@@ -82,8 +81,8 @@ void main() {
     });
   });
 
-
-    test('accepts Low, Medium, and High levels', () {
+  group('Plus bridge power validation', () {
+    test('accepts Low, Medium, and High levels', {
       expect(parseVeroBridgePowerLevel(0), 0);
       expect(parseVeroBridgePowerLevel(1), 1);
       expect(parseVeroBridgePowerLevel(2), 2);
