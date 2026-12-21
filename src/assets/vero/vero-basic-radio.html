@@ -109,6 +109,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button><button class="small" onclick="go('aprs')">All APRS weather reports</button></div>
  <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalHome">Automatic RF request interval</label><select id="wxBotIntervalHome" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoHome" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
  <div class="tiny muted" id="wxBotAutoStatus">Automatic requests are off. Forecasts are separate from APRS station observations.</div>
+ <div id="homeWxBotForecast" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
 </div>
 <div class="home-snapshot">
  <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
@@ -465,16 +466,17 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     });
   };
   window.renderWxBotForecasts=function(items){
-    const host=$('wxBotForecasts');if(!host)return;
     const rows=Array.isArray(items)?items:[];
-    host.replaceChildren();
-    if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No WXBOT forecast replies received yet.';host.append(empty);return;}
-    rows.forEach(item=>{
-      const card=document.createElement('div');card.className='item';
-      const title=document.createElement('strong');title.textContent='WXBOT forecast · '+(item.sender||'WXBOT');
-      const body=document.createElement('div');body.className='tiny';body.style.whiteSpace='pre-wrap';body.textContent=item.text||'Forecast response contained no readable text.';
-      const meta=document.createElement('div');meta.className='tiny muted';const stamp=Date.parse(item.time||'');meta.textContent=(Number.isFinite(stamp)?new Date(stamp).toLocaleString():'Time unavailable')+' · Received '+(item.source==='APRS-IS'?'via APRS-IS (Internet)':'over radio (RF)');
-      card.append(title,body,meta);host.append(card);
+    ['wxBotForecasts','homeWxBotForecast'].forEach(id=>{
+      const host=$(id);if(!host)return;host.replaceChildren();
+      if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No WXBOT forecast replies received yet.';host.append(empty);return;}
+      rows.forEach(item=>{
+        const card=document.createElement('div');card.className='item';
+        const title=document.createElement('strong');title.textContent='WXBOT forecast · '+(item.sender||'WXBOT');
+        const body=document.createElement('div');body.className='tiny';body.style.whiteSpace='pre-wrap';body.textContent=item.text||'Forecast response contained no readable text.';
+        const meta=document.createElement('div');meta.className='tiny muted';const stamp=Date.parse(item.time||'');meta.textContent=(Number.isFinite(stamp)?new Date(stamp).toLocaleString():'Time unavailable')+' · Received '+(item.source==='APRS-IS'?'via APRS-IS (Internet)':'over radio (RF)');
+        card.append(title,body,meta);host.append(card);
+      });
     });
   };
   window.setWxBotInterval=function(value){
