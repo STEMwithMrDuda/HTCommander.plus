@@ -200,6 +200,9 @@ class _CommsTabState extends State<CommsTab>
   bool _pttActive = false;
   bool _modernPttHeld = false;
 
+  /// Radios with an APRS hardware-TNC frame queued or currently on air.
+  final Set<int> _aprsTncTransmitActive = <int>{};
+
   /// True while captured microphone audio should still be forwarded to the
   /// radio: for the whole duration a PTT press is held and for a short drain
   /// window afterwards so audio already captured but still buffered in the
@@ -350,6 +353,13 @@ class _CommsTabState extends State<CommsTab>
       deviceId: DataBroker.allDevices,
       name: 'SstvAutoMute',
       callback: _onSstvAutoMuteChanged,
+    );
+    // APRS hardware-TNC packets hold the transmitter until the complete
+    // fragmented AX.25 frame has finished; voice PTT must not cut it in half.
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'AprsRadioTxState',
+      callback: _onAprsRadioTxStateChanged,
     );
     // VFO A channel tracking (transmit is blocked while VFO A is 'APRS').
     _broker.subscribe(
@@ -2056,6 +2066,8 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
+    } else if (_aprsRadioTransmitActive) {
+      message = 'APRS packet is being transmitted. PTT will be available when it finishes.';
     } else if (_isVfoAAprs) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (_isTransmitting) {
@@ -2230,15 +2242,29 @@ class _CommsTabState extends State<CommsTab>
     if (mounted) unawaited(_stopPtt());
   }
 
-  /// Whether push-to-talk can be used right now (audio channel enabled, a radio
-  /// connected, the platform supports microphone capture, and no other
-  /// transmission is in progress).
+  void _onAprsRadioTxStateChanged(int deviceId, String name, Object? data) {
+    if (deviceId <= 0 || data is! Map) return;
+    final active = data['active'] == true;
+    final changed = active
+        ? _aprsTncTransmitActive.add(deviceId)
+        : _aprsTncTransmitActive.remove(deviceId);
+    if (changed && mounted && deviceId == _currentRadioDeviceId) {
+      setState(() {});
+    }
+  }
+
+  bool get _aprsRadioTransmitActive =>
+      _aprsTncTransmitActive.contains(_currentRadioDeviceId);
+
+  /// Whether push-to-talk can be used right now (audio enabled, connected
+  /// radio, supported microphone, and no conflicting transmission).
   bool get _canPtt =>
       _audioEnabled &&
       _isCurrentRadioConnected &&
       MicrophoneCapture.isSupported &&
       !_isRadioLocked &&
       !_isVfoAAprs &&
+      !_aprsRadioTransmitActive &&
       (!_isTransmitting || _pttActive);
 
   /// Whether the microphone should be kept warm: while PTT mode is selected and
