@@ -65,13 +65,14 @@ class _SavedFreq {
 }
 
 /// HTCommander.plus Plus addition by Nick Duda, N9ASE; covered by PLUS-LICENSE.
-/// Tunes VFO A directly using the same radio-reported band validation and
-/// VfoTune command as the full frequency dialog. Returns false when the
-/// requested frequency is outside the radio's supported bands.
+/// Tunes VFO [vfo] directly using radio-reported band validation and the
+/// existing VfoTune command. Returns false when the radio is unavailable,
+/// locked, or the requested frequency is outside its supported bands.
 bool tuneVfoFrequency(
   DataBrokerClient broker, {
   required int deviceId,
   required int frequencyHz,
+  int vfo = 1,
 }) {
   if (deviceId <= 0 || frequencyHz <= 0) return false;
   final state =
@@ -89,8 +90,8 @@ bool tuneVfoFrequency(
     broker.getValueDynamic(deviceId, 'FreqRanges'),
   );
   final settings = broker.getValueDynamic(deviceId, 'Settings');
-  final channelA = settings is Map
-      ? (settings['channelA'] as int? ?? -1)
+  final channelId = settings is Map
+      ? ((vfo == 2 ? settings['channelB'] : settings['channelA']) as int? ?? -1)
       : -1;
   final vfoChannels = ui.parseVfoChannels(
     broker.getValueDynamic(deviceId, 'VfoChannels'),
@@ -103,9 +104,9 @@ bool tuneVfoFrequency(
 
   // Settings.channelA is a channel-list index for ordinary channels;
   // keypad VFO slots are stored separately in VfoChannels by slot ID.
-  ui.RadioChannelInfo? source = vfoChannels[channelA];
-  if (source == null && channelA >= 0 && channelA < channels.length) {
-    source = channels[channelA];
+  ui.RadioChannelInfo? source = vfoChannels[channelId];
+  if (source == null && channelId >= 0 && channelId < channels.length) {
+    source = channels[channelId];
   }
 
   final isAm = source?.rxMod == ui.RadioModulationType.am;
@@ -119,6 +120,7 @@ bool tuneVfoFrequency(
     name: 'VfoTune',
     data: {
       'freqHz': frequencyHz,
+      'vfo': vfo == 2 ? 'B' : 'A',
       'am': isAm,
       'wide': source?.bandwidth == ui.RadioBandwidthType.wide,
     },
