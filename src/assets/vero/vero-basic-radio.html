@@ -78,8 +78,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </div></header>
 <main>
 <div class="vfo-strip" id="vfoStrip">
-  <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">146.520</b><span class="muted">MHz</span></div>
-  <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">446.000</b><span class="muted">MHz</span></div>
+  <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">—</b><span class="muted">MHz</span></div>
+  <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">—</b><span class="muted">MHz</span></div>
   <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span></div>
 </div>
 <nav id="topnav">
@@ -98,14 +98,14 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
   <div class="radio-vfos">
    <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
-    <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">H<small>50 W</small></button></div>
-    <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">146.520</div>
-    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">High · 50 W nominal</span></div>
+    <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
+    <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
+    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
-    <div class="freq-head"><div class="row"><b>VFO B</b><span class="pill" id="bRole">Standby</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">H<small>40 W</small></button></div>
-    <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">446.000</div>
-    <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">High · 40 W nominal</span></div>
+    <div class="freq-head"><div class="row"><b>VFO B</b><span class="pill" id="bRole">Standby</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
+    <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
+    <div class="meta"><span class="tag">UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
    </div>
   </div>
   <div class="row wrap" style="margin-top:10px"><button class="grow" id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button></div>
@@ -116,7 +116,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="radio-side">
   <div class="card">
    <h3>Tuning</h3>
-   <div class="field"><label>Selected VFO · direct frequency (MHz)</label><input id="freqInput" inputmode="decimal" value="146.520" placeholder="146.520"></div>
+   <div class="field"><label>Selected VFO · direct frequency (MHz)</label><input id="freqInput" inputmode="decimal" value="" placeholder="146.520"></div>
    <div class="row"><button class="primary grow" onclick="applyFrequency()">Set frequency</button><button onclick="openKeypad()">Keypad</button></div>
    <div class="field" style="margin-top:10px"><label>Tuning step</label><select id="step"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
    <div class="tune-row"><button onclick="tune(-1)">−</button><button onclick="tune(0)">◎</button><button onclick="tune(1)">+</button></div>
@@ -237,23 +237,9 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 const $=id=>document.getElementById(id);
 let selected='A',tx='A',dw=false,connected=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let powerLevel={A:2,B:2};
-let channels=[
- {name:'2m Calling',freq:'146.520',band:'2m',group:'Local',mode:'FM',tone:'None',offset:'Simplex'},
- {name:'Local Repeater 147.000',freq:'147.000',band:'2m',group:'Local',mode:'FM',tone:'107.2 Hz',offset:'-0.600'},
- {name:'70cm Simplex',freq:'446.000',band:'70cm',group:'Favorites',mode:'FM',tone:'None',offset:'Simplex'},
- {name:'Travel 2m',freq:'146.940',band:'2m',group:'Travel',mode:'FM',tone:'100.0 Hz',offset:'-0.600'},
- {name:'Emergency Coordination',freq:'146.550',band:'2m',group:'Emergency',mode:'FM',tone:'None',offset:'Simplex'}
-];
-let repeaters=[
- {name:'Sample Aurora 2m Repeater',call:'W9XXX',rx:'147.000',tx:'146.400',band:'2m',tone:'107.2 Hz',distance:'Sample · 4.2 mi'},
- {name:'Sample Fox Valley 70cm',call:'K9YYY',rx:'444.925',tx:'449.925',band:'70cm',tone:'123.0 Hz',distance:'Sample · 8.7 mi'},
- {name:'Sample Naperville 2m',call:'N9ZZZ',rx:'146.940',tx:'146.340',band:'2m',tone:'100.0 Hz',distance:'Sample · 10.1 mi'}
-];
-let inbox=[
- {type:'APRS',title:'N0CALL-7',body:'Are you monitoring the local net?',status:'Acknowledged (simulated)',time:'Today · 10:42'},
- {type:'System',title:'Radio connection',body:'Bluetooth connection is simulated and currently disconnected.',status:'Information',time:'Today · 10:30'},
- {type:'Email',title:'Gateway example',body:'Illustrative gateway response. No email was sent.',status:'Demo only',time:'Yesterday · 18:14'}
-];
+let channels=[];
+let repeaters=[];
+let inbox=[];
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page).classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
 function fmt(n){return Number(n).toFixed(3)}
 function updateRadio(){
