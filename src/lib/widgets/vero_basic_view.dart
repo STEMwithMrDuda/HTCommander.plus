@@ -462,14 +462,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           if (settings == null || channels == null || level == null ||
               level < 0 || level > 2) return;
           final vfoB = data['vfo'] == 'B';
-          final channelId = vfoB ? settings.channelB : settings.channelA;
-          RadioChannelInfo? channel;
-          for (final item in channels) {
-            if (item.channelId == channelId) {
-              channel = item;
-              break;
-            }
-          }
+          final channelIndex = vfoB ? settings.channelB : settings.channelA;
+          // HTCommander stores channelA/channelB as indexes into Channels;
+          // the channel record's channelId is what WriteChannel expects.
+          final channel = channelIndex >= 0 && channelIndex < channels.length
+              ? channels[channelIndex]
+              : null;
           if (channel == null) {
             _showMessage('Power control is available for loaded memory channels, not the free-tune VFO slot.');
             return;
