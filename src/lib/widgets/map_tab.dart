@@ -434,6 +434,10 @@ class _MapTabState extends State<MapTab>
   /// 0 = Both, 1 = Radio (RF) only, 2 = Internet (APRS-IS) only.
   int _mapAprsSourceFilter = 0;
 
+  /// Timed weather-station exclusions synchronized from the Plus Weather page.
+  /// These suppress summary emphasis only; APRS packets and markers stay visible.
+  final Map<String, DateTime> _ignoredWeatherUntil = {};
+
   Iterable<_StationMarkerData> get _visibleAprsStations =>
       switch (_mapAprsSourceFilter) {
         1 => _aprsRfStations.values,
@@ -632,6 +636,15 @@ class _MapTabState extends State<MapTab>
         if (mounted) setState(_loadMeshStations);
       },
     );
+    // Weather ignores are local Plus preferences. Keep APRS markers visible,
+    // but show a small RF-only reading beside a currently heard ignored station.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'PlusWeatherIgnored',
+      callback: _onIgnoredWeatherChanged,
+    );
+    _updateIgnoredWeather(_broker.getValueDynamic(0, 'PlusWeatherIgnored', null));
+
     // Contact names and the "contacts only" filter follow the address book.
     _broker.subscribe(
       deviceId: 0,
@@ -1034,6 +1047,89 @@ class _MapTabState extends State<MapTab>
       }
     }
     if (changed && mounted) setState(() {});
+  }
+
+  void _onIgnoredWeatherChanged(int deviceId, String name, Object? data) {
+    _updateIgnoredWeather(data);
+  }
+
+  void _updateIgnoredWeather(Object? data) {
+    final next = <String, DateTime>{};
+    if (data is List) {
+      final now = DateTime.now();
+      for (final item in data) {
+        if (item is! Map) continue;
+        final station = item['station']?.toString().trim() ?? '';
+        final expiry = (item['expiresAt'] as num?)?.toInt();
+        if (station.isEmpty || expiry == null) continue;
+        final until = DateTime.fromMillisecondsSinceEpoch(expiry);
+        if (until.isAfter(now)) next[station] = until;
+      }
+    }
+    if (!mounted) {
+      _ignoredWeatherUntil
+        ..clear()
+        ..addAll(next);
+      return;
+    }
+    setState(() {
+      _ignoredWeatherUntil
+        ..clear()
+        ..addAll(next);
+    });
+  }
+
+  String? _ignoredWeatherBadgeText(_StationMarkerData station) {
+    // Only show the small readout for a station actually heard over RF. An
+    // APRS-IS-only copy is not evidence that the station is in local range.
+    if (station.fromAprsIs) return null;
+    final expiry = _ignoredWeatherUntil[station.callsign];
+    if (expiry == null || !expiry.isAfter(DateTime.now())) return null;
+    // A station must have been heard recently to retain its tiny map readout.
+    if (DateTime.now().difference(station.time) > const Duration(minutes: 60)) {
+      return null;
+    }
+    final reading = station.lastMessage.trim();
+    if (reading.isEmpty) return null;
+    return reading.length > 38 ? '${reading.substring(0, 36)}…' : reading;
+  }
+
+  Widget _withIgnoredWeatherBadge(_StationMarkerData station, Widget marker) {
+    final reading = _ignoredWeatherBadgeText(station);
+    if (reading == null) return marker;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        marker,
+        Positioned(
+          right: -92,
+          top: -5,
+          child: IgnorePointer(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 104),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Text(
+                reading,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 8,
+                  height: 1.05,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Handles a single incoming APRS frame from the broker.
@@ -3203,7 +3299,8 @@ class _MapTabState extends State<MapTab>
                   spikeHeight: spikeHeight,
                   spikeColor: color,
                   chipBg: symbolChipBg,
-                  symbolColor: symbolFg,
+                    symbolColor: symbolFg,
+                  ),
                 ),
               ),
             ),
