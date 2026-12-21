@@ -3498,8 +3498,20 @@ class Radio implements FirmwareRadio {
         // change, so re-read that channel to refresh the cached value (matches
         // the C# Radio.cs WRITE_RF_CH handling). cmd[4] is the status byte
         // (0 = success) and cmd[5] is the channel id that was written.
-        if (cmd.length > 5 && cmd[4] == 0) {
-          _enqueueRead(RadioBasicCommand.readRfCh, cmd[5]);
+        if (cmd.length > 5) {
+          final success = cmd[4] == 0;
+          _dispatch(
+            'ChannelWriteResult',
+            <String, Object?>{
+              'channelId': cmd[5],
+              'success': success,
+              'status': cmd[4],
+            },
+            store: false,
+          );
+          if (success) {
+            _enqueueRead(RadioBasicCommand.readRfCh, cmd[5]);
+          }
         }
         break;
       case RadioBasicCommand.readRegionName:
