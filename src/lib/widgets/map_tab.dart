@@ -2784,6 +2784,17 @@ class _MapTabState extends State<MapTab>
             ],
           ),
         ),
+        const PopupMenuItem<String>(
+          value: 'copyCoordinates',
+          height: 40,
+          child: Row(
+            children: [
+              Icon(Icons.copy, size: 18),
+              SizedBox(width: 8),
+              Text('Copy coordinates'),
+            ],
+          ),
+        ),
         PopupMenuItem<String>(
           value: 'lookup',
           height: 40,
@@ -3795,6 +3806,9 @@ class _MapTabState extends State<MapTab>
       case 'center':
         _centerOnStation(station);
         break;
+      case 'copyCoordinates':
+        _copyStationCoordinates(station);
+        break;
       case 'externalMaps':
         _openStationInMaps(station);
         break;
@@ -3933,6 +3947,20 @@ class _MapTabState extends State<MapTab>
         store: false,
       );
     });
+  }
+
+  /// Copies the station's last reported latitude/longitude in decimal
+  /// degrees, suitable for pasting into a message or external map.
+  Future<void> _copyStationCoordinates(_StationMarkerData station) async {
+    final coordinates =
+        '${station.position.latitude.toStringAsFixed(5)}, '
+        '${station.position.longitude.toStringAsFixed(5)}';
+    await Clipboard.setData(ClipboardData(text: coordinates));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Station coordinates copied.')),
+      );
+    }
   }
 
   /// Hands the station's last reported coordinates to the user's external
@@ -4140,6 +4168,19 @@ class _MapTabState extends State<MapTab>
                     ),
                   ],
                 ),
+              Row(
+                children: [
+                  Icon(Icons.location_on_outlined, size: 13, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${station.position.latitude.toStringAsFixed(5)}, ${station.position.longitude.toStringAsFixed(5)}',
+                      style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
               ?license,
               Text(
                 heardVia,
@@ -4191,6 +4232,16 @@ class _MapTabState extends State<MapTab>
                 icon: const Icon(Icons.chat_bubble_outline, size: 20),
                 onPressed: () => _messageStation(station),
               ),
+            IconButton(
+              tooltip: 'Copy coordinates',
+              icon: const Icon(Icons.copy, size: 20),
+              onPressed: () => _copyStationCoordinates(station),
+            ),
+            IconButton(
+              tooltip: 'Open in Maps',
+              icon: const Icon(Icons.directions_outlined, size: 20),
+              onPressed: () => _openStationInMaps(station),
+            ),
             IconButton(
               tooltip: 'Center on map',
               icon: const Icon(Icons.center_focus_strong, size: 20),
