@@ -538,6 +538,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
 - This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
 
+### Test-suite inventory and coverage gaps — source-only review (2026-12-21)
+
+- The branch contains **214 Dart test files**. Coverage is broad across APRS, AX.25, radio queues, BLE generation/write queues, audio engine/codec, software modem DSP, SSTV, Morse, MeshCore, BBS, Winlink, Mail, Map, Satellite, Torrent limits, firmware simulation, and related services.
+- Existing Plus-specific tests cover bridge message/command validation and a small Vero view test; they do not constitute an end-to-end WebView interaction suite or validate every page/control against the native bridge.
+- No dedicated tests were found for all six Plus themes, theme persistence, the WAV file decoder, a Voice Clips workflow, the Talk Around Plus toggle, RepeaterBook dialog write/readback outcomes, the full global AllowTransmit interlock across direct PCM producers and already-queued TNC traffic, or encrypted-at-rest coverage for every credential.
+- Task 2 APRS-on-B arbitration tests and Task 3 WXBOT lifecycle tests are present in source but remain **unexecuted**. No tests, analyzer, build, or CI workflow were run during this broad source audit; Task 4 remains pending explicit approval.
+
 ### Plus localization and accessibility review — source finding (2026-12-21)
 
 - **Localization:** The Plus HTML/JavaScript UI and several native bridge status/error strings are hard-coded in English; the WebView does not consume Flutter's ARB/AppLocalizations resources. Classic Flutter screens are localized. Plus therefore does not currently inherit the application's localization coverage.
