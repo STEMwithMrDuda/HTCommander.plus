@@ -238,6 +238,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
+    // APRS-IS history is a separate packet stream. Include it in the Plus
+    // station preview too, while preserving the per-station newest-report guard.
+    _broker.subscribe(deviceId: 1, name: 'AprsIsPacketList', callback: _onAprsPacketList);
     _broker.subscribe(
       deviceId: 1,
       name: 'GpsData',

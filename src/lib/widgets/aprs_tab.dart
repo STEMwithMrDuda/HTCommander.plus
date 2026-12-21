@@ -1266,7 +1266,9 @@ class _AprsTabState extends State<AprsTab>
         })
         .toList();
     final activity = recentEntries.map((entry) => <String, Object?>{
-      'station': entry.senderCallsign,
+      'station': entry.messageType == PacketDataType.message && entry.sender
+          ? entry.aprsPacket.messageData.addressee
+          : entry.senderCallsign,
       'type': entry.messageType.name,
       'typeLabel': _plusPacketTypeLabel(entry.messageType),
       'time': entry.time.toIso8601String(),

@@ -481,6 +481,14 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Reused upstream:** Microphone capture, PTT VFO-A preparation/readback, voice PCM framing, audio pacing, and the post-release drain remain in HTCommander's existing Comms/RadioAudio pipeline.
 - **Validation pending:** Automated analysis/tests and app/device runtime checks are required; no physical VR-N7500 PTT/audio test is claimed.
 
+### 4.23 Plus APRS messaging and map entry points (2026-12-21)
+- **Implemented (source-level):** The APRS page now leads with a live station-position preview and a direct action to open HTCommander's full interactive geographic Map tab. The preview uses received RF and APRS-IS position history, centers on a current GPS fix when available, and labels itself as a relative preview rather than pretending to be a street map.
+- **Implemented (source-level):** Recent APRS activity rows offer a message action, and recent incoming/outgoing messages offer Reply or Conversation actions that open the existing APRS Messenger.
+- **Implemented (source-level):** Quick compose collects recipient, message text, and delivery choice (Automatic, RF only, APRS-IS only, or RF and Internet), then passes the selected policy into the existing Messenger. RF digipeater routing continues to use the saved APRS route; no separate Plus packet sender or parallel transport was introduced.
+- **Reused upstream:** Existing APRS conversation threading, message encoding, RF/APRS-IS transports, acknowledgement/rejection tracking, history, and map markers/details remain authoritative in HTCommander.
+- **Tests added:** Delivery-policy bridge parsing accepts only the four supported choices and rejects malformed values.
+- **Validation pending:** Flutter CI and Android runtime checks; the interactive map uses the existing native Map tab and its configured tile source.
+
 ## Meshtastic integration — deferred pending legal reuse review (2026-12-21)
 
 - **Status: Back burner / not in the near-term Plus delivery scope.** A working HTCommander.plus product takes priority.
