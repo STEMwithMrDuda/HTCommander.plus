@@ -4265,6 +4265,14 @@ class _AprsTabState extends State<AprsTab>
     if (selected == null) return;
 
     final freqHz = (result.frequencyMhz * 1000000).round();
+    // Remember the user's configured regional/custom default for the
+    // APRS-on-B "Set to default frequency" action in Plus.
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'AprsDefaultFrequencyHz',
+      data: freqHz,
+      store: true,
+    );
     final aprsChannel = selected.copyWith(
       name: 'APRS',
       rxFreq: freqHz,
