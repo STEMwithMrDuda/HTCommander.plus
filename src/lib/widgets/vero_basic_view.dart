@@ -1053,7 +1053,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         for (final item in rawStations) {
           if (item is! Map) continue;
           final station = item['station']?.toString().trim() ?? '';
-          final expiresAt = (item['expiresAt'] as num?)?.toInt();
+          final expiresAt = parseVeroBridgeInteger(
+            item['expiresAt'], minimum: 1, maximum: 8640000000000000,
+          );
           if (station.isEmpty || expiresAt == null || expiresAt <= now) continue;
           stations.add({'station': station, 'expiresAt': expiresAt});
         }
@@ -1067,8 +1069,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
       if (action == 'setWxBotAuto') {
         final enabled = data['enabled'] == true;
-        final rawInterval = (data['intervalMinutes'] as num?)?.toInt() ?? 60;
-        final interval = const [30, 60, 120, 240].contains(rawInterval)
+        final rawInterval = parseVeroBridgeInteger(
+          data['intervalMinutes'], minimum: 30, maximum: 240,
+        );
+        final interval = rawInterval != null &&
+                const [30, 60, 120, 240].contains(rawInterval)
             ? rawInterval
             : 60;
         _broker.dispatch(
@@ -1153,7 +1158,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // is not discarded.
       if (action == 'setFollow') {
         final enabled = data['enabled'] == true;
-        final holdMs = (data['holdMs'] as num?)?.toInt() ?? _followHoldMs;
+        final holdMs = parseVeroBridgeInteger(
+          data['holdMs'], minimum: 250, maximum: 10000,
+        ) ?? _followHoldMs;
         _setFollow(enabled, holdMs);
         return;
       }
