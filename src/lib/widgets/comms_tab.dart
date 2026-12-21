@@ -222,6 +222,7 @@ class _CommsTabState extends State<CommsTab>
 
   /// True while microphone capture is being started, to avoid double-starts.
   bool _pttStarting = false;
+  int _pttStartGeneration = 0;
 
   /// Absolute path to the application-support directory, resolved on init. Used
   /// to locate decoded SSTV pictures saved by the voice handler.
@@ -2320,6 +2321,8 @@ class _CommsTabState extends State<CommsTab>
 
   /// Stops the warm microphone (e.g. when leaving PTT mode or disconnecting).
   Future<void> _stopPttMic() async {
+    // Invalidate any asynchronous microphone startup still awaiting its handle.
+    _pttStartGeneration++;
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
@@ -2342,24 +2345,26 @@ class _CommsTabState extends State<CommsTab>
       _showPttDisabledHint();
       return;
     }
+    final startGeneration = ++_pttStartGeneration;
     // A new press cancels any pending post-release drain from the previous one
     // so the two transmissions merge into a single continuous run.
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
-    // Claim the radio voice hold immediately, before the next microphone
-    // callback, so a newly queued TNC frame cannot race the first PCM chunk.
+    // Ensure the microphone is running (normally already warm in PTT mode).
+    await _startPttMic();
+    // A release/cancel while the microphone was starting invalidates this run.
+    if (!mounted || _micHandle == null ||
+        startGeneration != _pttStartGeneration) {
+      return;
+    }
+    // Claim the radio voice hold before forwarding the first microphone chunk,
+    // so a newly queued TNC frame cannot race the first PCM callback.
     _broker.dispatch(
       deviceId: _currentRadioDeviceId,
       name: 'TransmitVoicePCM',
       data: <String, Object?>{'hold': true},
       store: false,
     );
-    // Ensure the microphone is running (normally already warm in PTT mode).
-    await _startPttMic();
-    if (!mounted || _micHandle == null) {
-      _releasePttHold();
-      return;
-    }
     _pttForwarding = true;
     setState(() => _pttActive = true);
   }
@@ -2369,7 +2374,11 @@ class _CommsTabState extends State<CommsTab>
   /// input pipeline keeps being forwarded for a short drain window so the last
   /// fraction of a second isn't cut off before the transmission is finalized.
   Future<void> _stopPtt() async {
-    if (!_pttActive) return;
+    if (!_pttActive) {
+      // Also cancels a PTT press that is still warming/starting the microphone.
+      _pttStartGeneration++;
+      return;
+    }
     if (mounted) {
       setState(() => _pttActive = false);
     } else {
