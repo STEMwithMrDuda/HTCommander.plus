@@ -581,6 +581,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'noaaSupported': false,
         'noaaChannel': null,
         'weatherMode': 0,
+        'noaaActive': false,
         'pttAvailable': false,
         'freqA': null,
         'freqB': null,
@@ -688,6 +689,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'noaaSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportNoaa'] == true),
       'noaaChannel': settings?.noaaCh,
       'weatherMode': settings?.wxMode ?? 0,
+      // NOAA is a live tuner state, not inferred from the persisted wxMode preference.
+      'noaaActive': (status?.currChId ?? 0) >= 254,
       // PTT readiness is owned by the shared Comms controller below.
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
@@ -1350,6 +1353,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         final settings = _broker.getJsonValue<RadioSettings>(
           widget.deviceId, 'Settings', RadioSettings.fromJson,
         );
+        final status = _broker.getJsonValue<RadioHtStatus>(
+          widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
+        );
         if (settings == null) {
           _showMessage('Radio settings are not available yet. Try again when connected.');
           return;
@@ -1361,11 +1367,69 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _showMessage('Choose one of the seven NOAA weather channels.');
           return;
         }
+        final mac = (_broker.getValue<String>(
+          widget.deviceId, 'MacAddress', '',
+        ) ?? '').trim().toUpperCase();
+        final radioKey = mac.isEmpty ? 'device-${widget.deviceId}' : mac;
+        final rawRestore = _broker.getValueDynamic(0, 'PlusNoaaRestoreByRadio');
+        final restoreMap = rawRestore is Map
+            ? Map<String, Object?>.from(rawRestore)
+            : <String, Object?>{};
         try {
-          final bytes = settings.toByteArrayWith(
-            noaaCh: channel,
-            wxMode: action == 'leaveNoaaWeather' ? 0 : 1,
-          );
+          late final Uint8List bytes;
+          if (action == 'selectNoaaChannel') {
+            // Save the user's normal A-channel selection once. The radio's
+            // reserved channel ID 254 enters its native NOAA tuner; it is not
+            // an ordinary memory slot and no channel record is written.
+            if ((status?.currChId ?? 0) < 254 && settings.channelA < 254) {
+              restoreMap[radioKey] = <String, Object?>{
+                'channelA': settings.channelA,
+                'doubleChannel': settings.doubleChannel,
+                'wxMode': settings.wxMode,
+                'noaaCh': settings.noaaCh,
+              };
+              _broker.dispatch(
+                deviceId: 0,
+                name: 'PlusNoaaRestoreByRadio',
+                data: restoreMap,
+                store: true,
+              );
+            }
+            bytes = settings.toByteArrayWith(
+              channelA: 254,
+              doubleChannel: 1,
+              noaaCh: channel!,
+              wxMode: 1,
+            );
+          } else {
+            final saved = restoreMap[radioKey];
+            if (saved is! Map) {
+              _showMessage('No saved A-channel to restore. Select a normal channel in Radio to leave NOAA mode.');
+              return;
+            }
+            final previousA = parseVeroBridgeInteger(saved['channelA'], minimum: 0, maximum: 253);
+            final previousDual = parseVeroBridgeInteger(saved['doubleChannel'], minimum: 0, maximum: 3);
+            final previousMode = parseVeroBridgeInteger(saved['wxMode'], minimum: 0, maximum: 3);
+            final previousNoaa = parseVeroBridgeInteger(saved['noaaCh'], minimum: 0, maximum: 15);
+            if (previousA == null || previousDual == null ||
+                previousMode == null || previousNoaa == null) {
+              _showMessage('Saved radio channel state is incomplete; choose a normal channel manually.');
+              return;
+            }
+            bytes = settings.toByteArrayWith(
+              channelA: previousA,
+              doubleChannel: previousDual,
+              noaaCh: previousNoaa,
+              wxMode: previousMode,
+            );
+            restoreMap.remove(radioKey);
+            _broker.dispatch(
+              deviceId: 0,
+              name: 'PlusNoaaRestoreByRadio',
+              data: restoreMap,
+              store: true,
+            );
+          }
           _broker.dispatch(
             deviceId: widget.deviceId,
             name: 'WriteSettings',
@@ -1373,7 +1437,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             store: false,
           );
           _showMessage(action == 'leaveNoaaWeather'
-              ? 'NOAA Weather Radio monitoring turned off.'
+              ? 'Restored your previous VFO A channel.'
               : 'NOAA Weather Radio set to channel ${channel! + 1}. Receive-only monitoring enabled.');
         } catch (error) {
           _showMessage('NOAA Weather Radio setting could not be prepared: $error');
