@@ -145,6 +145,11 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="row wrap" style="margin-top:10px"><label class="tiny"><input type="checkbox" checked> Nearby</label><label class="tiny"><input type="checkbox" checked> Mobile</label><label class="tiny"><input type="checkbox" checked> Fixed</label><label class="tiny"><input type="checkbox" checked> Digipeaters</label><label class="tiny"><input type="checkbox" checked> iGates</label><label class="tiny"><input type="checkbox"> Weather</label></div>
  <div class="notice">Map and stations are illustrative placeholders. A live version must distinguish stations heard over RF from APRS-IS-only stations, show last-heard time and source, and support cached offline maps.</div>
 </div>
+<div class="card" id="aprsWeatherCard" style="margin-top:12px">
+ <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
+ <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast from WXBOT</button><span class="tiny muted">Forecasts are separate from weather-station observations.</span></div>
+</div>
 <div class="grid">
  <div class="card">
   <div class="section-head"><h2>APRS message</h2><span class="pill">Guided mode</span></div>
@@ -156,7 +161,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    <div class="field"><label>RF path</label><select id="rfPath"><option>WIDE1-1</option><option>WIDE1-1,WIDE2-1</option><option>No digipeater path</option><option>Custom (advanced)</option></select></div>
    <div class="field"><label>Position source</label><select><option>Phone GPS (simulated)</option><option>Radio GPS (if available)</option><option>Last known position</option></select></div>
   </div>
-  <div class="row wrap" style="margin-top:12px"><button class="primary grow" onclick="sendAPRS()">Queue message</button><button onclick="useTemplate()">Templates</button></div>
+  <div class="row wrap" style="margin-top:12px"><button class="primary grow" onclick="sendAPRS()">Queue message</button><button onclick="useTemplate()">Templates</button><button onclick="requestWxBot()">WXBOT forecast request</button></div>
   <div class="notice">Simulation only: this screen does not connect to the radio, transmit RF, contact APRS-IS, or send email. A real app must validate paths and service availability before recommending a route.</div>
  </div>
  <div class="stack">
@@ -378,6 +383,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
+    if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports);
     if(s.transmitting!==undefined){$('txMini').textContent='TX: '+selected+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission.':'Radio reports no active transmission.';}
     if(Array.isArray(s.channels)){
       channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
@@ -386,6 +392,31 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
     if(s.freqB==null){$('freqB').textContent='—';$('miniBf').textContent='—';}
     if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null))$('freqInput').value='';
+  };
+  window.requestWxBot=function(){send('requestWxBot');};
+  window.renderAprsWeather=function(reports){
+    const host=$('aprsWeatherReports'),count=$('weatherCount');
+    if(!host||!count)return;
+    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+    count.textContent=rows.length+' station'+(rows.length===1?'':'s');
+    host.replaceChildren();
+    if(!rows.length){
+      const empty=document.createElement('div');
+      empty.className='item muted';
+      empty.textContent='No decoded APRS weather reports have been received in this session.';
+      host.appendChild(empty);
+      return;
+    }
+    for(const report of rows){
+      const item=document.createElement('div'); item.className='item';
+      const station=document.createElement('strong'); station.textContent=report.station||'Unknown station';
+      const details=document.createElement('div'); details.className='sub'; details.textContent=report.report||'Weather data unavailable';
+      const meta=document.createElement('div'); meta.className='tiny muted';
+      const timestamp=Date.parse(report.time||'');
+      const age=Number.isFinite(timestamp)?Math.max(0,Math.round((Date.now()-timestamp)/60000))+' min ago':'Time unavailable';
+      meta.textContent=age+' · '+(report.source||'Unknown source');
+      item.append(station,details,meta); host.appendChild(item);
+    }
   };
   window.setFollowEnabled=function(enabled){
     follow=!!enabled;localStorage.setItem('veroTxFollow',follow?'1':'0');updateRadio();
