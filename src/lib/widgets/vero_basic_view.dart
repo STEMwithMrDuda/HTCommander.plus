@@ -830,7 +830,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (action == 'searchRepeaters') {
-        _openRepeaterBook();
+        unawaited(_openRepeaterBook());
         return;
       }
       if (action == 'openSettings') {
