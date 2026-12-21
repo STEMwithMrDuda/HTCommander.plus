@@ -610,7 +610,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
       body.append(title,detail,when);row.append(body);
-      const action=document.createElement('button');action.className='small';action.textContent='Message';action.disabled=!entry.station;action.addEventListener('click',()=>messageContact(entry.station));row.append(action);
+      const action=document.createElement('button');action.className='small';action.textContent='Message';action.disabled=entry.canMessage!==true||!entry.station;action.addEventListener('click',()=>messageContact(entry.station));row.append(action);
       activityHost.append(row);
     });
     messageHost.replaceChildren();

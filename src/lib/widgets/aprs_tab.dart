@@ -1269,6 +1269,7 @@ class _AprsTabState extends State<AprsTab>
       'station': entry.messageType == PacketDataType.message && entry.sender
           ? entry.aprsPacket.messageData.addressee
           : entry.senderCallsign,
+      'canMessage': !entry.sender || entry.messageType == PacketDataType.message,
       'type': entry.messageType.name,
       'typeLabel': _plusPacketTypeLabel(entry.messageType),
       'time': entry.time.toIso8601String(),
