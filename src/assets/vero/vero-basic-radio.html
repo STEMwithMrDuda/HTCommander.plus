@@ -92,7 +92,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <button class="active" data-page="home" onclick="go('home')">⌂ Home</button>
 <button data-page="radio" onclick="go('radio')">◉ Radio</button>
 <button data-page="channels" onclick="go('channels')">▤ Channels</button>
-<button data-page="fm" onclick="go('fm')">♫ FM Radio</button>
+<button id="fmTopNav" data-page="fm" hidden onclick="go('fm')">♫ FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
 <button data-page="messages" onclick="go('messages')">✉ Messages</button>
 <button data-page="explore" onclick="go('explore')">✦ Explore</button>
@@ -255,7 +255,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <button class="active" data-page="home" onclick="go('home')"><span class="ico">⌂</span>Home</button>
 <button data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
 <button data-page="channels" onclick="go('channels')"><span class="ico">▤</span>Channels</button>
-<button data-page="fm" onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
+<button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
 <button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
 <button data-page="explore" onclick="go('explore')"><span class="ico">✦</span>Explore</button>
@@ -387,6 +387,11 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   if(importCard)importCard.remove();
 
   window.veroApplyNativeState=function(s){
+    const fmAvailable=s.fmRadioSupported===true&&s.connected===true;
+    const fmTop=$('fmTopNav'),fmBottom=$('fmBottomNav');
+    if(fmTop)fmTop.hidden=!fmAvailable;
+    if(fmBottom)fmBottom.hidden=!fmAvailable;
+
     if(!s)return;
     if(s.pttAvailable!==undefined)pttAvailable=!!s.pttAvailable;
     if(s.connected!==undefined){
