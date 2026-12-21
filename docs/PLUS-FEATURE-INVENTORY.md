@@ -468,18 +468,18 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 ### 4.21 Restore the VERO-inspired Home dashboard as the default (2026-12-21)
-### 4.22 Plus PTT and audio controls (2026-12-21)
-- **Implemented (source-level):** Plus exposes the existing radio audio channel's enable/disable lifecycle, separate radio-speaker and software receive-volume controls, receive mute, and the shared microphone-gain setting.
-- **Implemented (source-level):** PTT readiness and live transmit/drain status are published by the existing Comms controller. Plus disables PTT unless HTCommander's transmit permission, radio connection/audio state, microphone support, VFO-A voice-channel assignment, radio lock, and APRS hardware-TNC arbitration permit it.
-- **Reused upstream:** Microphone capture, PTT VFO-A preparation/readback, voice PCM framing, audio pacing, and the post-release drain remain in HTCommander's existing Comms/RadioAudio pipeline.
-- **Validation pending:** Automated analysis/tests and app/device runtime checks are required; no physical VR-N7500 PTT/audio test is claimed.
-
 - **Implemented (source-level):** Plus now opens on Home by default, with weather, nearby APRS stations, activity, recent messages, and contacts visible on the dashboard. Radio remains a separate destination for hands-on A/B tuning and controls.
 - **Persistent frequencies:** The compact A/B frequency strip remains at the top across pages and can be disabled in Display preferences, matching the VERO concept.
 - **Layout behavior:** The active navigation state, layout-editor fallback, page-removal return path, and reset-to-default return path now consistently use Home.
 - **Rationale:** This restores the intended VERO-inspired at-a-glance dashboard rather than treating Plus as a radio-console-first interface.
 - **Validation:** Source change committed and passed Flutter CI analysis plus the full automated test suite in run 50861726652. Device runtime validation remains outstanding.
 
+
+### 4.22 Plus PTT and audio controls (2026-12-21)
+- **Implemented (source-level):** Plus exposes the existing radio audio channel's enable/disable lifecycle, separate radio-speaker and software receive-volume controls, receive mute, and the shared microphone-gain setting.
+- **Implemented (source-level):** PTT readiness and live transmit/drain status are published by the existing Comms controller. Plus disables PTT unless HTCommander's transmit permission, radio connection/audio state, microphone support, VFO-A voice-channel assignment, radio lock, and APRS hardware-TNC arbitration permit it.
+- **Reused upstream:** Microphone capture, PTT VFO-A preparation/readback, voice PCM framing, audio pacing, and the post-release drain remain in HTCommander's existing Comms/RadioAudio pipeline.
+- **Validation pending:** Automated analysis/tests and app/device runtime checks are required; no physical VR-N7500 PTT/audio test is claimed.
 
 ## Meshtastic integration — deferred pending legal reuse review (2026-12-21)
 

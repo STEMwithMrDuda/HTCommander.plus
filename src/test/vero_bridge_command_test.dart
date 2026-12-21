@@ -65,6 +65,24 @@ void main() {
   });
 
   group('Plus bridge power validation', () {
+  group('Plus microphone gain validation', () {
+    test('accepts finite gain multipliers from 1× through 8×', () {
+      expect(parseVeroBridgeMicrophoneGain(1), 1.0);
+      expect(parseVeroBridgeMicrophoneGain(2.5), 2.5);
+      expect(parseVeroBridgeMicrophoneGain(8), 8.0);
+    });
+
+    test('rejects malformed and out-of-range microphone gain values', () {
+      for (final value in <Object?>[
+        null, '2', 0, 0.9, 8.1, double.nan, double.infinity,
+      ]) {
+        expect(parseVeroBridgeMicrophoneGain(value), isNull,
+            reason: 'value: $value');
+      }
+    });
+  });
+
+
     test('accepts Low, Medium, and High levels', () {
       expect(parseVeroBridgePowerLevel(0), 0);
       expect(parseVeroBridgePowerLevel(1), 1);

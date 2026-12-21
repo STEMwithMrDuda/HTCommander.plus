@@ -491,9 +491,9 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(s.audioEnabled!==undefined){
       audioEnabled=s.audioEnabled===true;
       const button=$('audioToggle'),label=$('audioStateValue'),status=$('audioStatus');
-      if(button){button.disabled=!s.connected||s.audioChannelSupported!==true;button.textContent=audioEnabled?'Disable radio audio':'Enable radio audio';}
+      if(button){button.disabled=!s.connected||s.audioChannelSupported!==true;button.textContent=s.audioChannelSupported!==true?'Radio audio unavailable':audioEnabled?'Disable radio audio':'Enable radio audio';}
       if(label)label.textContent=audioEnabled?'On':'Off';
-      if(status)status.textContent=audioEnabled?'Radio audio channel is active. Received audio and microphone PTT are available.':'Enable radio audio before using microphone PTT.';
+      if(status)status.textContent=s.audioChannelSupported!==true?'Radio audio is not supported on this platform.':audioEnabled?'Radio audio channel is active. PTT still requires transmit permission and an available voice channel.':'Enable radio audio before using microphone PTT.';
     }
     if(s.microphoneSupported!==undefined){
       microphoneSupported=s.microphoneSupported===true;
@@ -911,7 +911,6 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   };
   window.toggleScan=function(){send('scan',{enabled:!scanOn});};
   let pttHeld=false;
-  window.startPtt=function(event){
   function renderPttState(){
     const button=$('pttButton'),status=$('pttStatus');if(!button)return;
     button.disabled=!pttAvailable&&!pttHeld;
@@ -920,7 +919,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     button.textContent=pttHeld?'PTT REQUESTED · HOLD':pttActive?'TRANSMITTING · HOLD':pttDraining?'FINISHING TRANSMISSION…':'PUSH TO TALK · HOLD';
     if(status)status.textContent=pttStatusReason;
   }
-
+  window.startPtt=function(event){
     if(pttHeld||!pttAvailable)return;
     pttHeld=true;
     if(event&&event.currentTarget&&event.pointerId!==undefined){

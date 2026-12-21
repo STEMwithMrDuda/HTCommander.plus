@@ -1359,8 +1359,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetAudio', data: enabled, store: false);
           break;
         case 'setMicGain':
-          final gain = (data['level'] as num?)?.toDouble();
-          if (gain == null || !gain.isFinite || gain < 1.0 || gain > 8.0) {
+          final gain = parseVeroBridgeMicrophoneGain(data['level']);
+          if (gain == null) {
             _showMessage('Microphone gain must be between 1× and 8×.');
             break;
           }
