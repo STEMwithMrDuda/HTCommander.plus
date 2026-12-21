@@ -126,6 +126,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   void _subscribe() {
+    // The address book belongs to device 0 and remains available even when no
+    // radio is connected. Plus launches the existing APRS conversation flow.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'Stations',
+      callback: (_, __, ___) => _publishState(),
+    );
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
@@ -297,6 +304,29 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     return {'fixed': false, 'source': 'No GPS fix'};
   }
 
+  List<Map<String, String>> _aprsContactsSnapshot() {
+    final raw = _broker.getValueDynamic(0, 'Stations', null);
+    if (raw is! List) return const [];
+    final contacts = <Map<String, String>>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final type = item['StationType'] ?? item['stationType'];
+      final typeName = '$type'.toLowerCase();
+      final typeIndex = type is num ? type.toInt() : int.tryParse(typeName);
+      if (typeIndex != 1 && typeName != 'aprs') continue;
+      final callsign = (item['Callsign'] ?? item['callsign'] ?? '').toString().trim();
+      if (callsign.isEmpty) continue;
+      final name = (item['Name'] ?? item['name'] ?? '').toString().trim();
+      contacts.add({'callsign': callsign, 'name': name});
+    }
+    contacts.sort((a, b) {
+      final aName = a['name']!.isEmpty ? a['callsign']! : a['name']!;
+      final bName = b['name']!.isEmpty ? b['callsign']! : b['name']!;
+      return aName.toLowerCase().compareTo(bName.toLowerCase());
+    });
+    return contacts;
+  }
+
   Map<String, Object?> _stateSnapshot() {
     if (widget.deviceId <= 0) {
       return {
@@ -312,6 +342,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'transmitting': false,
         'weatherReports': <Object?>[],
         'aprsSnapshot': _aprsHomeSnapshot,
+        'aprsContacts': _aprsContactsSnapshot(),
         'homeStations': _homeStations.values.toList(),
         'homeLocation': _homeLocationSnapshot(),
         'batteryPercent': null,
@@ -410,6 +441,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'rxVfo': rxVfo,
       'weatherReports': _weatherReports.values.toList(),
       'aprsSnapshot': _aprsHomeSnapshot,
+      'aprsContacts': _aprsContactsSnapshot(),
       'homeStations': _homeStations.values.toList(),
       'homeLocation': _homeLocationSnapshot(),
       'batteryPercent': _broker.getValue<int>(widget.deviceId, 'BatteryAsPercentage', null),
@@ -609,6 +641,24 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           deviceId: 0,
           name: 'RequestSelectTab',
           data: 'Comms',
+          store: false,
+        );
+        return;
+      }
+      if (action == 'messageContact') {
+        final callsign = (data['callsign'] as String?)?.trim();
+        if (callsign == null || callsign.isEmpty) return;
+        widget.onClassic();
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'AprsMessageStation',
+          data: callsign,
+          store: false,
+        );
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'RequestSelectTab',
+          data: 'APRS',
           store: false,
         );
         return;
