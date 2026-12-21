@@ -852,7 +852,9 @@ class _CommsTabState extends State<CommsTab>
     _pttStarting = false;
     final pendingVfo = _pttVfoSelectionCompleter;
     final hadPendingVfo = pendingVfo != null && !pendingVfo.isCompleted;
-    if (hadPendingVfo) pendingVfo.complete(false);
+    if (pendingVfo != null && !pendingVfo.isCompleted) {
+      pendingVfo.complete(false);
+    }
     _historyTimeout?.cancel();
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
