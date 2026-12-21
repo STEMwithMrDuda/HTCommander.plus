@@ -566,7 +566,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     const rows=Array.isArray(items)?items:[];
     ['wxBotForecasts','homeWxBotForecast'].forEach(id=>{
       const host=$(id);if(!host)return;host.replaceChildren();
-      if(pending){const status=document.createElement('div');status.className='statusline warn';status.textContent='WXBOT request sent over RF · waiting for a reply. If none arrives, the request will clear after 5 minutes.';host.append(status);}
+      if(pending){const status=document.createElement('div');status.className='statusline warn';status.textContent='WXBOT RF request pending · waiting for a reply. If none arrives, the request will clear after 5 minutes.';host.append(status);}
       if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent=pending?'No forecast reply received yet.':'No WXBOT forecast replies received yet.';host.append(empty);return;}
       rows.forEach(item=>{
         const card=document.createElement('div');card.className='item';
