@@ -449,11 +449,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (data is! AprsFrameEventArgs) return;
     final packet = data.aprsPacket;
     final callsign = _broker.getValue<String>(0, 'CallSign', '')?.trim() ?? '';
-    if (!packet.fromAprsIs &&
-        packet.dataType == PacketDataType.message &&
-        packet.sourceCallsignWithId.toUpperCase().startsWith('WXBOT') &&
-        callsign.isNotEmpty &&
-        aprsPeerKey(packet.messageData.addressee) == aprsPeerKey(callsign)) {
+    if (packet.dataType == PacketDataType.message &&
+        isMatchingWxBotRfReply(
+          incoming: data.ax25Packet.incoming,
+          fromAprsIs: packet.fromAprsIs,
+          source: packet.sourceCallsignWithId,
+          addressee: packet.messageData.addressee,
+          localCallsign: callsign,
+        )) {
       _setWxBotRequestPending(false);
     }
     _recordWeatherPacket(packet);
