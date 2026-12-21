@@ -2370,8 +2370,13 @@ class _CommsTabState extends State<CommsTab>
     }
     final startGeneration = ++_pttStartGeneration;
     final targetRadioDeviceId = _currentRadioDeviceId;
-    // A new press cancels any pending post-release drain from the previous one
-    // so the two transmissions merge into a single continuous run.
+    // A new press on the same radio merges with its pending drain. If the user
+    // changed radios, finalize the old radio's hold and restore its VFO first.
+    if (_pttRadioDeviceId > 0 &&
+        _pttRadioDeviceId != targetRadioDeviceId) {
+      _pttForwarding = false;
+      _releasePttHold();
+    }
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
     // The audio protocol has no VFO selector. Explicitly select A and wait for
