@@ -944,3 +944,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### Static analysis cleanup (2026-12-21)
 
 - After repairing the WXBOT matcher, CI analysis found one warning treated as a failure: an unused `aprs_conversation.dart` import in `VeroBasicView`. Removed it. Also made the APRS tab's initial permission read use the same shared fail-closed parser as the other paths, including bool/string values. Latest branch validation is queued in [CI run 50927237630](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50927237630).
+
+### Expanded credential inventory — additional secrets outside secure-store allowlist (2026-12-21)
+
+- Further source tracing found additional persisted credentials that are **not** in `DataBroker._secretKeys`: `WinlinkPassword` (used by `WinlinkClient` for password challenges), `AllStarWtToken`, `AllStarPassword`, and `AllStarNodePassword`. These should be migrated to the secure store with backward-compatible migration. They are simple string values and can use the current string secret path.
+- A more complex case exists in the persisted `AllStarNodes` collection: `AllStarNode.iaxSecret` is serialized into each node's JSON (`Secret` field). Do not add the whole list to the current secret allowlist yet: `_persistSecret` currently converts non-strings with `toString()`, and `loadSecrets` currently restores secrets as strings, which would break the list's runtime type. A typed JSON-secret encoding/decoding migration or a separate per-node secret store is needed.
+- `EchoLinkClient` accepts a `localPassword`, but the persisted source/key was not yet identified; continue tracing before deciding whether it is a stored credential.
