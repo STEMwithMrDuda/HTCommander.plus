@@ -16,6 +16,7 @@ import '../models/radio_models.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
+import 'comms_tab.dart';
 
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
@@ -399,7 +400,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         case 'scan':
           _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: data['enabled'] == true, store: false);
           break;
-        case 'squelch':
+         case 'pttStart':
+          _broker.dispatch(deviceId: 0, name: 'ModernPttStart', data: true, store: false);
+          break;
+        case 'pttStop':
+          _broker.dispatch(deviceId: 0, name: 'ModernPttStop', data: true, store: false);
+          break;
+       case 'squelch':
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 9), store: false);
@@ -516,7 +523,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           ]),
         ),
       ),
-      Expanded(child: WebViewWidget(controller: _controller!)),
+      Expanded(
+        child: Stack(children: [
+          Positioned.fill(child: WebViewWidget(controller: _controller!)),
+          // Keep HTCommander's existing PTT/microphone controller alive while
+          // Modern is visible. It is invisible but receives bridge start/stop
+          // events, so there is only one audio transmission implementation.
+          const Offstage(offstage: true, child: CommsTab()),
+        ]),
+      ),
     ]);
   }
 }
