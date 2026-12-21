@@ -141,7 +141,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) return;
     _broker.subscribeMultiple(
       deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute'],
+      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info'],
       callback: (_, name, data) {
         if (name == 'State' && data == 'Connected') _requestRadioVolume();
         _publishState();
@@ -373,6 +373,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) {
       return {
         'connected': false,
+        'fmRadioSupported': false,
         'pttAvailable': false,
         'freqA': null,
         'freqB': null,
@@ -468,6 +469,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     return {
       'connected': state == 'Connected',
+      'fmRadioSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportRadio'] == true),
       // Physical radio audio/PTT is unavailable on iOS BLE connections.
       'pttAvailable': state == 'Connected' && MicrophoneCapture.isSupported && defaultTargetPlatform != TargetPlatform.iOS,
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
@@ -688,8 +690,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       final action = data['action'] as String?;
       if (action == 'fmRadio') {
-        if (widget.deviceId <= 0) {
-          _showMessage('Connect a radio before using FM broadcast radio.');
+        final info = widget.deviceId > 0
+            ? _broker.getValueDynamic(widget.deviceId, 'Info')
+            : null;
+        if (info is! Map || info['supportRadio'] != true) {
+          _showMessage('FM broadcast radio is not supported by the connected radio.');
           return;
         }
         showFmRadioDialog(context, deviceId: widget.deviceId);
