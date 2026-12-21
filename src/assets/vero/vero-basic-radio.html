@@ -127,8 +127,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
    <div class="field" style="margin-top:10px"><label>Squelch level</label><div class="range-row"><span>0</span><input id="squelch" type="range" min="0" max="9" value="5" oninput="$('squelchValue').textContent=this.value"><span>9</span></div></div>
    <div class="switchrow"><div><strong>Monitor Uplink</strong><div class="tiny muted">Listen to repeater input for selected VFO.</div></div><input type="checkbox" id="uplink" onchange="toggleUplink()"></div>
    <div class="notice" id="uplinkInfo">Normal repeater output monitoring.</div>
-   <button class="ptt-btn" id="pttButton" onclick="simulatePTT()">PUSH TO TALK · SIMULATED</button>
-   <div class="tiny muted" style="margin-top:7px">No RF transmission occurs in this prototype.</div>
+   <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
+   <div class="tiny muted" style="margin-top:7px">Hold while speaking, release to stop. HTCommander checks microphone, audio and transmit availability.</div>
   </div>
  </div>
 </div>
@@ -447,7 +447,8 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
         meta.textContent='Power requires a loaded memory channel';
       }
     }
-    $('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';
+    $('pttButton').textContent=pttHeld?'PTT REQUESTED · HOLD':'PUSH TO TALK · HOLD';
+    $('pttButton').disabled=!connected;$('pttButton').style.opacity=connected?'1':'.55';
     $('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');
   };
   window.cyclePower=function(v){
@@ -457,8 +458,24 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     send('setPower',{vfo:v,level:(current+1)%3});
   };
   window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
-  window.simulatePTT=function(){toast('PTT is not connected: no verified transmit command is exposed by the existing radio panel API.');};
-  $('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';
+  let pttHeld=false;
+  window.startPtt=function(event){
+    if(pttHeld||!connected)return;
+    pttHeld=true;
+    if(event&&event.currentTarget&&event.pointerId!==undefined){
+      try{event.currentTarget.setPointerCapture(event.pointerId);}catch(_){}
+    }
+    $('pttButton').classList.add('pressed');
+    $('pttButton').textContent='PTT REQUESTED · HOLD';
+    send('pttStart');
+  };
+  window.stopPtt=function(){
+    if(!pttHeld)return;
+    pttHeld=false;
+    $('pttButton').classList.remove('pressed');
+    $('pttButton').textContent='PUSH TO TALK · HOLD';
+    send('pttStop');
+  };
   // Power controls are enabled after channel-backed settings arrive.
   $('squelch').disabled=false;$('squelch').addEventListener('change',()=>send('squelch',{level:Number($('squelch').value)}));const sq=document.querySelector('button[onclick="toggleSquelch()"]');if(sq){sq.disabled=true;sq.textContent='Squelch level';}
   $('uplink').disabled=true;document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();const dtmf=document.querySelector('button[onclick*="DTMF"]');if(dtmf){dtmf.disabled=true;dtmf.textContent='DTMF unavailable';}
