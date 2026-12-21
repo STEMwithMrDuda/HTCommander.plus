@@ -157,11 +157,11 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - If A is unavailable or not in a valid voice-transmit state, block PTT; never fall back to APRS B.
 - If user presses PTT while APRS is merely receiving, A voice operation should take priority, subject to verified radio capability.
 - If APRS is actively transmitting a packet on B and PTT is pressed:
-  - Default protection ON: show a clear on-screen warning that APRS is transmitting and voice PTT can be used after packet transmission finishes.
-  - Provide a user-toggleable protection setting.
-  - When protection is OFF, attempt to interrupt/override APRS only if the radio can safely and reliably stop the packet transmission.
+  - If a packet is queued but no fragment has been handed to the radio, voice PTT takes priority; the queued packet waits.
+  - Once the first hardware-TNC fragment is handed to the radio, the frame is treated as non-interruptible. PTT is blocked until the complete frame is acknowledged.
+  - The current UI reports that the APRS packet is transmitting when the user attempts PTT; no unsafe interrupt/abort promise is made.
+  - A user-toggleable protection setting remains deferred until a real radio-level abort capability is verified.
   - Never allow simultaneous conflicting voice and packet transmissions.
-  - Do not resume a partially interrupted packet automatically in a way that conflicts with voice.
 - PTT always overrides APRS reception and any APRS receive activity when A is available.
 - **Planned / agreed:** APRS must neither transmit nor receive while the user is transmitting via PTT or while A is actively receiving.
 - Packet pause/resume, queue handling, and interruption behavior must be verified with the actual radio and existing APRS send pipeline before implementation.
@@ -311,6 +311,7 @@ Requirements for this comparison:
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
 - **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
 - **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
+- **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame. This does not yet implement receive-side A-priority arbitration or software-modem PCM arbitration.
 - **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
 
 
@@ -339,15 +340,17 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Investigated:** PTT microphone PCM is dispatched to the selected radio without an explicit VFO selector. The actual voice transmit VFO in dual-channel mode still requires protocol/firmware verification; do not assume the event itself guarantees A.
 - **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
 - **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
-- **Implementation requirement:** Central APRS arbitration must gate at the actual RF dispatch boundary and coordinate with the full voice PCM hold lifecycle. UI-only gating is insufficient.
+- **Implemented (source-level, hardware TNC):** The radio queue now publishes per-radio APRS queued/transmitting/idle state. Queued APRS yields to voice PTT; a frame already handed to the radio blocks PTT until its final fragment acknowledgement. The Comms UI subscribes to this state and disables PTT during that non-interruptible interval.
+- **Remaining:** This is a focused hardware-TNC/voice interlock, not yet the complete shared APRS arbitration service. A-receive suppression, APRS RF receive side effects, software-modem PCM arbitration, and hardware validation remain outstanding.
 
 
 ### 4.8 Radio transmission queue boundary (2026-12-21)
 - **Investigated:** Structured AX.25 `TransmitDataFrame` requests enter `Radio._onTransmitDataFrameEvent` and resolve their target in `transmitTncData`. Explicit APRS channel IDs are retained; default-channel traffic may follow the currently selected A/B channel.
 - **Investigated:** APRS software AFSK remains A-only. APRS assigned to B currently falls back to the hardware TNC, avoiding the wrong-frequency AFSK path.
-- **Gap identified:** Hardware fragment queue entries discard channel/region/name metadata. Add immutable per-frame target metadata before implementing dequeue-time APRS arbitration; never infer the target from later VFO selection.
-- **Gap identified:** Hardware TNC queue and software-modem PCM are separate transmit paths. Both require coordinated arbitration. The existing voice PCM subscription does not track voice ownership.
-- **Implementation constraint:** Gate queued hardware APRS at the final fragment handoff when voice A owns the radio, but allow an already-started AX.25 frame to finish. Gate software-modem PCM separately and retain voice ownership through its final drain/hold release.
+- **Implemented (source-level):** Hardware fragment queue entries now retain the target channel name. The final fragment handoff publishes APRS queue state and pauses all queued TNC fragments while a voice PTT hold is active; it never re-resolves the target from current VFO selection.
+- **Implemented (source-level):** Voice PTT claims the radio hold before the first microphone PCM callback and releases it only after the existing 500 ms drain. APRS queued behind that hold waits until release.
+- **Implemented (source-level):** If an APRS hardware-TNC fragment has already been handed to the radio, Plus blocks a new PTT start until the full fragmented frame completes. This is conservative because the current driver has no verified in-flight abort.
+- **Remaining:** The software-modem PCM path still needs explicit shared arbitration and the receive-side A/B gate remains unimplemented. APRS-on-B currently falls back to hardware TNC, so the new interlock covers that path.
 
 
 ### 4.9 PCM source identification and voice ownership (2026-12-21)
