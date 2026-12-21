@@ -164,21 +164,183 @@ This is a major agreed feature. The following requirements supersede any assumpt
   - Never allow simultaneous conflicting voice and packet transmissions.
 - PTT always overrides APRS reception and any APRS receive activity when A is available.
 - **Planned / agreed:** APRS must neither transmit nor receive while the user is transmitting via PTT or while A is actively receiving.
-- Packet pause/resume, queue handling, and interruption behavior must be verified with the actual radio and existing APRS send pipeline before implementation.
+- **Source-level implementation now present:** Queued APRS hardware-TNC packets yield to voice PTT; a frame already handed to the radio completes before PTT is admitted. A-priority receive/transmit checks are also implemented at the hardware queue and APRS receive-handler boundaries. These paths still require actual-radio verification.
 
 ### 4.6 APRS packet workflow
 - APRS packets are transmitted only by the APRS packet workflow, never by microphone PTT.
-- APRS send path uses the saved APRS memory-channel ID. APRS-on-B frequency editing writes the B-assigned memory channel, but the current outbox still discovers a channel named `APRS` rather than verifying the live B assignment at every producer.
-- **Implemented (source-level):** User messages, automatic ACKs, software beacons, and WXBOT requests that resolve to the APRS memory channel enter the shared `TransmitDataFrame` / radio TNC queue. The hardware queue retains channel identity and applies the voice-hold and A-receive gates at the final fragment handoff.
-- **Investigated:** Automatic message ACKs independently dispatch `TransmitDataFrame` using the APRS channel ID. The same final radio queue gate therefore covers them without relying on the message composer.
-- **Investigated:** The software beacon handler is a separate direct RF producer and also dispatches `TransmitDataFrame` using the APRS channel ID; it is covered by the same hardware queue gate.
-- **Investigated:** Manual and automatic WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback; they inherit the radio queue gate when routed through the APRS channel.
-- **Investigated:** Software-modem packet transmission uses a separate radio-global clear-channel queue. APRS software AFSK is A-only; APRS assigned to B falls back to the hardware TNC. Legacy APRS-on-A software-modem arbitration still needs separate work.
-- **Remaining:** Verify APRS mode/B assignment before every RF producer is admitted, cover any future direct PCM producer, and test all message/ACK/WXBOT/beacon paths on hardware. Do not silently fall back to APRS-IS for RF-only actions.
+- APRS send path must use the configured APRS B frequency and obey A-priority / PTT lockout.
+- **Investigated:** The current APRS message outbox selects a radio by finding a saved channel named `APRS`, then dispatches `TransmitDataFrame` using that channel's ID. It does not currently verify that the APRS channel is assigned to VFO B or that B is the live packet-frequency source.
+- **Investigated:** Automatic message ACKs independently dispatch `TransmitDataFrame` using the APRS channel ID. ACKs therefore need the same central arbitration/routing gate as user messages, WXBOT requests, and beacons; guarding only the message composer would be incomplete.
+- **Investigated:** APRS receive classification and software-modem selection rely on channel-name/ID tags. For paired audio receive devices, the software modem refreshes the followed channel from the radio's current `HtStatus`; this is a single current-channel view, not proof of independent simultaneous A/B receive streams.
+- **Investigated:** Software-modem packet transmission uses a radio-global clear-channel queue and holds queued PCM while receive audio or radio TX activity is detected. Existing cancellation is tag-based and can remove pending work, but does not provide a verified abort of PCM already handed to the radio.
+- **Investigated:** The software beacon handler is a separate direct RF producer, alongside outbox messages and automatic ACKs. It also dispatches `TransmitDataFrame` using the APRS channel ID, so it must use the same arbitration authority.
+- **Investigated:** Radio settings expose independent A/B channel assignments, and dual-watch status reports the currently active channel ID. Existing tests verify that receive highlighting follows either assigned VFO without changing selection.
+- **Important constraint:** The existing `VfoTune` / `tuneKeypadVfo()` implementation is A-only and explicitly selects the keypad slot as channel A. APRS frequency editing must not reuse this helper; it needs a B-channel configuration path that preserves/restores the user's prior B assignment and confirms the accepted live frequency.
+- **Investigated:** Hardware-TNC frames are fragmented for transport. If cancellation occurs after the first fragment is already in flight, the driver preserves the remaining fragments rather than dropping the tail of a partially sent AX.25 frame. Treat this as non-interruptible until the complete frame is acknowledged; do not claim that queue cancellation guarantees immediate RF abort.
+- **Implemented (source-level):** The APRS handler uses the originating radio's live `Settings` and `HtStatus` snapshots to identify A reception. It preserves legacy APRS-on-A and APRSSat behavior and fails open when status is unknown; physical dual-watch timing still needs validation.
+- **Implemented (source-level):** Structured APRS messages, automatic ACKs, WXBOT requests, and software beacons routed through the APRS memory channel reach the radio's hardware-TNC queue, where target channel identity is retained and the final fragment handoff enforces the voice-hold and A-receive gates.
+- **Implemented (source-level):** The queue distinguishes queued from handed-to-radio frames. Queued APRS yields to PTT; once a fragment is in flight, the complete AX.25 frame is allowed to finish because no verified radio-level abort exists.
+- **Implemented (source-level):** Incoming APRS RF frames are filtered before decode, history, message events, ACKs, and notifications when live status identifies A receiving and APRS is assigned to B. APRS-IS and historical paths remain separate.
+- **Remaining:** This is not yet a complete reusable mode/availability arbitration service. Verify APRS-on-B assignment at every producer, cover any future direct PCM APRS path, and validate all behavior on the target radio.
+- APRS reception must be suspended whenever A is actively receiving or transmitting, as required above.
+- No silent Internet fallback when an RF-only action is requested.
+- Ensure pending packets are handled safely when A becomes active or APRS mode is disabled.
+
+## 5. APRS messaging, activity, map, and contacts
+
+### 5.1 Plain-language APRS
+- **Implemented (source-level):** Plus activity and message snapshots use decoded packet data and readable labels rather than requiring users to interpret raw packet syntax.
+- Show sender, destination, message text, time/age, RF vs APRS-IS source, acknowledgement/rejection state where known, and path/gateway context.
+- Explain station positions, weather reports, digipeaters, and iGates in plain language.
+- Do not imply that an AX.25 path proves every listed hop retransmitted the packet.
+- Message delivery is not simulated; use existing Classic APRS messaging workflow where Plus does not yet support an action.
+
+### 5.2 APRS map
+- **Implemented (source-level):** Map RF / Internet / Both filter with separate RF and APRS-IS station histories and persisted selection.
+- **Implemented (source-level):** Station selection provides coordinates, source, message/weather context, copy coordinates, external Maps handoff, and editable message draft with coordinates.
+- External navigation handoff only; no built-in turn-by-turn navigation.
+- **Implemented (source-level):** Newer packet history cannot move a station marker backward in time; RF evidence is retained when older Internet history is processed.
+- Map context actions should be available for selected APRS objects/stations where data supports them.
+- Do not invent local event listings or speculative local RF frequency recommendations.
+
+### 5.3 APRS contacts
+- **Implemented (source-level):** Home contact snapshot from radio station data and Message action handing off to existing APRS conversation workflow.
+- Preserve native contact/message handling rather than duplicating protocol logic.
+
+## 6. APRS weather and WXBOT
+
+### 6.1 Weather station observations
+- **Implemented (source-level):** Actual received APRS weather packets populate the Plus weather view with station identity, report time/age, measurements, source, and position when available.
+- Weather observations must be clearly distinguished from forecasts.
+- **Implemented (source-level):** Home and APRS weather summaries filter ignored stations.
+- **Implemented (source-level):** Ignore durations: 1 hour, 24 hours, 7 days, or until restored. Restore controls remain available after a station ages out of the current packet cache.
+- **Implemented (source-level):** Ignored station's tiny weather reading can remain beside its map marker only while recent RF station evidence is present and the marker is in the selected map dataset.
+- Ignore suppresses primary weather summaries, not all APRS activity/map visibility.
+- Current map badge recent-RF threshold is 60 minutes; treat as an implementation threshold subject to field feedback.
+
+### 6.2 WXBOT forecasts
+- **Implemented (source-level):** Manual WXBOT forecast request and reply display.
+- **Implemented (source-level):** Optional automatic RF-only WXBOT requests, default OFF, interval options 30 minutes, 1 hour, 2 hours, or 4 hours.
+- No immediate transmission on startup/restore; first automatic request occurs after the selected interval.
+- Skip requests when no usable RF path exists, the radio is locked by another operation, or a request is already pending.
+- RF reply and APRS-IS reply must be clearly distinguished; only an actual RF reply clears the RF pending request.
+- Automatic scheduler currently relies on an in-process timer; do not promise reliable Android background scheduling until tested and appropriately implemented.
+- WXBOT is the chosen forecast/automated weather request solution.
+
+### 6.3 NOAA weather radio — audio only
+- **Planned / agreed:** Provide a default group of seven NOAA weather-radio frequencies (162.400–162.550 MHz) as saved channel memories.
+- Add a Weather Radio shortcut in the Plus Weather section that opens/selects this group.
+- Preserve ordinary VFO A/B operation and the user's existing VFO memories.
+- Provide a simple VFO / Memory mode switch where supported.
+- NOAA use is ordinary **audio broadcast reception only**.
+- No NOAA digital data, text, SAME decoding, NOAA/NWS text alerts, or NOAA alert integration.
+- WXBOT, not NOAA, is used for APRS-based weather forecasts and requests.
+- **Investigating:** Exact radio memory/channel behavior for the seven-channel group; use existing channel-management capability if possible. Do not guess undocumented NOAA channel-selection commands or overwrite VFO memories.
+
+## 7. Other Plus feature integrations
+
+- **RepeaterBook:** Existing Classic integration remains the source of truth. Plus shortcut hands off to Classic radio tools; do not fabricate repeater results.
+- **Channels:** Plus channel list is currently read-only with search and Load A / Load B actions. Editing/importing/organizing/group assignment remains in Classic.
+- **SSTV:** Plus send shortcut reuses the existing Classic Comms picker/preview/encoder/transmit workflow. Received image browsing remains in Classic; full Plus receive-history integration is deferred.
+- **FM broadcast:** See Section 3.5.
+- **Audio controls:** See Section 3.4.
+- **Meshtastic:** Separate optional section and independently authored PhoneAPI; Android BLE first. Keep separate from APRS and do not merge its protocol into APRS.
+- **NOAA:** Audio-only saved channel group as described in Section 6.3.
+
+## 8. Explicitly rejected or out of scope
+
+- NOAA/NWS text-alert integration, NOAA digital messaging, and NOAA alert decoding — **rejected**.
+- Built-in turn-by-turn navigation — **out of scope**; use external Maps handoff.
+- A dedicated A/B swap button — **rejected**; tap the A or B display to select it.
+- Fake radio operations, fabricated repeater results, simulated APRS delivery, or unsupported controls — **rejected**.
+- APRSdroid code or architecture merged into HTCommander.plus — **out of scope**.
+- Local event feature and speculative local RF-frequency recommendations — **rejected/deferred**.
+- Do not revive previously rejected complexity without explicitly asking the user.
+
+## 9. Validation and release discipline
+
+Before marking radio behavior complete:
+1. Inspect the existing HTCommander workflow and protocol model.
+2. Confirm the command and data semantics from source/protocol evidence.
+3. Implement without changing Classic behavior.
+4. Run available formatting, static checks, and tests.
+5. Build the relevant platform when possible.
+6. Test with the actual target radio for tuning, dual-watch, voice PTT, APRS TX/RX arbitration, and recovery after interruption.
+7. Record exactly which validation steps passed and which remain outstanding.
+
+At the time this inventory was created, source-level features described above have not all been revalidated in a full build or on physical hardware. Never claim physical-radio validation without a recorded test.
+
+## 9.1 APRS-on-B implementation audit (2026-12-21)
+
+A focused source audit identified the following integration constraints. These are implementation findings, not hardware-test results:
+
+- The Plus radio snapshot resolves A and B independently from `RadioSettings.channelA/channelB`, the channel list, and VFO channel slots. It currently marks the radar active when the resolved B channel name is exactly `APRS`. This is a valid visual cue for the existing memory-channel arrangement, but it is not yet a dedicated APRS-mode state.
+- The current APRS sender does not target a VFO directly. `AprsTab` discovers a connected radio by finding a saved channel named exactly `APRS` (or an APRS satellite lock), then dispatches the existing `SendAprsMessage` workflow with a radio device ID. The APRS send/decoder handlers and routing assumptions therefore need a coordinated extension before B-only mode can work reliably.
+- The existing APRS channel discovery currently scans the whole saved channel list; it does not establish that the APRS channel is assigned to B. The new mode must identify the active B slot and route APRS packet audio to that slot without changing ordinary A operation.
+- Existing voice PTT and software-modem safeguards identify whether VFO A is named APRS. This is intentional for the existing AFSK/audio path, which transmits via A. With APRS moved to B, voice PTT must remain associated with A; however, A-priority receive arbitration and APRS packet-TX protection are separate requirements and are not implemented by that existing A-only check.
+- `AprsFrameEventArgs` currently carries parsed APRS/AX.25 packet data, fragment and historical status, but no explicit receiving radio/VFO identity. Therefore Plus cannot safely infer from an APRS frame alone that it arrived on B, nor distinguish B reception from another source solely using this event payload.
+- The current radio receive snapshot uses `HtStatus` and `RadioSettings` to derive the displayed/receiving VFO. That can support UI indication, but the exact semantics and timing must be verified against the VERO dual-watch firmware before using it as a hard receive gate.
+- `WriteSettings` supports changing channelA/channelB indexes and dual-channel mode. This is a candidate for assigning a pre-existing APRS memory to B, but it does not itself create a channel, tune a free VFO, or prove the radio accepted the requested configuration.
+- The current `VfoTune` helper is A-oriented. No verified B-specific direct-tune command has yet been identified. Do not implement the APRS frequency editor by calling the A-only tune helper or by changing A as a side effect.
+- The existing WXBOT automatic scheduler checks for an available APRS radio and general radio lock, but it does not yet coordinate with A receive activity or a dedicated APRS-on-B transmit lock. Its timer and send path must be integrated with the eventual shared APRS radio-arbitration mechanism.
+
+- The native `AprsHandler` accepts incoming APRS frames only when the decoded fragment is tagged with channel name `APRS` (or the APRS-satellite lock usage). It builds message acknowledgements using that channel's memory-channel ID. This means a B-mode implementation can potentially reuse the existing channel-ID transport without inventing a new RF protocol, provided the APRS memory is genuinely assigned to B and the radio/native stack reports the correct active channel.
+- The software modem already has separate general and APRS AFSK modem pipelines. Incoming PCM is routed to the APRS modem when its channel tag is `APRS`; otherwise it goes to the general modem. Outgoing TNC fragments are routed to the APRS modem by their `APRS` channel name or matching APRS channel ID. This is a useful foundation: the modem does not fundamentally require APRS to be VFO A, but the selected channel identity must be correct.
+- Software-modem channel access is radio-global and already defers queued packets while radio receive audio is active or the radio reports transmit activity. This provides a baseline half-duplex safeguard. It is not yet equivalent to the requested explicit voice-priority policy, because it does not expose a user-facing APRS-transmitting state, configurable PTT override/protection, or a verified guarantee that a PTT request can interrupt a packet already being sent.
+- APRS handler frame processing receives the originating radio device ID and the channel-tagged `TncDataFragment`; acknowledgements are sent back through the same radio and APRS channel ID. The event's missing VFO field is therefore less limiting than initially suspected for normal radio-originated software-modem frames: the fragment's channel name/ID can identify the channel, assuming the upstream radio status tags it accurately. The public `AprsFrameEventArgs` still omits that source metadata for downstream UI consumers.
+
+**Implementation consequence:** Do not add a superficial APRS ON/OFF toggle or frequency editor that only changes local UI state. The next APRS-on-B engineering step is to trace the native APRS transmit/receive handlers and radio audio routing, identify a safe channel-B configuration mechanism, and design one shared arbitration state consumed by APRS messages, WXBOT, beacons, voice PTT, and receive handling. If the radio cannot report per-VFO packet reception or interrupt an active packet transmission, expose that limitation and fail safely rather than promising the requested behavior.
+
+## 10. HTCommander.plus vs. standard HTCommander — user-facing feature comparison
+
+**Planned / agreed documentation deliverable:** Before public release, create a clear, accurate comparison explaining what HTCommander.plus adds beyond the standard upstream HTCommander experience. Its purpose is to help prospective users decide whether the Plus interface and workflows are useful to them.
+
+Requirements for this comparison:
+- Compare Plus against the standard HTCommander application/interface, not against an imagined or outdated feature set.
+- Clearly separate genuinely new Plus capabilities from existing HTCommander features that Plus merely presents in a different, simpler, or more convenient way.
+- Include the VERO-inspired radio-first interface, Plus themes, customizable pages/widgets and reset-to-default controls, and other Plus-only workflows that are actually implemented.
+- Explain that Classic mode retains the original HTCommander interface and its existing capabilities; Plus is an additional experience, not a claim that every upstream feature has been replaced.
+- Identify platform and radio-model availability where it differs.
+- Mark planned or experimental features as such; do not advertise them as currently available.
+- Be candid about limitations and dependencies, including features that still open Classic, unsupported radio capabilities, and anything not yet verified on hardware.
+- Use concise, user-oriented language and practical examples rather than internal implementation details.
+- Keep the comparison current as features are implemented, changed, or removed.
+- Publish it in a discoverable location (for example, a dedicated `docs/PLUS-VS-HTCOMMANDER.md`) and link it from the README and project feature inventory.
+- Recheck the comparison against the actual upstream HTCommander feature set before publishing so it does not misrepresent what standard HTCommander already provides.
+
+## 11. Change log
+
+- **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
+- **2026-12-21:** Created canonical Plus feature inventory. Recorded the agreed dedicated APRS-on-B design, user-configurable APRS frequency, tap-to-edit and default reset, subtle radar identity, A-priority receive/transmit arbitration, voice PTT separation, APRS TX protection/override behavior, and NOAA audio-only channel-group scope.
+- **2026-12-21:** Implemented APRS-on-B frequency entry, tuning-step controls, configurable default frequency in APRS settings, and the default-reset action. Frequency writes use the B-assigned APRS memory channel and wait for the radio's write/readback confirmation; input is checked only against reported FM TX/RX hardware capability, not an amateur-band legality list. Added unit tests; execution remains pending.
+- **2026-12-21:** Added a source-level hardware-TNC/voice PTT interlock. APRS queue entries retain channel identity; queued packets yield to a voice hold, while a packet already handed to the radio completes before PTT is admitted. Comms PTT is disabled during that in-flight frame.
+- **2026-12-21:** Added source-level A-priority receive/transmit checks for APRS-on-B. Hardware-TNC APRS waits while live status identifies A receiving, and the APRS handler suppresses B RF decode/ACK/notification side effects during A reception. Added pure arbitration predicate unit tests; execution and hardware validation remain pending.
+- **2026-12-21:** Initial APRS radar visual milestone added to the Plus HTML display; its visibility is driven by native B-channel state identifying the APRS memory channel. This is an initial visual step, not completion of dedicated APRS mode.
+
+
+### 4.7 APRS-on-B implementation audit — radio status and transmit path (2026-12-21)
+
+Further source tracing establishes the following constraints and opportunities:
+
+- **Live VFO attribution is partially available:** `RadioHtStatus` reports selected dual-channel VFO, receive/transmit flags, and the currently active channel ID. The current channel ID can be compared with `Settings.channelA/channelB` to infer whether the radio's *currently reported* receive activity belongs to A or B when the assignments differ. The existing `displayedVfo()` helper already performs this inference while preserving the manually selected VFO.
+- **This is not simultaneous dual-receiver telemetry:** the status packet describes one current channel/VFO at a time. Dual-watch therefore must be treated as alternating/selected receive activity, not two independently monitored receivers. A/B receive attribution can be ambiguous when both VFOs reference the same channel.
+- **Receive-audio events are radio-global:** `AudioDataStart/End` and the software modem's `_radioReceiving` set track whether the radio is producing receive audio, but do not themselves identify A or B. Combine them with fresh HtStatus/channel attribution; if attribution is stale or ambiguous, the safe choice is to pause APRS.
+- **Hardware TNC routing has an explicit channel ID:** `TransmitDataFrameData` supplies a channel ID and the radio serializes it into each outgoing TNC fragment. This is the likely path for APRS B; however, actual firmware behavior on the VR-N7500 still needs hardware confirmation.
+- **Software AFSK is explicitly A-only:** `Radio._activeSoftwareModemModeFor()` intentionally uses the APRS software modem only when VFO A is the APRS channel, because software-modem PCM keys the radio's voice-audio transmit path on A. With APRS assigned to B, this implementation falls back to the hardware TNC. Do not change that fallback without a verified method to route PCM to B.
+- **The native hardware-TNC queue is cancellable only before transmission:** tagged queued fragments can be marked deleted, but the in-flight fragment is not interrupted by the current queue-cancel mechanism. The radio command path sends fragments one at a time and waits for completion/status; no verified stop-current-packet command has been found.
+- **The software-modem path likewise has no verified active-PCM abort:** queued frames can be removed and channel access pauses while receive/transmit activity is detected, but once packet PCM has been dispatched as `TransmitVoicePCM`, no source-level interrupt/abort API is evident.
+- **PTT safety consequence:** do not implement the agreed “protection OFF means interrupt packet TX” as if it works. Until an actual abort mechanism is proven, active APRS packet TX must finish before microphone PTT is admitted. Protection OFF can only change whether the user is warned/queued for PTT, not create unsafe simultaneous transmission.
+- **Implemented since this audit:** The radio hardware-TNC queue now retains target channel name, publishes APRS queued/transmitting/idle state, yields queued packets to voice PTT, and blocks PTT until an already-started APRS frame completes. The same queue pauses queued APRS-on-B while A is reported receiving. The APRS handler suppresses B RF decode/ACK/notification side effects during A reception.
+- **Remaining:** Extend arbitration to any software-modem PCM APRS path, validate APRS mode/B assignment at producers, and verify actual dual-watch/PTT behavior on the VR-N7500. Keep the existing A-only software modem restriction.
+
+These are source-level findings, not VR-N7500 hardware verification. No claim of actual APRS-on-B RF operation or packet interruption is made.
+
+
+- 2026-12-21: Extended the APRS-on-B audit through radio status parsing, native hardware-TNC fragmentation, software-modem channel restrictions, and voice PTT integration. Documented receive-attribution limits and the absence of a verified in-flight packet abort mechanism.
 
 
 ### 4.7 Additional PTT and WXBOT arbitration findings (2026-12-21)
-- **Investigated:** Existing Comms PTT checks that VFO A is not named APRS, and checks connected/audio/microphone/lock/transmit state. This is a legacy AFSK-on-A safety guard, not APRS-on-B arbitration; preserve it for legacy A-mode use.
+- **Investigated:** Existing Comms PTT checks that VFO A is not named APRS, and checks connected/audio/microphone/lock/transmit state. This remains a legacy AFSK-on-A safety guard; Plus now adds a separate in-flight APRS hardware-TNC PTT interlock.
 - **Investigated:** PTT microphone PCM is dispatched to the selected radio without an explicit VFO selector. The actual voice transmit VFO in dual-channel mode still requires protocol/firmware verification; do not assume the event itself guarantees A.
 - **Investigated:** PTT audio remains forwarded for a 500 ms drain after button release. Voice-priority ownership must last through this drain and final hold release, not just the pointer-down/up interval.
 - **Investigated:** Manual and automatic Plus WXBOT requests reuse the APRS message workflow. Automatic WXBOT requests are RF-only and have no APRS-IS fallback. They must be covered by the same central RF gate as messages and ACKs.
