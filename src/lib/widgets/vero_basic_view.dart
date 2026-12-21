@@ -147,12 +147,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
     }
 
-    final selected = settings?.doubleChannel == 2 ? 'B' : 'A';
+    // HT status is the live source of the selected VFO; Settings can lag
+    // briefly while the radio applies a channel/VFO switch.
+    final selectedVfoIndex =
+        status?.doubleChannel.index ?? settings?.doubleChannel ?? 1;
+    final selected = selectedVfoIndex == 2 ? 'B' : 'A';
     String? rxVfo;
     if (settings != null && status != null) {
       final displayedVfo = status.displayedVfo(settings);
       // Keep manual VFO selection distinct from the temporary receive highlight.
-      if (displayedVfo != settings.doubleChannel &&
+      if (displayedVfo != selectedVfoIndex &&
           (displayedVfo == 1 || displayedVfo == 2)) {
         rxVfo = displayedVfo == 2 ? 'B' : 'A';
       }
