@@ -179,6 +179,8 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div class="card" id="aprsWeatherCard" style="margin-top:12px">
  <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
  <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
+ <div class="section-head" style="margin-top:12px"><h3>Temporarily ignored stations</h3><span class="pill" id="weatherIgnoredCount">0</span></div>
+ <div id="aprsWeatherIgnored" class="list"><div class="tiny muted">No weather stations are ignored.</div></div>
  <div id="wxBotForecasts" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
  <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button></div>
  <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalAprs">Automatic RF request interval</label><select id="wxBotIntervalAprs" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoAprs" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
@@ -575,6 +577,33 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.openAprsTools=function(){send('openTab',{tab:'APRS'});};
   window.requestWxBot=function(){send('requestWxBot');};
   window.sendSstvImage=function(){send('sendSstvImage');};
+  // Local, timed weather-station exclusions. Ignoring affects weather summaries
+  // only; APRS activity and map packets remain visible and inspectable.
+  const WEATHER_IGNORE_KEY='veroWeatherIgnoredStations';
+  let weatherIgnoredUntil={};
+  try{const saved=JSON.parse(localStorage.getItem(WEATHER_IGNORE_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))weatherIgnoredUntil=saved;}catch(_){}
+  function pruneWeatherIgnores(){
+    const now=Date.now();let changed=false;
+    Object.keys(weatherIgnoredUntil).forEach(station=>{if(!Number.isFinite(Number(weatherIgnoredUntil[station]))||Number(weatherIgnoredUntil[station])<=now){delete weatherIgnoredUntil[station];changed=true;}});
+    if(changed)localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+  }
+  function isWeatherIgnored(station){pruneWeatherIgnores();return Number(weatherIgnoredUntil[station]||0)>Date.now();}
+  function weatherIgnorePayload(){pruneWeatherIgnores();return Object.entries(weatherIgnoredUntil).map(([station,expiresAt])=>({station,expiresAt:Number(expiresAt)}));}
+  function syncWeatherIgnores(action='weatherIgnoreSync'){send(action,{stations:weatherIgnorePayload()});}
+  window.ignoreWeatherStation=function(station,minutes){
+    const durations=[60,1440,10080],duration=Number(minutes);
+    if(!station||!durations.includes(duration))return;
+    weatherIgnoredUntil[String(station)]=Date.now()+duration*60000;
+    localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+    syncWeatherIgnores('weatherIgnoreChanged');
+    renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+  };
+  window.restoreWeatherStation=function(station){
+    if(!station)return;delete weatherIgnoredUntil[String(station)];
+    localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+    syncWeatherIgnores('weatherIgnoreChanged');
+    renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+  };
   // Keep the last decoded weather snapshot so report ages continue to advance
   // even when no new packets arrive. Weather observations are never forecast data.
   window.__plusWeatherReports=[];
@@ -591,7 +620,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     return ' · '+value.toFixed(value<10?1:0)+' '+(metric?'km':'mi')+' away';
   };
   window.renderHomeWeather=function(reports,location){
-    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)):[];
+    const rows=Array.isArray(reports)?reports.filter(item=>!isWeatherIgnored(item.station)).slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)):[];
     const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
     if(!count||!list)return;
     count.textContent=rows.length+' station'+(rows.length===1?'':'s');
@@ -624,31 +653,45 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.renderAprsWeather=function(reports,location){
     window.__plusWeatherReports=Array.isArray(reports)?reports.slice():[];
     window.__plusWeatherLocation=location||null;
-    const host=$('aprsWeatherReports'),count=$('weatherCount');
+    const host=$('aprsWeatherReports'),count=$('weatherCount'),ignoredHost=$('aprsWeatherIgnored'),ignoredCount=$('weatherIgnoredCount');
     if(!host||!count)return;
-    const rows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
-    renderHomeWeather(rows,location);
-    count.textContent=rows.length+' station'+(rows.length===1?'':'s');
+    const allRows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+    const rows=allRows.filter(report=>!isWeatherIgnored(report.station));
+    const ignored=allRows.filter(report=>isWeatherIgnored(report.station));
+    renderHomeWeather(allRows,location);
+    count.textContent=rows.length+' active station'+(rows.length===1?'':'s');
     host.replaceChildren();
+    const ageText=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.floor((Date.now()-stamp)/60000));return mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';};
     if(!rows.length){
-      const empty=document.createElement('div');
-      empty.className='item muted';
-      empty.textContent='No decoded APRS weather reports have been received in this session.';
-      host.appendChild(empty);
-      return;
+      const empty=document.createElement('div');empty.className='item muted';empty.textContent='No active APRS weather stations. Ignored stations are listed separately below.';host.appendChild(empty);
     }
     for(const report of rows){
-      const item=document.createElement('div'); item.className='item';
-      const station=document.createElement('strong'); station.textContent=report.station||'Unknown station';
-      const details=document.createElement('div'); details.className='sub'; details.textContent=report.report||'Weather data unavailable';
-      const meta=document.createElement('div'); meta.className='tiny muted';
-      const timestamp=Date.parse(report.time||'');
-      const mins=Number.isFinite(timestamp)?Math.max(0,Math.floor((Date.now()-timestamp)/60000)):null;
-      const age=mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
-      meta.textContent=age+' · '+(report.source||'Unknown source')+weatherDistanceLabel(report,window.__plusWeatherLocation)+(mins!==null&&mins>30?' · STALE':mins!==null&&mins>10?' · aging':'');
-      item.append(station,details,meta); host.appendChild(item);
+      const item=document.createElement('div');item.className='item';
+      const station=document.createElement('strong');station.textContent=report.station||'Unknown station';
+      const details=document.createElement('div');details.className='sub';details.textContent=report.report||'Weather data unavailable';
+      const meta=document.createElement('div');meta.className='tiny muted';meta.textContent=ageText(report.time)+' · '+(report.source||'Unknown source')+weatherDistanceLabel(report,location);
+      const controls=document.createElement('div');controls.className='row wrap';controls.style.marginTop='7px';
+      const duration=document.createElement('select');duration.setAttribute('aria-label','Ignore duration for '+(report.station||'station'));
+      [['60','1 hour'],['1440','24 hours'],['10080','7 days']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;duration.append(option);});
+      const ignore=document.createElement('button');ignore.className='small';ignore.textContent='Ignore station';ignore.addEventListener('click',()=>ignoreWeatherStation(report.station,duration.value));
+      controls.append(duration,ignore);item.append(station,details,meta,controls);host.appendChild(item);
+    }
+    if(ignoredHost&&ignoredCount){
+      ignoredHost.replaceChildren();ignoredCount.textContent=ignored.length+' ignored';
+      if(!ignored.length){const empty=document.createElement('div');empty.className='tiny muted';empty.textContent='No weather stations are ignored.';ignoredHost.append(empty);}
+      ignored.forEach(report=>{
+        const item=document.createElement('div');item.className='item muted';item.style.opacity='.72';
+        const station=document.createElement('strong');station.textContent=report.station||'Unknown station';
+        const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=(report.report||'Weather values unavailable')+' · '+ageText(report.time);
+        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent='Ignored until '+new Date(Number(weatherIgnoredUntil[report.station])).toLocaleString();
+        const restore=document.createElement('button');restore.className='small';restore.textContent='Restore station';restore.addEventListener('click',()=>restoreWeatherStation(report.station));
+        item.append(station,detail,expiry,restore);ignoredHost.append(item);
+      });
     }
   };
+  // Sync local ignore expirations with the native map so ignored stations can
+  // retain a small, subdued weather readout beside their live map marker.
+  syncWeatherIgnores();
   // Refresh freshness labels once per minute without requiring another packet.
   setInterval(function(){
     if(typeof window.renderAprsWeather==='function'){
