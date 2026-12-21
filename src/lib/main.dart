@@ -1479,7 +1479,7 @@ class _MainFormState extends State<MainForm>
       callback: _onRequestSelectTab,
     );
 
-    // Basic VERO view can open the existing Advanced settings dialog.
+    // Modern VERO view can open the existing settings dialog.
     _broker.subscribe(
       deviceId: 0,
       name: 'RequestOpenSettings',
