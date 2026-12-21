@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/radio_models.dart';
+import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_events.dart';
 import '../radio/radio_models.dart' as radio;
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
@@ -56,6 +58,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   int? _followActiveVfo;
   Timer? _followTimer;
   bool _suppressFollowUntilRxEnds = false;
+  final Map<String, Map<String, Object?>> _weatherReports = {};
 
   @override
   void initState() {
@@ -121,11 +124,50 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive'],
       callback: (_, __, ___) => _publishState(),
     );
+    _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
+    _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
     _broker.subscribe(
       deviceId: 1,
       name: 'ConnectedRadios',
       callback: (_, __, ___) => _publishState(),
     );
+  }
+
+
+  void _onAprsPacketList(int deviceId, String name, Object? data) {
+    if (data is! List) return;
+    for (final item in data) {
+      if (item is AprsPacket) _recordWeatherPacket(item);
+    }
+    _publishState();
+  }
+
+  void _onAprsFrame(int deviceId, String name, Object? data) {
+    if (data is! AprsFrameEventArgs) return;
+    _recordWeatherPacket(data.aprsPacket);
+    _publishState();
+  }
+
+  void _recordWeatherPacket(AprsPacket packet) {
+    final weather = packet.weather;
+    if (weather == null || !weather.hasData || packet.packet == null) return;
+    final station = packet.sourceCallsignWithId.trim();
+    if (station.isEmpty) return;
+    final position = packet.position.coordinateSet;
+    _weatherReports[station] = {
+      'station': station,
+      'report': weather.toReadableString(),
+      'time': packet.packet!.time.toIso8601String(),
+      'latitude': position.latitude.value,
+      'longitude': position.longitude.value,
+      'source': packet.fromAprsIs ? 'APRS-IS' : 'RF',
+    };
+    if (_weatherReports.length > 100) {
+      final oldest = _weatherReports.entries.toList()
+        ..sort((x, y) => (DateTime.tryParse(x.value['time'] as String? ?? '') ?? DateTime(1970))
+            .compareTo(DateTime.tryParse(y.value['time'] as String? ?? '') ?? DateTime(1970)));
+      _weatherReports.remove(oldest.first.key);
+    }
   }
 
   Map<String, Object?> _stateSnapshot() {
@@ -141,6 +183,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'squelchLevel': 0,
         'channels': <Object?>[],
         'transmitting': false,
+        'weatherReports': <Object?>[],
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -233,6 +276,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
+      'weatherReports': _weatherReports.values.toList(),
     };
   }
 
@@ -408,6 +452,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         if (tab == null) return;
         widget.onClassic();
         _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: tab, store: false);
+        return;
+      }
+      if (action == 'requestWxBot') {
+        _broker.dispatch(deviceId: 1, name: 'RequestWxBotFromPlus', data: true, store: false);
+        widget.onClassic();
+        _broker.dispatch(deviceId: 0, name: 'RequestSelectTab', data: 'APRS', store: false);
         return;
       }
       if (action == 'connect') {
