@@ -165,7 +165,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <div class="card" id="aprsActivityCard">
  <div class="section-head"><h2>Recent APRS activity</h2><span class="pill">Live packets</span></div>
  <div class="activity-list" id="aprsActivityList"><div class="item muted">Decoded station activity will appear when packets are received.</div></div>
- <div class="notice">Each entry identifies whether it arrived over radio (RF) or APRS-IS. AX.25 path information is shown when it is present; a listed path is not proof that every station retransmitted the packet.</div>
+ <div class="notice">A position report is the location a station transmitted at the reported time, not continuous tracking. RF means the packet was received over radio; APRS-IS means it arrived through the internet service. AX.25 paths list requested routing hops, while an iGate marker indicates an internet-gateway component.</div>
 </div>
 <div class="card" id="aprsMessagesCard" style="margin-top:12px">
  <div class="section-head"><h2>Recent APRS messages</h2><span class="pill">Decoded messages</span></div>
@@ -432,8 +432,9 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const body=document.createElement('div');body.className='grow';
       const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+(entry.typeLabel||'APRS packet');
       const details=[entry.summary||'Packet received',entry.source==='APRS-IS'?'Received from APRS-IS (internet)':'Received over radio (RF)'];
-      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → '));
-      if(entry.internetPath)details.push('Includes an internet-gateway path marker');
+      if(entry.latitude!=null&&entry.longitude!=null&&Number.isFinite(Number(entry.latitude))&&Number.isFinite(Number(entry.longitude)))details.push('Station-reported position: '+Number(entry.latitude).toFixed(4)+', '+Number(entry.longitude).toFixed(4));
+      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → ')+' (requested packet path; not proof every hop retransmitted)');
+      if(entry.internetPath)details.push('The path includes an internet-gateway marker, indicating an APRS-IS/RF gateway component.');
       const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
       body.append(title,detail,when);row.append(body);activityHost.append(row);
@@ -462,8 +463,9 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       const body=document.createElement('div');body.className='grow';
       const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+(entry.typeLabel||'APRS packet');
       const details=[entry.summary||'Packet received',entry.source==='APRS-IS'?'Received from APRS-IS (internet)':'Received over radio (RF)'];
-      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → '));
-      if(entry.internetPath)details.push('Includes an internet-gateway path marker');
+      if(entry.latitude!=null&&entry.longitude!=null&&Number.isFinite(Number(entry.latitude))&&Number.isFinite(Number(entry.longitude)))details.push('Station-reported position: '+Number(entry.latitude).toFixed(4)+', '+Number(entry.longitude).toFixed(4));
+      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → ')+' (requested packet path; not proof every hop retransmitted)');
+      if(entry.internetPath)details.push('The path includes an internet-gateway marker, indicating an APRS-IS/RF gateway component.');
       const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
       const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
       body.append(title,detail,when);row.append(body);activityHost.append(row);
