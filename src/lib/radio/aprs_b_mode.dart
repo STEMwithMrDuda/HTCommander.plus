@@ -53,3 +53,9 @@ bool isAprsBModeAssignmentPending({
     expectedBIndex != null &&
     previousBIndex != null &&
     currentBIndex == previousBIndex;
+
+
+/// APRS-on-B must leave the voice VFO selected while keeping dual-channel
+/// mode enabled. Values other than 1 represent B, C, or single-channel off.
+bool needsAprsBVoiceVfoSelection(int currentDoubleChannel) =>
+    currentDoubleChannel != 1;
