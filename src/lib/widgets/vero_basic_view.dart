@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/radio_models.dart';
+import '../radio/radio_models.dart' as radio;
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
@@ -153,26 +154,44 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     final channels = _broker.getJsonListValue<RadioChannelInfo>(
       widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
     ) ?? const <RadioChannelInfo>[];
+    final vfoChannels = parseVfoChannels(
+      _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
+    );
     RadioChannelInfo? channel(int index) {
       if (index < 0 || index >= channels.length) return null;
       return channels[index];
     }
-    final a = settings == null ? null : channel(settings.channelA);
-    final b = settings == null ? null : channel(settings.channelB);
+    bool isVfoSlot(int index) =>
+        vfoChannels.containsKey(index) ||
+        radio.isVfoChannelId(index, channels.length);
+
+    final channelAIndex = settings?.channelA ?? -1;
+    final channelBIndex = settings?.channelB ?? -1;
+    final a = settings == null
+        ? null
+        : (isVfoSlot(channelAIndex)
+            ? vfoChannels[channelAIndex]
+            : channel(channelAIndex));
+    final b = settings == null
+        ? null
+        : (isVfoSlot(channelBIndex)
+            ? vfoChannels[channelBIndex]
+            : channel(channelBIndex));
     final freqModeActive = _broker.getValue<bool>(widget.deviceId, 'FreqModeActive', false) ?? false;
     final freqModeHz = _broker.getValue<int>(widget.deviceId, 'FreqModeFreq', 0) ?? 0;
 
-    // Prefer the radio's actual VFO frequency fields. Channel records are only
-    // fallbacks: a VFO can be tuned independently of its channel assignment.
-    var freqAHz = settings != null && settings.vfo1FreqHz > 0
-        ? settings.vfo1FreqHz
+    // VFO frequency settings are persistent keypad-slot values, not the
+    // current frequency of an ordinary memory channel. Mirror Classic: use
+    // them only when the selected channel slot is a VFO slot.
+    var freqAHz = isVfoSlot(channelAIndex)
+        ? (a?.rxFreq ?? (settings?.vfo1FreqHz ?? 0))
         : a?.rxFreq;
-    var freqBHz = settings != null && settings.vfo2FreqHz > 0
-        ? settings.vfo2FreqHz
+    var freqBHz = isVfoSlot(channelBIndex)
+        ? (b?.rxFreq ?? (settings?.vfo2FreqHz ?? 0))
         : b?.rxFreq;
 
-    // Frequency mode belongs to the VFO selected by the radio firmware.
-    // Do not always overwrite A; VFO X identifies which VFO is in frequency mode.
+    // Frequency mode reports the live tuned frequency for the VFO selected
+    // by the radio firmware; never overwrite an ordinary memory-channel label.
     if (freqModeActive && freqModeHz > 0 && settings != null) {
       if (settings.vfoX == 2) {
         freqBHz = freqModeHz;
