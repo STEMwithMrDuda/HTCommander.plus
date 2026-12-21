@@ -32,4 +32,21 @@ void main() {
     expect(isAprsFrequencyWithinRadioCapability(144390000, null), isFalse);
     expect(isAprsFrequencyWithinRadioCapability(144390000, const []), isFalse);
   });
+
+  test('rejects malformed or fractional radio capability ranges', () {
+    final malformed = <Object?>[
+      {'lowHz': 136000000.5, 'highHz': 174000000, 'mod': 2},
+      {'lowHz': 136000000, 'highHz': double.infinity, 'mod': 2},
+      {'lowHz': 174000000, 'highHz': 136000000, 'mod': 2},
+      {'lowHz': 0, 'highHz': 174000000, 'mod': 2},
+      {'lowHz': 136000000, 'highHz': 174000000, 'mod': 2.5},
+      'not a range',
+      null,
+    ];
+    expect(
+      isAprsFrequencyWithinRadioCapability(144390000, malformed),
+      isFalse,
+    );
+  });
+
 }
