@@ -743,28 +743,31 @@ class AprsHandler {
   bool _isAprsBReceiveSuppressed(int radioDeviceId) {
     if (_isRadioInAprsSatMode(radioDeviceId)) return false;
     final settings = _broker.getValueDynamic(radioDeviceId, 'Settings', null);
-    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus', null);
-    if (settings is! Map || status is! Map) return false;
+    if (settings is! Map) return false;
     final channelA = settings['channelA'] ?? settings['channel_a'];
     final channelB = settings['channelB'] ?? settings['channel_b'];
     final aprsChannelId = _getAprsChannelId(radioDeviceId);
-    final currentChannel = status['currChId'] ?? status['curr_ch_id'];
-    final isReceiving = status['isInRx'] ?? status['is_in_rx'];
-    final isTransmitting = status['isInTx'] ?? status['is_in_tx'];
-    if (channelA is! int ||
-        channelB is! int ||
-        currentChannel is! int ||
-        isReceiving is! bool ||
-        isTransmitting is! bool) {
+    if (channelA is! int || channelB is! int || aprsChannelId < 0) {
       return false;
     }
+    final voiceHeld =
+        _broker.getValue<bool>(radioDeviceId, 'VoiceTransmitHeld', false) ??
+        false;
+    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus', null);
+    final currentChannel =
+        status is Map ? status['currChId'] ?? status['curr_ch_id'] : -1;
+    final isReceiving =
+        status is Map ? status['isInRx'] ?? status['is_in_rx'] : false;
+    final isTransmitting =
+        status is Map ? status['isInTx'] ?? status['is_in_tx'] : false;
     return shouldSuppressAprsBReceive(
       channelAId: channelA,
       channelBId: channelB,
       aprsChannelId: aprsChannelId,
-      currentChannelId: currentChannel,
-      isReceiving: isReceiving,
-      isTransmitting: isTransmitting,
+      currentChannelId: currentChannel is int ? currentChannel : -1,
+      isReceiving: isReceiving == true,
+      isTransmitting: isTransmitting == true,
+      isVoiceTransmitHeld: voiceHeld,
     );
   }
 
