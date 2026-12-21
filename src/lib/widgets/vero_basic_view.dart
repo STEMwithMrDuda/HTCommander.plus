@@ -841,10 +841,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (settings == null) return;
     final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
       widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
-    ) ?? const <radio.RadioChannelInfo>[];
-    final currentB = settings.channelB >= 0 && settings.channelB < channels.length
-        ? channels[settings.channelB]
-        : null;
+    );
+    // Settings can arrive before the channel list during connection startup.
+    // Treat that as incomplete readback, not evidence that the user replaced B.
+    if (channels == null || channels.isEmpty ||
+        settings.channelB < 0 || settings.channelB >= channels.length) {
+      return;
+    }
+    final currentB = channels[settings.channelB];
     final aprsId = (saved['aprsChannelId'] as num).toInt();
     if (currentB?.channelId == aprsId) {
       _aprsModeExpectedBIndex = null;
@@ -1250,16 +1254,19 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             _showMessage('APRS is reserved for B in Plus. Choose a voice channel for A.');
             return;
           }
-          if (selection.disableAprsMode) {
-            final radioKey = _aprsModeRadioKey();
-            if (radioKey != null) _saveAprsModeRecord(radioKey, {'enabled': false});
-          }
-          _setManualVfo(selection.vfoIndex);
-          _writeRadioSettings(
+          if (!_writeRadioSettings(
             channelA: selection.vfoIndex == 1 ? selection.channelIndex : null,
             channelB: selection.vfoIndex == 2 ? selection.channelIndex : null,
             dualChannel: selection.dualChannel,
-          );
+          )) return;
+          if (selection.disableAprsMode) {
+            final radioKey = _aprsModeRadioKey();
+            if (radioKey != null) {
+              _saveAprsModeRecord(radioKey, {'enabled': false});
+              _aprsModeExpectedBIndex = null;
+            }
+          }
+          _setManualVfo(selection.vfoIndex);
           if (selection.vfoIndex == 2 && currentSettings?.doubleChannel == 0) {
             _showMessage('Channel loaded into B; dual-channel mode is now enabled.');
           }
