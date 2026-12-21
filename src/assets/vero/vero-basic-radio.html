@@ -74,7 +74,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 .message-original .item{margin:8px 0}
 @media(max-width:899px){#topnav{display:none}.bottomnav{display:flex}.vfo-strip{top:58px}}
 @media(min-width:900px){.bottomnav{display:none}#topnav{display:flex}}
-.home-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.home-map{height:94px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;background-color:var(--panel2);background-image:linear-gradient(32deg,transparent 46%,#48616a 47%,#48616a 49%,transparent 50%),linear-gradient(112deg,transparent 43%,#405c66 44%,#405c66 46%,transparent 47%);background-size:95px 72px,120px 85px}.home-map .map-label{position:absolute;left:10px;top:8px;background:#07141bd9;color:#e8f4f2;border-radius:7px;padding:4px 7px;font-size:11px}.weather-hero{display:flex;align-items:center;justify-content:space-between;gap:10px}.weather-temp{font-size:34px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}.weather-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.weather-metrics .metric{background:var(--panel2);border-radius:10px;padding:8px}.weather-metrics b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.weather-metrics span{font-size:11px;color:var(--muted)}.activity-list{display:grid;gap:7px}.activity-row{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.activity-row:last-child{border-bottom:0}@media(max-width:720px){.home-snapshot{grid-template-columns:1fr}.home-snapshot .card{padding:13px}}
+.home-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.home-map{height:190px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;background-color:var(--panel2);background-image:linear-gradient(0deg,transparent 96%,#60748722 97%),linear-gradient(90deg,transparent 96%,#60748722 97%),linear-gradient(35deg,transparent 49.5%,#48616a55 50%,transparent 50.5%);background-size:28px 28px,28px 28px,110px 82px}.home-map .map-label{position:absolute;left:9px;top:8px;z-index:2;background:#07141bd9;color:#e8f4f2;border-radius:7px;padding:4px 7px;font-size:11px;pointer-events:none}.home-map-marker{position:absolute;z-index:1;transform:translate(-50%,-50%);width:24px;height:24px;padding:0;border:2px solid var(--panel);border-radius:50%;background:var(--accent);color:#071b18;font-size:10px;font-weight:800;box-shadow:0 2px 7px #0009;line-height:20px}.home-map-marker:focus-visible{outline:2px solid var(--text);outline-offset:2px}.home-map-marker.self{width:13px;height:13px;background:var(--good);border:2px solid #fff;pointer-events:none}.home-map-selection{position:absolute;left:8px;right:8px;bottom:7px;z-index:2;padding:5px 8px;border-radius:8px;background:#07141ddd;color:#e8f4f2;font-size:11px;pointer-events:none}.home-map-empty{position:absolute;inset:0;display:grid;place-items:center;padding:35px 18px 18px;text-align:center;color:var(--muted);font-size:12px}.home-map-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:11px}.home-map-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.home-map-legend .self:before{background:var(--good)}.weather-hero{display:flex;align-items:center;justify-content:space-between;gap:10px}.weather-temp{font-size:34px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}.weather-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.weather-metrics .metric{background:var(--panel2);border-radius:10px;padding:8px}.weather-metrics b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.weather-metrics span{font-size:11px;color:var(--muted)}.activity-list{display:grid;gap:7px}.activity-row{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.activity-row:last-child{border-bottom:0}@media(max-width:720px){.home-snapshot{grid-template-columns:1fr}.home-snapshot .card{padding:13px}}
 /* Plus layout editor: presentation changes remain separate from radio state. */
 .custom-page{display:none;min-height:180px}.custom-page.active{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-content:start;gap:12px}.custom-page .custom-page-title{grid-column:1/-1;margin:0 0 2px}.layout-editor-list{display:grid;gap:8px;margin-top:12px}.layout-editor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.layout-editor-row label{font-size:13px;color:var(--text);margin:0}.layout-editor-row .tiny{margin-top:3px}.layout-editor-actions{display:flex;gap:6px;flex-wrap:wrap}.layout-editor-actions button{padding:6px 9px;font-size:12px}.layout-editor-page{display:grid;gap:8px;margin-top:12px}.layout-editor-danger{border-color:#85434a;color:var(--danger)}
 
@@ -125,7 +125,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div id="homeWxBotForecast" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
 </div>
 <div class="home-snapshot">
- <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
+ <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map" id="homeMapPlot" role="group" aria-label="Relative plot of received APRS station positions"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div><div class="home-map-selection" id="homeMapSelection">Station positions appear here when APRS location reports are received.</div></div><div class="home-map-legend"><span>APRS station</span><span class="self">Your current GPS position</span><span>Relative positions · not a street map</span></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
  <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
  <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
  <div class="card" id="homeContactsCard"><div class="section-head"><h2>APRS contacts</h2><span class="pill">Address book</span></div><div class="activity-list" id="homeAprsContacts"><div class="item muted">Saved APRS contacts will appear here.</div></div></div>
@@ -583,33 +583,41 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   window.veroOpenAprsDraft=function(callsign,draft){send('messageContact',{callsign:String(callsign||''),draft:String(draft||'')});};
   window.veroLoadChannel=function(channelId,vfo){send('loadChannel',{channelId:Number(channelId),vfo:vfo==='B'?'B':'A'});go('radio');};
   window.renderHomeMap=function(stations,location,battery,signal){
-    const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList');
-    if(!summary||!gpsHost||!host)return;
-    const valid=stations.filter(s=>Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude)));
-    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+' received';
-    if(location&&location.fixed){
-      const lat=Number(location.latitude),lng=Number(location.longitude);
-      gpsHost.textContent=(location.source||'GPS')+' fix · '+lat.toFixed(4)+', '+lng.toFixed(4)+(location.satellites!=null?' · '+location.satellites+' satellites':'');
-    }else{
-      gpsHost.textContent='GPS: no current fix · '+(location.source||'No GPS fix')+'. APRS station reports can still be shown.';
-    }
+    const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList'),plot=$('homeMapPlot'),selection=$('homeMapSelection');
+    if(!summary||!gpsHost||!host||!plot)return;
+    const valid=(Array.isArray(stations)?stations:[]).filter(s=>{const lat=Number(s.latitude),lng=Number(s.longitude);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);});
+    const hasFix=location&&location.fixed===true&&Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))&&Math.abs(Number(location.latitude))<=90&&Math.abs(Number(location.longitude))<=180;
+    const centerLat=hasFix?Number(location.latitude):(valid.length?(Math.min(...valid.map(s=>Number(s.latitude)))+Math.max(...valid.map(s=>Number(s.latitude))))/2:0);
+    const centerLng=hasFix?Number(location.longitude):(valid.length?(Math.min(...valid.map(s=>Number(s.longitude)))+Math.max(...valid.map(s=>Number(s.longitude))))/2:0);
+    const cosLng=Math.max(.2,Math.cos(centerLat*Math.PI/180));
+    const projected=valid.map(s=>({...s,_x:(Number(s.longitude)-centerLng)*cosLng,_y:Number(s.latitude)-centerLat}));
+    const extent=Math.max(.025,...projected.map(s=>Math.abs(s._x)),...projected.map(s=>Math.abs(s._y)));
+    const displayed=projected.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)).slice(0,30);
+    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+(hasFix?' · GPS centered':' · auto-centered');
+    plot.setAttribute('aria-label',valid.length+' APRS station positions. '+(hasFix?'Centered on your current GPS fix.':'Automatically centered on received stations.')+' Relative plot, not a street map.');
+    plot.querySelectorAll('.home-map-marker,.home-map-empty').forEach(node=>node.remove());
+    if(selection)selection.textContent=hasFix?'Green marker: your current position. Select a station marker for its latest report.':'Select a station marker to inspect its latest position report.';
+    if(hasFix){const self=document.createElement('span');self.className='home-map-marker self';self.style.left='50%';self.style.top='50%';self.setAttribute('aria-label','Your current GPS position');self.title='Your current GPS position';plot.append(self);}
+    if(!displayed.length){const empty=document.createElement('div');empty.className='home-map-empty';empty.textContent='No geolocated APRS stations have been received yet. Station markers will appear here when position reports arrive.';plot.append(empty);}
+    else displayed.forEach((station,index)=>{
+      const marker=document.createElement('button');marker.type='button';marker.className='home-map-marker';marker.style.left=(50+station._x/extent*37)+'%';marker.style.top=(50-station._y/extent*37)+'%';
+      const call=String(station.station||'').trim()||'Station '+(index+1);marker.textContent=call.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'•';
+      const stamp=Date.parse(station.time||''),age=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000))+' min ago':'time unavailable';
+      const description=call+' · '+Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'unknown source')+' · '+age;
+      marker.title=description;marker.setAttribute('aria-label',description);marker.addEventListener('click',()=>{if(selection)selection.textContent=description;});plot.append(marker);
+    });
+    if(hasFix){const lat=Number(location.latitude),lng=Number(location.longitude);gpsHost.textContent=(location.source||'GPS')+' fix · '+lat.toFixed(4)+', '+lng.toFixed(4)+(location.satellites!=null?' · '+location.satellites+' satellites':'');}
+    else gpsHost.textContent='GPS: no current fix · '+(location?.source||'No GPS fix')+'. Station positions are auto-centered; distances are not available.';
     const radioStatus=$('homeRadioStatus');
-    if(radioStatus){
-      const details=[];
-      if(Number.isFinite(Number(battery)))details.push('Battery '+Number(battery)+'%');
-      if(Number.isFinite(Number(signal)))details.push('Signal level '+Number(signal));
-      radioStatus.textContent=details.length?details.join(' · '):'Radio telemetry not currently reported';
-    }
+    if(radioStatus){const details=[];if(Number.isFinite(Number(battery)))details.push('Battery '+Number(battery)+'%');if(Number.isFinite(Number(signal)))details.push('Signal level '+Number(signal));radioStatus.textContent=details.length?details.join(' · '):'Radio telemetry not currently reported';}
     host.replaceChildren();
     if(!valid.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No geolocated APRS stations have been heard yet.';host.append(empty);return;}
-    valid.sort((a,b)=>Date.parse(b.time||'')-Date.parse(a.time||''));
+    const distanceKm=station=>{if(!hasFix)return null;const rad=n=>n*Math.PI/180,lat1=rad(centerLat),lat2=rad(Number(station.latitude)),dLat=lat2-lat1,dLng=rad(Number(station.longitude)-centerLng),a=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;return 6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+    valid.sort((a,b)=>hasFix?distanceKm(a)-distanceKm(b):(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0));
     valid.slice(0,4).forEach(station=>{
-      const row=document.createElement('div');row.className='activity-row';
-      const body=document.createElement('div');body.className='grow';
-      const title=document.createElement('strong');title.textContent=station.station||'Unknown station';
-      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'Unknown source');
-      const when=document.createElement('div');when.className='tiny muted';const mins=Math.max(0,Math.round((Date.now()-Date.parse(station.time||''))/60000));when.textContent=(Number.isFinite(mins)?(mins<1?'Just now':mins+' min ago'):'Time unavailable');
-      body.append(title,detail,when);row.append(body);host.append(row);
+      const row=document.createElement('div');row.className='activity-row';const body=document.createElement('div');body.className='grow';const title=document.createElement('strong');title.textContent=station.station||'Unknown station';
+      const detail=document.createElement('div');detail.className='tiny muted';const km=distanceKm(station);detail.textContent=Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'Unknown source')+(km===null?'':' · '+(km<1?Math.round(km*1000)+' m':km<10?km.toFixed(1):Math.round(km))+' km away');
+      const when=document.createElement('div');when.className='tiny muted';const stamp=Date.parse(station.time||''),mins=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000)):null;when.textContent=mins===null?'Time unavailable':mins<1?'Just now':mins+' min ago';body.append(title,detail,when);row.append(body);host.append(row);
     });
   };
   window.openAprsTools=function(){send('openTab',{tab:'APRS'});};

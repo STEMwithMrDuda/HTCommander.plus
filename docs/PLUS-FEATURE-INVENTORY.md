@@ -1,3 +1,4 @@
+- **2026-12-21:** Replaced the Home dashboard's decorative station-map placeholder with a live relative APRS position plot: validated station coordinates render as selectable markers, the plot centers on a current GPS fix when available or auto-fits received stations otherwise, and the nearby list sorts by actual distance only when a current fix exists. The UI explicitly labels this as a relative plot rather than a street map.
 # HTCommander.plus — Plus Feature Inventory & Product Requirements
 
 **Purpose:** This is the canonical running record of the Plus interface's agreed product direction, requested features, implementation status, and safety/compatibility constraints. Update this file whenever a feature is agreed, materially changed, implemented, deferred, or explicitly rejected.
