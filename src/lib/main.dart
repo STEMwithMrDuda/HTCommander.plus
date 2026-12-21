@@ -1147,7 +1147,7 @@ class _MainFormState extends State<MainForm>
   late List<_TabInfo> _currentTabs;
   bool _radioVisible = true;
   // Basic mode renders the approved VERO HTML over the same DataBroker radio state.
-  bool _veroBasicMode = false; // Modern UI; false keeps the original Classic HTCommander UI.
+  bool _veroBasicMode = false; // Plus UI; false keeps the original Classic HTCommander UI.
   bool _showTabNames = true;
   // Whether the tab navigation is shown. Only togglable while
   // in compact mode; always shown when not in compact mode.
