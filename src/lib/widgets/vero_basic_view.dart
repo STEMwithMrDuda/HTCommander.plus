@@ -385,7 +385,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (selectedPlusWxBotRadioDeviceId(
       selectedRadioDeviceId: selectedRadio,
       selectedRadioConnected: true,
-      selectedRadioHasAprsChannel: channels.any((channel) => channel.name == 'APRS'),
+      selectedRadioHasAprsChannel: channels.any(
+        (channel) => channel.name.trim().toUpperCase() == 'APRS',
+      ),
     ) == null) return;
     final rawLock = _broker.getValueDynamic(selectedRadio, 'LockState');
     final lock = rawLock is Map
