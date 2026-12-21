@@ -3892,6 +3892,7 @@ class Radio implements FirmwareRadio {
         'VfoChannels',
         vfoChannels.values.map((c) => c.toJson()).toList(),
       );
+      _syncPositionNotification();
       return;
     }
     if (channels != null && channel.channelId >= channels!.length) {
