@@ -224,6 +224,7 @@ class _CommsTabState extends State<CommsTab>
   /// True while microphone capture is being started, to avoid double-starts.
   bool _pttStarting = false;
   int _pttStartGeneration = 0;
+  int _micStartGeneration = 0;
 
   /// Absolute path to the application-support directory, resolved on init. Used
   /// to locate decoded SSTV pictures saved by the voice handler.
@@ -2297,19 +2298,20 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _startPttMic() async {
     if (!SharedMicrophone.isSupported) return;
     if (_micHandle != null || _pttStarting) return;
+    final startGeneration = ++_micStartGeneration;
     _pttStarting = true;
     SharedMicrophone.instance.gain = _micGain;
     await SharedMicrophone.instance.setDeviceId(
       _inputDeviceId.isEmpty ? null : _inputDeviceId,
     );
+    if (!mounted || startGeneration != _micStartGeneration) return;
     final handle = await SharedMicrophone.instance.acquire(_onPttPcm);
-    _micHandle = handle;
-    _pttStarting = false;
-    if (!mounted) {
+    if (!mounted || startGeneration != _micStartGeneration) {
       await handle?.cancel();
-      _micHandle = null;
       return;
     }
+    _micHandle = handle;
+    _pttStarting = false;
     if (handle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2324,6 +2326,8 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _stopPttMic() async {
     // Invalidate any asynchronous microphone startup still awaiting its handle.
     _pttStartGeneration++;
+    _micStartGeneration++;
+    _pttStarting = false;
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
@@ -2353,7 +2357,14 @@ class _CommsTabState extends State<CommsTab>
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
     // Ensure the microphone is running (normally already warm in PTT mode).
-    await _startPttMic();
+    if (_pttStarting) {
+      while (_pttStarting && mounted &&
+          startGeneration == _pttStartGeneration) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    } else {
+      await _startPttMic();
+    }
     // A release/cancel while the microphone was starting invalidates this run.
     if (!mounted ||
         _micHandle == null ||
