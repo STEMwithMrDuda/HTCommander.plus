@@ -1479,6 +1479,18 @@ class _MainFormState extends State<MainForm>
       callback: _onRequestSelectTab,
     );
 
+    // Basic VERO view can open the existing Advanced settings dialog.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'RequestOpenSettings',
+      callback: (_, __, ___) {
+        _showAdvancedMode();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_onSettings());
+        });
+      },
+    );
+
     // Tapping a message notification opens its APRS or MeshCore conversation.
     // Registered after RequestSelectTab so a tap that launched the app (held
     // by the service until now) is handled by this window.
