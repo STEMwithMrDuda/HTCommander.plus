@@ -197,6 +197,7 @@ class _AprsTabState extends State<AprsTab>
   Timer? _wxBotPendingTimer;
   bool _wxBotAutoEnabled = false;
   bool _wxBotRequestPending = false;
+  String? _wxBotPendingRequestId;
 
   // The APRS tab shows a Signal-style conversation list by default. Selecting
   // "All Messages" opens the combined APRS feed ([_viewAllMessages]); selecting
@@ -1065,6 +1066,10 @@ class _AprsTabState extends State<AprsTab>
 
   void _onAprsSendError(int deviceId, String name, Object? data) {
     if (!mounted || data is! Map) return;
+    if (data['requestId'] is String &&
+        data['requestId'] == _wxBotPendingRequestId) {
+      _setWxBotRequestPending(false);
+    }
     _pendingComposeTimer?.cancel();
     setState(() {
       _pendingCompose = null;
@@ -1932,7 +1937,8 @@ class _AprsTabState extends State<AprsTab>
   /// Tracks one outstanding RF request and publishes its state to Plus Home.
   /// The timeout prevents a missing gateway reply from permanently blocking
   /// future requests. Only an actual matching RF reply clears this early.
-  void _setWxBotRequestPending(bool pending) {
+  void _setWxBotRequestPending(bool pending, {String? requestId}) {
+    _wxBotPendingRequestId = pending ? requestId : null;
     final until = pending ? wxBotPendingUntil(DateTime.now()) : 0;
     _broker.dispatch(
       deviceId: 1,
@@ -1949,6 +1955,7 @@ class _AprsTabState extends State<AprsTab>
     _wxBotPendingTimer?.cancel();
     _wxBotPendingTimer = null;
     _wxBotRequestPending = isWxBotRequestPending(until, DateTime.now());
+    if (!_wxBotRequestPending) _wxBotPendingRequestId = null;
     if (_wxBotRequestPending) {
       _wxBotPendingTimer = Timer(Duration(milliseconds: remainingMs), () {
         _setWxBotRequestPending(false);
@@ -1998,7 +2005,8 @@ class _AprsTabState extends State<AprsTab>
       reportIndex: _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0,
     );
     if (request == null) return;
-    _setWxBotRequestPending(true);
+    final requestId = '${DateTime.now().microsecondsSinceEpoch}-$radioDeviceId';
+    _setWxBotRequestPending(true, requestId: requestId);
     _broker.dispatch(
       deviceId: _aprsDeviceId,
       name: 'SendAprsMessage',
@@ -2008,6 +2016,7 @@ class _AprsTabState extends State<AprsTab>
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
         policy: AprsLinkPolicy.rfOnly,
+        requestId: requestId,
       ),
       store: false,
     );
@@ -2049,7 +2058,12 @@ class _AprsTabState extends State<AprsTab>
         ? AprsLinkPolicy.rfOnly
         : AprsLinkPolicy.internetOnly;
 
-    if (rfAvailable) _setWxBotRequestPending(true);
+    final requestId = rfAvailable
+        ? '${DateTime.now().microsecondsSinceEpoch}-$radioDeviceId'
+        : null;
+    if (requestId != null) {
+      _setWxBotRequestPending(true, requestId: requestId);
+    }
     _broker.dispatch(
       deviceId: _aprsDeviceId,
       name: 'SendAprsMessage',
@@ -2059,6 +2073,7 @@ class _AprsTabState extends State<AprsTab>
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
         policy: policy,
+        requestId: requestId,
       ),
       store: false,
     );
