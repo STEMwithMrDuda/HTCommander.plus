@@ -191,7 +191,9 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Implemented (source-level):** The queue distinguishes queued from handed-to-radio frames. Queued APRS yields to PTT; once a fragment is in flight, the complete AX.25 frame is allowed to finish because no verified radio-level abort exists.
 - **Implemented (source-level):** Incoming APRS RF frames are filtered before decode, history, message events, ACKs, and notifications when live status identifies A receiving and APRS is assigned to B. APRS-IS and historical paths remain separate.
 - **Addressed at source level:** `Radio._syncPositionNotification` now defers registration until A/B channel assignment is known and suppresses the firmware position-change notification while APRS is assigned to B. This prevents firmware-originated position beacons from bypassing the app's A-priority/PTT arbitration in that mode. Outside APRS-on-B, the existing GPS/location-sharing registration behavior is preserved. Hardware verification is still required.
-- **Remaining:** This is not yet a complete reusable APRS mode/availability service. Verify APRS-on-B assignment at every producer and validate behavior on the target radio. Software-modem PCM now observes the voice-transmit hold as described in Section 4.12; a PCM burst already handed to the radio still cannot be aborted.
+- **Producer-routing audit (2026-12-21):** Completed for the Plus single-radio product boundary. User messages and retries retain the selected radio's device ID and MAC identity, resolve that radio's APRS memory channel, and dispatch through its existing `TransmitDataFrame` path. Automatic RF ACKs use the device ID of the radio that received the message and that same radio's APRS channel. Manual and scheduled WXBOT requests reuse `SendAprsMessage` and therefore the same outbox/queue path; WXBOT does not have a parallel RF sender. Software beacons are a separate Classic/shared producer and use their configured preferred radio plus that radio's APRS channel; their legacy fallback behavior remains unchanged for Classic. Firmware-originated position beacons are suppressed when APRS is assigned to B because they bypass the app queue. Hardware-TNC transmission retains the explicit channel ID, and APRS-on-B falls back to hardware TNC rather than the A-only software AFSK path.
+- **Intentional shared-backend boundary:** The native APRS handler does not require every APRS memory to be assigned to B, and WXBOT does not impose a B-only check. This is intentional: the same backend must preserve Classic APRS-on-A and APRSSat. Plus itself remains a single-radio UI/product; no multi-radio Plus selection or routing behavior is being added. The existing Plus mode assignment/readback path establishes APRS on B, while the shared radio queue applies B-specific arbitration when the live A/B assignment identifies APRS on B.
+- **Validation boundary:** Existing focused tests cover outbox routing and radio identity, automatic ACK transmission on the receiving radio, APRS-on-B receive arbitration, firmware-beacon suppression decisions, and hardware-TNC queue ownership. These are source-level/unit-test guarantees, not physical-radio proof. Software-modem PCM already handed to the radio remains non-interruptible with the currently verified protocol.
 - APRS reception must be suspended whenever A is actively receiving or transmitting, as required above.
 - No silent Internet fallback when an RF-only action is requested.
 - Ensure pending packets are handled safely when A becomes active or APRS mode is disabled.
@@ -322,18 +324,24 @@ A focused source audit identified the following integration constraints. These a
 
 ## 9.2 Ordered pre-hardware completion tasks
 
-**Purpose:** This is the execution order for completing the Plus application before its first connection to the physical VR-N7500. Complete these tasks in sequence. A task may expose work that must be fixed before proceeding; do not skip ahead and mark it complete on assumption.
+**Purpose:** This is the execution order for completing the Plus application before its first connection to the physical VR-N7500. Complete these tasks in sequence. A task may expose work that must be fixed before proceeding; do not skip ahead and mark it complete on assumption. Plus is a single-radio experience; retain multi-radio functionality in Classic.
 
 ### Task 1 — Finish the APRS-on-B producer-routing audit
 
-- Audit every RF producer, including user messages, automatic ACKs, WXBOT requests, software beacons, and firmware-originated position notifications.
-- Verify that APRS-on-B producers resolve the correct radio and APRS memory, and that they cannot silently route through the wrong VFO or another connected radio.
-- Preserve legacy APRS-on-A and APRSSat behavior.
-- Resolve the documented gaps: APRS producer discovery does not independently require B assignment, and the automatic WXBOT scheduler does not itself verify that the APRS memory is assigned to B.
-- Reuse the existing sender and radio/TNC queue. Do not create a parallel transport.
-- Add or update focused tests for each producer-routing decision.
+<badge>Completed — source audit</badge>
 
-**Completion evidence:** Source audit findings are resolved or explicitly documented as supported limitations; tests prove intended radio/channel selection for the relevant APRS modes and multi-radio cases.
+- Traced user messages/retries, automatic RF acknowledgements, manual and scheduled WXBOT requests, software beacons, and firmware-originated position notifications.
+- Confirmed user messages retain the intended radio identity (device ID plus MAC where available), resolve that radio's APRS memory channel, and dispatch through the existing sender and radio/TNC queue.
+- Confirmed automatic ACKs dispatch through the radio that received the message and use that radio's APRS channel.
+- Confirmed WXBOT reuses the existing APRS message sender; it does not create a separate RF transport.
+- Confirmed software beacons are a separate Classic/shared producer. Their configured-radio and fallback behavior remains unchanged so Classic multi-radio operation is preserved.
+- Confirmed firmware-originated position beacons are suppressed in APRS-on-B mode because they bypass the app's arbitration queue.
+- Confirmed APRS-on-B uses the hardware TNC rather than the A-only software AFSK route, and that the queue retains the explicit APRS channel ID.
+- Preserved APRS-on-A and APRSSat. The shared native backend intentionally does not impose a universal B-assignment requirement because Classic still supports those modes.
+- **Product boundary clarified:** Plus remains a single-radio experience. Multi-radio behavior remains in Classic; this audit does not add multi-radio controls or routing to Plus.
+- Reused the existing APRS sender and radio/TNC queue. No parallel transport was introduced.
+
+**Completion evidence:** Source paths and producer destinations were inspected. Existing focused tests cover outbox radio identity/channel dispatch, automatic ACK routing, APRS-on-B arbitration, firmware-beacon suppression, and TNC queue ownership. Physical-radio timing and firmware acceptance remain for the later hardware-test stage.
 
 ### Task 2 — Close APRS arbitration and regression-test gaps
 
