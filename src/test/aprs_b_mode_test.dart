@@ -52,4 +52,39 @@ void main() {
       );
     });
   });
+  group('APRS-on-B assignment readback', () {
+    test('recognizes the previous B slot while the requested change is pending', () {
+      expect(
+        isAprsBModeAssignmentPending(
+          expectedBIndex: 4,
+          previousBIndex: 2,
+          currentBIndex: 2,
+        ),
+        isTrue,
+      );
+    });
+
+    test('does not treat a different B slot as a pending readback', () {
+      expect(
+        isAprsBModeAssignmentPending(
+          expectedBIndex: 4,
+          previousBIndex: 2,
+          currentBIndex: 3,
+        ),
+        isFalse,
+      );
+    });
+
+    test('does not report pending when no write is outstanding', () {
+      expect(
+        isAprsBModeAssignmentPending(
+          expectedBIndex: null,
+          previousBIndex: 2,
+          currentBIndex: 2,
+        ),
+        isFalse,
+      );
+    });
+  });
+
 }
