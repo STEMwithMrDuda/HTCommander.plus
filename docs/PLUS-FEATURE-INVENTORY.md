@@ -495,6 +495,13 @@ For every Classic feature, record whether it is available on the target platform
 - Legacy local channel-add/group helpers and the local SSTV demo/gallery are not the active production workflows. The active channel list is read-only, and SSTV is handed to Classic Comms.
 - These leftovers should be cleaned up or clearly isolated once the full audit confirms they are unreachable; avoid deleting anything until all references and intended prototype behavior have been checked.
 
+
+### Additional user-requested audit items (2026-12-21)
+
+- **Theme completeness:** Inventory every theme/appearance option created for HTCommander.plus. Verify each theme is present in the theme selector, actually applies across all Plus screens and delegated surfaces where applicable, persists after app restart, and has correct light/dark/system behavior. Identify themes that exist only as definitions, are missing from the selector, are incomplete, or render inconsistently. Report the exact theme names and status; do not assume every defined theme is selectable or complete.
+- **Transmit recorded audio files:** Determine whether Plus/HTCommander can transmit prerecorded MP3 and other audio files over the radio. Trace file selection/import, supported formats and codecs, decoding/playback, audio routing into the radio's transmit path, PTT start/stop and timeout behavior, Bluetooth/audio focus, progress/cancel/error handling, and whether transmission is actually RF audio rather than local playback. Compare with existing Classic functionality and reuse it where appropriate. Clearly distinguish a working implementation from UI-only playback or unsupported formats; do not claim MP3 support until the complete path is evidenced and, later, tested on hardware.
+
+These items are part of the full program-wide audit and must be resolved before Task 4 is proposed.
 ### Required audit method
 
 1. Enumerate every active Plus page, visible control, modal, and JavaScript event.
