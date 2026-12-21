@@ -1978,7 +1978,8 @@ class _AprsTabState extends State<AprsTab>
     // automatic here: it intentionally sends over both links when Internet
     // is enabled, which would create duplicate requests.
     final candidateRadioId = _getPreferredAprsRadioDeviceId();
-    final rfAvailable = candidateRadioId > 0 && !_isRadioLockedForOtherUsage;
+    final rfAvailable = candidateRadioId > 0 &&
+        (!_isRadioLockedForOtherUsage || _isAprsSatActive);
     final internetAvailable = _aprsIsTransmitAvailable;
     if (!rfAvailable && !internetAvailable) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
