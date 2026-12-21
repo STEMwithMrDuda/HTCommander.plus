@@ -177,4 +177,89 @@ void main() {
       }
     }, timeout: const Timeout(Duration(seconds: 60)));
   }
+
+  for (final String mode in <String>[
+    'AFSK1200',
+    'AFSK1200Dart',
+    'XARA',
+  ]) {
+    test('$mode defers queued packets while voice PTT owns the radio', () async {
+      final DataBrokerClient client = DataBrokerClient();
+      client.dispatch(deviceId: 0, name: 'CallSign', data: 'N0CALL', store: true);
+      client.dispatch(deviceId: radio, name: 'LockState', data: null, store: true);
+      client.dispatch(
+        deviceId: radio,
+        name: 'Channels',
+        data: <Map<String, dynamic>>[
+          RadioChannelInfo(channelId: 14, name: 'Data').toJson(),
+        ],
+      );
+      client.dispatch(
+        deviceId: radio,
+        name: 'HtStatus',
+        data: <String, Object?>{'currChId': 14, 'currRegion': 0, 'rssi': 0},
+      );
+
+      final SoftwareModem modem = SoftwareModem();
+      modem.init();
+      client.dispatch(
+        deviceId: 0,
+        name: 'SetSoftwareModemMode',
+        data: mode,
+        store: false,
+      );
+
+      var transmissions = 0;
+      client.subscribe(
+        deviceId: radio,
+        name: 'TransmitVoicePCM',
+        callback: (_, _, _) => transmissions++,
+      );
+
+      try {
+        client.dispatch(
+          deviceId: radio,
+          name: 'VoiceTransmitHeld',
+          data: true,
+          store: false,
+        );
+        client.dispatch(
+          deviceId: radio,
+          name: 'SoftModemTransmitPacket',
+          data: TncDataFragment(
+            finalFragment: true,
+            fragmentId: 0,
+            data: uiFrame(),
+            channelId: 14,
+            regionId: 0,
+            channelName: 'Data',
+          ),
+          store: false,
+        );
+
+        await Future<void>.delayed(const Duration(seconds: 2));
+        expect(
+          transmissions,
+          0,
+          reason: 'keyed up while voice PTT owned the radio',
+        );
+
+        client.dispatch(
+          deviceId: radio,
+          name: 'VoiceTransmitHeld',
+          data: false,
+          store: false,
+        );
+        expect(
+          await waitFor(() => transmissions > 0, const Duration(seconds: 15)),
+          isTrue,
+          reason: 'did not resume after voice PTT released the radio',
+        );
+      } finally {
+        modem.dispose();
+        client.dispose();
+      }
+    }, timeout: const Timeout(Duration(seconds: 60)));
+  }
+
 }
