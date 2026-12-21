@@ -138,7 +138,7 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - The radio publishes `AprsRadioTxState` with queued/transmitting/idle phases. The Plus Comms tab blocks PTT only while an APRS frame is already handed to the radio; merely queued APRS traffic yields to voice.
 - Physical-radio PTT claims the radio voice hold before VFO-A selection, preventing a concurrent B/C selection while the Settings readback is pending. The hold remains through microphone PCM and the existing 500 ms post-release drain until `TransmitVoicePCM {hold:false}`. The radio pauses queued TNC fragments and the APRS receive handler suppresses B RF side effects while that hold is active.
 - Once a frame's first fragment is in flight, the current radio protocol path has no verified abort. The UI therefore waits for all fragments to be acknowledged before admitting voice PTT; it does not claim immediate interruption.
-- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. It does not yet gate APRS software-modem PCM. Physical PTT now selects A and waits for Settings readback before PCM, but actual RF VFO behavior still needs hardware confirmation. Firmware-originated position beacons are now suppressed in APRS-on-B by withholding position-notification registration.
+- This covers APRS-on-B's current hardware-TNC fallback and all structured APRS frames routed through that queue. A further source-level gate now pauses the software-modem packet queue during voice PTT, holds a bundle whose encoding finishes during PTT, and informs XARA/VARA that the radio is busy. This prevents queued/not-yet-handed software packet audio from starting over voice. It does not provide a verified abort or completion signal for a PCM burst already handed to the radio; PTT admission against that already-dispatched software burst remains a limitation. Physical PTT now selects A and waits for Settings readback before PCM, but actual RF VFO behavior still needs hardware confirmation. Firmware-originated position beacons are now suppressed in APRS-on-B by withholding position-notification registration.
 - Validation still required: Dart analyzer/unit tests, radio hardware tests for queued-vs-in-flight PTT behavior, and firmware confirmation of voice VFO selection.
 
 
@@ -149,3 +149,13 @@ The first hardware-TNC integration now gates at the radio's final fragment hando
 - `AprsHandler` applies the same predicate to incoming `UniqueDataFrame` events before decoding. This prevents suppressed APRS-on-B RF frames from entering APRS history, message events, automatic ACK generation, or notifications while A is actively receiving.
 - APRS-IS and historical packets are unaffected because they do not pass through this live RF frame gate.
 - New unit tests cover the pure predicate. Flutter tests/analyzer and physical dual-watch tests are still required. The implementation depends on the firmware's `HtStatus.currChId` and `isInRx` accurately reflecting the active receiving VFO.
+
+
+## Software-modem / voice ownership gate (2026-12-21)
+
+- **Implemented (source-level):** The software modem subscribes to the radio-scoped `VoiceTransmitHeld` event emitted by the physical radio driver.
+- AFSK/PSK packet frames remain queued while voice owns the radio. A CSMA slot cannot begin a packet during the hold, and a bundle that finishes encoding after PTT claims the radio is retained as held PCM rather than dispatched.
+- Previously encoded PCM is not released until the voice hold clears and channel-clear checks pass. The same hold is combined with actual receive activity for XARA and VardeFM channel-access inputs.
+- The voice hold is initialized from the broker's stored state when a modem pipeline is created, avoiding a missed hold when a pipeline is created after PTT starts.
+- **Limitation:** Once a software-modem PCM burst has already been dispatched to the radio audio path, the inspected protocol exposes no reliable completion callback or abort command. This change does not claim that such a burst can be safely interrupted or that PTT will always wait for its final RF tail. APRS-on-B currently uses the hardware-TNC fallback, so this caveat principally affects legacy software-modem operation.
+- **Validation:** Source-level checks only. Dart analysis, Flutter tests, radio runtime, and hardware verification have not been performed.
