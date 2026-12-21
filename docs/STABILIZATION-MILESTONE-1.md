@@ -96,7 +96,7 @@ These are findings, not assertions that fixes have been implemented. No physical
 
 Proceed independently with source review, code changes, tests, documentation, and CI where available. Contact the user only for information or actions that cannot be safely inferred or completed remotely (for example, physical radio testing, credentials, licensing decisions, or product-scope decisions). If work is blocked by unavailable tooling, repository permissions, or a required external action, document the exact blocker and ask one concise question.
 
-**Session limitation:** Work does not continue autonomously after a chat/session stops or freezes. The user should be told clearly when an action needs their attention; do not imply background monitoring or guaranteed proactive notification.
+**Session limitation:** Work does not continue autonomously after a chat/session stops or freezes. A scheduled repository/CI watchdog is configured to report stale repository activity, CI failures, or explicit user-action blockers; it does not detect a frozen chat or continue development work.
 
 ## Active remediation work (2026-12-21)
 
@@ -107,3 +107,12 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - [ ] Verify hidden Classic APRS tab cannot schedule WXBOT while Plus Home is active.
 - [ ] Verify exact WXBOT callsign matching and correlated send-error release.
 - [ ] Complete full CI on the latest branch head; previous attempts were cancelled by later commits and do not count as validation.
+
+
+## Update — 2026-12-21 (continued stabilization)
+
+- Added a central guard for WriteChannel events during active radio locks and a regression test for lock/release behavior. This is an inherited upstream defect; the fix is in Plus.
+- CI run 209 has passed dependency resolution and static analysis and is currently executing the full Flutter test suite. It was triggered by the radio-lock code/test changes. Do not treat the lock fix or the earlier transmit/WXBOT changes as validated until this run completes successfully.
+- Expanded the lock audit beyond WriteChannel: VFO switching, A/B channel switching, region rename, and APRS path writes already have lock checks. FM broadcast controls and BSS settings remain policy-review candidates; raw-command forwarding needs special care because it supports hosted/diagnostic workflows. These are documented as unresolved review items, not confirmed defects.
+- Identified EchoLinkPassword as another persisted credential that must move to secure storage. The simple-string secret candidates are now EchoLinkPassword, WinlinkPassword, AllStarWtToken, AllStarPassword, and AllStarNodePassword. The AllStarNodes embedded per-node IAX secret remains a separate typed migration.
+- Reproducible dependency resolution remains open. CI currently runs flutter pub get but does not retain the generated lockfile, and Android APK builds are opt-in manual workflow dispatches rather than part of every test run.
