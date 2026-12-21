@@ -913,3 +913,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added optional `requestId` to `AprsSendMessageData` and its JSON serialization so the identifier survives DataBroker/host-bridge transport. The APRS handler now includes that identifier on `AprsSendError` when validation or outbox persistence fails.
 - Classic APRS and Plus automatic/manual RF WXBOT requests now assign a unique per-request ID. Each view releases the shared five-minute pending gate only when an error carries the ID of its own outstanding WXBOT request; unrelated APRS send failures do not clear it. APRS-IS-only manual requests do not create an RF pending gate.
 - Added serialization tests for new and legacy payloads. These changes are committed but not yet validated by a completed CI run; the earlier CI attempts were cancelled by subsequent commits. Keep the WXBOT pending-gate finding open until the latest branch passes the complete suite and the event flow is verified.
+
+### Transmit permission policy centralization (2026-12-21)
+
+- Consolidated the permission parser and shared-PCM ingress decision into `src/lib/radio/transmit_permission.dart`. Missing, malformed, and unsupported values fail closed. The only exception while disabled is an explicit `hold: false` payload, which is required to release PTT/key-up safely; PCM and hold assertions remain blocked.
+- Applied the same parser/default to `Radio`, `RadioAudio`, `CommsTab`, `AprsTab`, and the Plus automatic WXBOT sender. This removes the prior mismatch where Radio defaulted to disabled but Comms/APRS UI paths defaulted to enabled.
+- Added unit tests for explicit permission values, PCM rejection, key-up exception, and enabled transmission; added a TNC regression case for disabled permission in addition to queue/in-flight cancellation tests.
+- **Still pending:** CI has not completed against the latest code. No physical radio test has yet confirmed key-up, queued PCM cancellation, or the boundary between a frame already handed to the radio and fragments not yet sent.
