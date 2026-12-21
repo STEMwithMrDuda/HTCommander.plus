@@ -13,6 +13,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/radio_models.dart';
 import '../dialogs/fm_radio_dialog.dart';
+import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -232,11 +233,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'SwitchVfo', data: vfo == 'B' ? 2 : 1, store: false);
           break;
         case 'tune':
-          // HTCommander currently exposes channel selection and frequency-mode
-          // status here, but no verified direct VFO-tune command. Never dispatch
-          // a guessed broker event that could be silently ignored by the radio.
-          _showMessage(
-            'Direct frequency tuning is not available through the current HTCommander API. Load a saved channel instead.',
+          // Reuse HTCommander's existing band-validated VFO tuning workflow.
+          // The dialog checks the radio-reported FreqRanges before dispatching
+          // the established VfoTune command; Modern supplies the keypad value.
+          final freqHz = (data['freqHz'] as num?)?.toInt();
+          showVfoFrequencyDialog(
+            context,
+            deviceId: widget.deviceId,
+            initialFrequencyHz: freqHz,
           );
           break;
         case 'dualWatch':
