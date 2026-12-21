@@ -8,6 +8,13 @@ This is a Amateur Radio (HAM Radio) multiplatform tool for the EchoLink and UV-P
 ![image](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 An Amateur radio license is required to transmit using this software. You can get [information on a license here](https://www.arrl.org/getting-licensed).
 
+## HTCommander.plus
+
+HTCommander.plus is a fork that preserves the original HTCommander application and adds an optional **Plus** interface alongside the original **Classic** interface. Plus uses the VERO-inspired radio layout and connects supported controls to HTCommander's existing radio services; advanced functions remain available in Classic when they have not yet been bridged into Plus.
+
+The Plus interface is currently supported on Android, iOS, and macOS. Direct keypad-frequency tuning currently uses HTCommander's verified VFO A workflow; direct tuning of VFO B is not yet exposed by the upstream radio interface. Saved channels can still be loaded into either VFO.
+
+
 ### Radio Support
 
 EchoLink, AllStarLink and the following radios should work with this application:
