@@ -539,6 +539,13 @@ These items are part of the full program-wide audit and must be resolved before 
 - `VeroBasicView._recordWeatherPacket` copies coordinate values without checking `packet.position.isValid()`; positionless weather reports can therefore be represented with a default 0,0 location. Apply the same validity check and publish null coordinates when absent.
 - This is a source-level data correctness issue; no focused tests were found for valid zero-coordinate positions or positionless weather reports.
 
+### Existing documentation drift — source comparison (2026-12-21)
+
+- `docs/Voice-Clips.md` documents an Audio Clips workflow that is absent from the current Flutter source (see the audio audit finding above).
+- `docs/Map.md` still says the application accesses the Internet only for OpenStreetMap tiles. The current app also has distinct network integrations for APRS-IS, RepeaterBook, weather/radar data, satellite TLEs, aircraft tracking, Winlink gateway data/mail, callsign databases, Firebase notifications, and optional user-configured services. The old statement is no longer an accurate description of the whole application; update it to distinguish map tile requests from other explicitly enabled network services and telemetry/privacy behavior.
+- `docs/GPS.md` focuses on the radio's internal GPS and does not describe the current phone-location, serial-GPS and manual-location paths used by other features. Update the document to reflect the actual location sources and permission boundaries.
+- These are documentation mismatches; they do not by themselves prove the corresponding source features are broken.
+
 ### Test-suite inventory and coverage gaps — source-only review (2026-12-21)
 
 - The branch contains **214 Dart test files**. Coverage is broad across APRS, AX.25, radio queues, BLE generation/write queues, audio engine/codec, software modem DSP, SSTV, Morse, MeshCore, BBS, Winlink, Mail, Map, Satellite, Torrent limits, firmware simulation, and related services.
