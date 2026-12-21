@@ -16,6 +16,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../models/radio_models.dart';
 import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_events.dart';
+import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
@@ -63,6 +64,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     'messages': <Object?>[],
     'activity': <Object?>[],
   };
+  final Map<String, Map<String, Object?>> _homeStations = {};
+  GpsData? _serialGps;
+  radio.RadioPosition? _radioGps;
 
   @override
   void initState() {
@@ -132,6 +136,40 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
     _broker.subscribe(
       deviceId: 1,
+      name: 'GpsData',
+      callback: (_, __, data) {
+        final gps = data is GpsData
+            ? data
+            : data is Map
+                ? GpsData.fromJson(Map<String, dynamic>.from(data))
+                : null;
+        _serialGps = gps != null && gps.isFixed ? gps : null;
+        _publishState();
+      },
+    );
+    _serialGps = _broker.getValue<GpsData>(1, 'GpsData', null);
+    if (_serialGps?.isFixed != true) _serialGps = null;
+    _broker.subscribe(
+      deviceId: DataBrokerClient.allDevices,
+      name: 'Position',
+      callback: (_, __, data) {
+        final position = data is radio.RadioPosition
+            ? data
+            : data is Map
+                ? radio.RadioPosition.fromJson(Map<String, dynamic>.from(data))
+                : null;
+        if (position != null &&
+            (position.locked || position.latitude != 0 || position.longitude != 0)) {
+          _radioGps = position;
+        } else {
+          _radioGps = null;
+        }
+        _publishState();
+      },
+    );
+    _radioGps = _broker.getValue<radio.RadioPosition>(widget.deviceId, 'Position', null);
+    _broker.subscribe(
+      deviceId: 1,
       name: 'PlusAprsSnapshot',
       callback: (_, __, data) {
         if (data is! Map) return;
@@ -173,7 +211,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _onAprsPacketList(int deviceId, String name, Object? data) {
     if (data is! List) return;
     for (final item in data) {
-      if (item is AprsPacket) _recordWeatherPacket(item);
+      if (item is AprsPacket) {
+        _recordWeatherPacket(item);
+        _recordHomeStation(item);
+      }
     }
     _publishState();
   }
@@ -181,6 +222,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   void _onAprsFrame(int deviceId, String name, Object? data) {
     if (data is! AprsFrameEventArgs) return;
     _recordWeatherPacket(data.aprsPacket);
+    _recordHomeStation(data.aprsPacket);
     _publishState();
   }
 
@@ -206,6 +248,55 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
   }
 
+  void _recordHomeStation(AprsPacket packet) {
+    if (packet.packet == null || !packet.position.isValid()) return;
+    final lat = packet.position.coordinateSet.latitude.value;
+    final lng = packet.position.coordinateSet.longitude.value;
+    if (!lat.isFinite || !lng.isFinite ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180 ||
+        (lat == 0 && lng == 0)) return;
+    final callsign = packet.sourceCallsignWithId.trim();
+    if (callsign.isEmpty) return;
+    _homeStations[callsign] = {
+      'station': callsign,
+      'latitude': lat,
+      'longitude': lng,
+      'time': (packet.timeStamp ?? packet.packet!.time).toIso8601String(),
+      'source': packet.fromAprsIs ? 'APRS-IS' : 'RF',
+      'symbol': packet.symbol,
+      'symbolTable': packet.symbolTable,
+    };
+    if (_homeStations.length > 50) {
+      final oldest = _homeStations.entries.toList()
+        ..sort((a, b) => (DateTime.tryParse(a.value['time'] as String? ?? '') ?? DateTime(1970))
+            .compareTo(DateTime.tryParse(b.value['time'] as String? ?? '') ?? DateTime(1970)));
+      _homeStations.remove(oldest.first.key);
+    }
+  }
+
+  Map<String, Object?> _homeLocationSnapshot() {
+    final gps = _serialGps;
+    if (gps != null && gps.isFixed) {
+      return {
+        'fixed': true, 'source': 'External GPS',
+        'latitude': gps.latitude, 'longitude': gps.longitude,
+        'altitude': gps.altitude, 'satellites': gps.satellites,
+        'time': gps.gpsTime.toIso8601String(),
+      };
+    }
+    final radioPosition = _radioGps;
+    if (radioPosition != null &&
+        (radioPosition.locked || radioPosition.latitude != 0 || radioPosition.longitude != 0)) {
+      return {
+        'fixed': true, 'source': 'Radio GPS',
+        'latitude': radioPosition.latitude, 'longitude': radioPosition.longitude,
+        'altitude': radioPosition.altitude, 'satellites': null,
+        'time': radioPosition.timestamp?.toIso8601String(),
+      };
+    }
+    return {'fixed': false, 'source': 'No GPS fix'};
+  }
+
   Map<String, Object?> _stateSnapshot() {
     if (widget.deviceId <= 0) {
       return {
@@ -221,6 +312,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'transmitting': false,
         'weatherReports': <Object?>[],
         'aprsSnapshot': _aprsHomeSnapshot,
+        'homeStations': _homeStations.values.toList(),
+        'homeLocation': _homeLocationSnapshot(),
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
@@ -315,6 +408,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'rxVfo': rxVfo,
       'weatherReports': _weatherReports.values.toList(),
       'aprsSnapshot': _aprsHomeSnapshot,
+      'homeStations': _homeStations.values.toList(),
+      'homeLocation': _homeLocationSnapshot(),
     };
   }
 
