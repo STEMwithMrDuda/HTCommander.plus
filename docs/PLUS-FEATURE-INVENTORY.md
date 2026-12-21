@@ -47,7 +47,8 @@ A source-level implementation is not proof of successful hardware behavior. Do n
 - **Implemented (source-level):** Approved VERO-inspired radio UI is the Plus foundation.
 - **Implemented (source-level):** Stacked A/B radio display, live radio state, selected-VFO indication, and native bridge.
 - **Implemented (source-level):** Direct VFO A tuning through the existing validated HTCommander workflow.
-- **Partial:** Direct keypad tuning of VFO B is not exposed because no verified upstream B-tuning workflow has been established. Saved channels can be loaded into B.
+- **Implemented (source-level):** When APRS is assigned to B, its displayed frequency opens the keypad and can be changed by writing the actual APRS memory-channel record; the UI waits for the radio's channel-write acknowledgement/readback before the display changes.
+- **Partial:** General-purpose direct keypad tuning of an ordinary VFO B/free-tune slot remains unavailable. Saved channels can be loaded into B.
 - **Implemented (source-level):** Top A/B frequency visibility and channel selection behavior from the approved design.
 
 ### 2.2 Themes
@@ -80,7 +81,8 @@ All themes are CSS-only; Traditional Amateur Radio is the default.
 - Manual A/B selection takes priority over receive-follow behavior.
 - **Implemented (source-level):** Loading saved channels into A or B.
 - **Implemented (source-level):** Selecting B enables the radio's existing dual-channel mode when required.
-- **Partial:** Direct B frequency tuning remains unavailable until a verified native workflow exists.
+- **Implemented (source-level):** APRS-on-B frequency editing writes the B-assigned APRS memory channel and relies on the radio's existing WRITE_RF_CH acknowledgement/readback.
+- **Partial:** General-purpose free-tune VFO B editing remains unavailable; this APRS-only path does not claim to tune an ordinary B VFO.
 
 ### 3.2 Receive-follow / transmit selection
 - **Implemented (source-level):** Optional TX-follows-last-received behavior, default hold time 0.5 seconds, configurable from 250 ms to 10 seconds.
@@ -132,9 +134,9 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - Keep the radar subtle; frequency and radio state remain the focus. Do not use a map background for this mode.
 
 ### 4.3 User-configurable APRS frequency
-- **Planned / agreed:** User can tap the displayed APRS frequency in the Channel B APRS panel and enter another frequency.
-- Provide a clearly visible **Set to default frequency** action.
-- The default frequency should be configurable in APRS settings; initial US default is 144.390 MHz.
+- **Implemented (source-level):** When APRS is actually assigned to B, tapping its displayed frequency opens direct keypad entry; the existing tuning-step controls also adjust it.
+- **Implemented (source-level):** A clearly visible **Set to default frequency** action appears on the APRS B card.
+- **Implemented (source-level):** The default APRS frequency is configurable in Plus Settings and is also saved when configuring an APRS channel. The initial regional default is selected from the device locale (US default 144.390 MHz).
 - User may choose another frequency for a private/local APRS arrangement (for example, two stations communicating off the standard APRS frequency).
 - Do not impose application-level legality restrictions or hard-code the standard frequency as the only permitted value. The user is responsible for their amateur-radio operating choices.
 - The app must still validate that the radio can accept the requested frequency and report failures honestly.
@@ -357,3 +359,13 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Implementation requirement:** Add a radio-specific RF receive gate before APRS decode/history/notification/ACK side effects, only when live status positively identifies VFO A receiving. Preserve APRS-IS and historical processing; preserve APRSSat semantics separately.
 - **Investigated:** Software-modem receive routing prefers the PCM stream's channel name and selects the APRS decoder only for APRS-tagged audio. It does not normally redirect A voice audio into APRS based on stale channel state.
 - **Gap:** Hardware TNC transmit queue checks RSSI/TX but not explicit A/B receive identity. Existing dual-watch tests do not cover APRS receive/ACK/TX arbitration.
+
+
+### 4.11 APRS-on-B frequency editing implementation (2026-12-21)
+- **Implemented (source-level):** APRS B frequency keypad entry and tuning-step controls dispatch a dedicated Plus bridge action only while the actual B memory slot is named `APRS`.
+- **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/fixed-frequency/locked cases, and writes both RX and TX frequency on that APRS channel. It does not call the A-only `VfoTune` helper and does not change VFO A.
+- **Implemented (source-level):** The displayed frequency remains radio-state driven; the radio's existing successful `WRITE_RF_CH` acknowledgement triggers a `READ_RF_CH` refresh before the new channel record is published.
+- **Implemented (source-level):** Frequency input is checked against the radio's reported FM TX/RX capability ranges (`FreqRanges`, capability mode 2). This is hardware capability validation only, not a legal amateur-band restriction. Missing capability data fails closed.
+- **Implemented (source-level):** Plus Settings includes a configurable default APRS frequency. The regional locale default is prefilled; APRS channel configuration also saves the selected regional/custom frequency as the default. The B-card reset button writes that default through the same confirmed channel path.
+- **Tests added:** Unit coverage for FM TX/RX range acceptance, out-of-range rejection, RX-only range rejection, unavailable capability data, and absence of an application-level amateur-band whitelist.
+- **Not yet validated:** Flutter analyzer/test execution, Android runtime, and physical VERO radio confirmation.
