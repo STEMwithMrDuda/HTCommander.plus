@@ -814,6 +814,11 @@ class _CommsTabState extends State<CommsTab>
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
+    if (_pttActive || _pttForwarding) {
+      _pttActive = false;
+      _pttForwarding = false;
+      _releasePttHold();
+    }
     _micHandle?.cancel();
     _micHandle = null;
     if (_morseKeyMode != MorseKeyMode.off) {
