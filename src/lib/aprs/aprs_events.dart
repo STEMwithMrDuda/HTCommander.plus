@@ -48,6 +48,7 @@ class AprsSendMessageData {
   /// APRS route. Format: [RouteName, Dest, Path1, Path2, ...]
   final List<String>? route;
   final AprsLinkPolicy policy;
+  final String? requestId;
 
   const AprsSendMessageData({
     required this.destination,
@@ -55,11 +56,13 @@ class AprsSendMessageData {
     required this.radioDeviceId,
     this.route,
     this.policy = AprsLinkPolicy.automatic,
+    this.requestId,
   });
 
   Map<String, Object?> toJson() => {
     'destination': destination, 'message': message,
     'radioDeviceId': radioDeviceId, 'route': route, 'policy': policy.name,
+    'requestId': requestId,
   };
 
   factory AprsSendMessageData.fromJson(Map<String, dynamic> json) => AprsSendMessageData(
