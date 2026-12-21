@@ -274,6 +274,7 @@ class AprsHandler {
     if (_disposed) return;
     if (data is! AprsSendMessageData) return;
     if (HostBridge.isHosted) return; // The bridge forwards the command to its host.
+    var requestQueued = false;
     _run(() async {
       if (!_outboxReady) throw StateError('APRS outbox is unavailable');
       final policy = data.policy.resolve(
@@ -316,12 +317,20 @@ class AprsHandler {
       if (_disposed) return;
       _echoOutboxMessage(message);
       _broker.dispatch(deviceId: 1, name: 'AprsMessageQueued', data: data.toJson(), store: false);
+      requestQueued = true;
       _broker.dispatch(deviceId: 1, name: 'AprsSendError', data: null, store: true);
       await _processOutbox();
-    }, requestId: data.requestId);
+    },
+      requestId: data.requestId,
+      includeRequestIdOnError: () => !requestQueued,
+    );
   }
 
-  void _run(Future<void> Function() action, {String? requestId}) {
+  void _run(
+    Future<void> Function() action, {
+    String? requestId,
+    bool Function()? includeRequestIdOnError,
+  }) {
     _work = _work.then((_) async {
       if (_disposed) return;
       try {
@@ -332,7 +341,9 @@ class AprsHandler {
           _broker.dispatch(deviceId: 1, name: 'AprsSendError', data: {
             'reason': error is AprsComposeException ? error.reason.name : 'storage',
             'detail': '$error',
-            if (requestId != null) 'requestId': requestId,
+            if (requestId != null &&
+                (includeRequestIdOnError?.call() ?? true))
+              'requestId': requestId,
           }, store: true);
         }
       }
