@@ -1826,6 +1826,7 @@ class Radio implements FirmwareRadio {
     if (message != null) _debug(message);
 
     _updateState(newState);
+    _pendingChannelWrites.clear();
     _initRetryTimer?.cancel();
     _freqModeStopTimer?.cancel();
     _freqModeStopTimer = null;
