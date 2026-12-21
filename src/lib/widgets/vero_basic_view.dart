@@ -1062,6 +1062,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _showMessage('APRS frequency editing requires APRS to be loaded into Channel B.');
       return;
     }
+    if ((_broker.getValue<bool>(
+          widget.deviceId, 'FreqModeActive', false,
+        ) ?? false) &&
+        settings.vfoX == 2) {
+      _showMessage('Exit free-tune mode on B before editing the APRS memory frequency.');
+      return;
+    }
     final channel = channels[settings.channelB];
     if (channel.name != 'APRS') {
       _showMessage('Channel B is not assigned to APRS. Load the APRS channel into B first.');
