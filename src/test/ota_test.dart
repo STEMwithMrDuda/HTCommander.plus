@@ -1189,7 +1189,7 @@ void main() {
         });
         await tester.runAsync(() async {
           await File(
-            '${root.path}\\${CallsignDbSource.us.fileName}',
+            '${root.path}${Platform.pathSeparator}${CallsignDbSource.us.fileName}',
           ).writeAsBytes(
             CallsignDatabase.build(const [
               CallsignRecord(
@@ -1208,7 +1208,7 @@ void main() {
             ]),
           );
           await File(
-            '${root.path}\\${CallsignDbSource.canada.fileName}',
+            '${root.path}${Platform.pathSeparator}${CallsignDbSource.canada.fileName}',
           ).writeAsBytes(
             CallsignDatabase.build(const [
               CallsignRecord(
