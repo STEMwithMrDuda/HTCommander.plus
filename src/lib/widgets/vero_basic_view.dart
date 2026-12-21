@@ -150,7 +150,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _serialGps = _broker.getValue<GpsData>(1, 'GpsData', null);
     if (_serialGps?.isFixed != true) _serialGps = null;
     _broker.subscribe(
-      deviceId: DataBrokerClient.allDevices,
+      deviceId: widget.deviceId,
       name: 'Position',
       callback: (_, __, data) {
         final position = data is radio.RadioPosition
