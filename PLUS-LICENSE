@@ -1,0 +1,69 @@
+HTCOMMANDER.PLUS CONTRIBUTION LICENSE
+Version 1.0
+
+Copyright (c) 2026 Nick Duda, N9ASE, for the original HTCommander.plus
+Plus interface design and independently authored Plus-specific materials.
+
+1. Scope
+
+This license applies only to original work created for the HTCommander.plus
+Plus interface, including its original visual design, theme system, and
+independently authored Plus-specific source files, to the extent those
+materials are owned by the copyright holder identified above.
+
+It does not apply to:
+- The original HTCommander project or code inherited from it;
+- Third-party code, assets, or materials;
+- Material whose copyright belongs to another person; or
+- Any component expressly identified as being under a different license.
+
+The repository's LICENSE (Apache License 2.0) continues to govern the
+upstream HTCommander material covered by that license. This document does
+not replace, narrow, or add conditions to the Apache License 2.0 for that
+upstream material.
+
+2. Permission
+
+Subject to the conditions below, permission is granted to use, reproduce,
+modify, and redistribute the covered original Plus materials, in source or
+compiled form.
+
+3. Attribution condition
+
+If you redistribute the covered Plus materials, or distribute a modified
+version or derivative work that includes or is based on them, you must retain
+this license and provide the following credit in a reasonably visible
+credits, acknowledgments, documentation, or About section:
+
+    Original HTCommander.plus Plus interface and contributions:
+    Nick Duda, N9ASE
+
+The credit must not imply that Nick Duda endorses your product or your
+modifications. You may add your own attribution, but must not remove or
+obscure the required credit.
+
+4. Private use
+
+Running or modifying the covered materials solely for your own private use,
+without distributing them to another person, does not require a public
+attribution display.
+
+5. No additional rights
+
+This license does not grant rights to use any name, trademark, or branding
+except to identify the origin of the covered work and provide the required
+attribution.
+
+6. Disclaimer
+
+The covered materials are provided "AS IS", without warranty of any kind,
+express or implied, including but not limited to merchantability, fitness
+for a particular purpose, and noninfringement. In no event shall the
+copyright holder be liable for any claim, damages, or other liability
+arising from the materials or their use.
+
+7. Contributions and ownership
+
+This license does not claim ownership of upstream HTCommander code or
+third-party contributions. You are responsible for complying with every
+other license that applies to material you use or redistribute.
