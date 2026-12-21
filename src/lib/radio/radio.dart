@@ -437,6 +437,7 @@ class Radio implements FirmwareRadio {
           deleteTransmitByTag(data);
           if (!_tncFragmentInFlight) {
             _clearTransmitQueue();
+            _publishAprsTncTransmitState();
             _trySendNextFragment();
           }
         }
@@ -1899,6 +1900,7 @@ class Radio implements FirmwareRadio {
     _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
     _voiceTransmitHeld = false;
+    _publishAprsTncTransmitState();
     _resetSatelliteTuning();
     _satelliteRxActive = false;
     _gpsEnabled = false;
