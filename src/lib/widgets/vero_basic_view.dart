@@ -19,6 +19,7 @@ import '../aprs/aprs_events.dart';
 import '../gps/gps_data.dart';
 import '../radio/radio_models.dart' as radio;
 import '../dialogs/fm_radio_dialog.dart';
+import '../dialogs/aprs_configuration_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
 import '../services/bluetooth_service.dart';
@@ -912,8 +913,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           );
           break;
         case 'tune':
-          // Apply the requested A frequency immediately through the existing
-          // band-validated VfoTune command; no local-only frequency simulation.
+          // The keypad VFO command currently tunes A only.
           final freqHz = (data['freqHz'] as num?)?.toInt();
           if (freqHz == null ||
               !tuneVfoFrequency(
@@ -921,10 +921,26 @@ class _VeroBasicViewState extends State<VeroBasicView> {
                 deviceId: widget.deviceId,
                 frequencyHz: freqHz,
               )) {
-            _showMessage('Could not tune. Connect and unlock the radio, then choose a frequency within its supported bands.');
+            _showMessage('Could not tune VFO A. Connect and unlock the radio, then choose a frequency within its supported bands.');
           } else {
             _setManualVfo(1);
           }
+          break;
+        case 'tuneAprsB':
+          final freqHz = (data['freqHz'] as num?)?.toInt();
+          if (freqHz == null) {
+            _showMessage('Enter a valid APRS frequency.');
+          } else {
+            _writeAprsBFrequency(freqHz);
+          }
+          break;
+        case 'setAprsDefaultFrequency':
+          final savedDefault = _broker.getValue<int>(
+            0, 'AprsDefaultFrequencyHz', null,
+          );
+          final defaultHz = savedDefault ??
+              (regionalAprsDefaultFrequencyMhz() * 1000000).round();
+          _writeAprsBFrequency(defaultHz);
           break;
         case 'dualWatch':
           final enabled = data['enabled'] == true;
@@ -993,6 +1009,71 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     } catch (e) {
       _showMessage('Could not process radio control: $e');
     }
+  }
+
+  /// Writes the APRS memory channel assigned to B and relies on the radio's
+  /// WRITE_RF_CH acknowledgement/readback before the displayed frequency moves.
+  /// This is deliberately separate from VfoTune, which only selects/tunes A.
+  void _writeAprsBFrequency(int frequencyHz) {
+    if (widget.deviceId <= 0 || frequencyHz <= 0) {
+      _showMessage('Connect a radio and enter a valid frequency.');
+      return;
+    }
+    final lock = _broker.getValueDynamic(widget.deviceId, 'LockState');
+    if (lock is Map &&
+        (lock['isLocked'] == true || lock['IsLocked'] == true)) {
+      _showMessage('Unlock the radio before changing the APRS frequency.');
+      return;
+    }
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId, 'Settings', RadioSettings.fromJson,
+    );
+    final channels = _broker.getJsonListValue<RadioChannelInfo>(
+      widget.deviceId, 'Channels', RadioChannelInfo.fromJson,
+    );
+    if (settings == null || channels == null ||
+        settings.channelB < 0 || settings.channelB >= channels.length) {
+      _showMessage('APRS frequency editing requires APRS to be loaded into Channel B.');
+      return;
+    }
+    final channel = channels[settings.channelB];
+    if (channel.name != 'APRS') {
+      _showMessage('Channel B is not assigned to APRS. Load the APRS channel into B first.');
+      return;
+    }
+    if (channel.fixedFreq) {
+      _showMessage('This APRS channel has a fixed frequency and cannot be retuned.');
+      return;
+    }
+    final ranges = _broker.getValueDynamic(widget.deviceId, 'FreqRanges');
+    var supported = false;
+    if (ranges is List) {
+      for (final range in ranges) {
+        if (range is! Map) continue;
+        final low = (range['lowHz'] as num?)?.toInt();
+        final high = (range['highHz'] as num?)?.toInt();
+        final mode = (range['mod'] as num?)?.toInt();
+        // Radio capability code 2 means FM receive/transmit. This is a
+        // hardware capability check, not an amateur-band legality filter.
+        if (low != null && high != null && mode == 2 &&
+            frequencyHz >= low && frequencyHz <= high) {
+          supported = true;
+          break;
+        }
+      }
+    }
+    if (!supported) {
+      _showMessage('That frequency is outside the radio\'s reported FM transmit/receive ranges, or its band data has not loaded yet.');
+      return;
+    }
+    _setManualVfo(2);
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: channel.copyWith(rxFreq: frequencyHz, txFreq: frequencyHz),
+      store: false,
+    );
+    _showMessage('APRS frequency change requested. The display updates after the radio confirms it.');
   }
 
   void _showMessage(String message) {
