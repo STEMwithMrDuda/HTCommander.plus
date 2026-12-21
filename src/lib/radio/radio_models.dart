@@ -1132,6 +1132,11 @@ bool isVfoChannelId(int channelId, int channelCount) =>
 /// selecting it as channel A.
 const int kKeypadVfoChannelId = 252;
 
+/// Reserved keypad VFO slot paired with channel B. The radio exposes both
+/// hidden VFO slots in its channel-ID range; 253 is the B-side counterpart
+/// to the observed A-side slot 252.
+const int kKeypadVfoBChannelId = 253;
+
 /// A tunable band reported by READ_FREQ_RANGE. [mod] is the band capability:
 /// 0 = FM RX, 1 = AM RX, 2 = FM TX/RX.
 class RadioFreqBand {
