@@ -735,7 +735,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       );
       return true;
     } catch (error) {
-      _showMessage('Radio settings could not be prepared: $error');
+      _showMessage('Radio settings could not be prepared or sent: $error');
       return false;
     }
   }
@@ -848,7 +848,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       channelsAvailable: channels != null,
       channelCount: channels?.length ?? 0,
       channelBIndex: settings.channelB,
-    )) return;
+    )) {
+      return;
+    }
     final currentB = channels![settings.channelB];
     final aprsId = (saved['aprsChannelId'] as num).toInt();
     if (currentB.channelId == aprsId) {
