@@ -441,7 +441,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
        case 'squelch':
           final level = (data['level'] as num?)?.toInt();
           if (level == null) return;
-          _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level.clamp(0, 15), store: false);
+          _writeRadioSettings(squelchLevel: level);
           break;
         case 'setFollow':
           final enabled = data['enabled'] == true;
