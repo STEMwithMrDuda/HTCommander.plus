@@ -1351,9 +1351,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           _showMessage('NOAA Weather Radio is unavailable while the radio is locked by another operation.');
           return;
         }
-        final settings = _broker.getJsonValue<RadioSettings>(
-          widget.deviceId, 'Settings', RadioSettings.fromJson,
-        );
+        final settings = _bluetooth.radioInstance(widget.deviceId)?.settings;
         final status = _broker.getJsonValue<RadioHtStatus>(
           widget.deviceId, 'HtStatus', RadioHtStatus.fromJson,
         );
