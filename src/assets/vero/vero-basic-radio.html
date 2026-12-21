@@ -356,6 +356,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.veroApplyNativeState=function(s){
     if(!s)return;
     if(s.connected!==undefined){
+      connected=!!s.connected;
       $('btDot').classList.toggle('on',!!s.connected);
       $('btStatus').textContent=s.connected?'Radio connected':'Radio disconnected';
       $('btBtn').textContent=s.connected?'Disconnect':'Connect';
@@ -371,7 +372,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
       renderChannels();
     }
   };
-  window.toggleBT=function(){send('connect');};
+  window.toggleBT=function(){if(connected){toast('Use Advanced mode to disconnect the radio.');return;}send('connect');};
   window.selectVFO=function(v){selected=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequency=function(){
     const value=Number($('freqInput').value);
@@ -388,6 +389,7 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
   window.toggleScan=function(){send('scan',{enabled:!$('scanBtn').textContent.includes('On')});};
   window.simulatePTT=function(){toast('PTT is not connected: no verified transmit command is exposed by the existing radio panel API.');};
+  $('pttButton').textContent='PTT unavailable';$('pttButton').disabled=true;$('pttButton').style.opacity='.55';
   window.loadChannel=function(i,v){
     const c=channels[i];if(!c||c.channelId===undefined)return;
     send('loadChannel',{channelId:c.channelId,vfo:v});
