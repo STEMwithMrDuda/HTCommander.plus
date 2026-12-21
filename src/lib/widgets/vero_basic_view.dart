@@ -16,6 +16,7 @@ import '../models/radio_models.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../services/data_broker_client.dart';
+import '../services/bluetooth_service.dart';
 import 'comms_tab.dart';
 
 class VeroBasicView extends StatefulWidget {
@@ -34,6 +35,7 @@ class VeroBasicView extends StatefulWidget {
 
 class _VeroBasicViewState extends State<VeroBasicView> {
   DataBrokerClient _broker = DataBrokerClient();
+  final BluetoothService _bluetooth = BluetoothService();
   WebViewController? _controller;
 
   bool get _supportsWebView => !kIsWeb &&
@@ -332,33 +334,25 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     await _controller?.runJavaScript('window.veroApplyNativeState($encoded);');
   }
 
-  /// Writes only the radio settings bits owned by the supplied controls.
-  /// This follows RadioSettingsDialog's verified byte layout and preserves all
-  /// other settings from the latest radio snapshot.
+  /// Writes selected fields through the radio's existing raw settings model.
+  /// toByteArrayWith preserves every setting not explicitly changed here.
   void _writeRadioSettings({bool? scan, int? dualChannel, int? squelchLevel}) {
-    final settings = _broker.getJsonValue<RadioSettings>(
-      widget.deviceId, 'Settings', RadioSettings.fromJson,
-    );
+    final settings = _bluetooth.radioInstance(widget.deviceId)?.settings;
     if (settings == null) {
       _showMessage('Radio settings are not available yet. Try again when connected.');
       return;
     }
-    final bytes = settings.toByteArrayWith();
-    if (bytes.length <= 1) {
-      _showMessage('The radio returned an incomplete settings record.');
-      return;
-    }
-    var value = bytes[1];
-    if (scan != null) value = (value & 0x7F) | (scan ? 0x80 : 0);
-    if (dualChannel != null) {
-      final mode = dualChannel.clamp(0, 3);
-      value = (value & 0xCF) | ((mode & 0x03) << 4);
-    }
-    if (squelchLevel != null) {
-      value = (value & 0xF0) | (squelchLevel.clamp(0, 15) & 0x0F);
-    }
-    bytes[1] = value;
-    _broker.dispatch(deviceId: widget.deviceId, name: 'WriteSettings', data: bytes, store: false);
+    final bytes = settings.toByteArrayWith(
+      scan: scan,
+      doubleChannel: dualChannel,
+      squelchLevel: squelchLevel,
+    );
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteSettings',
+      data: bytes,
+      store: false,
+    );
   }
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
