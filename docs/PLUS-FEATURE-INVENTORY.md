@@ -443,3 +443,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Reused upstream:** Plus opens the existing `RepeaterBookDialog` and `RepeaterBookClient`, preserving the API-token requirement, live search, open/on-air filtering, distance sorting, map/list views, radio frequency capability checks, staged channel assignment, and confirmed channel writes. No parallel RepeaterBook client or sample database was added.
 - **Location:** Search ordering uses live serial GPS when fixed, then radio position, then the configured manual station location.
 - **Validation:** Source integration is committed; Flutter CI analysis and tests are pending. Live API access and actual radio channel writes still require runtime validation.
+
+### 4.18 Plus channel library empty states and live-memory clarity (2026-12-21)
+- **Implemented (source-level):** The channel library now distinguishes a disconnected radio, a connected radio with no reported memories, and a search with no matches. Each state explains the next useful action rather than showing the same generic empty message.
+- **Implemented (source-level):** The header reports the live saved-memory count, and channel rows are built with safe text nodes rather than interpolating radio-provided names into HTML. A/B load actions remain connected to the existing native channel-selection bridge.
+- **Validation:** Flutter CI is being rerun for this commit. Runtime behavior remains to be checked in the app with a connected radio and populated channel list.
