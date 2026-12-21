@@ -332,6 +332,8 @@ class Radio implements FirmwareRadio {
   // Last regular (non-VFO) settings channel A, restored when leaving keypad
   // VFO mode. The radio's settings do not expose it while in that mode.
   int? _lastRegularChannelA;
+  // Last regular channel B, restored when leaving keypad VFO mode on B.
+  int? _lastRegularChannelB;
   bool hardwareModemEnabled = true;
 
   /// Live general software-modem mode (enum name, e.g. 'afsk1200' / 'none'),
@@ -794,7 +796,8 @@ class Radio implements FirmwareRadio {
   void _onKeypadVfoEvent(int devId, String name, dynamic data) {
     if (devId != deviceId) return;
     if (name == 'VfoExit') {
-      exitKeypadVfo();
+      final vfo = data is Map && data['vfo'] == 'B' ? 2 : 1;
+      exitKeypadVfo(vfo: vfo);
       return;
     }
     if (data is! Map) return;
@@ -802,6 +805,7 @@ class Radio implements FirmwareRadio {
     if (freqHz == null) return;
     tuneKeypadVfo(
       freqHz: freqHz,
+      vfo: data['vfo'] == 'B' ? 2 : 1,
       mod: data['am'] == true ? RadioModulationType.am : RadioModulationType.fm,
       bandwidth: data['wide'] == true
           ? RadioBandwidthType.wide
@@ -813,19 +817,27 @@ class Radio implements FirmwareRadio {
   bool get isKeypadVfoActive =>
       settings != null && _isVfoChannelId(settings!.channelA);
 
-  /// Tunes the keypad VFO slot to [freqHz] and selects it as channel A,
+  /// True while settings channel B is a keypad VFO slot.
+  bool get isKeypadVfoBActive =>
+      settings != null && _isVfoChannelId(settings!.channelB);
+
+  /// Tunes the keypad VFO slot to [freqHz] and selects [vfo] (1 = A, 2 = B),
   /// entering the radio's "any frequency" mode if needed. Returns false (and
   /// sends nothing) when the radio is not ready, is locked, or the frequency
   /// is outside the radio's bands for [mod].
   ///
   /// The keypad frequency mode only supports equal RX/TX frequencies without
-  /// tones. Clear any stale offset, tones and mute flag when tuning.
+  /// tones. Clear any stale offset, tones and mute flag when tuning. The B
+  /// keypad uses its paired hidden slot (253) and selects B in the same
+  /// settings write, matching the existing B-memory selection path.
   bool tuneKeypadVfo({
     required int freqHz,
     required RadioModulationType mod,
     required RadioBandwidthType bandwidth,
+    int vfo = 1,
   }) {
     if (_state != RadioState.connected || settings == null) return false;
+    if (vfo != 1 && vfo != 2) return false;
     if (_lockState?.isLocked == true) {
       _debug('Ignoring VFO tune - radio is locked');
       return false;
@@ -833,11 +845,15 @@ class Radio implements FirmwareRadio {
     if (!isFreqAllowed(freqBands, freqHz, mod)) {
       _broker.logError(
         '[Radio $deviceId] VFO frequency $freqHz Hz (${mod.name}) is outside '
-        'the radio\'s allowed range',
+        'the radio\\'s allowed range',
       );
       return false;
     }
-    final slot = isKeypadVfoActive ? settings!.channelA : kKeypadVfoChannelId;
+    final isB = vfo == 2;
+    final active = isB ? isKeypadVfoBActive : isKeypadVfoActive;
+    final slot = active
+        ? (isB ? settings!.channelB : settings!.channelA)
+        : (isB ? kKeypadVfoBChannelId : kKeypadVfoChannelId);
     if (!_isVfoChannelId(slot)) return false;
     final base =
         vfoChannels[slot] ??
@@ -855,17 +871,40 @@ class Radio implements FirmwareRadio {
         mute: false,
       ),
     );
-    if (settings!.channelA != slot) {
-      writeSettings(settings!.toByteArrayWith(channelA: slot));
+    if (isB) {
+      if (settings!.channelB != slot || settings!.doubleChannel != 2) {
+        writeSettings(
+          settings!.toByteArrayWith(channelB: slot, doubleChannel: 2),
+        );
+      }
+    } else if (settings!.channelA != slot ||
+        (settings!.doubleChannel != 0 && settings!.doubleChannel != 1)) {
+      writeSettings(
+        settings!.toByteArrayWith(
+          channelA: slot,
+          doubleChannel: settings!.doubleChannel == 0 ? 0 : 1,
+        ),
+      );
     }
     return true;
   }
 
-  /// Leaves keypad VFO mode by restoring the last regular channel A (channel
-  /// 0 when unknown, e.g. connected while already in VFO mode).
-  bool exitKeypadVfo() {
-    if (_state != RadioState.connected || !isKeypadVfoActive) return false;
+  /// Leaves keypad VFO mode on [vfo], restoring the last regular memory on
+  /// that side (channel 0 when unknown, e.g. connected while already in VFO).
+  bool exitKeypadVfo({int vfo = 1}) {
+    if (_state != RadioState.connected || settings == null) return false;
     if (_lockState?.isLocked == true) return false;
+    if (vfo == 2) {
+      if (!isKeypadVfoBActive) return false;
+      writeSettings(
+        settings!.toByteArrayWith(
+          channelB: _lastRegularChannelB ?? 0,
+          doubleChannel: 2,
+        ),
+      );
+      return true;
+    }
+    if (vfo != 1 || !isKeypadVfoActive) return false;
     writeSettings(
       settings!.toByteArrayWith(channelA: _lastRegularChannelA ?? 0),
     );
@@ -1872,6 +1911,7 @@ class Radio implements FirmwareRadio {
     _dispatch('Channels', null);
     vfoChannels.clear();
     _lastRegularChannelA = null;
+    _lastRegularChannelB = null;
     _dispatch('VfoChannels', null);
     _dispatch('HtStatus', null);
     _dispatch('Settings', null);
@@ -2265,6 +2305,9 @@ class Radio implements FirmwareRadio {
     if (s == null) return;
     if (s.channelA < kVfoChannelIdLimit && !_isVfoChannelId(s.channelA)) {
       _lastRegularChannelA = s.channelA;
+    }
+    if (s.channelB < kVfoChannelIdLimit && !_isVfoChannelId(s.channelB)) {
+      _lastRegularChannelB = s.channelB;
     }
     for (final id in {s.channelA, s.channelB}) {
       if (!_isVfoChannelId(id)) continue;
