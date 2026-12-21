@@ -4,13 +4,11 @@ Licensed under the Apache License, Version 2.0 (the "License");
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-//
 // XARA over an HT-like radio path: two XARA modems linked through a path that
 // delays each burst and loses its beginning to key-up. Slower paths use an
-// explicit 300 ms pre-roll to cover 240 ms of key-up loss. The
-// station must count its key-up pre-roll in its latency, or replies land
-// outside the ARQ windows and control codes are dropped.
-//
+// explicit 300 ms pre-roll to cover 240 ms of key-up loss. The station must
+// count its key-up pre-roll in its latency, or replies land outside the ARQ
+// windows and control codes are dropped.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -27,8 +25,10 @@ class RadioPath {
   final int lossMs;
   final void Function(Uint8List) deliver;
   final _queue = <(DateTime, Uint8List)>[];
+  final _clock = Stopwatch()..start();
   Uint8List? _cur;
   int _pos = 0;
+  int _lastTickUs = 0;
 
   RadioPath(this.lagMs, this.lossMs, this.deliver);
 
@@ -42,18 +42,35 @@ class RadioPath {
   }
 
   void tick() {
-    if (_cur == null &&
-        _queue.isNotEmpty &&
-        !DateTime.now().isBefore(_queue.first.$1)) {
-      _cur = _queue.removeAt(0).$2;
-      _pos = 0;
+    // Play PCM at its real sample rate, not one fixed chunk per timer callback.
+    // CI can delay a callback while many test isolates run; catch up by the
+    // elapsed wall time so host scheduling doesn't become simulated radio lag.
+    final int nowUs = _clock.elapsedMicroseconds;
+    final int elapsedUs = nowUs - _lastTickUs;
+    _lastTickUs = nowUs;
+    var budget = (elapsedUs * _rate * 2 ~/ 1000000) & ~1;
+    final now = DateTime.now();
+
+    while (budget > 0) {
+      if (_cur == null) {
+        if (_queue.isEmpty || now.isBefore(_queue.first.$1)) break;
+        _cur = _queue.removeAt(0).$2;
+        _pos = 0;
+      }
+      final c = _cur!;
+      final end = (_pos + budget).clamp(0, c.length);
+      final count = end - _pos;
+      if (count > 0) {
+        deliver(Uint8List.fromList(c.sublist(_pos, end)));
+        budget -= count;
+        _pos = end;
+      }
+      if (_pos >= c.length) {
+        _cur = null;
+      } else {
+        break;
+      }
     }
-    final c = _cur;
-    if (c == null) return;
-    final end = (_pos + 1280).clamp(0, c.length);
-    deliver(Uint8List.fromList(c.sublist(_pos, end)));
-    _pos = end;
-    if (_pos >= c.length) _cur = null;
   }
 }
 
@@ -152,9 +169,8 @@ void main() {
       expect(r.received, 400, reason: '${r.events} ${r.verdicts}');
       expect(r.events['caller'], ['connected']);
       expect(r.events['answerer'], ['connected']);
-      // Before the key-up pre-roll was counted in the latency, this link timed
-      // out with most replies dropped. Allow one drop for scheduling jitter when
-      // the suite runs many real-time modems in parallel.
+      // The path advances at the PCM sample rate even if CI delays a timer
+      // callback, so scheduler load cannot manufacture extra radio latency.
       for (final v in r.verdicts.values) {
         expect(v, isNotEmpty);
         expect(
