@@ -657,7 +657,11 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(!host||!count)return;
     const allRows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
     const rows=allRows.filter(report=>!isWeatherIgnored(report.station));
-    const ignored=allRows.filter(report=>isWeatherIgnored(report.station));
+    const ignored=weatherIgnorePayload().map(entry=>({
+      station:entry.station,
+      expiresAt:entry.expiresAt,
+      report:allRows.find(report=>report.station===entry.station)||null
+    }));
     renderHomeWeather(allRows,location);
     count.textContent=rows.length+' active station'+(rows.length===1?'':'s');
     host.replaceChildren();
@@ -679,12 +683,13 @@ updateRadio();renderChannels();renderRepeaters();renderInbox();renderBandPlan();
     if(ignoredHost&&ignoredCount){
       ignoredHost.replaceChildren();ignoredCount.textContent=ignored.length+' ignored';
       if(!ignored.length){const empty=document.createElement('div');empty.className='tiny muted';empty.textContent='No weather stations are ignored.';ignoredHost.append(empty);}
-      ignored.forEach(report=>{
+      ignored.forEach(entry=>{
         const item=document.createElement('div');item.className='item muted';item.style.opacity='.72';
-        const station=document.createElement('strong');station.textContent=report.station||'Unknown station';
-        const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=(report.report||'Weather values unavailable')+' · '+ageText(report.time);
-        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent=Number(weatherIgnoredUntil[report.station])>Date.now()+365*24*60*60*1000?'Ignored until restored':'Ignored until '+new Date(Number(weatherIgnoredUntil[report.station])).toLocaleString();
-        const restore=document.createElement('button');restore.className='small';restore.textContent='Restore station';restore.addEventListener('click',()=>restoreWeatherStation(report.station));
+        const station=document.createElement('strong');station.textContent=entry.station||'Unknown station';
+        const detail=document.createElement('div');detail.className='tiny muted';
+        detail.textContent=entry.report?(entry.report.report||'Weather values unavailable')+' · '+ageText(entry.report.time):'No recent weather report in this session.';
+        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent=Number(entry.expiresAt)>Date.now()+365*24*60*60*1000?'Ignored until restored':'Ignored until '+new Date(Number(entry.expiresAt)).toLocaleString();
+        const restore=document.createElement('button');restore.className='small';restore.textContent='Restore station';restore.addEventListener('click',()=>restoreWeatherStation(entry.station));
         item.append(station,detail,expiry,restore);ignoredHost.append(item);
       });
     }
