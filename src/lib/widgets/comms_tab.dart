@@ -2425,8 +2425,13 @@ class _CommsTabState extends State<CommsTab>
   /// explicit channel selector. If B/C is selected in dual-channel mode, wait
   /// for the radio's Settings readback before any microphone PCM is forwarded.
   Future<bool> _preparePttVfoA(int deviceId) async {
-    // Internet pseudo-radios have no hardware VFO selection.
+    // Internet pseudo-radios have no hardware VFO selection. Satellite tracking
+    // already owns VFO A and prevents manual VFO selection while locked.
     if (!_isPhysicalRadioSelected || deviceId <= 0) return true;
+    final lock = _lockStates[deviceId];
+    if (lock != null && lock.isLocked && lock.usage == 'Satellite') {
+      return true;
+    }
     final raw = DataBroker.getValueDynamic(deviceId, 'Settings');
     if (raw is! Map ||
         raw['doubleChannel'] is! int ||
