@@ -157,32 +157,58 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       name: 'AprsDefaultFrequencyHz',
       callback: (_, __, ___) => _publishState(),
     );
-    if (widget.deviceId <= 0) return;
-    _broker.subscribeMultiple(
-      deviceId: widget.deviceId,
-      names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info', 'ChannelWriteResult'],
-      callback: (_, name, data) {
-        if (name == 'State' && data == 'Connected') _requestRadioVolume();
-        if (name == 'State' && data != 'Connected') {
-          _aprsBWriteTimer?.cancel();
-          _aprsBWriteTimer = null;
-          _pendingAprsBChannelId = null;
-          _pendingAprsBFrequencyHz = null;
-          _aprsBWriteAcknowledged = false;
-        }
-        if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
-        if (name == 'Channels') _confirmAprsBReadback();
-        _publishState();
-      },
-    );
+    // Radio-specific subscriptions are optional. The APRS packet store,
+    // APRS-IS activity, address book, and GPS feed are global services and
+    // must remain live even when Plus is opened without a connected radio.
+    if (widget.deviceId > 0) {
+      _broker.subscribeMultiple(
+        deviceId: widget.deviceId,
+        names: ['State', 'Settings', 'HtStatus', 'Channels', 'VfoChannels', 'FreqModeFreq', 'FreqModeActive', 'BatteryAsPercentage', 'Volume', 'Mute', 'Info', 'ChannelWriteResult'],
+        callback: (_, name, data) {
+          if (name == 'State' && data == 'Connected') _requestRadioVolume();
+          if (name == 'State' && data != 'Connected') {
+            _aprsBWriteTimer?.cancel();
+            _aprsBWriteTimer = null;
+            _pendingAprsBChannelId = null;
+            _pendingAprsBFrequencyHz = null;
+            _aprsBWriteAcknowledged = false;
+          }
+          if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
+          if (name == 'Channels') _confirmAprsBReadback();
+          _publishState();
+        },
+      );
+      if (_broker.getValue<String>(widget.deviceId, 'State', '') == 'Connected') {
+        _requestRadioVolume();
+      }
+      _broker.subscribe(
+        deviceId: widget.deviceId,
+        name: 'Position',
+        callback: (_, __, data) {
+          final position = data is RadioPosition
+              ? data
+              : data is Map
+                  ? RadioPosition.fromJson(Map<String, dynamic>.from(data))
+                  : null;
+          if (position != null &&
+              (position.locked || position.latitude != 0 || position.longitude != 0)) {
+            _radioGps = position;
+          } else {
+            _radioGps = null;
+          }
+          _publishState();
+        },
+      );
+      _radioGps = _broker.getValue<RadioPosition>(widget.deviceId, 'Position', null);
+    }
+
+    // Application audio volume is global, not tied to a connected radio.
     _broker.subscribe(
       deviceId: 0,
       name: 'OutputVolume',
       callback: (_, __, ___) => _publishState(),
     );
-    if (_broker.getValue<String>(widget.deviceId, 'State', '') == 'Connected') {
-      _requestRadioVolume();
-    }
+
     _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _onAprsFrame);
     _broker.subscribe(deviceId: 1, name: 'AprsPacketList', callback: _onAprsPacketList);
     _broker.subscribe(
@@ -200,25 +226,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
     _serialGps = _broker.getValue<GpsData>(1, 'GpsData', null);
     if (_serialGps?.isFixed != true) _serialGps = null;
-    _broker.subscribe(
-      deviceId: widget.deviceId,
-      name: 'Position',
-      callback: (_, __, data) {
-        final position = data is RadioPosition
-            ? data
-            : data is Map
-                ? RadioPosition.fromJson(Map<String, dynamic>.from(data))
-                : null;
-        if (position != null &&
-            (position.locked || position.latitude != 0 || position.longitude != 0)) {
-          _radioGps = position;
-        } else {
-          _radioGps = null;
-        }
-        _publishState();
-      },
-    );
-    _radioGps = _broker.getValue<RadioPosition>(widget.deviceId, 'Position', null);
     _broker.subscribe(
       deviceId: 1,
       name: 'PlusAprsSnapshot',
