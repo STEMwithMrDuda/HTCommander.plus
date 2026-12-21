@@ -972,7 +972,9 @@ class Radio implements FirmwareRadio {
     if (data is! Map) return;
     final hold = data['hold'] ?? data['Hold'];
     if (hold is! bool) return;
+    final changed = _voiceTransmitHeld != hold;
     _voiceTransmitHeld = hold;
+    if (changed) _dispatch('VoiceTransmitHeld', hold);
     if (!hold) _trySendNextFragment();
   }
 
@@ -1903,6 +1905,7 @@ class Radio implements FirmwareRadio {
     _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
     _voiceTransmitHeld = false;
+    _dispatch('VoiceTransmitHeld', false);
     _publishAprsTncTransmitState();
     _resetSatelliteTuning();
     _satelliteRxActive = false;
