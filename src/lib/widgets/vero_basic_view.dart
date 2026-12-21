@@ -21,6 +21,7 @@ import '../radio/radio_models.dart' as radio;
 import '../radio/aprs_arbitration.dart';
 import '../radio/aprs_b_mode.dart';
 import '../radio/aprs_frequency.dart';
+import '../radio/vero_bridge_message.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
@@ -1042,7 +1043,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
-      final data = jsonDecode(message.message) as Map<String, dynamic>;
+      final data = decodeVeroBridgePayload(message.message);
       final action = data['action'] as String?;
       if (action == 'weatherIgnoreSync' || action == 'weatherIgnoreChanged') {
         final rawStations = data['stations'];
