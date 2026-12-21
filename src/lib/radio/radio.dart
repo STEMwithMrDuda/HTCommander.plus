@@ -14,6 +14,7 @@ import '../utils/modem_setting.dart';
 import 'radio_models.dart';
 import 'aprs_arbitration.dart';
 import 'radio_transport.dart';
+import 'transmit_permission.dart';
 import 'tnc_data_fragment.dart';
 import 'ax25_packet.dart';
 import 'bss_packet.dart';
@@ -359,7 +360,7 @@ class Radio implements FirmwareRadio {
       _broker.getValue<bool>(0, 'BluetoothFramesDebug') ?? false;
   bool get _loopbackMode => _broker.getValue<bool>(1, 'LoopbackMode') ?? false;
   bool get _allowTransmit =>
-      (_broker.getValue<int>(0, 'AllowTransmit', 0) ?? 0) == 1;
+      transmitPermissionEnabled(_broker.getValueDynamic(0, 'AllowTransmit', 0));
 
   Radio({required this.deviceId, required this.macAddress})
     : _broker = DataBrokerClient() {
@@ -1008,11 +1009,7 @@ class Radio implements FirmwareRadio {
   }
 
   void _onAllowTransmitChanged(int devId, String name, Object? data) {
-    final bool allowed = data is bool
-        ? data
-        : data is int
-        ? data == 1
-        : int.tryParse('$data') == 1;
+    final bool allowed = transmitPermissionEnabled(data);
     if (allowed) {
       _trySendNextFragment();
       return;
