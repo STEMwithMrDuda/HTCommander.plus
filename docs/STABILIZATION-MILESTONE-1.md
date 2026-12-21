@@ -1,0 +1,99 @@
+# HTCommander.plus — Stabilization Milestone 1
+
+**Objective:** Deliver a safe, reliable, reproducibly buildable Android application that connects to supported radios and reliably performs essential radio and APRS functions.
+
+**Status:** In progress  
+**Working branch:** `feature/vero-basic-interface`  
+**Created:** 2026-12-21
+
+This is the working release-readiness plan. Keep it updated as findings are verified, fixes land, and evidence becomes available. The detailed audit findings remain in [PLUS-FEATURE-INVENTORY.md](PLUS-FEATURE-INVENTORY.md).
+
+## Working rules
+
+1. Do not start discretionary features during stabilization.
+2. Preserve working upstream HTCommander behavior; inspect upstream before changing shared code.
+3. Classify every finding as Plus-introduced, inherited upstream, inherited Flutter-port gap, or external/dependency issue.
+4. Assign severity and release impact. Fix safety, data-loss, and reliability issues before cosmetic or optional work.
+5. Each fix must include a regression test where practical.
+6. Mark an item complete only with evidence: code change, passing focused tests, and relevant full-suite/build results. Hardware-dependent behavior remains unverified until tested on a physical radio.
+7. Keep changes small, coherent, and buildable. Do not merge or release with unresolved critical blockers.
+8. Record blockers that require the user's radio, credentials, decisions, or physical testing; ask only when genuinely needed.
+
+## Milestones and checklist
+
+### 1. Full technical audit
+- [ ] Audit all application areas, not only Plus-specific code.
+- [x] Record initial WXBOT scheduler/reply-gate findings.
+- [x] Record global transmit-permission bypass and compare with upstream.
+- [x] Record credential storage gaps and secure-write failure behavior.
+- [x] Record Audio Clips Flutter-port gap.
+- [x] Record free-tune VFO power-control gap.
+- [x] Record RepeaterBook write-confirmation and application-identity concerns.
+- [x] Record WriteChannel radio-lock bypass.
+- [x] Record dependency licensing, missing lockfile, and attribution concerns.
+- [ ] Complete remaining audit coverage: APRS/AX.25, TNC framing/queues, Bluetooth/serial lifecycle, audio/PTT, settings migration, persistence, error handling, permissions, platform differences, accessibility, and release packaging.
+- [ ] Consolidate duplicate findings, assign stable IDs, severity, owner/path, upstream classification, and acceptance tests.
+
+### 2. Resolve release blockers
+- [ ] P1: Enforce global transmit permission at every RF ingress, including PCM/audio and background producers; cancel queued/in-flight transmission safely and preserve unkey/unkey-release behavior.
+- [ ] P1: Enforce radio locks consistently for channel/configuration writes without breaking internal lock setup.
+- [ ] P1: Fix Plus/Offstage Classic WXBOT dual-scheduler ownership and ensure Plus automatic sends cannot escape the selected-radio boundary.
+- [ ] P1: Correlate WXBOT send failures to their pending request so failed enqueue/storage does not hold the gate until timeout.
+- [ ] P1: Make secure credential writes report success; preserve legacy credentials until secure migration/write is confirmed.
+- [ ] P2: Correct WXBOT callsign matching to exact base callsign plus valid SSID.
+- [ ] P2: Fix free-tune VFO A/B power read/write using existing radio-settings bitfields; preserve unrelated bits and validate hardware values.
+- [ ] P2: Fix malformed Classic WXBOT preference cleanup/timer cancellation.
+- [ ] P2: Decide whether Audio Clips is required for the first Plus release; if so implement through existing audio/transport paths, otherwise clearly document the Flutter limitation.
+- [ ] Resolve RepeaterBook write confirmation and app identity/registration before distribution.
+- [ ] Resolve FlutterBluePlus commercial-license obligations or choose a compatible alternative.
+- [ ] Track dependency lockfile and package notices/attribution.
+- [ ] Add the required Plus attribution to the visible About dialog.
+
+### 3. Reproducible build and automated verification
+- [ ] Pin dependency resolution with a tracked lockfile and deterministic CI.
+- [ ] Verify dependency licenses and notices for the complete transitive/native dependency set.
+- [ ] Run formatter and static analysis cleanly.
+- [ ] Run all unit, widget, and integration tests on the current branch.
+- [ ] Fix existing flaky/failing tests (including the previously observed XARA latency test) or document a reproducible justified exception.
+- [ ] Build a clean Android release APK from the current audited commit.
+- [ ] Verify APK artifact, signing configuration, install, launch, permissions, and upgrade path.
+- [ ] Preserve CI logs and commit SHA as evidence.
+
+### 4. Physical radio integration validation
+- [ ] Confirm supported radio model/firmware and connection mode.
+- [ ] Pair/connect, disconnect, reconnect, and recover from app/radio restarts.
+- [ ] Read/write channels, frequencies, tones, offsets, power, and settings; confirm by radio readback.
+- [ ] Verify receive and transmit on A/B, PTT/key-up/key-down, lockout, and mid-transmission disable.
+- [ ] Verify APRS receive, decode, transmit, acknowledgments, path, and message delivery.
+- [ ] Verify TNC queue arbitration under voice, APRS, and PTT contention.
+- [ ] Verify RepeaterBook lookup and programming with readback.
+- [ ] Verify audio paths and recovery after interruptions.
+- [ ] Test prolonged operation and repeated connection cycles.
+
+### 5. Release candidate and acceptance
+- [ ] Freeze discretionary feature work.
+- [ ] Close all critical/high release blockers or explicitly document accepted risks.
+- [ ] Produce a versioned candidate APK and release notes.
+- [ ] Verify license, attribution, privacy, permissions, and distribution obligations.
+- [ ] Run end-to-end regression on the candidate build.
+- [ ] User acceptance test on actual hardware.
+- [ ] Tag and archive the validated release candidate and evidence.
+
+## Current known release blockers
+
+See the dated sections in `PLUS-FEATURE-INVENTORY.md`. Initial confirmed high-risk areas include:
+- Global transmit-permission bypass through shared PCM ingress and background producers (also present upstream).
+- Radio-lock bypass for `WriteChannel` (also present upstream).
+- WXBOT competing schedulers in the Plus screen and hidden Classic APRS tab.
+- Credential allowlist/fallback gaps and possible credential loss when secure-store writes fail (also present upstream).
+- FlutterBluePlus licensing/commercial-use requirement.
+- Missing reproducible dependency lockfile.
+- Missing visible Plus attribution.
+
+These are findings, not assertions that fixes have been implemented. No physical-radio validation or release acceptance is claimed yet.
+
+## User involvement and blockers
+
+Proceed independently with source review, code changes, tests, documentation, and CI where available. Contact the user only for information or actions that cannot be safely inferred or completed remotely (for example, physical radio testing, credentials, licensing decisions, or product-scope decisions). If work is blocked by unavailable tooling, repository permissions, or a required external action, document the exact blocker and ask one concise question.
+
+**Session limitation:** Work does not continue autonomously after a chat/session stops or freezes. The user should be told clearly when an action needs their attention; do not imply background monitoring or guaranteed proactive notification.
