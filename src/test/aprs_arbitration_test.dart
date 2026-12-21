@@ -36,7 +36,7 @@ void main() {
     );
   });
 
-  test('does not suppress legacy APRS-on-A', () {
+  test('does not suppress legacy APRS-on-A, even during voice hold', () {
     expect(
       shouldSuppressAprsBReceive(
         channelAId: 15,
@@ -45,6 +45,19 @@ void main() {
         currentChannelId: 15,
         isReceiving: true,
         isTransmitting: false,
+      ),
+      isFalse,
+    );
+test('does not suppress legacy APRS-on-A, even during voice hold', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 15,
+        channelBId: 14,
+        aprsChannelId: 15,
+        currentChannelId: 15,
+        isReceiving: true,
+        isTransmitting: false,
+        isVoiceTransmitHeld: true,
       ),
       isFalse,
     );
@@ -73,6 +86,23 @@ void main() {
         channelAId: 14, channelBId: 15, aprsChannelId: 15,
         currentChannelId: 14, isReceiving: true, isTransmitting: false,
         isAprsSatellite: true,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 15, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 15, isReceiving: true, isTransmitting: false,
+      ),
+      isFalse,
+    );
+test('does not suppress APRS satellite or ambiguous same-channel setups', () {
+    expect(
+      shouldSuppressAprsBReceive(
+        channelAId: 14, channelBId: 15, aprsChannelId: 15,
+        currentChannelId: 14, isReceiving: true, isTransmitting: false,
+        isAprsSatellite: true,
+        isVoiceTransmitHeld: true,
       ),
       isFalse,
     );
