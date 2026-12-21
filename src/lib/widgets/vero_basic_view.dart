@@ -1098,6 +1098,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (b?.name.trim().toUpperCase() == 'APRS') {
+        // APRS may already occupy B before Plus first enables its mode. In
+        // that case, normalize the radio to dual-channel mode with voice A
+        // selected rather than preserving an off/B/C selection.
+        if (needsAprsBVoiceVfoSelection(settings.doubleChannel)) {
+          if (!_writeRadioSettings(dualChannel: 1)) return;
+        }
+        _setManualVfo(1);
         final existingRecord = saved is Map
             ? Map<String, Object?>.from(saved)
             : <String, Object?>{};
