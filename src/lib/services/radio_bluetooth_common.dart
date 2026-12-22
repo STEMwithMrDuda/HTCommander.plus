@@ -663,23 +663,53 @@ Future<int?> _connectToRadioBleImpl(
     );
     return null;
   } finally {
-    service._connectingRadioAddresses.remove(deviceId);
     if (!connected &&
         !service._disposed &&
         generation == service._lifecycleGeneration &&
         !service._disconnectingDeviceIds.contains(deviceId) &&
         identical(service._connectedRadios[deviceId], transport)) {
-      service._connectedRadios.remove(deviceId);
-      await service._transportSubs.remove(deviceId)?.cancel();
-      service._radioInstances.remove(deviceId)?.dispose();
-      service._broker.dispatch(
-        deviceId: deviceId,
-        name: 'State',
-        data: 'UnableToConnect',
-        store: true,
-      );
-      service._publishConnectedRadios();
-      await transport.dispose();
+      // Keep both the transport and address reservation visible while watcher
+      // teardown is pending. An explicit disconnect or service disposal can
+      // then take ownership instead of racing a detached local cleanup.
+      final watcher = service._transportSubs.remove(deviceId);
+      final radio = service._radioInstances.remove(deviceId);
+      try {
+        await watcher?.cancel();
+      } catch (cleanupError) {
+        service._broker.logError(
+          '[BLE] Failed to cancel disconnect watcher after connect failure: $cleanupError',
+        );
+      }
+      try {
+        radio?.dispose();
+      } catch (cleanupError) {
+        service._broker.logError(
+          '[BLE] Failed to dispose radio after connect failure: $cleanupError',
+        );
+      }
+      if (!service._disposed &&
+          generation == service._lifecycleGeneration &&
+          !service._disconnectingDeviceIds.contains(deviceId) &&
+          identical(service._connectedRadios[deviceId], transport)) {
+        service._connectedRadios.remove(deviceId);
+        service._broker.dispatch(
+          deviceId: deviceId,
+          name: 'State',
+          data: 'UnableToConnect',
+          store: true,
+        );
+        service._publishConnectedRadios();
+        try {
+          await transport.dispose();
+        } catch (cleanupError) {
+          service._broker.logError(
+            '[BLE] Failed to dispose transport after connect failure: $cleanupError',
+          );
+        }
+      }
     }
+    // Reserve the address and device ID until any local failure cleanup has
+    // completed, preventing an immediate retry from overlapping native teardown.
+    service._connectingRadioAddresses.remove(deviceId);
   }
 }
