@@ -127,6 +127,60 @@ void main() {
     );
   });
 
+  test('migrates V2 credentials into a non-identifying V3 key', () async {
+    final identity = jsonEncode(<Object?>[
+      'radio.example.net',
+      4569,
+      'client',
+      '12345',
+      AllStarAuthMode.node.name,
+    ]);
+    final v2Name =
+        'AllStarNodeIaxSecretV2_${base64Url.encode(utf8.encode(identity))}';
+    final values = <String, String>{v2Name: 'v2-secret'};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    final hydrated = await store.migrateAndHydrate(node(secret: ''));
+
+    expect(hydrated?.iaxSecret, 'v2-secret');
+    expect(values.keys, hasLength(1));
+    expect(values.keys.single, startsWith('AllStarNodeIaxSecretV3_'));
+    expect(values.keys.single, isNot(contains('radio.example.net')));
+    expect(values.keys.single, hasLength('AllStarNodeIaxSecretV3_'.length + 64));
+  });
+
+  test('secure-store key names do not expose node connection identity', () async {
+    final writtenKeys = <String>[];
+    final store = AllStarNodeSecretStore(
+      read: (_) async => const SecretStoreReadResult(succeeded: true),
+      write: (key, value) async {
+        writtenKeys.add(key);
+        return true;
+      },
+    );
+
+    await store.save(node());
+
+    expect(writtenKeys, hasLength(1));
+    expect(writtenKeys.single, startsWith('AllStarNodeIaxSecretV3_'));
+    expect(writtenKeys.single, isNot(contains('radio.example.net')));
+    expect(writtenKeys.single, isNot(contains('client')));
+    expect(writtenKeys.single, hasLength('AllStarNodeIaxSecretV3_'.length + 64));
+  });
+
   test('migrates credentials from the original secure-store key', () async {
     final legacyName = 'AllStarNodeIaxSecret_${base64Url.encode(utf8.encode('Test repeater|radio.example.net|12345'))}';
     final values = <String, String>{legacyName: 'legacy-secure-secret'};

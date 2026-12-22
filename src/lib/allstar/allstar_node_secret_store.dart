@@ -6,6 +6,8 @@ See http://www.apache.org/licenses/LICENSE-2.0
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../services/secret_store.dart';
 import 'allstar_node.dart';
 
@@ -21,35 +23,50 @@ class AllStarNodeSecretStore {
   final Future<SecretStoreReadResult> Function(String name) _read;
   final Future<bool> Function(String name, String? value) _write;
 
-  /// V2 identity excludes the editable display name and includes every
+  /// Stable identity excludes the editable display name and includes every
   /// connection/authentication field that distinguishes node credentials.
-  /// JSON encoding avoids delimiter ambiguities; Base64URL avoids key collisions
-  /// from Dart's process-randomized String.hashCode implementation.
+  static String _storageIdentity(AllStarNode node) => jsonEncode(<Object?>[
+    node.host,
+    node.port,
+    node.iaxUser,
+    node.nodeNumber,
+    node.authMode.name,
+  ]);
+
+  /// V3 uses a digest rather than reversible Base64URL. Secure-store key names
+  /// may be visible in platform metadata, so they should not expose node hosts,
+  /// usernames or private node numbers.
   static String _storageName(AllStarNode node) {
-    final String identity = jsonEncode(<Object?>[
-      node.host,
-      node.port,
-      node.iaxUser,
-      node.nodeNumber,
-      node.authMode.name,
-    ]);
-    return 'AllStarNodeIaxSecretV2_${base64Url.encode(utf8.encode(identity))}';
+    final digest = sha256.convert(utf8.encode(_storageIdentity(node)));
+    return 'AllStarNodeIaxSecretV3_$digest';
   }
 
-  /// Key used by the first secure-store implementation. Read it during
-  /// migration so existing installations keep their saved IAX credentials.
+  /// V2 key retained as a migration source for builds using the previous
+  /// reversible identity encoding.
+  static String _v2StorageName(AllStarNode node) {
+    final encoded = base64Url.encode(utf8.encode(_storageIdentity(node)));
+    return 'AllStarNodeIaxSecretV2_$encoded';
+  }
+
+  /// Key used by the first secure-store implementation.
   static String _legacyStorageName(AllStarNode node) {
-    final String identity = base64Url.encode(utf8.encode(node.key));
-    return 'AllStarNodeIaxSecret_$identity';
+    final encoded = base64Url.encode(utf8.encode(node.key));
+    return 'AllStarNodeIaxSecret_$encoded';
   }
 
-  Future<void> _removeLegacyCredential(AllStarNode node) async {
-    final String legacyName = _legacyStorageName(node);
-    final SecretStoreReadResult legacy = await _read(legacyName);
-    if (legacy.succeeded && legacy.value != null && legacy.value!.isNotEmpty) {
-      // Failure only leaves an unused old key behind; the V2 copy is already
-      // durable and remains the authoritative credential.
-      await _write(legacyName, null);
+  Future<void> _removeLegacyCredentials(AllStarNode node) async {
+    for (final legacyName in [
+      _v2StorageName(node),
+      _legacyStorageName(node),
+    ]) {
+      final SecretStoreReadResult legacy = await _read(legacyName);
+      if (legacy.succeeded &&
+          legacy.value != null &&
+          legacy.value!.isNotEmpty) {
+        // Failure only leaves an unused old key behind; the V3 copy is already
+        // durable and remains the authoritative credential.
+        await _write(legacyName, null);
+      }
     }
   }
 
@@ -63,18 +80,26 @@ class AllStarNodeSecretStore {
     final String name = _storageName(node);
     if (node.iaxSecret.isNotEmpty) {
       if (!await _write(name, node.iaxSecret)) return null;
-      await _removeLegacyCredential(node);
+      await _removeLegacyCredentials(node);
       return node;
     }
 
     final SecretStoreReadResult result = await _read(name);
     if (!result.succeeded) return null;
     if (result.value != null && result.value!.isNotEmpty) {
-      // A previous V1-key deletion may have failed after the V2 credential
-      // was safely written. Retry cleanup whenever the authoritative V2 value
-      // is read so obsolete encrypted copies do not persist indefinitely.
-      await _removeLegacyCredential(node);
+      await _removeLegacyCredentials(node);
       return node.copyWith(iaxSecret: result.value!);
+    }
+
+    // Migrate the previous V2 key before consulting the original V1 key.
+    final String v2Name = _v2StorageName(node);
+    final SecretStoreReadResult v2 = await _read(v2Name);
+    if (!v2.succeeded) return null;
+    final String v2Secret = v2.value ?? '';
+    if (v2Secret.isNotEmpty) {
+      if (!await _write(name, v2Secret)) return null;
+      await _removeLegacyCredentials(node);
+      return node.copyWith(iaxSecret: v2Secret);
     }
 
     final String legacyName = _legacyStorageName(node);
@@ -83,7 +108,7 @@ class AllStarNodeSecretStore {
     final String legacySecret = legacy.value ?? '';
     if (legacySecret.isEmpty) return node.copyWith(iaxSecret: '');
     if (!await _write(name, legacySecret)) return null;
-    await _write(legacyName, null);
+    await _removeLegacyCredentials(node);
     return node.copyWith(iaxSecret: legacySecret);
   }
 
@@ -91,7 +116,7 @@ class AllStarNodeSecretStore {
   Future<bool> save(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
     if (!await _write(_storageName(node), node.iaxSecret)) return false;
-    await _removeLegacyCredential(node);
+    await _removeLegacyCredentials(node);
     return true;
   }
 
@@ -99,7 +124,8 @@ class AllStarNodeSecretStore {
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
     final bool currentRemoved = await _write(_storageName(node), null);
+    final bool v2Removed = await _write(_v2StorageName(node), null);
     final bool legacyRemoved = await _write(_legacyStorageName(node), null);
-    return currentRemoved && legacyRemoved;
+    return currentRemoved && v2Removed && legacyRemoved;
   }
 }
