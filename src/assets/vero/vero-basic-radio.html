@@ -137,7 +137,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 /* Plus layout editor: presentation changes remain separate from radio state. */
 .custom-page{display:none;min-height:180px}.custom-page.active{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-content:start;gap:12px}.custom-page .custom-page-title{grid-column:1/-1;margin:0 0 2px}.layout-editor-list{display:grid;gap:8px;margin-top:12px}.layout-editor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.layout-editor-row label{font-size:13px;color:var(--text);margin:0}.layout-editor-row .tiny{margin-top:3px}.layout-editor-actions{display:flex;gap:6px;flex-wrap:wrap}.layout-editor-actions button{padding:6px 9px;font-size:12px}.layout-editor-page{display:grid;gap:8px;margin-top:12px}.layout-editor-danger{border-color:#85434a;color:var(--danger)}
 
-@media(orientation:landscape) and (max-height:600px){.bottomnav{left:0;right:auto;top:58px;bottom:0;width:66px;padding:8px 4px;align-items:center;border-top:0;border-right:1px solid var(--line)}.bottomnav .inner{height:100%;flex-direction:column;justify-content:flex-start;gap:8px}.bottomnav button{width:100%;padding:9px 2px}main{margin-left:76px;max-width:1400px}.radio-layout{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}.radio-vfos{grid-template-columns:1fr 1fr}.radio-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.radio-side .card{margin:0}.aprs-map{height:230px}}
+@media(orientation:landscape) and (max-height:600px){.radio-layout{grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr)}.radio-vfos{grid-template-columns:1fr 1fr}.radio-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.radio-side .card{margin:0}.aprs-map{height:230px}}
 @media(max-width:600px){.radio-layout{grid-template-columns:1fr}.radio-vfos{grid-template-columns:1fr}.vfo-strip{padding:7px;gap:3px}.vfo-mini{gap:4px;font-size:12px}.vfo-mini b{font-size:12px}.mini-status{font-size:10px}}
 @media(orientation:landscape) and (max-height:600px){.radio-vfos{grid-template-columns:1fr 1fr}}
 
@@ -147,6 +147,29 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 .sstv-gallery img{width:100%;height:115px;object-fit:cover;border-radius:9px;background:var(--panel2)}
 .sstv-gallery .item{min-width:0}
 @media(min-width:650px){.modal.sstv-modal{width:min(720px,100%)}}
+
+/* Mobile page navigation: keep every destination reachable with a horizontal
+   swipe in both portrait and landscape. The previous landscape rail consumed
+   scarce width and hid later destinations on short screens. */
+@media(max-width:899px){
+  body{overflow-x:hidden}
+  main{width:auto;min-width:0;margin-left:0;margin-right:0}
+  main>*{min-width:0}
+  .bottomnav{left:0;right:0;top:auto;bottom:0;width:auto;display:flex;justify-content:flex-start;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--line);border-right:0;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+  .bottomnav::-webkit-scrollbar{display:none}
+  .bottomnav .inner{width:max-content;min-width:100%;height:auto;flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:7px}
+  .bottomnav button{flex:0 0 auto;min-width:64px;padding:6px 9px}
+  main{margin-bottom:86px}
+}
+@media(max-width:420px){
+  .bottomnav button{min-width:61px;padding-left:7px;padding-right:7px}
+  .bottomnav .ico{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:600px) and (max-width:899px){
+  .bottomnav{left:0;right:0;top:auto;bottom:0;width:auto}
+  .bottomnav .inner{height:auto;flex-direction:row}
+  main{margin-left:0;margin-right:0;margin-bottom:82px}
+}
 </style>
 </head>
 <body>
