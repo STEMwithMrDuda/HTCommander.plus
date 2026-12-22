@@ -1059,3 +1059,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Pinned Flutter CI to the exact stable toolchain already observed in the passing-analysis environment: Flutter 3.50.4 / Dart 3.14.4, rather than floating `stable` on every run.
 - Added a CI artifact containing the resolved `src/pubspec.lock` after `flutter pub get`, and updated `.gitignore` to permit committing the lockfile. Next step is to retrieve the artifact from a completed run, review the dependency graph, and commit the lockfile so dependency versions are reproducible across CI and developer machines.
 - **Status:** workflow change committed; lockfile artifact and lockfile commit pending. This does not by itself resolve the prior widget-test fixture failures.
+
+
+### Android debug build as a continuous CI gate (2026-12-22)
+
+- Changed Flutter CI to compile and upload an Android debug APK on every push/PR validation run, rather than only on manual workflow dispatch. This catches Gradle, plugin, manifest, and native packaging regressions continuously. The artifact is a debug build for validation, not a production-signed release.
+- **Status:** workflow updated; validation pending in the next run.
