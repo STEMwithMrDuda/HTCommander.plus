@@ -811,27 +811,72 @@ class DataBroker {
     unawaited(broker._maybeBackupPreferences());
   }
 
-  /// Writes a device-0 secret to secure storage before publishing it.
-  /// On web, it updates memory only; it never falls back to browser storage.
-  /// Secret values are intentionally not forwarded to detached windows.
-  static Future<bool> persistSecretSetting(String name, String value) async {
-    if (!_secretKeys.contains(name)) {
-      throw ArgumentError.value(
-        name,
-        'name',
-        'Not a registered secret setting',
-      );
-    }
+  /// Persists station metadata and its secure password map as one ordered update.
+  /// The metadata is staged first, then the secure write is confirmed. If the
+  /// secure write fails, the previous metadata value is restored before any
+  /// in-memory publication occurs. Secret maps are never forwarded to clients.
+  static Future<bool> persistStationsWithSecrets(
+    Object stations,
+    String secretJson,
+  ) async {
     if (isClient || device0RemoteMode) {
-      throw StateError('Only the local settings host can persist this secret');
+      throw StateError('Only the local settings host can persist stations');
     }
+    await initialize();
     final broker = _instance;
-    if (!SecretStore.isSupported) {
-      broker._applyLocal(0, name, value, true, persist: false);
-      return true;
+    final prefs = broker._prefs;
+    if (prefs == null) {
+      throw StateError('Persistent settings are unavailable');
     }
-    if (!await SecretStore.instance.write(name, value)) return false;
-    broker._applyLocal(0, name, value, true, persist: false);
+
+    if (SecretStore.isSupported) {
+      final currentSecret = await SecretStore.instance.readWithStatus(
+        StationAuthPasswordStore.settingName,
+      );
+      if (!currentSecret.succeeded) return false;
+    }
+
+    const key = 'databroker_Stations';
+    final hadPrevious = prefs.containsKey(key);
+    final previous = prefs.getString(key);
+    final serialized =
+        '~~JSON:${_getSerializableTypeName(stations.runtimeType)}:${jsonEncode(stations)}';
+    if (!await prefs.setString(key, serialized)) return false;
+
+    if (SecretStore.isSupported &&
+        !await SecretStore.instance.write(
+          StationAuthPasswordStore.settingName,
+          secretJson,
+        )) {
+      var restored = false;
+      try {
+        if (hadPrevious && previous != null) {
+          restored = await prefs.setString(key, previous);
+        } else {
+          restored = await prefs.remove(key);
+        }
+      } catch (e) {
+        debugPrint('DataBroker: failed to roll back Stations metadata: $e');
+      }
+      if (!restored) {
+        debugPrint(
+          'DataBroker: secure station-password write failed and metadata rollback was incomplete',
+        );
+      }
+      return false;
+    }
+
+    broker._applyLocal(
+      0,
+      StationAuthPasswordStore.settingName,
+      secretJson,
+      true,
+      persist: false,
+    );
+    broker._applyLocal(0, 'Stations', stations, true, persist: false);
+    if (isHost) broker._forwardToChildren(0, 'Stations', stations, true);
+    unawaited(broker._maybeBackupPreferences());
+    await scrubAllStarNodeSecretsFromBackup({'Stations'});
     return true;
   }
 

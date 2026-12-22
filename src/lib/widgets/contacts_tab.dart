@@ -127,57 +127,34 @@ class _ContactsTabState extends State<ContactsTab>
     if (HostBridge.isHosted || DataBroker.isClient) return false;
     final rawStations = stations.map((station) => station.toJson()).toList();
     final nextSecrets = jsonEncode(StationAuthPasswordStore.collect(stations));
-    final previousSecrets = _broker.getValue<String>(
-          _settingsDeviceId,
-          StationAuthPasswordStore.settingName,
-          '{}',
-        ) ??
-        '{}';
-
-    if (!await DataBroker.persistSecretSetting(
-      StationAuthPasswordStore.settingName,
+    final saved = await DataBroker.persistStationsWithSecrets(
+      StationAuthPasswordStore.sanitize(rawStations),
       nextSecrets,
-    )) {
+    );
+    if (!saved) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Station passwords could not be saved securely.'),
-          ),
-        );
-      }
-      return false;
-    }
-
-    try {
-      await DataBroker.persistJsonSetting(
-        'Stations',
-        StationAuthPasswordStore.sanitize(rawStations),
-      );
-      await DataBroker.scrubAllStarNodeSecretsFromBackup({'Stations'});
-      if (!SecretStore.isSupported &&
-          StationAuthPasswordStore.decode(nextSecrets).isNotEmpty &&
-          mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
             content: Text(
-              'Station passwords are kept only for this browser session.',
+              'Station list or passwords could not be saved. Existing credentials were retained.',
             ),
           ),
         );
       }
-      return true;
-    } catch (error) {
-      await DataBroker.persistSecretSetting(
-        StationAuthPasswordStore.settingName,
-        previousSecrets,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Station list could not be saved: $error')),
-        );
-      }
       return false;
     }
+    if (!SecretStore.isSupported &&
+        StationAuthPasswordStore.decode(nextSecrets).isNotEmpty &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Station passwords are kept only for this browser session.',
+          ),
+        ),
+      );
+    }
+    return true;
   }
 
   String _getStationTypeName(StationType type) {

@@ -14,6 +14,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final secureValues = <String, String>{};
   final failedReads = <String>{};
+  final failedWrites = <String>{};
   Completer<void>? tombstoneWritten;
 
   setUpAll(() async {
@@ -33,6 +34,9 @@ void main() {
               }
               return secureValues[key];
             case 'write':
+              if (failedWrites.contains(key)) {
+                throw PlatformException(code: 'secure-storage-write-failed');
+              }
               secureValues[key] = arguments['value'] as String;
               if (key == 'htc_secret_AllStarPassword' &&
                   arguments['value'] == _deletedTombstone &&
@@ -57,6 +61,7 @@ void main() {
     DataBroker.reset();
     secureValues.clear();
     failedReads.clear();
+    failedWrites.clear();
     tombstoneWritten = Completer<void>();
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -142,6 +147,31 @@ void main() {
     final separator = storedStations!.indexOf(':', 7);
     final sanitized = jsonDecode(storedStations.substring(separator + 1)) as List;
     expect((sanitized.single as Map).containsKey('AuthPassword'), isFalse);
+  });
+
+  test('station metadata rolls back when secure password write fails', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const oldStations =
+        '~~JSON:List<dynamic>:[{"Callsign":"N0CALL","Name":"Old station"}]';
+    const oldSecrets = '{"old-key":"old-password"}';
+    await prefs.setString('databroker_Stations', oldStations);
+    secureValues['htc_secret_${StationAuthPasswordStore.settingName}'] =
+        oldSecrets;
+    failedWrites.add('htc_secret_${StationAuthPasswordStore.settingName}');
+
+    final saved = await DataBroker.persistStationsWithSecrets(
+      [
+        {'Callsign': 'N0CALL', 'Name': 'New station'},
+      ],
+      '{"new-key":"new-password"}',
+    );
+
+    expect(saved, isFalse);
+    expect(prefs.getString('databroker_Stations'), oldStations);
+    expect(
+      secureValues['htc_secret_${StationAuthPasswordStore.settingName}'],
+      oldSecrets,
+    );
   });
 
   test('a failed station-password secure read preserves embedded legacy data',
