@@ -39,7 +39,16 @@ void main() {
     test('accepts only positive whole-number frequencies', () {
       expect(parseVeroBridgeFrequencyHz(146520000), 146520000);
       expect(parseVeroBridgeFrequencyHz(446000000.0), 446000000);
-      for (final value in [null, 0, -1, 146.52, 1.5, double.nan, double.infinity, '146520000']) {
+      for (final value in [
+        null,
+        0,
+        -1,
+        146.52,
+        1.5,
+        double.nan,
+        double.infinity,
+        '146520000',
+      ]) {
         expect(parseVeroBridgeFrequencyHz(value), isNull, reason: '$value');
       }
     });
