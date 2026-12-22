@@ -32,7 +32,7 @@ void main() {
     }
   });
 
-  File get backup => File(
+  File backupFile() => File(
     '${supportDirectory.path}${Platform.pathSeparator}shared_preferences.backup.json',
   );
 
@@ -48,7 +48,7 @@ void main() {
       'legacy non-map entry',
     ];
     const unrelated = '~~JSON:String:"keep-this-value"';
-    await backup.writeAsString(
+    await backupFile().writeAsString(
       jsonEncode({
         'databroker_AllStarNodes':
             '~~JSON:List<Map<String,dynamic>>:${jsonEncode(nodeList)}',
@@ -58,7 +58,7 @@ void main() {
 
     await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
 
-    final result = jsonDecode(await backup.readAsString()) as Map;
+    final result = jsonDecode(await backupFile().readAsString()) as Map;
     final encodedNodes = result['databroker_AllStarNodes'] as String;
     final nodes = jsonDecode(
       encodedNodes.substring(encodedNodes.indexOf(':', 7) + 1),
@@ -72,17 +72,17 @@ void main() {
       'legacy non-map entry',
     ]);
     expect(result['databroker_Unrelated'], unrelated);
-    expect(await backup.exists(), isTrue);
+    expect(await backupFile().exists(), isTrue);
   });
 
   test('removes stale rollback copies without restoring old plaintext secrets', () async {
-    await backup.writeAsString(
+    await backupFile().writeAsString(
       jsonEncode({
         'databroker_AllStarNodes':
             '~~JSON:List<Map<String,dynamic>>:[{"Name":"Safe node"}]',
       }),
     );
-    final rollback = File('${backup.path}.previous');
+    final rollback = File('${backupFile().path}.previous');
     await rollback.writeAsString(
       jsonEncode({
         'databroker_AllStarNodes':
@@ -95,7 +95,7 @@ void main() {
     await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
 
     expect(await rollback.exists(), isFalse);
-    final result = jsonDecode(await backup.readAsString()) as Map;
+    final result = jsonDecode(await backupFile().readAsString()) as Map;
     expect(
       result['databroker_AllStarNodes'],
       '~~JSON:List<Map<String,dynamic>>:[{"Name":"Safe node"}]',

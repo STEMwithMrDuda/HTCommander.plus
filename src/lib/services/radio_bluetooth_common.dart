@@ -258,7 +258,6 @@ Future<int?> _connectToRadioClassicImpl(
   service._connectingClassicTokens[deviceId] = connectionToken;
   service._classicConnections[deviceId] = macAddress;
   BluetoothClassicTransport? transport;
-  var transportPublished = false;
 
   try {
     service._broker.dispatch(
@@ -333,7 +332,6 @@ Future<int?> _connectToRadioClassicImpl(
 
     service._connectingClassicTransports.remove(deviceId);
     service._connectedRadios[deviceId] = transport;
-    transportPublished = true;
 
     // Subscribe before the radio handshake: a radio can power off or lose its
     // link while Radio.connect() is still waiting for its initial responses.
