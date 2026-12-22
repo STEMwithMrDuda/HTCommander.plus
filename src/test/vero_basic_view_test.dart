@@ -155,6 +155,7 @@ void main() {
     expect(html, contains("send('selectVfo',{vfo:v})"));
     expect(html, contains('s.radioMode'));
     expect(html, contains('Radio memories'));
+    expect(html, contains('title="Bluetooth radio connection">BT</button>'));
     expect(html, contains('id="talkAroundA"'));
     expect(html, contains('id="talkAroundB"'));
     expect(html, contains("send('setTalkAround',{vfo:v,enabled:!talkAroundState[v]})"));

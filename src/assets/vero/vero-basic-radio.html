@@ -242,7 +242,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <body>
 <header><div class="top compact-top">
   <div class="brand"><div class="logo">HT+</div></div>
-  <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Connect radio">⌁</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
+  <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Bluetooth radio connection">BT</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
 </div></header>
 <main>
 <div class="vfo-strip" id="vfoStrip">
@@ -509,10 +509,10 @@ function updateRadio(){
 }
 window.fa=0;window.fb=0;
 function selectVFO(v){
- const changed=selected!==v;selected=v;tx=v;
+ selected=v;tx=v;
  if(followTimer){clearTimeout(followTimer);followTimer=null}
  updateRadio();
- if(changed&&connected)send('selectVfo',{vfo:v});
+ if(connected)send('selectVfo',{vfo:v});
 }
 
 function toggleDW(){dw=!dw;updateRadio()}
