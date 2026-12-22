@@ -199,6 +199,7 @@ class _CommsTabState extends State<CommsTab>
 
   /// True while the PTT button is held down and the microphone is streaming.
   bool _pttActive = false;
+  bool _modernPttHeld = false;
 
   /// True while captured microphone audio should still be forwarded to the
   /// radio: for the whole duration a PTT press is held and for a short drain
@@ -252,6 +253,8 @@ class _CommsTabState extends State<CommsTab>
       name: 'FileTransfers',
       callback: _onFileTransfers,
     );
+    _broker.subscribe(deviceId: 0, name: 'ModernPttStart', callback: _onModernPttStart);
+    _broker.subscribe(deviceId: 0, name: 'ModernPttStop', callback: _onModernPttStop);
     _broker.subscribe(
       deviceId: 1,
       name: 'FileTransferError',
@@ -520,6 +523,7 @@ class _CommsTabState extends State<CommsTab>
 
     // If the restored mode is PTT and a radio is ready, warm up the microphone.
     _updatePttMic();
+    _publishModernPttStatus();
   }
 
   /// Resolves the application-support directory path and re-attaches SSTV image
@@ -824,6 +828,8 @@ class _CommsTabState extends State<CommsTab>
   @override
   void dispose() {
     _historyTimeout?.cancel();
+    _modernPttHeld = false;
+    if (_pttActive || _pttForwarding) unawaited(_stopPttMic());
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
     _pttDrainTimer = null;
@@ -937,6 +943,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _updatePttMic();
     }
+    _publishModernPttStatus();
   }
 
   void _onSelectedRadioChanged(int deviceId, String name, Object? data) {
@@ -962,6 +969,7 @@ class _CommsTabState extends State<CommsTab>
         Map<String, dynamic>.from(data),
       );
     });
+    _publishModernPttStatus();
   }
 
   void _onAllStarNodeStateChanged(int deviceId, String name, Object? data) {
@@ -1217,6 +1225,7 @@ class _CommsTabState extends State<CommsTab>
             prevAudioRelay != _audioRelayEnabled)) {
       setState(() {});
     }
+    _publishModernPttStatus();
   }
 
   /// Tracks the active software modem mode so the de-emphasis warning banner
@@ -1291,6 +1300,7 @@ class _CommsTabState extends State<CommsTab>
     if (data is bool) {
       setState(() => _audioEnabled = data);
       _updatePttMic();
+      _publishModernPttStatus();
     }
   }
 
@@ -1324,12 +1334,14 @@ class _CommsTabState extends State<CommsTab>
     // transmitting UI / red Cancel button.
     if (isDataFrame) return;
     setState(() => _isTransmitting = transmitting);
+    _publishModernPttStatus();
   }
 
   void _onAllowTransmitChanged(int deviceId, String name, Object? data) {
     final int v = data is int ? data : int.tryParse('$data') ?? 1;
     setState(() => _allowTransmit = v != 0);
     _updatePttMic();
+    _publishModernPttStatus();
   }
 
   void _onSpeechToTextEnabledChanged(int deviceId, String name, Object? data) {
@@ -2205,12 +2217,75 @@ class _CommsTabState extends State<CommsTab>
   /// connected, the platform supports microphone capture, and no other
   /// transmission is in progress).
   bool get _canPtt =>
+      _allowTransmit &&
       _audioEnabled &&
       _isCurrentRadioConnected &&
-      MicrophoneCapture.isSupported &&
+      _pttModeSupported &&
       !_isRadioLocked &&
-      !_isVfoAAprs && !_isVfoANoaa &&
+      !_isVfoAAprs &&
+      !_isVfoANoaa &&
       (!_isTransmitting || _pttActive);
+
+  void _onModernPttStart(int deviceId, String name, Object? data) {
+    if (data == false || !mounted) return;
+    _modernPttHeld = true;
+    _publishModernPttStatus();
+    unawaited(_startModernPtt());
+  }
+
+  Future<void> _startModernPtt() async {
+    if (!_canPtt) {
+      _showPttDisabledHint();
+      _publishModernPttStatus();
+      return;
+    }
+    if (_currentMode != VoiceTransmitMode.ptt) {
+      _setMode(VoiceTransmitMode.ptt);
+    }
+    while (_pttStarting && mounted && _modernPttHeld) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    if (!mounted || !_modernPttHeld) return;
+    await _startPtt();
+    _publishModernPttStatus();
+  }
+
+  void _onModernPttStop(int deviceId, String name, Object? data) {
+    _modernPttHeld = false;
+    if (!mounted) return;
+    unawaited(_stopPtt());
+    _publishModernPttStatus();
+  }
+
+  String get _modernPttUnavailableReason {
+    if (!_pttModeSupported) return 'Microphone PTT is not supported on this device.';
+    if (!_allowTransmit) return 'Transmit is disabled in HTCommander settings.';
+    if (!_isCurrentRadioConnected) return 'Connect a radio first.';
+    if (!_audioEnabled) return 'Enable radio audio to use PTT.';
+    if (_isRadioLocked) return 'The radio is busy with another feature.';
+    if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
+    if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
+    if (_isTransmitting && !_pttActive) return 'Finish the current audio transmission first.';
+    if (_pttActive) return 'Transmitting · release to stop.';
+    if (_pttForwarding) return 'Finishing the previous transmission…';
+    return 'Hold to talk.';
+  }
+
+  void _publishModernPttStatus() {
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'ModernPttStatus',
+      data: <String, Object?>{
+        'available': _canPtt,
+        'active': _pttActive,
+        'draining': _pttForwarding && !_pttActive,
+        'starting': _pttStarting,
+        'reason': _modernPttUnavailableReason,
+        'radioDeviceId': _currentRadioDeviceId,
+      },
+      store: true,
+    );
+  }
 
   /// Whether the microphone should be kept warm: while PTT mode is selected and
   /// usable. Keeping it running avoids the audio-input warm-up latency on the
@@ -2221,7 +2296,8 @@ class _CommsTabState extends State<CommsTab>
       _allowTransmit &&
       _audioEnabled &&
       _isCurrentRadioConnected &&
-      MicrophoneCapture.isSupported &&
+      _pttModeSupported &&
+      !_isVfoAAprs &&
       !_isVfoANoaa;
 
   /// Starts or stops the warm microphone to match the current PTT state.
@@ -2295,6 +2371,7 @@ class _CommsTabState extends State<CommsTab>
     if (!mounted || _micHandle == null) return;
     _pttForwarding = true;
     setState(() => _pttActive = true);
+    _publishModernPttStatus();
   }
 
   /// Stops transmitting (the button was released) while keeping the microphone
@@ -2308,6 +2385,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _pttActive = false;
     }
+    _publishModernPttStatus();
     // Keep forwarding buffered audio, then finalize the run after the drain.
     _pttDrainTimer?.cancel();
     _pttDrainTimer = Timer(const Duration(milliseconds: _pttDrainMs), () {
