@@ -131,8 +131,8 @@ void main() {
       name: 'FmRadioSetFrequency',
       data: 91500000,
     );
-    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekUp');
-    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekDown');
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekUp', data: null);
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekDown', data: null);
     broker.dispatch(
       deviceId: radio.deviceId,
       name: 'SetBssSettings',
