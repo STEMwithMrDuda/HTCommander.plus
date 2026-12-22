@@ -2043,8 +2043,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         ),
       ),
       Expanded(
-        child: Stack(children: [
-          Positioned.fill(child: WebViewWidget(controller: _controller!)),
+        // Keep the Android platform view as a direct flex child rather than
+        // positioning it inside a Stack. Some Android WebView composition
+        // paths can allocate the platform surface but fail to paint it when
+        // stacked with offstage Flutter children, producing a blank Plus page.
+        child: Column(children: [
+          Expanded(child: WebViewWidget(controller: _controller!)),
           // Keep the existing APRS decoder/message tracker alive while Plus
           // is visible. It publishes decoded live activity for the Plus screen,
           // avoiding a second APRS parser or a stale Classic-only feed.
