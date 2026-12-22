@@ -568,17 +568,17 @@ function composeAprsEmail(){
  <p class="notice">This uses the EMAIL-2 APRS-IS gateway. Enter the email address first, followed by a short message. The combined text must fit the APRS 67-character message limit. Review delivery status in Messenger; sending is interactive and requires a working APRS-IS connection.</p>
  <div class="field"><label for="quickEmailAddress">Recipient email address</label><input id="quickEmailAddress" type="email" maxlength="64" placeholder="name@example.com"></div>
  <div class="field" style="margin-top:10px"><label for="quickEmailBody">Email message</label><textarea id="quickEmailBody" rows="3" maxlength="66" placeholder="Your short message"></textarea></div>
- <div class="tiny muted" id="quickEmailLength">0 / 67 characters</div>
+ <div class="tiny muted" id="quickEmailLength">0 / 67 bytes</div>
  <div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsEmail()">Continue to Messenger</button></div>`);
  const address=$('quickEmailAddress'),body=$('quickEmailBody'),counter=$('quickEmailLength');
- const update=()=>{const length=(address.value.trim()+(body.value.trim()?' '+body.value.trim():'')).length;counter.textContent=length+' / 67 characters';counter.style.color=length>67?'var(--danger)':'var(--muted)';};
+ const update=()=>{const draft=address.value.trim()+(body.value.trim()?' '+body.value.trim():'');const bytes=new TextEncoder().encode(draft).length;counter.textContent=bytes+' / 67 bytes';counter.style.color=bytes>67?'var(--danger)':'var(--muted)';};
  address.addEventListener('input',update);body.addEventListener('input',update);
 }
 function continueAprsEmail(){
  const address=$('quickEmailAddress').value.trim(),body=$('quickEmailBody').value.trim(),draft=address+' '+body;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){toast('Enter a valid email address.');return;}
  if(!body){toast('Enter a short email message.');return;}
- if(draft.length>67){toast('The email address and message must fit within 67 characters.');return;}
+ if(new TextEncoder().encode(draft).length>67){toast('The email address and message must fit within 67 APRS message bytes.');return;}
  if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return;}
  window.veroOpenAprsDraft('EMAIL-2',draft,'internet');closeModal();
 }
