@@ -1511,7 +1511,12 @@ class BluetoothService {
     // Cancel Classic native handshakes that have not yet been published as
     // connected transports. Their helper futures will observe the disposed
     // transport and return without republishing it.
-    for (final transport in _connectingClassicTransports.values.toList()) {
+    final connectingClassicTransports =
+        _connectingClassicTransports.values.toList();
+    // Transfer ownership to teardown before awaiting native operations. The
+    // in-flight connect helper must not dispose the same transport concurrently.
+    _connectingClassicTransports.clear();
+    for (final transport in connectingClassicTransports) {
       try {
         await transport.disconnect();
       } catch (error) {
@@ -1523,7 +1528,6 @@ class BluetoothService {
         debugPrint('BluetoothService: connecting Classic dispose failed: $error');
       }
     }
-    _connectingClassicTransports.clear();
 
     // Dispose remaining BLE / Classic transports. One native teardown
     // failure must not prevent cleanup of the other connected radios.

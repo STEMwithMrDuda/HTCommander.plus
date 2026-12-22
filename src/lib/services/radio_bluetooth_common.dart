@@ -307,7 +307,14 @@ Future<int?> _connectToRadioClassicImpl(
       )) {
         service._classicConnections.remove(deviceId);
       }
-      if (!transportPublished) await transport.dispose();
+      final ownsConnectingTransport = identical(
+        service._connectingClassicTransports[deviceId],
+        transport,
+      );
+      if (ownsConnectingTransport) {
+        service._connectingClassicTransports.remove(deviceId);
+        await transport.dispose();
+      }
       return null;
     }
 
@@ -413,7 +420,12 @@ Future<int?> _connectToRadioClassicImpl(
         )) {
       // Before publication the helper owns the local transport. Afterwards,
       // the disconnect or service teardown that invalidated the token owns it.
-      if (!transportPublished) {
+      final ownsConnectingTransport = identical(
+        service._connectingClassicTransports[deviceId],
+        transport,
+      );
+      if (ownsConnectingTransport) {
+        service._connectingClassicTransports.remove(deviceId);
         try {
           await transport?.dispose();
         } catch (_) {}
