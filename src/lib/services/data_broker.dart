@@ -226,9 +226,13 @@ class DataBroker {
   static Future<void> loadSecrets() async {
     if (!SecretStore.isSupported) return;
     final broker = _instance;
+    final secretsToScrubFromBackup = <String>{};
     for (final name in _secretKeys) {
       try {
         String? value = await SecretStore.instance.read(name);
+        if (value != null && value.isNotEmpty) {
+          secretsToScrubFromBackup.add(name);
+        }
         final legacyKey = 'databroker_$name';
         final legacy = broker._prefs?.getString(legacyKey);
         if ((value == null || value.isEmpty) &&
@@ -238,6 +242,7 @@ class DataBroker {
           value = legacy;
           final migrated = await SecretStore.instance.write(name, legacy);
           if (migrated) {
+            secretsToScrubFromBackup.add(name);
             await broker._prefs?.remove(legacyKey);
           } else {
             debugPrint(
@@ -246,6 +251,7 @@ class DataBroker {
           }
         } else if (value != null && value.isNotEmpty && legacy != null) {
           // A stale plaintext copy alongside the secret: remove it.
+          secretsToScrubFromBackup.add(name);
           await broker._prefs?.remove(legacyKey);
         }
         if (value != null && value.isNotEmpty) {
@@ -254,6 +260,44 @@ class DataBroker {
       } catch (e) {
         debugPrint('DataBroker: loadSecrets($name) failed: $e');
       }
+    }
+    // The hourly desktop backup is a raw copy of SharedPreferences. Remove
+    // successfully migrated secrets there too, otherwise a later recovery can
+    // silently restore their old plaintext values.
+    await _scrubMigratedSecretsFromBackup(secretsToScrubFromBackup);
+  }
+
+  /// Removes migrated plaintext secret entries from the desktop preferences
+  /// backup while preserving every unrelated setting.
+  static Future<void> _scrubMigratedSecretsFromBackup(
+    Set<String> secretNames,
+  ) async {
+    if (kIsWeb || secretNames.isEmpty) return;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final sep = Platform.pathSeparator;
+      final backup = File('${dir.path}$sep$_prefsBackupFileName');
+      if (!await backup.exists()) return;
+
+      final decoded = jsonDecode(await backup.readAsString());
+      if (decoded is! Map) return;
+      final sanitized = Map<String, dynamic>.from(decoded);
+      var changed = false;
+      for (final name in secretNames) {
+        final key = 'databroker_$name';
+        if (sanitized.containsKey(key)) {
+          sanitized.remove(key);
+          changed = true;
+        }
+      }
+      if (!changed) return;
+
+      final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
+      await tmp.writeAsString(jsonEncode(sanitized), flush: true);
+      if (await backup.exists()) await backup.delete();
+      await tmp.rename(backup.path);
+    } catch (e) {
+      debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
     }
   }
 
