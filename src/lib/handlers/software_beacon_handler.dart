@@ -400,7 +400,11 @@ class SoftwareBeaconHandler {
     // fall back to the first connected radio that has an APRS channel, but
     // never use one that is monitoring NOAA Weather Radio.
     for (final id in connected) {
-      if (!_isNoaaReceiveMode(id) && _getAprsChannelId(id) >= 0) return id;
+      if (!_isNoaaReceiveMode(id) &&
+          _broker.getValue<bool>(id, 'VoiceTransmitHeldState', false) != true &&
+          _getAprsChannelId(id) >= 0) {
+        return id;
+      }
     }
     return -1;
   }
