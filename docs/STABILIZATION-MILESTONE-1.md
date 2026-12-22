@@ -137,3 +137,7 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **Latest validation:** CI run 50934899689 passed Flutter/Dart static analysis on the GPS-position safety changes and AllStar browser-sync mitigation. Full Flutter tests are running; Android debug APK build follows if they pass.
+
+
+- **CI validation result:** run `50934899689` completed Flutter analysis and the full test suite successfully. Android debug APK build then failed before app compilation because inherited Gradle 8.14 / AGP 8.11.1 / KGP 2.2.20 settings were below Flutter 3.50.4's required versions.
+- **Android toolchain remediation committed:** Gradle wrapper 9.3.1, AGP 9.1.1, and KGP 2.4.10. CI rerun pending; do not treat Android build as validated until APK artifact upload succeeds.
