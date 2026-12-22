@@ -1109,3 +1109,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added fail-closed checks before forwarding serial/manual/phone GPS fixes to the radio. Position updates are now dropped when `AllowTransmit` is disabled or a radio operation lock is active; the public `Radio.setPosition()` method independently enforces the same policy.
 - Added `SET_POSITION` to the raw GATT transmit-permission gate and regression coverage for raw command rejection, direct position writes, and GPS-event forwarding under disabled permission/active lock.
 - **Validation pending:** full Flutter tests and Android build must pass. Confirm the radio firmware's BSS location-sharing behavior on hardware before closing the finding.
+
+
+### Android build toolchain mismatch (2026-12-22)
+
+- **Classification: inherited upstream configuration; release-blocking build issue.** Upstream `Ylianst/HTCommander:main` and Plus both still used Gradle 8.14, AGP 8.11.1, and Kotlin Gradle Plugin 2.2.20. The pinned Flutter 3.50.4 CI SDK requires at least Gradle 9.3.1, AGP 9.1.1, and KGP 2.4.10 when applied. CI confirmed that all 2,334+ Flutter tests pass but the Android APK build failed at the Gradle minimum-version validation before compiling the app.
+- **Fix committed:** upgraded the Gradle wrapper to 9.3.1, AGP to 9.1.1, and KGP to 2.4.10. Kept Java 17 and the Flutter-generated compatibility flags `android.builtInKotlin=false` and `android.newDsl=false` so existing Kotlin and legacy Android DSL/plugin integrations remain in compatibility mode during this first migration.
+- **Validation pending:** rerun the complete CI workflow. If Gradle progresses beyond version validation but plugin compilation fails, resolve concrete incompatibilities rather than bypassing Flutter's dependency validation. The original issue is inherited from upstream; this upgrade is a Plus branch compatibility fix.
