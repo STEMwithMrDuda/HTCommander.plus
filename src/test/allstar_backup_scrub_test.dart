@@ -97,7 +97,7 @@ void main() {
     expect(savedLast.containsKey('Secret'), isFalse);
     expect(saved['databroker_CallSign'], 'N0CALL');
     expect((saved['unrelated_setting'] as Map)['enabled'], isTrue);
-    final String sanitizedBackup = await backupFile.readAsString();
+    final String sanitizedBackup = await backupFile().readAsString();
     expect(sanitizedBackup, isNot(contains('list-secret-uppercase')));
     expect(sanitizedBackup, isNot(contains('list-secret-lowercase')));
     expect(sanitizedBackup, isNot(contains('last-node-secret')));
@@ -116,7 +116,7 @@ void main() {
       ),
       'databroker_CallSign': 'N0CALL',
     });
-    await backupFile.writeAsString(original);
+    await backupFile().writeAsString(original);
     await Directory(
       '${supportDirectory.path}${Platform.pathSeparator}'
       'shared_preferences.backup.tmp',
@@ -127,16 +127,16 @@ void main() {
     });
 
     expect(await backupFile().exists(), isTrue);
-    expect(await backupFile.readAsString(), original);
+    expect(await backupFile().readAsString(), original);
   });
 
   test('leaves malformed backup data untouched', () async {
-    await backupFile.writeAsString('not valid JSON');
+    await backupFile().writeAsString('not valid JSON');
 
     await DataBroker.scrubAllStarNodeSecretsFromBackup(<String>{
       allStarNodesKey,
     });
 
-    expect(await backupFile.readAsString(), 'not valid JSON');
+    expect(await backupFile().readAsString(), 'not valid JSON');
   });
 }
