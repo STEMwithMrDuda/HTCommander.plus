@@ -70,6 +70,7 @@ class DataBroker {
     'AgentApiToken',
     'MailServerPassword',
     'EchoLinkPassword',
+    'EchoLinkProxyPassword',
     'WinlinkPassword',
     'AllStarWtToken',
     'AllStarPassword',
