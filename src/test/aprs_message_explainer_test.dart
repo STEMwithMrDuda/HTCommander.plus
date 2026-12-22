@@ -55,6 +55,15 @@ void main() {
       expect(explanation, contains('did not accept the message'));
     });
 
+    test('explains an iGate marker without treating it as a digipeater', () {
+      final packet = parse(':N0CALL   :Hello', path: ['WIDE1-1', 'qAR']);
+      final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
+
+      expect(explanation, contains('An iGate (Internet gateway) passes APRS packets'));
+      expect(explanation, contains('WIDE1-1'));
+      expect(explanation, isNot(contains('WIDE1-1 → qAR')));
+    });
+
     test('does not present Internet path markers as digipeaters', () {
       final packet = parse(':N0CALL   :Hello', path: ['TCPIP', 'qAR']);
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
