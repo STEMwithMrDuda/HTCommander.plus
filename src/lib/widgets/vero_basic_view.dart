@@ -39,6 +39,19 @@ import 'aprs_tab.dart';
 import 'tab_visibility.dart';
 import 'comms_tab.dart';
 
+/// Returns true only when the radio's complete NOAA transition state matches
+/// the settings requested by Plus. A write request alone is not confirmation.
+bool veroNoaaSettingsMatch(
+  RadioSettings? settings,
+  Map<String, int> expected,
+) =>
+    settings != null &&
+    settings.channelA == expected['channelA'] &&
+    settings.doubleChannel == expected['doubleChannel'] &&
+    settings.wxMode == expected['wxMode'] &&
+    settings.noaaCh == expected['noaaCh'];
+
+
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
@@ -2096,13 +2109,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'Settings',
       RadioSettings.fromJson,
     );
-    if (settings == null ||
-        settings.channelA != expected['channelA'] ||
-        settings.doubleChannel != expected['doubleChannel'] ||
-        settings.wxMode != expected['wxMode'] ||
-        settings.noaaCh != expected['noaaCh']) {
-      return;
-    }
+    if (!veroNoaaSettingsMatch(settings, expected)) return;
 
     final leaving = _pendingNoaaLeaving;
     _noaaWriteTimer?.cancel();

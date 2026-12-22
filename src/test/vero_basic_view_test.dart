@@ -7,8 +7,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/services/data_broker.dart';
 import 'package:htcommander/services/data_broker_client.dart';
 import 'package:htcommander/widgets/vero_basic_view.dart';
+import 'package:htcommander/models/radio_models.dart';
 
 void main() {
+  test('NOAA transition requires a complete matching radio readback', () {
+    const expected = <String, int>{
+      'channelA': 254,
+      'doubleChannel': 1,
+      'wxMode': 1,
+      'noaaCh': 4,
+    };
+    expect(
+      veroNoaaSettingsMatch(
+        const RadioSettings(
+          channelA: 254,
+          doubleChannel: 1,
+          wxMode: 1,
+          noaaCh: 4,
+        ),
+        expected,
+      ),
+      isTrue,
+    );
+    expect(
+      veroNoaaSettingsMatch(
+        const RadioSettings(
+          channelA: 254,
+          doubleChannel: 1,
+          wxMode: 1,
+          noaaCh: 3,
+        ),
+        expected,
+      ),
+      isFalse,
+    );
+    expect(veroNoaaSettingsMatch(null, expected), isFalse);
+  });
+
   test('bundled Plus HTML contains the initial screen and native bridge', () async {
     final html = await rootBundle.loadString(
       'assets/vero/vero-basic-radio.html',
