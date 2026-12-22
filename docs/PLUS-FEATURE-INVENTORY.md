@@ -1423,3 +1423,12 @@ These entries supersede older open-status notes above where the implementation h
 - **Approved launcher artwork:** the approved HTCommander.plus icon image is not present as a repository asset or available file in this session. The existing launcher configuration already points to `src/assets/images/AppIcon.png`; do not substitute a different image. Replace that asset and regenerate platform launcher icons once the exact approved image file is available.
 
 - **Latest code validation target:** Flutter CI run `51163844127` and Android Debug APK run `51163844142` are running against source commit `9a80d49927dfacb16f3cf9829f9002e54286d4a1`. Do not mark this source revision verified until both runs complete successfully.
+
+
+## Android field-test follow-up — VFO state and selection
+
+- A real-radio Android test reported that Classic connected and controlled the VR-N7500, while Plus displayed zero/blank A/B frequencies and appeared unable to tune or receive. Treat this as a confirmed field-test regression; do not describe Plus radio controls as hardware-verified.
+- The Plus state snapshot resolves keypad VFO slots using the regular channel-table length. The fixed A/B keypad slots (252/253) are now recognized even before that table is populated, allowing the existing settings-frequency fallback to populate the display.
+- Tapping an inactive A/B panel now dispatches the native `SwitchVfo` path through the existing bridge rather than changing only the WebView's local selection.
+- The Radio page now reports VFO vs memory mode from native settings and offers a direct Radio memories shortcut to the existing channel library, where saved channels can be loaded into A or B.
+- Added regression coverage for recognizing fixed keypad VFO slots before channel-table hydration and for the UI bridge/mode affordances. Android device/radio retest remains required; the report is the first real-device evidence of the integration issue.
