@@ -241,7 +241,10 @@ class BluetoothService {
   int _getNextDeviceId() {
     int deviceId = _startingDeviceId;
     while (_connectedRadios.containsKey(deviceId) ||
-        _classicConnections.containsKey(deviceId)) {
+        _classicConnections.containsKey(deviceId) ||
+        _radioInstances.containsKey(deviceId) ||
+        _radioAudioInstances.containsKey(deviceId) ||
+        _hostRadioDeviceId == deviceId) {
       deviceId++;
     }
     return deviceId;
