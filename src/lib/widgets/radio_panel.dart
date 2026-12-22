@@ -2149,6 +2149,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Future<void> _addAllStarNodeViaDialog() async {
     final AllStarNode? node = await showAllStarNodeDialog(context);
     if (node == null || !mounted) return;
+    final nodeMap = node.toMap(includeSecret: false);
+    if (_allStarNodes.any((saved) => _isSameAllStarNode(saved, nodeMap))) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('That AllStar node is already saved.'),
+      ));
+      return;
+    }
     if (!await _allStarNodeSecrets.save(node)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -2157,7 +2164,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       }
       return;
     }
-    final next = <Map<String, Object?>>[..._allStarNodes, node.toMap(includeSecret: false)];
+    final next = <Map<String, Object?>>[..._allStarNodes, nodeMap];
     if (!await _persistAllStarNodes(next)) {
       await _allStarNodeSecrets.remove(node);
     }
@@ -2180,6 +2187,25 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       existing: existing,
     );
     if (edited == null || !mounted) return;
+    final editedMap = edited.toMap(includeSecret: false);
+    var skippedOriginal = false;
+    var duplicateIdentity = false;
+    for (final saved in _allStarNodes) {
+      if (!skippedOriginal && _isSameAllStarNode(saved, node)) {
+        skippedOriginal = true;
+        continue;
+      }
+      if (_isSameAllStarNode(saved, editedMap)) {
+        duplicateIdentity = true;
+        break;
+      }
+    }
+    if (duplicateIdentity) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Another saved AllStar node already uses that connection.'),
+      ));
+      return;
+    }
     if (!await _allStarNodeSecrets.save(edited)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -2189,7 +2215,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return;
     }
     final next = _allStarNodes
-        .map((n) => _isSameAllStarNode(n, node) ? edited.toMap(includeSecret: false) : n)
+        .map((n) => _isSameAllStarNode(n, node) ? editedMap : n)
         .toList();
     final bool saved = await _persistAllStarNodes(next);
     if (!saved) {

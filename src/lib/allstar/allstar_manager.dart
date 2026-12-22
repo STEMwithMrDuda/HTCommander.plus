@@ -625,6 +625,10 @@ class AllStarManager {
   Future<void> _migrateLastNode() async {
     final Object? raw = _broker.getValueDynamic(0, lastAllStarNodeKey);
     if (raw is! Map) return;
+    // The secure-store operation yields to the event loop. Do not overwrite a
+    // newer last-connected node selected while that migration was in flight,
+    // and do not scrub its backup until the current record is confirmed.
+    final String sourceSnapshot = jsonEncode(raw);
     final AllStarNode legacyNode = AllStarNode.fromMap(raw);
     final AllStarNode? node =
         await _nodeSecrets.migrateAndHydrate(legacyNode);
@@ -632,6 +636,11 @@ class AllStarManager {
       _broker.logError(
         '[AllStar] Could not secure the saved last-node credential; preserving its legacy copy',
       );
+      return;
+    }
+    final Object? current = _broker.getValueDynamic(0, lastAllStarNodeKey);
+    if (current is! Map || jsonEncode(current) != sourceSnapshot) {
+      _reconcileRequested = true;
       return;
     }
     if (legacyNode.iaxSecret.isNotEmpty) {
