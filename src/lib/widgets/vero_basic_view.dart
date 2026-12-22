@@ -2072,11 +2072,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     _aprsBWriteTimer?.cancel();
     _aprsBWriteTimer = null;
-    _noaaWriteTimer?.cancel();
-    _noaaWriteTimer = null;
-    _pendingNoaaRadioKey = null;
-    _pendingNoaaExpected = null;
-    _pendingNoaaLeaving = false;
     _pendingAprsBChannelId = null;
     _pendingAprsBFrequencyHz = null;
     _aprsBWriteAcknowledged = false;
