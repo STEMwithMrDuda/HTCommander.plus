@@ -24,7 +24,8 @@ class RadioStatusBar extends StatefulWidget {
   State<RadioStatusBar> createState() => _RadioStatusBarState();
 }
 
-class _RadioStatusBarState extends State<RadioStatusBar> {
+class _RadioStatusBarState extends State<RadioStatusBar>
+    with WidgetsBindingObserver {
   // DataBroker client for subscriptions
   final DataBrokerClient _broker = DataBrokerClient();
 
@@ -79,6 +80,7 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _subscribeToDevice();
   }
 
@@ -94,7 +96,19 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
   }
 
   @override
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _stopPttPointer();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _stopPttPointer();
     _broker.dispose();
     super.dispose();
@@ -236,9 +250,13 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
             : enabled
                 ? theme.colorScheme.primary
                 : theme.colorScheme.surfaceContainerHigh;
-    final foreground = enabled
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.onSurfaceVariant;
+    final foreground = active
+        ? theme.colorScheme.onError
+        : draining
+            ? theme.colorScheme.onTertiaryContainer
+            : enabled
+                ? theme.colorScheme.onPrimary
+                : theme.colorScheme.onSurfaceVariant;
     return Tooltip(
       message: _pttReason,
       child: GestureDetector(
