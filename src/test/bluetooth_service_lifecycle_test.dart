@@ -12,6 +12,7 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final connectStarted = Completer<void>();
     final allowConnect = Completer<void>();
+    var connectCalls = 0;
     var disconnectCalls = 0;
 
     for (final channel in [
@@ -28,6 +29,7 @@ void main() {
       (call) async {
         switch (call.method) {
           case 'connect':
+            connectCalls++;
             if (!connectStarted.isCompleted) connectStarted.complete();
             await allowConnect.future;
             return true;
@@ -57,6 +59,13 @@ void main() {
       'Test radio',
     );
     await connectStarted.future.timeout(const Duration(seconds: 3));
+    // A second tap for the same in-flight Classic connection must not start
+    // another native handshake or return the reserved device ID as connected.
+    expect(
+      await service.connectToRadio('AA:BB:CC:DD:EE:FF', 'Test radio'),
+      isNull,
+    );
+    expect(connectCalls, 1);
 
     await service.dispose();
     allowConnect.complete();
