@@ -28,6 +28,8 @@ class PlatformFile {
 
   Future<Uint8List> readAsBytes() =>
       bytes == null ? _source.readAsBytes() : Future<Uint8List>.value(bytes!);
+
+  Future<int> length() async => size;
 }
 
 /// Legacy-shaped result; an empty native selection is represented by null.
@@ -75,6 +77,25 @@ class FilePicker {
       return PlatformFile._(file, bytes, size);
     }));
     return FilePickerResult(files);
+  }
+
+  static Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    bool withData = false,
+    int compressionQuality = 0,
+  }) async {
+    final result = await pickFiles(
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
+      type: type,
+      allowedExtensions: allowedExtensions,
+      withData: withData,
+      compressionQuality: compressionQuality,
+    );
+    return result?.files.single;
   }
 
   /// Legacy path return type. The 12.x API returns a Uri and requires bytes.
