@@ -107,10 +107,38 @@ class AllStarClient {
 
     late final Future<void> opening;
     opening = (() async {
-      await network.open();
-      _rxSub = network.datagramsIn.listen(_onDatagram);
-      _opened = true;
-      _setState(AllStarClientState.online);
+      try {
+        await network.open();
+        _rxSub = network.datagramsIn.listen(_onDatagram);
+        _opened = true;
+        _setState(AllStarClientState.online);
+      } catch (error, stackTrace) {
+        try {
+          await _rxSub?.cancel();
+        } catch (cleanupError) {
+          try {
+            _onDiagnostic?.call(
+              'AllStar partial open subscription cleanup failed: $cleanupError',
+            );
+          } catch (_) {}
+        } finally {
+          _rxSub = null;
+        }
+        _opened = false;
+        try {
+          _setState(AllStarClientState.offline);
+        } catch (_) {}
+        try {
+          await network.close();
+        } catch (cleanupError) {
+          try {
+            _onDiagnostic?.call(
+              'AllStar partial open transport cleanup failed: $cleanupError',
+            );
+          } catch (_) {}
+        }
+        Error.throwWithStackTrace(error, stackTrace);
+      }
     })().whenComplete(() {
       if (identical(_opening, opening)) _opening = null;
     });

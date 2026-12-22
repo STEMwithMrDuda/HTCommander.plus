@@ -41,6 +41,7 @@ class FakeIax2Network implements Iax2Network {
   Completer<void>? closeGate;
   int openCount = 0;
   int closeCount = 0;
+  Object? openError;
   bool opened = false;
 
   @override
@@ -50,6 +51,8 @@ class FakeIax2Network implements Iax2Network {
     if (gate != null) await gate.future;
     if (_in.isClosed) _in = StreamController<Iax2Datagram>.broadcast();
     opened = true;
+    final error = openError;
+    if (error != null) throw error;
   }
 
   @override
@@ -116,6 +119,24 @@ void main() {
 
   test('open moves to the online state', () async {
     await client.open();
+    expect(net.opened, isTrue);
+    expect(client.state, AllStarClientState.online);
+  });
+
+  test('failed open closes partial resources before a retry', () async {
+    net.openError = StateError('simulated partial open failure');
+
+    await expectLater(
+      client.open(),
+      throwsA(isA<StateError>()),
+    );
+    expect(net.closeCount, 1);
+    expect(net.opened, isFalse);
+    expect(client.state, AllStarClientState.offline);
+
+    net.openError = null;
+    await client.open();
+    expect(net.openCount, 2);
     expect(net.opened, isTrue);
     expect(client.state, AllStarClientState.online);
   });
