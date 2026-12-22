@@ -224,7 +224,9 @@ class FileTransferHandler {
     final connected = _connected(link.deviceId, link.radioMac);
     if (connected == null ||
         connected['DeviceId'] is! int ||
-        (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) {
+        !transmitPermissionEnabled(
+          _broker.getValueDynamic(0, 'AllowTransmit', 0),
+        )) {
       return false;
     }
     final id = connected['DeviceId'] as int;
