@@ -1161,3 +1161,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Latest CI run `50937853256` passed Flutter/Dart static analysis and the full Flutter test suite on the updated Android toolchain and the current stabilization fixes. Android debug APK compilation is still running; do not mark the Android build/release validation complete until the APK upload step succeeds.
 - Automated tests still do not replace physical VR-N7500/VERO radio checks or browser-hosted lifecycle verification.
+
+
+### Android debug build failure: file_picker 11.x plugin registration (2026-12-22)
+
+- **Classification: inherited third-party plugin defect exposed by the Android toolchain upgrade; P1 build blocker.** CI run `50937853256` passed static analysis and all tests, then failed `:app:compileDebugJavaWithJavac` because Flutter's generated registrant referenced `com.mr.flutter.plugin.filepicker.FilePickerPlugin`, but the class was absent. Resolved dependencies show `file_picker 11.0.3`. Upstream documents this exact AGP 9 + `android.builtInKotlin=false` registration failure in the frozen 11.x line; the fix is in 12.x. See the upstream changelog and issue. 
+- **Fix committed:** upgrade to `file_picker ^12.3.0` and adapt the app's four call sites to the federated API (`pickFile`/list return type and required `saveFile` bytes). Desktop save flows retain their existing copy/write behavior by creating an empty destination first, then writing the selected content. 
+- **Validation pending:** rerun analysis, full tests and Android debug APK build. Pay special attention to file selection and save behavior on Android, Windows/Linux/macOS and web. Sources: upstream changelog https://pub.dev/packages/file_picker/changelog and upstream issue https://github.com/vicajilau/flutter_file_picker/issues/2200.
