@@ -291,3 +291,5 @@ The user reviewed the installed Plus build and requested the following product/U
 - Extended `vero_bridge_message_test.dart` to cover positive integer frequency validation, explicit VFO selection and B-mode activation, memory-channel ID lookup, and the rule that the APRS memory cannot be loaded onto VFO A. This supplements the existing malformed-JSON/root-payload rejection tests.
 - Test commits: `429447e1d4ddd9015ea7ed13bb0a21a642da19cb`, `45a5c0d3ac5bbb948f69df57c070e0300de97530`, `49c28d81d2fe88f8a3e64905089a0cd539f5d229`.
 - CI must complete against the latest test commit before these tests are considered passed.
+
+- Additional assertion: loading the APRS memory onto VFO B remains valid and does not disable APRS mode.

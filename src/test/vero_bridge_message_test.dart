@@ -91,6 +91,17 @@ void main() {
       expect(simplex.vfoIndex, 2);
       expect(simplex.dualChannel, 2);
 
+      final aprsOnB = resolveVeroChannelLoad(
+        requestedChannelId: 4,
+        requestedVfo: 'B',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(aprsOnB.isValid, isTrue);
+      expect(aprsOnB.channelIndex, 1);
+      expect(aprsOnB.vfoIndex, 2);
+      expect(aprsOnB.disableAprsMode, isFalse);
+
       final aprsOnA = resolveVeroChannelLoad(
         requestedChannelId: 4,
         requestedVfo: 'A',
