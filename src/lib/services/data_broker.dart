@@ -77,6 +77,12 @@ class DataBroker {
     'AllStarNodePassword',
   };
 
+  /// Secrets may only be loaded from persistent storage when an OS-native
+  /// secure store is available. Web sessions can still use in-memory values,
+  /// but must not read legacy plaintext browser preferences.
+  static bool _canLoadPersistedValue(String name) =>
+      !_secretKeys.contains(name) || SecretStore.isSupported;
+
   /// Singleton instance
   static final DataBroker _instance = DataBroker._internal();
 
@@ -452,8 +458,16 @@ class DataBroker {
           deviceId == 0 &&
           _role != DataBrokerRole.client &&
           (!_device0RemoteMode || HostBridge.isLocalOnlySetting(name))) {
-        if (_secretKeys.contains(name) && SecretStore.isSupported) {
-          _persistSecret(name, data);
+        if (_secretKeys.contains(name)) {
+          if (SecretStore.isSupported) {
+            _persistSecret(name, data);
+          } else {
+            // Never downgrade a credential to plaintext browser preferences.
+            // It remains available in memory for this session only.
+            debugPrint(
+              'DataBroker: secure storage unavailable; not persisting $name',
+            );
+          }
         } else if (_prefs != null) {
           _persistValue(name, data, allowEmpty: allowEmpty);
           // Keep a rolling on-disk backup (throttled to once an hour) so a
@@ -700,6 +714,7 @@ class DataBroker {
     // For device 0, try loading from SharedPreferences if not in memory
     if (deviceId == 0 &&
         broker._prefs != null &&
+        _canLoadPersistedValue(name) &&
         (!broker._device0RemoteMode || HostBridge.isLocalOnlySetting(name))) {
       final loadedValue = broker._loadPersistedValue<T>(name, defaultValue);
       if (loadedValue != null) {
@@ -728,6 +743,7 @@ class DataBroker {
     // For device 0, try loading from SharedPreferences if not in memory.
     if (deviceId == 0 &&
         broker._prefs != null &&
+        _canLoadPersistedValue(name) &&
         (!broker._device0RemoteMode || HostBridge.isLocalOnlySetting(name))) {
       final loadedValue = broker._loadPersistedValueDynamic(name);
       if (loadedValue != null) {
