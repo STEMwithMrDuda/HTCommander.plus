@@ -225,7 +225,7 @@ class AllStarNode {
     );
   }
 
-  /// A stable key used to identify this node (name + host + node number).
+  /// Legacy V1 secure-store identity; new credentials use the V2 endpoint identity.
   String get key => '$name|$host|$nodeNumber';
 
   /// Whether [other] refers to the same endpoint and authentication identity.

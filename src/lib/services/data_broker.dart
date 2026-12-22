@@ -219,7 +219,38 @@ class DataBroker {
       await rollback.rename(backup.path);
       return;
     }
+
     final currentContents = await backup.readAsString();
+    var currentIsValid = true;
+    try {
+      jsonDecode(currentContents);
+    } on FormatException {
+      currentIsValid = false;
+    }
+    if (!currentIsValid) {
+      final rollbackContents = await rollback.readAsString();
+      var rollbackIsValid = true;
+      try {
+        jsonDecode(rollbackContents);
+      } on FormatException {
+        rollbackIsValid = false;
+      }
+      if (rollbackIsValid) {
+        // Prefer the last valid copy if an interrupted replacement left a
+        // corrupt destination behind. The rollback remains recoverable if the
+        // final rename itself fails.
+        await backup.delete();
+        await rollback.rename(backup.path);
+      } else {
+        debugPrint(
+          'DataBroker: both preferences backup copies are invalid; retaining both for recovery',
+        );
+      }
+      return;
+    }
+
+    // The destination is a valid current backup. Mirror it into the rollback
+    // before deleting so a failed cleanup cannot retain stale plaintext.
     await rollback.writeAsString(currentContents, flush: true);
     await rollback.delete();
   }
