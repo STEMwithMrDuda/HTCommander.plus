@@ -17,18 +17,31 @@ typedef FileType = upstream.FileType;
 
 /// The subset of PlatformFile consumed by the existing application UI.
 class PlatformFile {
-  PlatformFile._(this._source, this.bytes, this.size);
+  PlatformFile._(this._source, this.bytes, this.size, this.name);
 
-  final upstream.PlatformFile _source;
+  /// Creates an in-memory file for deterministic picker tests.
+  @visibleForTesting
+  factory PlatformFile.forTesting({
+    required String name,
+    required int size,
+    required Uint8List bytes,
+  }) => PlatformFile._(null, bytes, size, name);
+
+  final upstream.PlatformFile? _source;
   final Uint8List? bytes;
   final int size;
+  final String name;
 
-  String get name => _source.name;
-  String? get path => _source.path;
-  String? get extension => _source.extension;
+  String? get path => _source?.path;
+  String? get extension => _source?.extension;
 
-  Future<Uint8List> readAsBytes() =>
-      bytes == null ? _source.readAsBytes() : Future<Uint8List>.value(bytes!);
+  Future<Uint8List> readAsBytes() async {
+    final cached = bytes;
+    if (cached != null) return cached;
+    final source = _source;
+    if (source == null) throw StateError('Test file has no byte payload');
+    return source.readAsBytes();
+  }
 
   Future<int> length() async => size;
 }
@@ -45,6 +58,13 @@ class FilePicker {
   @visibleForTesting
   static Future<String?> Function(String fileName, Uint8List bytes)?
       saveFileOverride;
+
+  /// Replaces native selection in widget tests without mocking plugin channels.
+  @visibleForTesting
+  static Future<FilePickerResult?> Function({
+    bool allowMultiple,
+    bool withData,
+  })? pickFilesOverride;
   static Future<FilePickerResult?> pickFiles({
     String? dialogTitle,
     String? initialDirectory,
@@ -54,6 +74,11 @@ class FilePicker {
     bool withData = false,
     int compressionQuality = 0,
   }) async {
+    final testOverride = pickFilesOverride;
+    if (testOverride != null) {
+      return testOverride(allowMultiple: allowMultiple, withData: withData);
+    }
+
     // Keep the platform-interface pickFiles path for compatibility with
     // existing test doubles and older platform implementations. The upstream
     // pickFile convenience method is not implemented by every legacy mock.
@@ -71,7 +96,7 @@ class FilePicker {
     final files = await Future.wait(selected.map((file) async {
       final bytes = withData ? await file.readAsBytes() : null;
       final size = await file.length();
-      return PlatformFile._(file, bytes, size);
+      return PlatformFile._(file, bytes, size, file.name);
     }));
     return FilePickerResult(files);
   }
