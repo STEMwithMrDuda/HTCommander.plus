@@ -67,6 +67,13 @@ bool isBundledVeroAssetUrl(
   }
 }
 
+/// Reads the radio's advertised medium-power capability from its Info snapshot.
+/// Missing/unknown capability is treated as unsupported so Plus never offers
+/// a power mode the radio has not confirmed it can use.
+@visibleForTesting
+bool supportsVeroMediumPower(Object? rawInfo) =>
+    rawInfo is Map && rawInfo['supportMediumPower'] == true;
+
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
@@ -721,6 +728,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'dualWatch': false,
         'scanning': false,
         'squelchLevel': 0,
+        'supportsMediumPower': false,
         'channels': <Object?>[],
         'transmitting': false,
         'weatherReports': <Object?>[],
@@ -741,6 +749,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
+    final supportsMediumPower = supportsVeroMediumPower(
+      _broker.getValueDynamic(widget.deviceId, 'Info'),
+    );
     final pttStatus = _modernPttStatusSnapshot();
     final settings = _broker.getJsonValue<RadioSettings>(
       widget.deviceId, 'Settings', RadioSettings.fromJson,
@@ -837,6 +848,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'dualWatch': settings?.doubleChannel != null && settings!.doubleChannel != 0,
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
+      'supportsMediumPower': supportsMediumPower,
       // VFO power is stored on each channel record: max=High, med=Medium,
       // neither=Low. A missing/fixed channel stays unavailable in Plus.
       'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),

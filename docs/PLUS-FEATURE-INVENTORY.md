@@ -1367,3 +1367,16 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - An explicit `RequestSelectTab` now unhides a user-hidden destination before selecting it. This prevents Plus actions (APRS compose, DTMF, map, SSTV, and other Classic handoffs) from selecting a tab that is absent and then dispatching a one-shot request to a lazy widget that never mounted.
 - Requests for tabs unavailable under the current platform, setup, or transmit permissions now show a clear explanation instead of silently queuing an impossible selection.
 - Added a navigation regression test covering a hidden APRS destination, selection, and the persisted visibility preference.
+
+
+## 2026-12-22 — Current navigation milestone verified
+
+- Flutter CI run `51158186292` and Android Debug APK run `51158186279` both completed successfully against exact commit `fc566ee982e0160a63074ee03d4684a0fdbfeb39`.
+- Retrieved the Android debug artifact and extracted the APK. SHA-256: `f577e2596e2238e38b2a1c63dd7c25515711621b692c3631680c1df2e2a41b9d`.
+- This verifies automated analysis/tests and APK compilation only. Android WebView rendering, screen layout, touch targets, and physical radio behavior still require device testing.
+
+## 2026-12-22 — Respect radio-reported medium-power capability
+
+- Plus now reads `supportMediumPower` from the connected radio's existing `Info` capability snapshot. Unknown or absent capability fails closed.
+- Power cycling offers Low/High only unless the radio explicitly reports Medium support; radios that report support retain Low/Medium/High. Existing per-channel power storage and native `WriteChannel` path are reused.
+- Added capability-helper tests and bundled-HTML assertions. Nominal wattage labels remain based on the VR-N7500 published output ratings, not live RF power measurements.

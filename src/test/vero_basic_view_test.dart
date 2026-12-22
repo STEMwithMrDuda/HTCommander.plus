@@ -7,6 +7,13 @@ import 'package:htcommander/services/data_broker_client.dart';
 import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
+  test('Plus power modes respect the radio-reported capability', () {
+    expect(supportsVeroMediumPower({'supportMediumPower': true}), isTrue);
+    expect(supportsVeroMediumPower({'supportMediumPower': false}), isFalse);
+    expect(supportsVeroMediumPower(<String, Object?>{}), isFalse);
+    expect(supportsVeroMediumPower(null), isFalse);
+  });
+
   test('Plus WebView trusts only the bundled local HTML asset', () {
     expect(
       isBundledVeroAssetUrl(
@@ -60,6 +67,8 @@ void main() {
     expect(html, contains('<section class="page active" id="page-home">'));
     expect(html, contains('<section class="page" id="page-radio">'));
     expect(html, contains('window.veroApplyNativeState=function(s)'));
+    expect(html, contains('s.supportsMediumPower'));
+    expect(html, contains('mediumPowerSupported?[0,1,2]:[0,2]'));
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('Content-Security-Policy'));
     expect(html, contains('connect-src \'none\''));
