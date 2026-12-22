@@ -1229,3 +1229,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - **Bluetooth disconnect race — remediation in source, CI pending:** Classic and BLE disconnect watchers now attach before the radio initialization handshake; initialization verifies the transport is still connected and still owned by the service before proceeding. Dedicated deterministic race tests and physical-device validation remain open.
 - **AllStar per-node IAX secret — P1 open:** `AllStarNode.toMap()` serializes the shared IAX secret, and that map is persisted in both `AllStarNodes` and `LastAllStarNode`. A complete migration must securely store each node secret under a stable opaque key, migrate both legacy snapshots, hydrate before reconnect/UI use, and retain recoverable legacy data until every secure write succeeds. This needs coordinated changes to node editing, DataBroker persistence, backup scrubbing, and auto-reconnect; a partial serialization-only change would break calls or leave plaintext copies behind.
+
+
+## 2026-12-22 — Bluetooth failure-state cleanup
+
+- Classic initialization catch path now removes stale registrations and disposes partially initialized resources.
+- Radio transport state/data subscriptions are retained, stream failures and closure transition the Radio to disconnected, and disposal cancels the subscriptions.
+- RadioAudio tears down after audio stream errors/closure; macOS Classic native EventChannel errors/closure emit disconnects and close per-address streams.
+- Validation pending: recent workflows were cancelled by newer pushes before test completion. The latest combined changes require a fresh completed CI run. Do not mark Bluetooth lifecycle remediation complete until analyzer/tests pass and targeted failure-injection tests are added.
