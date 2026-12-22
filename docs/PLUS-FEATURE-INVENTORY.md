@@ -354,9 +354,9 @@ A focused source audit identified the following integration constraints. These a
 - Task 1's producer audit confirms user messages, automatic ACKs, WXBOT requests and software beacons use the shared hardware-TNC queue for APRS-on-B. Firmware-originated position beacons are suppressed because they bypass that queue.
 - **Product boundary:** Plus remains single-radio. No Plus multi-radio controls or isolation requirement are added; Classic multi-radio behavior remains unchanged.
 - Preserve the distinction between queued work and a frame/PCM burst already handed to the radio. A started hardware-TNC frame is not treated as interruptible because no verified radio-level abort exists.
-- **Not claimed:** Physical-radio arbitration timing and firmware acceptance remain unverified. Automated execution of the newly added tests will be confirmed with the full CI run in Task 4.
+- **Not claimed:** Physical-radio arbitration timing and firmware acceptance remain unverified. The full Flutter CI suite subsequently passed on commit `514e2e4d4d0c2d570c16e9156eeda68fad655958` (Task 4 evidence below).
 
-**Execution evidence:** Run 50909737957 executed and passed the two named `radio_tnc_queue_test.dart` cases for queued APRS-on-B resuming after voice A reception and retaining the PTT interlock through fragment-ACK gaps. The current branch also contains later-added APRS arbitration tests that postdate commit `2986db9` and were not included in that run. Task 2 is therefore source-complete with partial test execution evidence, but final current-branch validation remains pending.
+**Execution evidence:** The complete Flutter suite passed on commit `514e2e4d4d0c2d570c16e9156eeda68fad655958` in CI run [50965324103](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50965324103): 2,339 passed, 5 skipped. This run includes the later APRS arbitration tests; physical-radio timing and firmware acceptance remain unverified.
 
 ### Task 3 — Complete weather/WXBOT lifecycle tests
 
@@ -365,9 +365,9 @@ A focused source audit identified the following integration constraints. These a
 - Added tests for automatic-request skip conditions: disabled scheduler, already-pending request, blank/invalid location, no APRS radio, transmit permission disabled, and radio locked for another use. Invalid time/report indexes remain covered by the request-builder tests.
 - Added reply-matching tests proving that only an incoming RF WXBOT message addressed to the local callsign clears the gate; APRS-IS copies, outgoing messages, unrelated senders/addressees, and missing local callsign do not.
 - Automatic requests remain RF-only. Manual requests retain RF-first behavior with APRS-IS used only when no usable RF path exists. No background service was introduced; the periodic scheduler remains in-process and timer-based.
-- **Execution evidence:** Focused tests were added but have not yet been executed in this environment. Task 4's current full CI run must execute and pass them before the pre-hardware checklist can be considered fully green.
+- **Execution evidence:** The complete Flutter suite passed on commit `514e2e4d4d0c2d570c16e9156eeda68fad655958` in CI run [50965324103](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50965324103): 2,339 passed, 5 skipped.
 
-**Completion evidence:** The lifecycle decision paths and listed regression cases are now covered in automated tests; execution is explicitly pending Task 4 CI.
+**Completion evidence:** The lifecycle decision paths and listed regression cases are covered in automated tests and were executed by the successful full-suite CI run above.
 
 **Pre-Task 4 product and wiring audit (2026-12-21):** Reviewed the current Plus WebView UI, its native bridge, radio/APRS/WXBOT state wiring, Home/Radio/APRS/Weather/Channels/Explore/Settings surfaces, and the Plus-versus-Classic boundaries against the agreed requirements. This was a source/product review, not a replacement for Task 4 CI or Task 6 phone runtime checks.
 
@@ -379,6 +379,10 @@ A focused source audit identified the following integration constraints. These a
 - **Validation boundary:** No full test suite, static analysis, Android build, or device smoke test was run as part of this review. Those checks remain in Tasks 4–6. No physical-radio behavior was tested.
 
 ### Task 4 — Run and obtain a fully green CI workflow
+
+**User phone smoke-test finding (2026-12-22):** The user installed the APK from Android CI run 51065351632. The app launches and defaults to Plus, and the Classic handoff is visible/available, but the Plus content area is blank. The user has not yet verified Classic functionality. This is a confirmed failure of Task 6's Plus-screen check; do not count the phone smoke test as passed.
+
+**Corrective source change (awaiting CI and phone retest):** Android Plus now opts into the official webview_flutter_android Hybrid Composition path instead of the default Texture Layer Hybrid Composition. The upstream package documents that the texture-based path has a SurfaceTexture rendering limitation and that Hybrid Composition avoids it, with a performance tradeoff. This is a targeted rendering compatibility fix consistent with the reported symptom, not a confirmed root cause until the user retests the new APK. The Android implementation package is now an explicit dependency. Current validation is tracked by Flutter CI run [51068564980](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51068564980) and Android build run [51068565019](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51068565019), both testing commit `1bbe2f35e9797149642921ac68f68cbe74b42e75`.
 
 - Run the complete workflow after Tasks 1–3 are complete.
 - Require dependency resolution, Flutter static analysis, the complete Flutter test suite, Android debug APK build, and artifact upload to succeed.
