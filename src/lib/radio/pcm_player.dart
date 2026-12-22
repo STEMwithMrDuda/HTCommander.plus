@@ -321,7 +321,13 @@ class _RefCountedPcmPlayer implements PcmPlayer {
       // has partially allocated its device. Release the underlying player
       // directly; the ref-counted owner release cannot do this while
       // [_deviceOpen] is still false.
-      _shared.setFeedCallback(null);
+      try {
+        _shared.setFeedCallback(null);
+      } catch (callbackError) {
+        debugPrint(
+          'PcmPlayer: failed to clear partial setup callback: $callbackError',
+        );
+      }
       try {
         await _shared.release();
       } catch (releaseError) {
