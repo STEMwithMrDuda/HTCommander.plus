@@ -1974,7 +1974,16 @@ class Radio implements FirmwareRadio {
     _vfoExitPending = false;
     _freqModeWasActive = false;
     _htStatusRadioRaw = null;
-    _transport?.disconnect();
+    // A disconnect event is delivered after the transport has already
+    // entered its disconnected state. Calling disconnect again from that
+    // callback can create an event loop in transports that publish every
+    // disconnect request. Only initiate teardown while a connection is still
+    // active or being established.
+    final transportState = _transport?.state;
+    if (transportState == TransportState.connected ||
+        transportState == TransportState.connecting) {
+      unawaited(_transport!.disconnect());
+    }
 
     // Clear data via broker
     _dispatch('Info', null);
