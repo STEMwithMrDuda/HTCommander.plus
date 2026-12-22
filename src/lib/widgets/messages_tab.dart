@@ -266,6 +266,11 @@ class _MessagesTabState extends State<MessagesTab> {
               icon: const Icon(Icons.outbox_outlined, size: 18),
               label: const Text('Outbox and delivery'),
             ),
+            OutlinedButton.icon(
+              onPressed: () => _openTab('APRS'),
+              icon: const Icon(Icons.history, size: 18),
+              label: const Text('Message history'),
+            ),
           ],
         ),
         _actionCard(

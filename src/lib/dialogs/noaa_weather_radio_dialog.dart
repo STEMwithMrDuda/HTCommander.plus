@@ -23,11 +23,15 @@ const List<({String frequency, String label})> _noaaChannels = [
 ];
 const String _restoreKey = 'PlusNoaaRestoreByRadio';
 
+bool _noaaDialogOpen = false;
+
 Future<void> showNoaaWeatherRadioDialog(BuildContext context, {required int deviceId}) {
+  if (_noaaDialogOpen) return Future<void>.value();
+  _noaaDialogOpen = true;
   return showDialog<void>(
     context: context,
     builder: (context) => _NoaaWeatherRadioDialog(deviceId: deviceId),
-  );
+  ).whenComplete(() => _noaaDialogOpen = false);
 }
 
 class _NoaaWeatherRadioDialog extends StatefulWidget {

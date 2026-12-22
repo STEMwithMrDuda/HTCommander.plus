@@ -463,7 +463,7 @@ class _HomeTabState extends State<HomeTab>
                 FilledButton.tonal(
                   onPressed: () {
                     _broker.dispatch(deviceId: 0, name: 'MainSelectTab', data: 'Radio', store: false);
-                    _broker.dispatch(deviceId: 0, name: 'OpenNoaaWeatherDialog', data: true, store: false);
+                    _broker.dispatch(deviceId: 0, name: 'OpenNoaaWeatherDialog', data: true, store: true);
                   },
                   child: const Text('Listen'),
                 ),

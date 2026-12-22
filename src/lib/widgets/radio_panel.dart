@@ -186,8 +186,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       deviceId: 0,
       name: 'OpenNoaaWeatherDialog',
       callback: (_, _, data) {
-        if (data == true && mounted && widget.deviceId > 0) {
+        if (data != true || !mounted) return;
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'OpenNoaaWeatherDialog',
+          data: false,
+          store: true,
+        );
+        if (widget.deviceId > 0) {
           showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Connect a supported radio before listening to NOAA Weather Radio.')),
+          );
         }
       },
     );
@@ -257,8 +268,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         deviceId: 0,
         name: 'OpenNoaaWeatherDialog',
         callback: (_, _, data) {
-          if (data == true && mounted && widget.deviceId > 0) {
+          if (data != true || !mounted) return;
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'OpenNoaaWeatherDialog',
+            data: false,
+            store: true,
+          );
+          if (widget.deviceId > 0) {
             showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Connect a supported radio before listening to NOAA Weather Radio.')),
+            );
           }
         },
       );
