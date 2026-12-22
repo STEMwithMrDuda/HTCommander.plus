@@ -1052,3 +1052,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### WXBOT test timezone determinism (2026-12-22)
 
 - The prior full-suite run also found one independent test-only timezone mismatch: the WXBOT pending-deadline test compared a UTC `DateTime` with a local-time `DateTime` created from epoch milliseconds. Updated the fixture to construct the expected timestamp with `isUtc: true`, making the assertion deterministic across runner timezones. No runtime behavior change.
+
+
+### CI dependency reproducibility improvement (2026-12-22)
+
+- Pinned Flutter CI to the exact stable toolchain already observed in the passing-analysis environment: Flutter 3.50.4 / Dart 3.14.4, rather than floating `stable` on every run.
+- Added a CI artifact containing the resolved `src/pubspec.lock` after `flutter pub get`, and updated `.gitignore` to permit committing the lockfile. Next step is to retrieve the artifact from a completed run, review the dependency graph, and commit the lockfile so dependency versions are reproducible across CI and developer machines.
+- **Status:** workflow change committed; lockfile artifact and lockfile commit pending. This does not by itself resolve the prior widget-test fixture failures.
