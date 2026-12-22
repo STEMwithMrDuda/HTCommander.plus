@@ -326,7 +326,9 @@ Future<int?> _connectToRadioClassicImpl(
         service._connectingClassicTokens[deviceId],
         connectionToken,
       );
-      service._classicConnections.remove(deviceId);
+      if (attemptStillOwned) {
+        service._classicConnections.remove(deviceId);
+      }
       if (attemptStillOwned &&
           !service._disposed &&
           generation == service._lifecycleGeneration) {
@@ -502,7 +504,9 @@ Future<int?> _connectToRadioClassicImpl(
       service._connectingClassicTokens[deviceId],
       connectionToken,
     );
-    service._classicConnections.remove(deviceId);
+    if (attemptStillOwned) {
+      service._classicConnections.remove(deviceId);
+    }
     if (attemptStillOwned &&
         !service._disposed &&
         generation == service._lifecycleGeneration) {
