@@ -7,6 +7,21 @@ import 'package:htcommander/services/data_broker_client.dart';
 import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
+  test('Plus Talk Around is limited to supported memory channels', () {
+    expect(
+      isVeroTalkAroundAvailable(isMemoryChannel: true, channelName: 'Local'),
+      isTrue,
+    );
+    expect(
+      isVeroTalkAroundAvailable(isMemoryChannel: false, channelName: 'Local'),
+      isFalse,
+    );
+    expect(
+      isVeroTalkAroundAvailable(isMemoryChannel: true, channelName: 'APRS'),
+      isFalse,
+    );
+  });
+
   test('Plus power modes respect the radio-reported capability', () {
     expect(supportsVeroMediumPower({'supportMediumPower': true}), isTrue);
     expect(supportsVeroMediumPower({'supportMediumPower': false}), isFalse);
@@ -69,6 +84,9 @@ void main() {
     expect(html, contains('window.veroApplyNativeState=function(s)'));
     expect(html, contains('s.supportsMediumPower'));
     expect(html, contains('mediumPowerSupported?[0,1,2]:[0,2]'));
+    expect(html, contains('id="talkAroundA"'));
+    expect(html, contains('id="talkAroundB"'));
+    expect(html, contains("send('setTalkAround',{vfo:v,enabled:!talkAroundState[v]})"));
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('Content-Security-Policy'));
     expect(html, contains('connect-src \'none\''));

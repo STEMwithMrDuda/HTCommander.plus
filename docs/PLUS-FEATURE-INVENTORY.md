@@ -1380,3 +1380,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Plus now reads `supportMediumPower` from the connected radio's existing `Info` capability snapshot. Unknown or absent capability fails closed.
 - Power cycling offers Low/High only unless the radio explicitly reports Medium support; radios that report support retain Low/Medium/High. Existing per-channel power storage and native `WriteChannel` path are reused.
 - Added capability-helper tests and bundled-HTML assertions. Nominal wattage labels remain based on the VR-N7500 published output ratings, not live RF power measurements.
+
+
+## 2026-12-22 — Talk Around exposed in Plus VFO controls
+
+- Added per-VFO Talk Around controls for loaded memory channels, reusing the existing `RadioChannelInfo.talkAround` model field and Classic `WriteChannel` event path. No duplicate protocol implementation was introduced.
+- The control is disabled for temporary keypad VFO slots and the APRS channel. The native bridge revalidates the channel before writing, so the HTML cannot bypass those constraints.
+- Added availability-helper tests and bundled-HTML bridge assertions. Hardware behavior still requires confirmation on a connected VR-N7500.

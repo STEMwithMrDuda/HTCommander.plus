@@ -314,7 +314,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
    <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
     <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
-    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
+    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span><button class="small vfo-talkaround" id="talkAroundA" onclick="event.stopPropagation();toggleTalkAround('A')" disabled>TA —</button></div>
     <div class="vfo-inline-tuning">
      <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" onclick="event.stopPropagation()" placeholder="146.520"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="event.stopPropagation();openKeypadFor('A',true)">⌗</button></div>
      <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onfocus="selectVFO('A')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
@@ -324,7 +324,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
     <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
     <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();selectVFO('B');setAprsDefaultFrequency()">Set to default frequency</button></div>
-    <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
+    <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span><button class="small vfo-talkaround" id="talkAroundB" onclick="event.stopPropagation();toggleTalkAround('B')" disabled>TA —</button></div>
     <div class="vfo-inline-tuning">
      <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" onfocus="selectVFO('B')" onclick="event.stopPropagation()" placeholder="446.000"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="event.stopPropagation();openKeypadFor('B',true)">⌗</button></div>
      <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onfocus="selectVFO('B')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
@@ -716,6 +716,10 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.supportsMediumPower!==undefined)mediumPowerSupported=!!s.supportsMediumPower;
+    if(s.talkAroundA!==undefined)talkAroundState.A=!!s.talkAroundA;
+    if(s.talkAroundB!==undefined)talkAroundState.B=!!s.talkAroundB;
+    if(s.talkAroundAvailableA!==undefined)talkAroundAvailable.A=!!s.talkAroundAvailableA;
+    if(s.talkAroundAvailableB!==undefined)talkAroundAvailable.B=!!s.talkAroundAvailableB;
     updateRadio();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
@@ -1180,11 +1184,16 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     send('saveAprsDefaultFrequencySetting',{freqHz:Math.round(value*1000000)});
   };
   window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.toggleTalkAround=function(v){
+    if(!talkAroundAvailable[v]){toast('Talk-around is available for loaded memory channels only.');return;}
+    send('setTalkAround',{vfo:v,enabled:!talkAroundState[v]});
+  };
   window.toggleScan=function(){send('scan',{enabled:!scanOn});};
   window.setSquelch=function(value){const level=Number(value);if(!Number.isInteger(level)||level<0||level>15)return;send('squelch',{level});};
   window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
   let mediumPowerSupported=false;
+  const talkAroundState={A:false,B:false},talkAroundAvailable={A:false,B:false};
   const originalUpdateRadio=window.updateRadio;
   window.updateRadio=function(){
     tx=aprsOnB?'A':selected;originalUpdateRadio();
@@ -1199,6 +1208,12 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       }else{
         button.disabled=true;button.innerHTML='—<small>Unavailable</small>';
         meta.textContent='Power requires a loaded memory channel';
+      }
+      const talkButton=$('talkAround'+v);
+      if(talkButton){
+        talkButton.disabled=!talkAroundAvailable[v];
+        talkButton.textContent='TA '+(talkAroundState[v]?'On':'Off');
+        talkButton.classList.toggle('primary',talkAroundState[v]);
       }
     }
     renderPttState();

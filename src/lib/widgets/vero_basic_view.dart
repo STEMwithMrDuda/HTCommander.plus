@@ -74,6 +74,16 @@ bool isBundledVeroAssetUrl(
 bool supportsVeroMediumPower(Object? rawInfo) =>
     rawInfo is Map && rawInfo['supportMediumPower'] == true;
 
+/// Talk-around is a per-memory-channel setting. Do not offer the edit on
+/// temporary keypad VFO slots or the APRS channel, where changing repeater
+/// offset behavior is not a useful Plus action.
+@visibleForTesting
+bool isVeroTalkAroundAvailable({
+  required bool isMemoryChannel,
+  required String channelName,
+}) =>
+    isMemoryChannel && channelName.trim().toUpperCase() != 'APRS';
+
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
@@ -729,6 +739,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'scanning': false,
         'squelchLevel': 0,
         'supportsMediumPower': false,
+        'talkAroundA': false,
+        'talkAroundB': false,
+        'talkAroundAvailableA': false,
+        'talkAroundAvailableB': false,
         'channels': <Object?>[],
         'transmitting': false,
         'weatherReports': <Object?>[],
@@ -779,6 +793,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
     final channelAIndex = settings?.channelA ?? -1;
     final channelBIndex = settings?.channelB ?? -1;
+    final aIsMemoryChannel = channelAIndex >= 0 && channelAIndex < channels.length;
+    final bIsMemoryChannel = channelBIndex >= 0 && channelBIndex < channels.length;
     final a = settings == null
         ? null
         : (isVfoSlot(channelAIndex)
@@ -855,6 +871,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'powerB': b == null ? null : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
       'powerFixedA': a?.fixedTxPower ?? false,
       'powerFixedB': b?.fixedTxPower ?? false,
+      'talkAroundA': a?.talkAround ?? false,
+      'talkAroundB': b?.talkAround ?? false,
+      'talkAroundAvailableA': isVeroTalkAroundAvailable(
+        isMemoryChannel: aIsMemoryChannel,
+        channelName: a?.name ?? '',
+      ),
+      'talkAroundAvailableB': isVeroTalkAroundAvailable(
+        isMemoryChannel: bIsMemoryChannel,
+        channelName: b?.name ?? '',
+      ),
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
@@ -2032,6 +2058,35 @@ class _VeroBasicViewState extends State<VeroBasicView> {
               txAtMaxPower: level == 2,
               txAtMedPower: level == 1,
             ),
+            store: false,
+          );
+          break;
+        case 'setTalkAround':
+          final settings = _broker.getJsonValue<RadioSettings>(
+            widget.deviceId, 'Settings', RadioSettings.fromJson,
+          );
+          final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+          );
+          if (settings == null || channels == null) return;
+          final vfoB = data['vfo'] == 'B';
+          final channelIndex = vfoB ? settings.channelB : settings.channelA;
+          if (channelIndex < 0 || channelIndex >= channels.length) {
+            _showMessage('Talk-around is available for loaded memory channels only.');
+            return;
+          }
+          final channel = channels[channelIndex];
+          if (!isVeroTalkAroundAvailable(
+            isMemoryChannel: true,
+            channelName: channel.name,
+          )) {
+            _showMessage('Talk-around is unavailable on the APRS channel.');
+            return;
+          }
+          _broker.dispatch(
+            deviceId: widget.deviceId,
+            name: 'WriteChannel',
+            data: channel.copyWith(talkAround: data['enabled'] == true),
             store: false,
           );
           break;
