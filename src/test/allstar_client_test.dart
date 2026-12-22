@@ -149,6 +149,23 @@ void main() {
     expect(client.state, AllStarClientState.offline);
   });
 
+  test('concurrent close requests share one network teardown', () async {
+    await client.open();
+    final gate = Completer<void>();
+    net.closeGate = gate;
+
+    final first = client.close();
+    final second = client.close();
+    expect(net.closeCount, 1);
+
+    gate.complete();
+    await Future.wait([first, second]);
+
+    expect(net.closeCount, 1);
+    expect(net.opened, isFalse);
+    expect(client.state, AllStarClientState.offline);
+  });
+
   test('open requested during close starts after teardown completes', () async {
     await client.open();
     final gate = Completer<void>();
