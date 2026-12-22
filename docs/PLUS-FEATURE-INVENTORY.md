@@ -1083,3 +1083,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### MeshCore channel secret persistence verification (2026-12-22)
 
 - Inspected `MeshCoreManager` snapshot load/save and channel publishing. Persisted `MeshCoreChannels` snapshots contain only index, name, key, and kind; they do not contain the channel `secret`. The secret is returned only by an explicit `MeshCoreChannelDetails` request. Removed MeshCore from the outstanding persisted-secret migration list; keep the current non-persistence behavior as a security invariant.
+
+
+### GPS position-update transmit gate — newly identified (2026-12-22)
+
+- **Severity: High / P1 candidate; inherited upstream behavior.** `Radio._onGpsDataReceived` forwards enabled serial/manual/phone GPS fixes to the radio with `setPosition()` but does not check the global `AllowTransmit` permission or an active radio operation lock. The firmware BSS settings include automatic location-sharing/beacon controls, so updating the radio's position may lead to an RF beacon even while app-level transmission is disabled or another operation owns the radio.
+- The raw GATT bridge guard already blocks `SET_POSITION` while a lock is active, but the direct `Radio.setPosition()` path remains unguarded. Add a central permission/lock guard to `setPosition`, make `_onGpsDataReceived` avoid reporting a successful send when blocked, and add regression tests for disabled permission and active lock. Keep open until validated.
