@@ -393,6 +393,10 @@ class BluetoothService {
         radio.dispose();
       }
       _connectedRadios.remove(deviceId);
+      // The volume listener is installed before the socket handshake. If
+      // connection fails, remove it so a retry does not accumulate duplicate
+      // callbacks on this long-lived service broker.
+      _broker.unsubscribe(0, 'OutputVolume');
       if (identical(_hostTransport, transport)) {
         _hostTransport = null;
         DataBroker.onDevice0Write = null;
