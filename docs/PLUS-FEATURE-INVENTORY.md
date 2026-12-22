@@ -1289,3 +1289,13 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Hardened the inherited HamLib WAV reader without changing its public read result: RIFF and chunk extents are checked, odd-chunk padding is honored, fmt/data ordering is handled, and PCM format/channel/sample-rate/bit-depth/byte-rate/block-align metadata is validated before decoding.
 - Added 64 MiB input and 16 Mi-frame output limits, retained PCM8/PCM16 support and multichannel-to-mono down-mixing, and added malformed-file, compatibility, conversion and size-limit regression tests.
 - This is source-level hardening; analyzer, test-suite and Android build verification must complete against the commit containing this change.
+
+
+## 2026-12-22 — Plus compact navigation follow-up
+
+- Reduced the phone header, persistent VFO strip, horizontal page gutters, and bottom navigation height; the Settings cog remains in the header and was removed from the bottom destinations.
+- Centered the persistent PTT button in the bottom bar. A follow-up reserves horizontal space beside the center button so the adjacent Channels/APRS navigation targets do not sit underneath it.
+- Updated the bundled-HTML regression test to assert the current compact layout, centered PTT, retained header Settings action, and absence of Settings from the bottom navigation. The earlier Flutter CI failure on source commit `23db75496a4ec0af176dcfe163a83fe6eb49084c` was this stale test still requiring Settings in the bottom bar; analyzer passed and Android APK build passed on that SHA.
+- Follow-up source commits: layout `23db75496a4ec0af176dcfe163a83fe6eb49084c`, PTT navigation spacing `8eaed3b829eb4a50dce1a32efe00599749dda922`, regression assertions `a0aefeca752d43798a7da9d941ded0609ce09350`, escaped-string correction `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f`.
+- CI is now running against exact source/test commit `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f`: Flutter CI run `51128907159`; Android Debug APK run `51128906997`. Results pending.
+- Physical-device visual review remains open; CSS/source assertions cannot confirm actual layout across Android screen sizes or touch targets.
