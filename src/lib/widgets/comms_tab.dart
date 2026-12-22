@@ -2503,6 +2503,7 @@ class _CommsTabState extends State<CommsTab>
       if (!_pttForwarding) return;
       _pttForwarding = false;
       _releasePttHold();
+      _publishModernPttStatus();
       if (widget.pttServiceOnly) unawaited(_stopPttMic());
     });
   }
