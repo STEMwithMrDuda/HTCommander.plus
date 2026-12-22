@@ -253,6 +253,23 @@ class AprsHandler {
     return -1;
   }
 
+  /// NOAA is a receive-only tuner mode. Do not let an RF APRS outbox
+  /// operation retune or transmit through a radio while its VFO A is in
+  /// reserved weather mode (254 and above).
+  bool _isNoaaReceiveMode(int radioDeviceId) {
+    final settings = _broker.getValueDynamic(radioDeviceId, 'Settings');
+    if (settings is Map) {
+      final channelA = settings['channelA'] ?? settings['ChannelA'];
+      if (channelA is num && channelA >= 254) return true;
+    }
+    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus');
+    if (status is Map) {
+      final channel = status['currChId'] ?? status['CurrChId'];
+      if (channel is num && channel >= 254) return true;
+    }
+    return false;
+  }
+
   /// Whether [radioDeviceId] is locked in APRSSat mode (tracking an APRS
   /// satellite via VFO A), in which case all its traffic is treated as APRS.
   bool _isRadioInAprsSatMode(int radioDeviceId) {
@@ -374,6 +391,7 @@ class AprsHandler {
           : id != message.radioDeviceId) {
         continue;
       }
+      if (_isNoaaReceiveMode(id)) continue;
       final lock = _broker.getValueDynamic(id, 'LockState', null);
       if (lock is Map && (lock['isLocked'] ?? lock['IsLocked']) == true &&
           !const ['Digipeater', 'APRSSat'].contains(lock['usage'] ?? lock['Usage'])) {
