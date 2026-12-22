@@ -131,3 +131,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **New P1 security finding and mitigation:** `AllStarNodes` contained embedded IAX secrets but was not classified as a secret by the host bridge, so its full value could be included in hosted-browser settings sync. Added explicit host-only secret classification and a regression test. Typed secure at-rest migration for the embedded node secrets remains open.
+
+
+- **GPS/position TX safety:** identified that GPS sharing could call `Radio.setPosition()` without checking global transmit permission or an active radio lock. Added guards in both the GPS event path and the public radio method, added `SET_POSITION` to the raw-command transmit gate, and added regression tests. CI validation pending.
