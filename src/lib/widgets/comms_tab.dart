@@ -204,7 +204,7 @@ class _CommsTabState extends State<CommsTab>
   /// True while the PTT button is held down and the microphone is streaming.
   bool _pttActive = false;
   bool _modernPttHeld = false;
-  bool _aprsTncTransmitActive = false;
+  bool _radioTncTransmitActive = false;
   int _pttHeldRadioDeviceId = -1;
 
   /// True while captured microphone audio should still be forwarded to the
@@ -310,8 +310,8 @@ class _CommsTabState extends State<CommsTab>
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
-      name: 'AprsRadioTxState',
-      callback: _onAprsRadioTxStateChanged,
+      name: 'RadioTncTxState',
+      callback: _onRadioTncTxStateChanged,
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
@@ -485,7 +485,7 @@ class _CommsTabState extends State<CommsTab>
 
     // Initialize from current broker values.
     _currentRadioDeviceId = _resolveCurrentRadioId();
-    _loadAprsTncTransmitState();
+    _loadRadioTncTransmitState();
     _echoLinkInQso =
         _broker.getValue<String>(echoLinkDeviceId, 'State') == 'Connected';
     _echoLinkStationInfo =
@@ -2401,7 +2401,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_audioEnabled) return 'Enable radio audio to use PTT.';
     if (_isRadioLocked) return 'The radio is busy with another feature.';
     if (_aprsTncTransmitActive) {
-      return 'An APRS packet is transmitting. Wait for it to finish.';
+      return 'A radio data transmission is in progress. Wait for it to finish.';
     }
     if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
