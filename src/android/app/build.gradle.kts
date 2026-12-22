@@ -35,9 +35,9 @@ android {
         applicationId = "com.meshcentral.htcommander"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // Firebase Cloud Messaging (firebase_messaging) requires a minimum of
-        // API 23, so raise it above Flutter's default when needed.
-        minSdk = maxOf(23, flutter.minSdkVersion)
+        // flutter_secure_storage 11.x requires API 24. Flutter 3.35+ also
+        // defaults to API 24, but keep the minimum explicit for older SDKs.
+        minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
