@@ -217,6 +217,14 @@ class DataBroker {
     );
   }
 
+  static bool _isValidPreferencesBackup(String contents) {
+    try {
+      return jsonDecode(contents) is Map;
+    } on FormatException {
+      return false;
+    }
+  }
+
   /// Recovers or clears a rollback copy left behind by an interrupted
   /// replacement. When a current backup exists, copy its contents over the
   /// rollback first so a failed delete cannot leave stale plaintext secrets.
@@ -229,21 +237,9 @@ class DataBroker {
     }
 
     final currentContents = await backup.readAsString();
-    var currentIsValid = true;
-    try {
-      jsonDecode(currentContents);
-    } on FormatException {
-      currentIsValid = false;
-    }
-    if (!currentIsValid) {
+    if (!_isValidPreferencesBackup(currentContents)) {
       final rollbackContents = await rollback.readAsString();
-      var rollbackIsValid = true;
-      try {
-        jsonDecode(rollbackContents);
-      } on FormatException {
-        rollbackIsValid = false;
-      }
-      if (rollbackIsValid) {
+      if (_isValidPreferencesBackup(rollbackContents)) {
         // Prefer the last valid copy if an interrupted replacement left a
         // corrupt destination behind. The rollback remains recoverable if the
         // final rename itself fails.
