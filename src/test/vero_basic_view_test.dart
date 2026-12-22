@@ -20,6 +20,11 @@ void main() {
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
     expect(html, contains("data-page=\"radio\""));
+    expect(html, contains('id="page-settings"'));
+    expect(html, contains('id="themeSelect"'));
+    expect(html, contains('overflow-x:auto'));
+    expect(html, contains('data-page="settings"'));
+    expect(html, contains("go('settings')"));
   });
 
   testWidgets('Plus requests cached APRS history without a connected radio', (
