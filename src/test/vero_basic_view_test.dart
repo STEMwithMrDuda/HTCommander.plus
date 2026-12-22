@@ -25,6 +25,7 @@ void main() {
     expect(html, contains('overflow-x:auto'));
     expect(html, contains("function fmt(n){return Number(n).toFixed(5)"));
     expect(html, contains("fmt(hz/1000000)"));
+    expect(html, contains('fmt(s.aprsDefaultFrequency)'));
     expect(html, contains('data-page="settings"'));
     expect(html, contains("go('settings')"));
   });
