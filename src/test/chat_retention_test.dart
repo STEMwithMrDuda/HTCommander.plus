@@ -14,7 +14,12 @@ import 'package:htcommander/dialogs/stored_history_dialog.dart';
 import 'package:htcommander/services/data_broker_client.dart';
 
 void main() {
-  setUp(DataBroker.reset);
+  setUp(() {
+    DataBroker.reset();
+    // Composer visibility now follows the fail-closed transmit permission.
+    // These UI tests exercise composing, so opt in explicitly.
+    DataBroker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+  });
   tearDown(DataBroker.reset);
 
   Widget app(Widget child) => MaterialApp(
