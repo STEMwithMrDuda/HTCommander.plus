@@ -1345,3 +1345,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Replaced the absolutely centered, overlapping PTT overlay with a dedicated navigation slot between Channels/FM and APRS. The PTT control remains a large, reachable touch target without covering a page destination.
 - Increased page-navigation icon size and tightened the bottom bar's vertical footprint. The bar remains horizontally scrollable when optional FM navigation or the Classic destination needs additional width.
 - Source-level layout changes only; visual/touch validation on physical Android devices remains required.
+
+
+- **Responsive PTT placement correction:** the same PTT control now moves into the dedicated bottom-bar slot only when the mobile navigation is active. On wide/fine-pointer layouts it returns to the Radio controls card, so hiding the mobile navigation cannot also hide PTT.
