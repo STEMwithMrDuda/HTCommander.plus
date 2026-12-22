@@ -1149,7 +1149,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   void _switchToVfo(int vfoIndex) {
     if (widget.deviceId <= 0) return;
     if (!_isDualChannel) return;
-    if (_selectedVfo == vfoIndex) return;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'SwitchVfo',
