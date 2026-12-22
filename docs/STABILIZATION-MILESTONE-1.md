@@ -240,3 +240,13 @@ The user reviewed the installed Plus build and requested the following product/U
 - Commit: `4a81b0bab4ad58886c4c1c2331222d23f20cfda5`.
 - Remaining APRS work: add real position/beacon settings entry points using the APRS tab's existing beacon dialog, and implement an email gateway guided composer only after validating service/gateway configuration. Do not claim email or Winlink sending is implemented in Plus yet.
 - Channel library remains the next larger feature. The existing bridge already supports the `tune` action through `tuneVfoFrequency` and existing radio channel loads through `loadChannel`; a real Save action must be built around the upstream channel write/add flow and must not be browser-only persistence.
+
+
+### Starter channel implementation — 2026-12-22
+- Added a starter-channel section to the Plus Channels page with two initial US FM simplex calling presets: 2 m (146.520 MHz) and 70 cm (446.000 MHz). These are deliberately a small first set, not a claimed complete channel plan. SSTV, APRS-default, regional variants, repeaters and receive-only NOAA remain separate follow-up work; NOAA must remain gated by the radio's reported capability.
+- Each starter preset now has direct Tune A and Tune B actions using the existing validated `tune` bridge command and native VFO selection. These are frequency tunes, not fake saved radio memories.
+- Added Save to radio. The bridge checks reported radio memory capacity, finds an unused slot, constructs an FM channel proposal and opens HTCommander's existing native `showRadioChannelDialog`; the established editor performs the confirmed `WriteChannel`. It does not save to browser local storage.
+- Initial render was explicitly wired to populate the starter list, and the removed band-plan renderer is no longer initialized.
+- Commits: `f2c20e6675f9986b4af6c41dd3a6e2da3221a834`, `bf09bd9d0938ee32d44d8395fdff451f13dab21b`, `0122ca74b2ad2485e3bf6f5abbd65759b95c1004`, `5625d637e9b98de0ad0a49e74157e7bd3d32ab0e`, `44c3467f3086f7cf0ec48158a430071b57310b79`.
+- Verification pending against the latest commit. The initial CI runs for intermediate commits were cancelled by subsequent pushes; only runs associated with the current head can validate this work.
+- Before expanding presets: verify frequency support using the connected radio's reported ranges, verify memory slot indexing against representative radio firmware/readback, and add a user-visible region selector rather than assuming US presets for all installations. Confirm whether the current VERO hardware supports both bands/modes and do not imply transmit authorization.
