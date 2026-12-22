@@ -68,7 +68,7 @@ class DartIoIax2Network implements Iax2Network {
   /// addresses, DNS failures). Wired by the manager to the Debug tab.
   void Function(String message)? onDiagnostic;
 
-  final StreamController<Iax2Datagram> _in =
+  StreamController<Iax2Datagram> _in =
       StreamController<Iax2Datagram>.broadcast();
 
   @override
@@ -77,6 +77,12 @@ class DartIoIax2Network implements Iax2Network {
   @override
   Future<void> open({int bindPort = 0}) async {
     if (_sockets.isNotEmpty) return;
+    // close() ends the previous broadcast stream. AllStar supports going
+    // offline and online again in one app session, so create a fresh stream
+    // before binding sockets on a subsequent open.
+    if (_in.isClosed) {
+      _in = StreamController<Iax2Datagram>.broadcast();
+    }
     Object? ipv4Error;
     Object? ipv6Error;
     try {

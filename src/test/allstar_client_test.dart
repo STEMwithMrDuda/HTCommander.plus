@@ -34,13 +34,14 @@ import 'package:htcommander/allstar/iax2_network.dart';
 /// In-memory IAX2 transport that captures sent datagrams and lets a test inject
 /// received datagrams as if from the node.
 class FakeIax2Network implements Iax2Network {
-  final StreamController<Iax2Datagram> _in =
+  StreamController<Iax2Datagram> _in =
       StreamController<Iax2Datagram>.broadcast();
   final List<Uint8List> sent = <Uint8List>[];
   bool opened = false;
 
   @override
   Future<void> open({int bindPort = 0}) async {
+    if (_in.isClosed) _in = StreamController<Iax2Datagram>.broadcast();
     opened = true;
   }
 
@@ -107,6 +108,18 @@ void main() {
     await client.open();
     expect(net.opened, isTrue);
     expect(client.state, AllStarClientState.online);
+  });
+
+  test('client can go offline and online again in one session', () async {
+    await client.open();
+    await client.close();
+    expect(client.state, AllStarClientState.offline);
+    expect(net.opened, isFalse);
+
+    await client.open();
+
+    expect(client.state, AllStarClientState.online);
+    expect(net.opened, isTrue);
   });
 
   test('connectTo sends a NEW and reaches in-call after the handshake', () async {

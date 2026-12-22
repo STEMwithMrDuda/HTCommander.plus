@@ -6,6 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/allstar/iax2_network_io.dart';
 
 void main() {
+  test('reopens with a fresh datagram stream after close', () async {
+    final DartIoIax2Network network = DartIoIax2Network();
+    final Stream<Object?> firstStream = network.datagramsIn;
+    try {
+      await network.open();
+      await network.close();
+      await network.open();
+      expect(identical(network.datagramsIn, firstStream), isFalse);
+    } finally {
+      await network.close();
+    }
+  });
+
   test('falls back to a resolved IPv4 address when IPv6 binding is unavailable',
       () async {
     final RawDatagramSocket server = await RawDatagramSocket.bind(
