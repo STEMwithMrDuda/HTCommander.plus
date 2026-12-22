@@ -109,6 +109,11 @@ class BluetoothService {
   // to forward device-0 setting changes. Null when not hosted / not connected.
   WebSocketRadioTransport? _hostTransport;
 
+  // Concurrent callers share one in-flight handshake; a second caller must
+  // not mistake the early _hostTransport assignment for a ready session.
+  Future<int?>? _hostConnectFuture;
+  int _hostSessionGeneration = 0;
+
   // Hosted web build: device id of the single bridged radio, or -1. The radio is
   // only listed in ConnectedRadios while the host reports it as present.
   int _hostRadioDeviceId = -1;
@@ -289,8 +294,23 @@ class BluetoothService {
   /// browser's Web Bluetooth. Only meaningful on the hosted web deployment
   /// ([HostBridge.isHosted]). Returns the device id on success, or null if the
   /// bridge is unreachable or the host is not sharing a radio.
-  Future<int?> connectToHostRadio() async {
+  Future<int?> connectToHostRadio() {
+    if (!HostBridge.isHosted) return Future<int?>.value(null);
+    final inFlight = _hostConnectFuture;
+    if (inFlight != null) return inFlight;
+
+    final Future<int?> future = _connectToHostRadio();
+    _hostConnectFuture = future;
+    return future.whenComplete(() {
+      if (identical(_hostConnectFuture, future)) {
+        _hostConnectFuture = null;
+      }
+    });
+  }
+
+  Future<int?> _connectToHostRadio() async {
     if (!HostBridge.isHosted) return null;
+    final int generation = _hostSessionGeneration;
 
     // Reuse the existing host session if one is already established.
     if (_hostTransport != null) return _hostRadioDeviceId;
@@ -376,14 +396,25 @@ class BluetoothService {
       // Establish the persistent session (the socket keeps itself open and
       // reconnects). The radio is not shown until the host reports one present.
       await transport.connect(discovered);
+      if (generation != _hostSessionGeneration ||
+          !identical(_hostTransport, transport)) {
+        throw StateError('Hosted session was disposed during connection');
+      }
 
       radio = Radio(deviceId: deviceId, macAddress: macAddress);
       radio.updateFriendlyName(friendlyName);
       _radioInstances[deviceId] = radio;
       await radio.connect(transport);
+      if (generation != _hostSessionGeneration ||
+          !identical(_hostTransport, transport)) {
+        throw StateError('Hosted session was disposed during radio setup');
+      }
 
       return deviceId;
     } catch (e) {
+      // dispose() owns cleanup once it advances the generation. Avoid racing
+      // its disconnect/dispose sequence with a second cleanup from this catch.
+      if (generation != _hostSessionGeneration) return null;
       _broker.logError('[Hosted Web] Failed to connect to host radio: $e');
       // connect() may fail after the transport has been allocated and installed
       // as the host session. Tear down every partial resource so a later retry
@@ -1320,6 +1351,9 @@ class BluetoothService {
 
   /// Dispose all resources
   Future<void> dispose() async {
+    // Invalidate any handshake that is still awaiting the host or radio.
+    _hostSessionGeneration++;
+
     // Cancel transport disconnect watchers.
     for (final sub in _transportSubs.values) {
       await sub.cancel();
