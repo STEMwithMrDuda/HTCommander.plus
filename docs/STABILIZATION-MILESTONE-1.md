@@ -150,3 +150,12 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **Validation update (2026-12-22):** run `50946149361` confirmed the two remaining test failures were caused by stale MethodChannel mocks for file selection; the 12.x federated picker calls the platform interface instead. The compatibility adapter now exposes an in-memory selection override for tests, and both the 64 KiB file-transfer test and radio-backup restore test use that seam. Latest validation run `50948996947` targets commit `5fce8d34807ee5e6187f2c785695da19f1359f96`; it is in progress. Do not mark picker migration or Android build complete until analysis, full tests, and APK artifact upload succeed.
+
+
+## Update — 2026-12-22 (Bluetooth initialization lifecycle)
+
+- Moved Classic and BLE transport-disconnect watcher registration to immediately after the transport enters the service's connected-radio map and before `Radio.connect()` performs its initial handshake. A radio that disconnects during initialization can now trigger the normal unexpected-disconnect cleanup instead of leaving a stale device entry.
+- Added a post-handshake ownership/state check before completing initialization. A transport that disconnected or was removed during the handshake is not treated as a usable radio.
+- Code commit: `31e44858c65929c95854637f779d8eecfe46c23b`. CI run `50950465829` is pending; this change is not yet validated.
+- Remaining validation: add deterministic disconnect-during-handshake and handshake-exception tests; verify Classic failure cleanup and native Bluetooth behavior on hardware. The current test suite has no dedicated BluetoothService lifecycle test harness.
+- AllStar per-node IAX secrets remain a P1 migration item. The legacy secret exists in both `AllStarNodes` and `LastAllStarNode`; it must be moved atomically to secure storage and hydrated before UI publication or reconnect. Do not strip `Secret` from the shared node model until editors, active-call snapshots, and backup/recovery paths are migrated together.
