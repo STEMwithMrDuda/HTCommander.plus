@@ -30,7 +30,30 @@ class AllStarNodeSecretStore {
     // Dart's process-randomized String.hashCode implementation.
     final String identity = base64Url.encode(utf8.encode(node.key));
     return 'AllStarNodeIaxSecret_$identity';
-  }
+  
+/// Outcome of migrating a persisted AllStar node list.
+///
+/// A caller may replace the persisted list and scrub its backup only when
+/// [succeeded] is true. On any failed secure write, the caller must keep the
+/// complete original list so every legacy credential remains recoverable.
+class AllStarNodeListMigration {
+  const AllStarNodeListMigration({
+    required this.nodes,
+    required this.sanitized,
+    required this.changed,
+    required this.succeeded,
+  });
+
+  final List<AllStarNode> nodes;
+  final List<Map<String, Object?>> sanitized;
+  final bool changed;
+  final bool succeeded;
+
+  bool get shouldPersist => changed && succeeded;
+  bool get shouldScrubBackup => succeeded;
+}
+
+}
 
   /// Migrates an embedded legacy secret and returns a hydrated in-memory node.
   /// Null means a required secure write failed; callers must retain the legacy
@@ -46,6 +69,47 @@ class AllStarNodeSecretStore {
     }
     final String? stored = await _readSecret(name);
     return node.copyWith(iaxSecret: stored ?? '');
+  }
+
+
+  /// Migrates a complete persisted node list as one atomic persistence unit.
+  ///
+  /// Successful secure writes may remain in the OS keychain if a later node
+  /// fails, but the caller must not persist a partially sanitized list or scrub
+  /// the backup until every node has migrated successfully.
+  Future<AllStarNodeListMigration> migrateList(List<dynamic> entries) async {
+    final List<AllStarNode> nodes = <AllStarNode>[];
+    final List<Map<String, Object?>> sanitized =
+        <Map<String, Object?>>[];
+    var changed = false;
+    var succeeded = true;
+
+    for (final Object? entry in entries) {
+      if (entry is! Map) continue;
+      final Map<String, Object?> map = Map<String, Object?>.from(entry);
+      final AllStarNode legacyNode = AllStarNode.fromMap(map);
+      final AllStarNode? hydrated = await migrateAndHydrate(legacyNode);
+      if (hydrated == null) {
+        // Keep the original record in the result; the caller must not persist
+        // this partial result when succeeded is false.
+        nodes.add(legacyNode);
+        sanitized.add(map);
+        succeeded = false;
+      } else {
+        nodes.add(hydrated);
+        sanitized.add(hydrated.toMap(includeSecret: false));
+        if (map.containsKey('Secret') || map.containsKey('secret')) {
+          changed = true;
+        }
+      }
+    }
+
+    return AllStarNodeListMigration(
+      nodes: nodes,
+      sanitized: sanitized,
+      changed: changed,
+      succeeded: succeeded,
+    );
   }
 
   /// Saves an edited credential, including an intentional empty value.
