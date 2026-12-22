@@ -298,10 +298,13 @@ class BluetoothService {
     const String friendlyName = 'Host radio';
     const String macAddress = 'HOST';
 
+    WebSocketRadioTransport? transport;
+    Radio? radio;
+    var deviceId = -1;
     try {
-      final deviceId = _getNextDeviceId();
+      deviceId = _getNextDeviceId();
       _hostRadioDeviceId = deviceId;
-      final transport = WebSocketRadioTransport();
+      transport = WebSocketRadioTransport();
       transport.onDiagnostic = (message) =>
           _broker.logError('[Hosted Web] $message');
       // Seed the comms/APRS tabs with the host's history when it arrives. Set
@@ -374,13 +377,45 @@ class BluetoothService {
       // reconnects). The radio is not shown until the host reports one present.
       await transport.connect(discovered);
 
-      final radio = Radio(deviceId: deviceId, macAddress: macAddress);
+      radio = Radio(deviceId: deviceId, macAddress: macAddress);
       radio.updateFriendlyName(friendlyName);
       _radioInstances[deviceId] = radio;
       await radio.connect(transport);
 
       return deviceId;
-    } catch (_) {
+    } catch (e) {
+      _broker.logError('[Hosted Web] Failed to connect to host radio: $e');
+      // connect() may fail after the transport has been allocated and installed
+      // as the host session. Tear down every partial resource so a later retry
+      // can create a fresh session instead of reusing a dead socket/device id.
+      if (radio != null) {
+        _radioInstances.remove(deviceId);
+        radio.dispose();
+      }
+      _connectedRadios.remove(deviceId);
+      if (identical(_hostTransport, transport)) {
+        _hostTransport = null;
+        DataBroker.onDevice0Write = null;
+      }
+      if (_hostRadioDeviceId == deviceId) _hostRadioDeviceId = -1;
+      if (transport != null) {
+        try {
+          await transport.disconnect();
+        } catch (cleanupError) {
+          _broker.logError(
+            '[Hosted Web] Failed to disconnect partial host session: '
+            '$cleanupError',
+          );
+        }
+        try {
+          await transport.dispose();
+        } catch (cleanupError) {
+          _broker.logError(
+            '[Hosted Web] Failed to dispose partial host session: '
+            '$cleanupError',
+          );
+        }
+      }
       return null;
     }
   }
@@ -1300,6 +1335,22 @@ class BluetoothService {
       radio.dispose();
     }
     _radioInstances.clear();
+
+    // The hosted-web bridge is a long-lived WebSocket session and may not
+    // be present in _connectedRadios if the host currently has no radio.
+    // Dispose it explicitly, removing the map entry first to avoid double close.
+    final hostTransport = _hostTransport;
+    _hostTransport = null;
+    if (hostTransport != null) {
+      _connectedRadios.remove(_hostRadioDeviceId);
+      try {
+        await hostTransport.disconnect();
+      } finally {
+        await hostTransport.dispose();
+      }
+    }
+    _hostRadioDeviceId = -1;
+    DataBroker.onDevice0Write = null;
 
     // Dispose BLE transports
     for (final transport in _connectedRadios.values) {
