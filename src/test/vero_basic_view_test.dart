@@ -20,6 +20,19 @@ void main() {
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
     expect(html, contains("data-page=\"radio\""));
+    // APRS Channel B remains directly editable, with a user-configurable
+    // regional default that is only offered while APRS is assigned to B.
+    expect(html, contains('id="freqEntryB"'));
+    expect(html, contains('aria-label="VFO B frequency in MHz"'));
+    expect(html, contains('id="aprsDefaultB"'));
+    expect(html, contains('Set to default frequency'));
+    expect(html, contains('reset.hidden=!aprsOnB'));
+    expect(html, contains("window.applyFrequencyFor=function(v)"));
+    expect(html, contains("else if(aprsOnB)send('tuneAprsB',{freqHz})"));
+    expect(html, contains('id="aprsDefaultFrequency"'));
+    expect(html, contains("window.setAprsDefaultFrequency=function()"));
+    expect(html, contains("send('setAprsDefaultFrequency')"));
+    expect(html, contains("send('saveAprsDefaultFrequencySetting'"));
   });
 
   testWidgets('Plus requests cached APRS history without a connected radio', (
