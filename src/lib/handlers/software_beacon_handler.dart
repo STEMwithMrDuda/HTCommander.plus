@@ -383,16 +383,35 @@ class SoftwareBeaconHandler {
     final preferred = _config.radioDeviceId;
     // A non-positive id means the user chose "Internet only": never use RF.
     if (preferred <= 0) return -1;
+    // NOAA weather monitoring is receive-only. Do not retune the selected
+    // radio or silently fall back to another radio while its weather receiver
+    // is active; the beacon may still be echoed to APRS-IS below.
+    if (_isNoaaReceiveMode(preferred)) return -1;
     final connected = _connectedRadioIds();
     if (connected.contains(preferred) && _getAprsChannelId(preferred) >= 0) {
       return preferred;
     }
     // The preferred radio is gone (e.g. reconnected with a new device id):
-    // fall back to the first connected radio that has an APRS channel.
+    // fall back to the first connected radio that has an APRS channel, but
+    // never use one that is monitoring NOAA Weather Radio.
     for (final id in connected) {
-      if (_getAprsChannelId(id) >= 0) return id;
+      if (!_isNoaaReceiveMode(id) && _getAprsChannelId(id) >= 0) return id;
     }
     return -1;
+  }
+
+  bool _isNoaaReceiveMode(int radioDeviceId) {
+    final settings = _broker.getValueDynamic(radioDeviceId, 'Settings');
+    if (settings is Map) {
+      final channelA = settings['channelA'] ?? settings['ChannelA'];
+      if (channelA is num && channelA >= 254) return true;
+    }
+    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus');
+    if (status is Map) {
+      final channel = status['currChId'] ?? status['CurrChId'];
+      if (channel is num && channel >= 254) return true;
+    }
+    return false;
   }
 
   List<int> _connectedRadioIds() {
