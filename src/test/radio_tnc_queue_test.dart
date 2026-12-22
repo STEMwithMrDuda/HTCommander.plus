@@ -155,6 +155,56 @@ void main() {
     expect(transport.sent, hasLength(2));
   });
 
+  test('raw radio commands honor transmit permission and operation locks', () async {
+    await receive('FF010005000200090184EB0000');
+
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
+    transport.sent.clear();
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x1F, 0x01]),
+      store: false,
+    );
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x1F, 0x01]),
+      store: false,
+    );
+    expect(transport.sent, hasLength(1));
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetLock',
+      data: SetLockData(usage: 'APRS', regionId: 0, channelId: 15),
+    );
+    expect(radio.lockUsage, 'APRS');
+    transport.sent.clear();
+
+    // Read-only status queries remain available during a lock.
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x14]),
+      store: false,
+    );
+    expect(transport.sent, hasLength(1));
+    transport.sent.clear();
+
+    // A raw channel/settings write must not bypass the lock.
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x0B, 0x01]),
+      store: false,
+    );
+    expect(transport.sent, isEmpty);
+  });
+
   test('transmission is denied when global permission is disabled', () async {
     broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
     final accepted = radio.transmitTncData(
