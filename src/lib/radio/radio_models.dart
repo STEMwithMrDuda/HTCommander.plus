@@ -1150,16 +1150,23 @@ int? selectVfoBChannelSlot({
   required int channelCount,
   required int channelA,
   required int channelB,
+  Iterable<int> knownVfoSlots = const [],
 }) {
   if (isVfoChannelId(channelB, channelCount) && channelB != channelA) {
     return channelB;
   }
-  final candidate = channelA == kVfoChannelIdLimit - 1
-      ? kKeypadVfoChannelId
-      : kVfoChannelIdLimit - 1;
-  return isVfoChannelId(candidate, channelCount) ? candidate : null;
+  final known = knownVfoSlots.toSet();
+  for (
+    var candidate = kVfoChannelIdLimit - 1;
+    candidate >= channelCount;
+    candidate--
+  ) {
+    if (candidate != channelA && !known.contains(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }
-
 /// A tunable band reported by READ_FREQ_RANGE. [mod] is the band capability:
 /// 0 = FM RX, 1 = AM RX, 2 = FM TX/RX.
 class RadioFreqBand {
