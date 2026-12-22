@@ -1131,6 +1131,7 @@ class BluetoothService {
   /// been cleaned up (e.g. by an explicit [disconnectRadio]).
   Future<void> _handleUnexpectedDisconnect(int deviceId) async {
     if (_disposed || !_disconnectingDeviceIds.add(deviceId)) return;
+    _connectingClassicTokens.remove(deviceId);
     try {
       // If the device is no longer tracked, cleanup already happened.
       final isTracked =
