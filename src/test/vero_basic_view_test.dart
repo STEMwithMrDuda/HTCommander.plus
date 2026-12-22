@@ -95,6 +95,9 @@ void main() {
     expect(html, contains('id="pttHomeSlot"'));
     expect(html, contains('window.matchMedia(\'(max-width:1199px), (pointer:coarse)\')'));
     expect(html, contains('placePersistentPtt'));
+    expect(html, contains('holdSeconds=savedHold'));
+    expect(html, contains('value=String(holdSeconds)'));
+    expect(html, isNot(contains("value='0.5';")));
     expect(html, contains('.bottomnav .ico{font-size:21px'));
     expect(html, contains('onpointercancel="stopPtt(event)"'));
     expect(html, contains('onlostpointercapture="stopPtt(event)"'));
