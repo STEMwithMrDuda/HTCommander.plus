@@ -68,16 +68,21 @@ class _SavedFreq {
 Future<void> showVfoFrequencyDialog(
   BuildContext context, {
   required int deviceId,
+  int vfoIndex = 1,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (context) => _VfoFrequencyDialog(deviceId: deviceId),
+    builder: (context) => _VfoFrequencyDialog(
+      deviceId: deviceId,
+      vfoIndex: vfoIndex,
+    ),
   );
 }
 
 class _VfoFrequencyDialog extends StatefulWidget {
   final int deviceId;
-  const _VfoFrequencyDialog({required this.deviceId});
+  final int vfoIndex;
+  const _VfoFrequencyDialog({required this.deviceId, this.vfoIndex = 1});
 
   @override
   State<_VfoFrequencyDialog> createState() => _VfoFrequencyDialogState();
@@ -91,6 +96,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   Map<int, ui.RadioChannelInfo> _vfoChannels = {};
   List<ui.RadioChannelInfo> _channels = const [];
   int _channelA = -1;
+  int _channelB = -1;
   bool _am = false;
   bool _wide = false;
   int _stepHz = 12500;
@@ -139,22 +145,25 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
         const [];
     final settings = _broker.getValueDynamic(widget.deviceId, 'Settings');
     _channelA = settings is Map ? (settings['channelA'] as int? ?? -1) : -1;
+    _channelB = settings is Map ? (settings['channelB'] as int? ?? -1) : -1;
   }
 
   /// True while the radio's channel A is a keypad VFO slot.
+  int get _currentChannelId => vfoIndex == 2 ? _channelB : _channelA;
+
   bool get _active =>
-      _vfoChannels.containsKey(_channelA) ||
-      isVfoChannelId(_channelA, _channels.length);
+      _vfoChannels.containsKey(_currentChannelId) ||
+      isVfoChannelId(_currentChannelId, _channels.length);
 
   ui.RadioChannelInfo? get _vfoChannel =>
-      _active ? _vfoChannels[_channelA] : null;
+      _active ? _vfoChannels[_currentChannelId] : null;
 
   /// Seeds the editor from the VFO slot, else from the current channel A.
   void _initFields() {
     ui.RadioChannelInfo? source = _vfoChannel;
     if (source == null && _channelA >= 0) {
       for (final c in _channels) {
-        if (c.channelId == _channelA) source = c;
+        if (c.channelId == _currentChannelId) source = c;
       }
     }
     if (source != null && source.rxFreq > 0) {
@@ -213,6 +222,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
         'freqHz': freqHz,
         'am': _am,
         'wide': _wide,
+        'vfoIndex': vfoIndex,
       },
       store: false,
     );
@@ -231,7 +241,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   void _exit() {
     _broker.dispatch(
       deviceId: widget.deviceId,
-      name: 'VfoExit',
+      name: vfoIndex == 2 ? 'VfoBExit' : 'VfoExit',
       data: null,
       store: false,
     );
@@ -368,7 +378,9 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     final l10n = AppLocalizations.of(context);
 
     return HTDialog(
-      title: _active ? l10n.vfoDialogTitle : l10n.vfoDialogChannelMode,
+      title: vfoIndex == 2 || _active
+          ? l10n.vfoDialogTitle
+          : l10n.vfoDialogChannelMode,
       maxWidth: 460,
       maxHeight: 720,
       content: Column(
