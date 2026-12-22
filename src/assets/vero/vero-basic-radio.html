@@ -580,7 +580,7 @@ function continueAprsEmail(){
  if(!body){toast('Enter a short email message.');return;}
  if(draft.length>67){toast('The email address and message must fit within 67 characters.');return;}
  if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return;}
- window.veroOpenAprsDraft('EMAIL-2',draft,'automatic');closeModal();
+ window.veroOpenAprsDraft('EMAIL-2',draft,'internet');closeModal();
 }
 
 function renderInbox(){const host=$('inbox');if(!host)return;host.replaceChildren();const rows=Array.isArray(inbox)?inbox:[];if(!rows.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='No messages yet.';host.append(empty);return}rows.forEach(x=>{if(!x||typeof x!=='object')return;const item=document.createElement('div');item.className='item';const title=document.createElement('strong');title.textContent=String(x.title??'');const body=document.createElement('div');body.className='sub';body.textContent=String(x.body??'');const meta=document.createElement('div');meta.className='sub';meta.textContent=(x.time?String(x.time)+' · ':'')+String(x.status??'');item.append(title,body,meta);host.append(item)})}
