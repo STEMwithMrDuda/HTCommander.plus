@@ -281,6 +281,14 @@ class _CommsTabState extends State<CommsTab>
       name: 'ModernPttStop',
       callback: _onModernPttStop,
     );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'RequestDtmfModeFromPlus',
+      callback: (_, __, data) {
+        if (data != true || !mounted) return;
+        _setMode(VoiceTransmitMode.dtmf);
+      },
+    );
     // Plus opens the mature native SSTV image workflow instead of maintaining
     // a second image encoder or radio-transmit path in the WebView.
     _broker.subscribe(
