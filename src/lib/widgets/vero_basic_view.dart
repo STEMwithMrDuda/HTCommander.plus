@@ -29,6 +29,7 @@ import '../radio/aprs_b_mode.dart';
 import '../radio/aprs_frequency.dart';
 import '../radio/vero_bridge_message.dart';
 import '../dialogs/fm_radio_dialog.dart';
+import '../dialogs/radio_channel_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../dialogs/repeaterbook_dialog.dart';
@@ -1678,6 +1679,55 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       switch (action) {
+        case 'savePreset':
+          final name = (data['name'] as String?)?.trim() ?? '';
+          final freqHz = parseVeroBridgeFrequencyHz(data['freqHz']);
+          if (name.isEmpty || freqHz == null) {
+            _showMessage('Choose a valid starter channel before saving.');
+            break;
+          }
+          final rawInfo = _broker.getValueDynamic(widget.deviceId, 'Info');
+          final info = rawInfo is Map
+              ? RadioDevInfo.fromJson(Map<String, dynamic>.from(rawInfo))
+              : null;
+          if (info == null || info.channelCount <= 0) {
+            _showMessage('The connected radio did not report its memory capacity.');
+            break;
+          }
+          final memories = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+          ) ?? const <radio.RadioChannelInfo>[];
+          final occupied = memories.map((channel) => channel.channelId).toSet();
+          final emptySlot = List<int>.generate(info.channelCount, (i) => i)
+              .firstWhere(
+                (slot) => !occupied.contains(slot) ||
+                    memories.any((channel) =>
+                      channel.channelId == slot && channel.rxFreq <= 0),
+                orElse: () => -1,
+              );
+          if (emptySlot < 0) {
+            _showMessage('All radio memory slots appear to be occupied. Manage or clear a slot in Classic before saving.');
+            break;
+          }
+          final proposed = radio.RadioChannelInfo(
+            channelId: emptySlot,
+            name: name,
+            rxFreq: freqHz,
+            txFreq: freqHz,
+            rxMod: radio.RadioModulationType.fm,
+            txMod: radio.RadioModulationType.fm,
+            bandwidth: radio.RadioBandwidthType.narrow,
+          );
+          await showRadioChannelDialog(
+            context,
+            deviceId: widget.deviceId,
+            channelId: emptySlot,
+            radioName: _broker.getValue<String>(
+              widget.deviceId, 'Name', '',
+            ),
+            proposedChannel: proposed,
+          );
+          break;
         case 'selectVfo':
           final settings = _broker.getJsonValue<RadioSettings>(
             widget.deviceId, 'Settings', RadioSettings.fromJson,
