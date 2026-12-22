@@ -19,7 +19,7 @@ void main() {
     };
     expect(
       veroNoaaSettingsMatch(
-        const RadioSettings(
+        RadioSettings(
           channelA: 254,
           doubleChannel: 1,
           wxMode: 1,
@@ -31,7 +31,7 @@ void main() {
     );
     expect(
       veroNoaaSettingsMatch(
-        const RadioSettings(
+        RadioSettings(
           channelA: 254,
           doubleChannel: 1,
           wxMode: 1,
