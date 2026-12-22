@@ -28,6 +28,15 @@ void main() {
     expect(html, contains('fmt(s.aprsDefaultFrequency)'));
     expect(html, contains('data-page="settings"'));
     expect(html, contains("go('settings')"));
+    expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
+    expect(html, contains('touch-action:pan-x'));
+    expect(html, contains("pageNav.addEventListener('touchstart'"));
+    final bottomNavStart = html.indexOf('<div class="bottomnav">');
+    final settingsIndex = html.indexOf('data-page="settings"', bottomNavStart);
+    final radioIndex = html.indexOf('data-page="radio"', bottomNavStart);
+    expect(bottomNavStart, greaterThanOrEqualTo(0));
+    expect(settingsIndex, greaterThan(bottomNavStart));
+    expect(settingsIndex, lessThan(radioIndex));
   });
 
   testWidgets('Plus requests cached APRS history without a connected radio', (
