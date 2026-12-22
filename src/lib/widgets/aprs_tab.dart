@@ -42,6 +42,7 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_message_explainer.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
@@ -2109,63 +2110,10 @@ class _AprsTabState extends State<AprsTab>
 
   /// Explains the packet's purpose without replacing or rewriting its
   /// original APRS text and decoded fields.
-  String _interpretAprsPacket(AprsPacket aprs, {required bool outgoing}) {
-    final source = outgoing ? 'Your station' : aprs.sourceCallsignWithId;
-    final transport = outgoing
-        ? ''
-        : aprs.fromAprsIs
-        ? ' It arrived through the APRS-IS Internet service.'
-        : ' It was received over RF.';
-    switch (aprs.dataType) {
-      case PacketDataType.message:
-        final message = aprs.messageData;
-        if (message.msgType == MessageType.mtAck) {
-          return '$source acknowledged APRS message ${message.seqId}.';
-        }
-        if (message.msgType == MessageType.mtRej) {
-          return '$source rejected APRS message ${message.seqId}.';
-        }
-        if (message.bulletin != null) {
-          return '$source published an APRS ${message.bulletin!.kind.name} for ${message.addressee}.';
-        }
-        final destination = message.addressee.isEmpty
-            ? 'an APRS recipient'
-            : message.addressee;
-        final body = message.msgText.trim();
-        return outgoing
-            ? 'You sent an APRS message to $destination: $body$transport'
-            : '$source sent an APRS message to $destination: $body$transport';
-      case PacketDataType.position:
-      case PacketDataType.positionMsg:
-      case PacketDataType.positionTime:
-      case PacketDataType.positionTimeMsg:
-        final position = aprs.position;
-        if (position.isValid()) {
-          final lat = position.coordinateSet.latitude.value.toStringAsFixed(4);
-          final lon = position.coordinateSet.longitude.value.toStringAsFixed(4);
-          return '$source reported its position at $lat, $lon.$transport';
-        }
-        return '$source sent an APRS position report, but it did not contain a usable coordinate.$transport';
-      case PacketDataType.weatherReport:
-        final weather = aprs.weather;
-        return weather != null && weather.hasData
-            ? '$source sent a weather observation: ${weather.toReadableString()}$transport'
-            : '$source sent an APRS weather report.$transport';
-      case PacketDataType.status:
-        final status = aprs.comment.isNotEmpty
-            ? aprs.comment
-            : aprs.informationField;
-        return status.isEmpty
-            ? '$source sent a station status update.$transport'
-            : '$source sent this station status: $status$transport';
-      case PacketDataType.telemetry:
-        return '$source sent telemetry readings from its connected equipment.$transport';
-      default:
-        final label = _dataTypeLabel(aprs.dataType).toLowerCase();
-        final detail = aprs.comment.isNotEmpty ? ' ${aprs.comment}' : '';
-        return '$source sent an APRS $label packet.$detail$transport';
-    }
-  }
+  String _interpretAprsPacket(AprsPacket aprs, {required bool outgoing}) =>
+      explainAprsMessage(aprs, outgoing: outgoing).join(' ');
+
+
   /// Returns a human-readable label for an APRS [PacketDataType].
   String _dataTypeLabel(PacketDataType type) {
     final name = type.name;
