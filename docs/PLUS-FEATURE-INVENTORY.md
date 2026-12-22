@@ -1409,3 +1409,17 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - Wattage band selection now uses the channel's transmit frequency, not its receive/display frequency. This keeps the nominal VHF/UHF rating correct when RX and TX frequencies differ.
+
+
+## 2026-12-22 — Current source reinspection corrections
+
+These entries supersede older open-status notes above where the implementation has since changed:
+
+- **Scalar credential allowlist:** the current `DataBroker._secretKeys` contains 13 scalar credential settings, not the three named in the older audit note: RepeaterBookToken, AgentApiToken, MailServerPassword, EchoLinkPassword, EchoLinkProxyPassword, WinlinkPassword, AllStarWtToken, AllStarPassword, AllStarNodePassword, webServerPassword, AprsFiApiKey, AprsIsPasscode, and homeAssistantPassword. AllStar node-specific IAX secrets use the separate typed secure-store migration. This corrects the old inventory snapshot; continued review of newly added settings and platform-specific secure-store behavior remains necessary.
+- **AllStar node secrets:** secure migration, restart hydration, account-auth isolation, secure read/write failures, partial-list migration, and backup scrubbing are covered by the current AllStar secret-store tests. The earlier generic statement that no complete migration tests existed is stale. Backup recovery/atomicity and real platform keychain behavior remain separate validation items.
+- **Hosted WebSocket partial connect:** `connectToHostRadio()` now removes the partial Radio, connected-map entry, host-only volume subscription, settings-forwarding callback, host device ID, and partial transport on setup/Radio-connect exceptions. Service disposal also explicitly disconnects/disposes the host WebSocket even when the host reports no active radio. The old note describing an uncleaned catch path is stale; a focused injected-exception/retry test and hosted-browser shutdown test remain open.
+- **BLE/Classic disconnect race:** the shared `radio_bluetooth_common.dart` path installs the transport disconnect watcher before awaiting `Radio.connect()`, then verifies the transport is still connected and owned before publishing the completed connection. The old note saying the watcher is installed only after the handshake is stale. Adapter-level failure-injection and physical-device coverage remain open.
+- **WXBOT request ownership:** Classic APRS and Plus use request IDs to release only their own RF pending gate; APRS-IS-only sends do not create that gate. The timezone-dependent deadline fixture was also corrected. The current full Flutter CI run is the validation gate for these changes.
+- **Approved launcher artwork:** the approved HTCommander.plus icon image is not present as a repository asset or available file in this session. The existing launcher configuration already points to `src/assets/images/AppIcon.png`; do not substitute a different image. Replace that asset and regenerate platform launcher icons once the exact approved image file is available.
+
+- **Latest code validation target:** Flutter CI run `51163844127` and Android Debug APK run `51163844142` are running against source commit `9a80d49927dfacb16f3cf9829f9002e54286d4a1`. Do not mark this source revision verified until both runs complete successfully.
