@@ -416,10 +416,8 @@ class DataBroker {
 
         if (value != null && value.isNotEmpty) {
           broker._dataStore[_DataKey(0, name)] = value;
+          if (legacyCopyCleared) secretsToScrubFromBackup.add(name);
         }
-        // Even an absent secure value may represent an intentional deletion.
-        // Once no legacy preference remains, scrub stale backup copies too.
-        if (legacyCopyCleared) secretsToScrubFromBackup.add(name);
       } catch (e) {
         debugPrint('DataBroker: loadSecrets($name) failed: $e');
       }
