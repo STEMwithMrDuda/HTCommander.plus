@@ -188,7 +188,10 @@ class _HomeTabState extends State<HomeTab>
             changed;
       }
     }
-    if (changed) _persistWeatherHistory();
+    if (changed) {
+      _persistWeatherHistory();
+      _persistForecastHistory();
+    }
     if (changed && mounted) setState(() {});
   }
 
