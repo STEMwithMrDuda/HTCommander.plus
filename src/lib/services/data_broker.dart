@@ -371,7 +371,7 @@ class DataBroker {
     } catch (e) {
       debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
     }
-  }
+  });
 
   /// Replaces a backup without discarding the last good copy if the final
   /// rename fails. The previous copy also lets startup recover from a process
@@ -400,7 +400,7 @@ class DataBroker {
       rethrow;
     }
     if (await previous.exists()) await previous.delete();
-  });
+  }
 
   /// Recovers from a corrupt preferences store: quarantine the bad main file,
   /// try to restore the hourly backup copy, and only if that is missing or also
