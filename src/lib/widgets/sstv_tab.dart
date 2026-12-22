@@ -28,7 +28,6 @@ class _SstvTabState extends State<SstvTab>
   List<_SstvGalleryImage> _images = const [];
   bool _loading = true;
   String? _error;
-  String? _directory;
 
   @override
   bool get wantKeepAlive => true;
@@ -92,7 +91,6 @@ class _SstvTabState extends State<SstvTab>
                   : DateTime.fromMillisecondsSinceEpoch(0);
           entries.add(_SstvGalleryImage(
             file: file,
-            filename: filename,
             label: (raw['text'] as String?)?.trim().isNotEmpty == true
                 ? (raw['text'] as String).trim()
                 : 'SSTV image',
@@ -105,7 +103,6 @@ class _SstvTabState extends State<SstvTab>
       entries.sort((a, b) => b.time.compareTo(a.time));
       if (!mounted) return;
       setState(() {
-        _directory = directory.path;
         _images = entries;
         _loading = false;
       });
@@ -372,7 +369,6 @@ class _SstvTabState extends State<SstvTab>
 
 class _SstvGalleryImage {
   final File file;
-  final String filename;
   final String label;
   final String source;
   final bool received;
@@ -380,7 +376,6 @@ class _SstvGalleryImage {
 
   const _SstvGalleryImage({
     required this.file,
-    required this.filename,
     required this.label,
     required this.source,
     required this.received,

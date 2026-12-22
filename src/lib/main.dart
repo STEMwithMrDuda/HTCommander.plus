@@ -115,6 +115,7 @@ import 'services/update_service.dart';
 import 'winlink/mail_store.dart';
 import 'winlink/winlink_client.dart';
 import 'widgets/radio_panel.dart';
+import 'widgets/sstv_tab.dart';
 import 'widgets/radio_status_bar.dart';
 import 'widgets/agent_control_banner.dart';
 import 'echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -1368,6 +1369,7 @@ class _MainFormState extends State<MainForm>
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
+    _TabInfo('SSTV', null, Icons.photo_camera_back),
     _TabInfo('MeshCore', null, Icons.hub),
     _TabInfo('Map', 'assets/images/tabs/map.png', Icons.public),
     _TabInfo(
@@ -4892,6 +4894,8 @@ class _MainFormState extends State<MainForm>
         return const AudioTab();
       case 'APRS':
         return const AprsTab();
+      case 'SSTV':
+        return const SstvTab();
       case 'MeshCore':
         return const MeshCoreTab();
       case 'Map':

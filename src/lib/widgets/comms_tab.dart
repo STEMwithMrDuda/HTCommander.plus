@@ -398,6 +398,22 @@ class _CommsTabState extends State<CommsTab>
       name: 'VoiceTextHistoryLoaded',
       callback: _onVoiceTextHistoryLoaded,
     );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'RequestSstvSendFromPlus',
+      callback: (_, _, data) {
+        if (data != true || !mounted) return;
+        if (!_allowTransmit || !_canSendMedia) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('SSTV sending is unavailable while transmission is disabled, audio is off, or the radio is busy.'),
+            ),
+          );
+          return;
+        }
+        _pickAndSendImage();
+      },
+    );
 
     // Persisted settings (device 0).
     _broker.subscribe(
