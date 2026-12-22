@@ -37,6 +37,11 @@ class _SstvTabState extends State<SstvTab>
     super.initState();
     _broker.subscribe(
       deviceId: 1,
+      name: 'DecodedTextHistory',
+      callback: (_, _, _) => _loadGallery(),
+    );
+    _broker.subscribe(
+      deviceId: 1,
       name: 'VoiceTextHistoryLoaded',
       callback: (_, _, _) => _loadGallery(),
     );
@@ -50,6 +55,7 @@ class _SstvTabState extends State<SstvTab>
 
   @override
   void dispose() {
+    _broker.unsubscribe(1, 'DecodedTextHistory');
     _broker.unsubscribe(1, 'VoiceTextHistoryLoaded');
     _broker.unsubscribe(1, 'VoiceTextCleared');
     _broker.dispose();
@@ -168,7 +174,13 @@ class _SstvTabState extends State<SstvTab>
               child: InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 5,
-                child: Image.file(image.file, fit: BoxFit.contain),
+                child: Image.file(
+                  image.file,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Center(
+                    child: Icon(Icons.broken_image_outlined, size: 48),
+                  ),
+                ),
               ),
             ),
             Padding(
@@ -334,7 +346,13 @@ class _SstvTabState extends State<SstvTab>
                             Expanded(
                               child: SizedBox(
                                 width: double.infinity,
-                                child: Image.file(image.file, fit: BoxFit.cover),
+                                child: Image.file(
+                  image.file,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Center(
+                    child: Icon(Icons.broken_image_outlined),
+                  ),
+                ),
                               ),
                             ),
                             Padding(
