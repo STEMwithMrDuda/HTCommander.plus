@@ -68,6 +68,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Plus DTMF shortcut selects DTMF in Classic Comms', (
+    tester,
+  ) async {
+    await pumpMain(tester);
+    broker.dispatch(
+      deviceId: 0,
+      name: 'RequestSelectTab',
+      data: 'Comms',
+      store: false,
+    );
+    await tester.pumpAndSettle();
+
+    broker.dispatch(
+      deviceId: 0,
+      name: 'RequestDtmfModeFromPlus',
+      data: true,
+      store: false,
+    );
+    await tester.pumpAndSettle();
+
+    expect(DataBroker.getValue<String>(0, 'VoiceTransmitMode'), 'dtmf');
+  });
+
   Future<void> openView(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(SubmenuButton, 'View'));
     await tester.pumpAndSettle();
