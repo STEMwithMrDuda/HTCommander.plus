@@ -182,7 +182,7 @@ void main() {
   test('queued APRS-on-B waits while B is receiving, then resumes when idle', () async {
     // B is the active receiving channel. The general clear-channel gate must
     // prevent a packet handoff even though A-priority arbitration is not active.
-    await receive('FF0100050002000901B5EB8000');
+    await receive('FF0100050002000901B4FB8000');
     expect(radio.htStatus!.currChId, 15);
     expect(radio.htStatus!.isInRx, isTrue);
 
@@ -195,7 +195,7 @@ void main() {
     expect(accepted, 3);
     expect(transport.sent, isEmpty);
 
-    await receive('FF010005000200090185EB0000');
+    await receive('FF010005000200090184FB0000');
     expect(radio.htStatus!.isInRx, isFalse);
     expect(transport.sent, hasLength(1));
   });
