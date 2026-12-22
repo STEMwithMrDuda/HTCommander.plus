@@ -734,9 +734,9 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
 
   Future<void> _loadRegionFromFile(bool fromStorage, int index) async {
     final messenger = ScaffoldMessenger.of(context);
-    FilePickerResult? result;
+    List<PlatformFile> files;
     try {
-      result = await FilePicker.pickFiles(
+      files = await FilePicker.pickFiles(
         dialogTitle: 'Load Region',
         type: FileType.any,
         withData: true,
