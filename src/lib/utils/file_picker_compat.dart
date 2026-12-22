@@ -50,25 +50,18 @@ class FilePicker {
     bool withData = false,
     int compressionQuality = 0,
   }) async {
-    final List<upstream.PlatformFile> selected;
-    if (allowMultiple) {
-      selected = await upstream.FilePicker.pickFiles(
-        dialogTitle: dialogTitle,
-        initialDirectory: initialDirectory,
-        type: type,
-        allowedExtensions: allowedExtensions,
-        compressionQuality: compressionQuality,
-      );
-    } else {
-      final single = await upstream.FilePicker.pickFile(
-        dialogTitle: dialogTitle,
-        initialDirectory: initialDirectory,
-        type: type,
-        allowedExtensions: allowedExtensions,
-        compressionQuality: compressionQuality,
-      );
-      selected = single == null ? <upstream.PlatformFile>[] : <upstream.PlatformFile>[single];
-    }
+    // Keep the platform-interface pickFiles path for compatibility with
+    // existing test doubles and older platform implementations. The upstream
+    // pickFile convenience method is not implemented by every legacy mock.
+    // ignore: deprecated_member_use
+    final selected = await upstream.FilePicker.pickFiles(
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
+      type: type,
+      allowedExtensions: allowedExtensions,
+      allowMultiple: allowMultiple,
+      compressionQuality: compressionQuality,
+    );
     if (selected.isEmpty) return null;
 
     final files = await Future.wait(selected.map((file) async {
