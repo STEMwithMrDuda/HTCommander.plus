@@ -1,11 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/services/data_broker.dart';
 import 'package:htcommander/services/data_broker_client.dart';
 import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
+  test('bundled Plus HTML contains the initial screen and native bridge', () async {
+    final html = await rootBundle.loadString(
+      'assets/vero/vero-basic-radio.html',
+    );
+
+    expect(html, contains('<section class="page active" id="page-home">'));
+    expect(html, contains('<section class="page" id="page-radio">'));
+    expect(html, contains('window.veroApplyNativeState=function(s)'));
+    expect(html, contains("data-page=\"radio\""));
+  });
+
   testWidgets('Plus requests cached APRS history without a connected radio', (
     tester,
   ) async {
