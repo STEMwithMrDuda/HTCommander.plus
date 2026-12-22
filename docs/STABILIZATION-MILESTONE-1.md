@@ -298,3 +298,8 @@ The user reviewed the installed Plus build and requested the following product/U
 ### Final SSTV wording polish — 2026-12-22
 - Clarified that both sending and received-image monitoring reuse HTCommander's native Comms SSTV tools. The receive button now identifies the Comms destination rather than implying a separate gallery page.
 - Latest source commit for this batch: `7ae74cb36ee52a567f7026974aba936e162da047`. The Flutter and Android workflows should be checked against this code commit; the subsequent documentation-only commit does not change source.
+
+
+### SSTV naming cleanup — 2026-12-22
+- Removed the last remaining "Explore / SSTV" label from the Plus layout-feedback category; all user-facing page and customization labels now call this section SSTV.
+- Latest source commit for this development batch: `fc3d42137f6a2284f2a296d04048f1efb3b10721`. CI should be associated with this source SHA; the following tracker-only commit does not alter code.
