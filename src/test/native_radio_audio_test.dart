@@ -200,6 +200,41 @@ void main() {
     expect(connectAttempts, 0);
   });
 
+  test('releases the native player when initial PCM setup fails', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var releaseCount = 0;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.htcommander/pcm_player'),
+      (call) async {
+        switch (call.method) {
+          case 'setup':
+            throw StateError('simulated partial setup failure');
+          case 'release':
+            releaseCount++;
+            return true;
+          default:
+            return true;
+        }
+      },
+    );
+
+    final player = PcmPlayer();
+    addTearDown(() async {
+      await player.release();
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    await expectLater(
+      player.setup(sampleRate: 32000, channelCount: 1),
+      throwsA(isA<StateError>()),
+    );
+    await player.release();
+
+    expect(releaseCount, 1);
+  });
+
   test(
     'Windows native RX mirrors PCM without feeding the speaker twice',
     () async {

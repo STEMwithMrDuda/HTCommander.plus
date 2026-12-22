@@ -304,17 +304,32 @@ class _RefCountedPcmPlayer implements PcmPlayer {
   /// Opens (or, after a release(), re-opens) the shared device with the current
   /// [_rate] / [_channels] / [_deviceId] and re-installs the drain callback.
   static Future<void> _openDevice() async {
-    await _shared.setup(
-      sampleRate: _rate ?? 32000,
-      channelCount: _channels ?? 1,
-      deviceId: (_deviceId?.isEmpty ?? true) ? null : _deviceId,
-    );
-    if (_threshold != null) {
-      await _shared.setFeedThreshold(_threshold!);
+    try {
+      await _shared.setup(
+        sampleRate: _rate ?? 32000,
+        channelCount: _channels ?? 1,
+        deviceId: (_deviceId?.isEmpty ?? true) ? null : _deviceId,
+      );
+      if (_threshold != null) {
+        await _shared.setFeedThreshold(_threshold!);
+      }
+      _shared.setFeedCallback(_dispatchFeed);
+      _shared.start();
+      _deviceOpen = true;
+    } catch (error, stackTrace) {
+      // setup() or threshold configuration can fail after the native player
+      // has partially allocated its device. Release the underlying player
+      // directly; the ref-counted owner release cannot do this while
+      // [_deviceOpen] is still false.
+      _shared.setFeedCallback(null);
+      try {
+        await _shared.release();
+      } catch (releaseError) {
+        debugPrint('PcmPlayer: partial setup rollback failed: $releaseError');
+      }
+      _deviceOpen = false;
+      Error.throwWithStackTrace(error, stackTrace);
     }
-    _shared.setFeedCallback(_dispatchFeed);
-    _shared.start();
-    _deviceOpen = true;
   }
 
   @override
