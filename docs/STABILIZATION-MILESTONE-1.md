@@ -169,3 +169,9 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - macOS Bluetooth Classic control/audio EventChannel errors and closure now emit per-address disconnect events and close per-device data streams, preventing stale connected state when the native event channel fails.
 - Commits: d066c7bb52e3ca25fba44c102fb03e92efd66ab7, ca7ba09a1c5c16e0b962b7d7c62dc1287c150331, 23985389339329e7b0d44f579dbaf78afea40c7a, 42f9418138daca5fa46deae9780339edf07e8f2f.
 - CI runs for earlier Bluetooth lifecycle commits were superseded/cancelled by subsequent pushes. The latest combined code still needs a completed analyzer + test run; no Android build result is claimed. Deterministic Bluetooth failure-injection tests and physical-device checks remain open.
+
+
+## Update — 2026-12-22 (transport lifecycle regression test)
+
+- Added `src/test/radio_transport_lifecycle_test.dart`, using an in-memory RadioTransport to verify a data-stream error transitions Radio to disconnected and Radio.dispose cancels both transport subscriptions.
+- Test commit: 65a5a875862906cb207a0e32b5f59dbe3f7639b5. CI run 50951499032 is pending; this regression test and the combined lifecycle changes are not yet validated.
