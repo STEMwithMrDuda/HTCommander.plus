@@ -4,10 +4,10 @@ Licensed under the Apache License, Version 2.0 (the "License");
 http://www.apache.org/licenses/LICENSE-2.0
 
 Tunes the radio's keypad frequency (VFO) mode, the mode the radio enters when
-`*` is held. Tuning dispatches `VfoTune` (`{freqHz, am, wide}`)
-and leaving the mode dispatches `VfoExit`
-to the Radio handler, which writes the VFO memory slot and selects it as
-channel A. Frequencies are only accepted inside the bands the radio reports
+`*` is held. Tuning dispatches `VfoTune` (`{freqHz, am, wide, vfoIndex}`). VFO A uses the
+radio's built-in keypad slot; VFO B is programmed through a separate hidden
+channel slot and requires dual-channel mode. Leaving either VFO restores its
+last regular channel. Frequencies are only accepted inside the bands the radio reports
 (`FreqRanges`) for the selected modulation. Frequency mode uses equal RX/TX
 frequencies without tones. The user's saved frequencies are persisted on device 0
 under `VfoFrequencies`.
@@ -222,7 +222,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
         'freqHz': freqHz,
         'am': _am,
         'wide': _wide,
-        'widget.vfoIndex': widget.vfoIndex,
+        'vfoIndex': widget.vfoIndex,
       },
       store: false,
     );
