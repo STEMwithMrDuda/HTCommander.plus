@@ -12,8 +12,8 @@ import 'allstar_node.dart';
 /// Outcome of migrating a persisted AllStar node list.
 ///
 /// A caller may replace the persisted list and scrub its backup only when
-/// [succeeded] is true. On any failed secure write, the caller must keep the
-/// complete original list so every legacy credential remains recoverable.
+/// [succeeded] is true. On any failed secure write or unrecognized record,
+/// the caller must keep the complete original list so legacy data stays recoverable.
 class AllStarNodeListMigration {
   const AllStarNodeListMigration({
     required this.nodes,
@@ -28,7 +28,7 @@ class AllStarNodeListMigration {
   final bool succeeded;
 
   bool get shouldPersist => changed && succeeded;
-  bool get shouldScrubBackup => succeeded;
+  bool get shouldScrubBackup => succeeded && nodes.isNotEmpty;
 }
 
 /// Keeps per-node IAX credentials in the OS secure store, not in broker state,
@@ -124,7 +124,12 @@ class AllStarNodeSecretStore {
     var succeeded = true;
 
     for (final Object? entry in entries) {
-      if (entry is! Map) continue;
+      if (entry is! Map) {
+        // An unknown record means this is not a complete migration. Keep the
+        // original persisted list and backup intact rather than dropping data.
+        succeeded = false;
+        continue;
+      }
       final Map<String, Object?> map = Map<String, Object?>.from(entry);
       final AllStarNode legacyNode = AllStarNode.fromMap(map);
       final AllStarNode? hydrated = await migrateAndHydrate(legacyNode);

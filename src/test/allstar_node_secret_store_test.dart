@@ -274,4 +274,41 @@ void main() {
     expect(secrets.values, containsAll(['first-secret', 'second-secret']));
   });
 
+  test('malformed list entries prevent persistence and backup scrubbing', () async {
+    final store = AllStarNodeSecretStore(
+      readSecret: (_) async => null,
+      writeSecret: (_, _) async => true,
+    );
+
+    final AllStarNodeListMigration result = await store.migrateList([
+      <String, Object?>{
+        'Name': 'Valid node',
+        'Host': 'radio.example.net',
+        'User': 'client',
+        'Secret': 'valid-secret',
+        'NodeNumber': '12345',
+      },
+      'unrecognized legacy record',
+    ]);
+
+    expect(result.succeeded, isFalse);
+    expect(result.shouldPersist, isFalse);
+    expect(result.shouldScrubBackup, isFalse);
+    expect(result.nodes, hasLength(1));
+    expect(result.sanitized.single.containsKey('Secret'), isFalse);
+  });
+
+  test('an empty current list does not authorize scrubbing a backup', () async {
+    final store = AllStarNodeSecretStore(
+      readSecret: (_) async => null,
+      writeSecret: (_, _) async => true,
+    );
+
+    final AllStarNodeListMigration result = await store.migrateList([]);
+
+    expect(result.succeeded, isTrue);
+    expect(result.shouldPersist, isFalse);
+    expect(result.shouldScrubBackup, isFalse);
+  });
+
 }

@@ -1269,3 +1269,13 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added regression assertions for the Settings page, theme selector, and horizontally scrollable mobile navigation.
 - Latest changes are on commit `131c710d689bcd7f15061a4aab81a1f015f06687`. Flutter CI run `51083087592` and Android debug APK run `51083087599` were queued at documentation time. Do not call these changes verified until both relevant checks complete; no new APK is available yet.
 - The user's report of excessive content scrolling in portrait remains a UX item for the next physical-device review. First confirm that the page bar is reachable and all pages open in both orientations before making broader page-layout changes.
+
+
+## 2026-12-22 — Current implementation and validation follow-up
+
+- **AllStar credential migration:** the secure-store implementation and regression suite now cover embedded-secret migration, restart hydration, old-key migration, account-auth isolation, failed secure writes/reads, partial-list failure, and complete-list success. Unknown non-map list entries now fail the migration closed instead of being silently omitted. An empty current list no longer authorizes backup scrubbing; when the user intentionally deletes the final node, the UI scrubs the backup only after secure-store deletion succeeds.
+- **Preferences backup recovery:** backup replacement now retains a .previous copy and restores from it if replacement is interrupted or the primary backup is unreadable/invalid. The ordinary backup is not deleted until the staged replacement is ready, and failed replacement attempts attempt to restore the previous copy.
+- **Plus DTMF handoff:** the Radio shortcut explicitly requests DTMF mode through the native broker bridge; Classic Comms switches to DTMF. The navigation regression test verifies the resulting broker mode.
+- **Plus WebView trust boundary:** main-frame navigation is restricted to the bundled Plus asset, the bridge is removed on untrusted-page completion, and the initial about:blank document is allowed only as the WebView's startup placeholder. Inbox/station content uses text nodes and SSTV image data is validated before display/download/storage.
+- **Physical validation remains outstanding:** the latest Android APK still needs the user's device check for portrait/landscape navigation and radio-specific workflows. Source tests do not establish physical VERO/VR-N7500 protocol behavior.
+- **Latest validation target:** commit pending for this update. Do not associate the prior CI result with this newer source until CI completes against its exact SHA.

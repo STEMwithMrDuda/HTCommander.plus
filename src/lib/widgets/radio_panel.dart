@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../services/bluetooth_service.dart';
+import '../services/data_broker.dart';
 import '../services/data_broker_client.dart';
 import '../services/host_bridge.dart';
 import '../models/radio_models.dart';
@@ -2207,7 +2208,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
     if (await _persistAllStarNodes(next)) {
-      await _allStarNodeSecrets.remove(removed);
+      final bool secretRemoved = await _allStarNodeSecrets.remove(removed);
+      // An empty list during startup is not proof that legacy backup secrets
+      // were migrated. Explicitly scrub only after the user removes the final
+      // node and its secure-store credential has been deleted successfully.
+      if (secretRemoved && next.isEmpty) {
+        await DataBroker.scrubAllStarNodeSecretsFromBackup({allStarNodesKey});
+      }
     }
   }
 

@@ -452,13 +452,15 @@ class DataBroker {
       // Prefer the current backup, but fall back to the preserved copy if a
       // replacement was interrupted or the current file is invalid.
       for (final candidate in [backup, previous]) {
-        if (!await candidate.exists()) continue;
-        final candidateContent = await candidate.readAsString();
         try {
+          if (!await candidate.exists()) continue;
+          final candidateContent = await candidate.readAsString();
           jsonDecode(candidateContent);
           content = candidateContent;
           break;
-        } on FormatException {
+        } catch (_) {
+          // A missing, unreadable, or invalid primary must not hide a valid
+          // preserved copy from an interrupted replacement.
           continue;
         }
       }
@@ -495,7 +497,7 @@ class DataBroker {
       } on FormatException {
         return;
       }
-      // Write atomically: temp file then rename over the previous backup.
+      // Stage the new file, preserving a recoverable copy of the old backup.
       final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
       await tmp.writeAsString(content, flush: true);
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
