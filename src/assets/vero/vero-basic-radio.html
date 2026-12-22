@@ -369,7 +369,13 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 <section class="page" id="page-channels">
 <div class="card">
  <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="openClassicRadio()">Manage channels in Classic</button></div>
- <div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search radio channels by name or frequency…" oninput="renderChannels()" style="max-width:300px"><span class="pill" id="channelLibraryStatus">Radio disconnected</span></div>
+ <div class="card" style="margin-bottom:14px">
+ <div class="section-head"><h2>Starter channels · United States</h2><span class="pill">Common FM presets</span></div>
+ <p class="muted">Quick-tune common simplex calling channels. Check your radio's supported frequency range and local operating rules before transmitting.</p>
+ <div class="list" id="starterPresetList"></div>
+ <div class="notice">A/B tunes the selected VFO. Save opens the radio's native channel editor and programs a radio memory only after you confirm it. Presets are starting points, not a band plan or transmit authorization.</div>
+</div>
+<div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search radio channels by name or frequency…" oninput="renderChannels()" style="max-width:300px"><span class="pill" id="channelLibraryStatus">Radio disconnected</span></div>
  <div class="list" id="channelList"></div>
  <div class="notice">This is a live, read-only list of channels loaded from the connected radio. Use Classic mode to create, edit, import, organize, or assign groups.</div>
 </div>
@@ -490,6 +496,25 @@ function toggleTheme(){setTheme(theme==='traditional'?'time-circuits':'tradition
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
 function showModal(content){$('modal').innerHTML=content;$('modal').classList.toggle('sstv-modal',content.includes('sstv-workspace'));$('modalBack').classList.add('show')}
 function closeModal(){$('modalBack').classList.remove('show')}
+const starterPresets=[
+ {name:'2 m FM calling',freq:146.520,detail:'VHF · FM simplex · United States'},
+ {name:'70 cm FM calling',freq:446.000,detail:'UHF · FM simplex · United States'}
+];
+function renderStarterPresets(){
+ const host=$('starterPresetList');if(!host)return;host.replaceChildren();
+ starterPresets.forEach(p=>{
+  const item=document.createElement('div');item.className='item';
+  const head=document.createElement('div');head.className='row between';
+  const title=document.createElement('strong');title.textContent=p.name;
+  const frequency=document.createElement('span');frequency.className='pill';frequency.textContent=p.freq.toFixed(3)+' MHz';
+  head.append(title,frequency);
+  const detail=document.createElement('div');detail.className='sub';detail.textContent=p.detail;
+  const actions=document.createElement('div');actions.className='item-actions';
+  ['A','B'].forEach(vfo=>{const b=document.createElement('button');b.className='small';b.textContent='Tune '+vfo;b.disabled=!connected;b.addEventListener('click',()=>{selected=vfo;tx=vfo;updateRadio();send('selectVfo',{vfo});send('tune',{freqHz:Math.round(p.freq*1000000),vfo});go('radio')});actions.append(b)});
+  const save=document.createElement('button');save.className='small';save.textContent='Save to radio';save.disabled=!connected;save.addEventListener('click',()=>send('savePreset',{name:p.name,freqHz:Math.round(p.freq*1000000)}));actions.append(save);
+  item.append(head,detail,actions);host.append(item);
+ });
+}
 function renderChannels(){
  const host=$('channelList');if(!host)return;
  const query=String($('channelSearch')?.value||'').trim().toLocaleLowerCase();
@@ -520,7 +545,7 @@ function renderChannels(){
 function loadByName(name,v){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
 function loadChannel(i,v){let c=channels[i];if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
 function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><button class="small" onclick="closeModal()">✕</button></div><div class="field"><label>Name</label><input id="newName" placeholder="Channel name"></div><div class="field" style="margin-top:9px"><label>Frequency (MHz)</label><input id="newFreq" inputmode="decimal" placeholder="146.520"></div><div class="field" style="margin-top:9px"><label>Group</label><select id="newGroup"><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveChannel()">Save channel</button></div>`)}
-function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderChannels();toast('Channel saved in this browser.')}
+function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderStarterPresets();renderChannels();toast('Channel saved in this browser.')}
 function saveChannelGroup(name){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;let g=prompt('Save to which group?',c.group||'Favorites');if(g){c.group=g;persist();renderChannels();toast('Saved to '+g)}}
 // APRS composition is handled by the native Messenger bridge below; no simulated sender remains.
 function composeAprsMessage(){showModal(`<div class="modalhead"><h2>Compose APRS message</h2><button class="small" onclick="closeModal()">✕</button></div><p class="notice">Your message will be opened in HTCommander's APRS Messenger. Review its delivery route and press Send there; this screen does not transmit messages itself.</p><div class="field"><label for="quickAprsTo">Recipient callsign</label><input id="quickAprsTo" autocapitalize="characters" placeholder="Optional — choose in Messenger"></div><div class="field" style="margin-top:10px"><label for="quickAprsDraft">Message</label><textarea id="quickAprsDraft" rows="4" maxlength="67" placeholder="Type your APRS message"></textarea></div><div class="field" style="margin-top:10px"><label for="quickAprsPolicy">Delivery method</label><select id="quickAprsPolicy"><option value="automatic">Automatic · choose available paths</option><option value="rf">Radio (RF) only</option><option value="internet">Internet (APRS-IS) only</option><option value="both">RF and Internet</option></select><div class="tiny muted">RF digipeater routing follows your saved APRS route automatically.</div></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsMessage()">Continue to Messenger</button></div>`)}
