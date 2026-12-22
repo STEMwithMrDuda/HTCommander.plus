@@ -134,3 +134,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **GPS/position TX safety:** identified that GPS sharing could call `Radio.setPosition()` without checking global transmit permission or an active radio lock. Added guards in both the GPS event path and the public radio method, added `SET_POSITION` to the raw-command transmit gate, and added regression tests. CI validation pending.
+
+
+- **Latest validation:** CI run 50934899689 passed Flutter/Dart static analysis on the GPS-position safety changes and AllStar browser-sync mitigation. Full Flutter tests are running; Android debug APK build follows if they pass.
