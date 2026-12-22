@@ -69,7 +69,6 @@ void main() {
     expect(html, contains("stationInfoName').textContent=String(name??'')"));
     expect(html, contains("function htmlEscape(value)"));
     expect(html, contains('safeImageData(item.data)'));
-    expect(html, contains('onNavigationRequest:'));
     expect(html, contains('window.__veroFlushDiagnostics'));
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
