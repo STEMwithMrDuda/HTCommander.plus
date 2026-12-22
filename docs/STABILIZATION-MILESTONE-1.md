@@ -185,3 +185,38 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - Flutter CI run [50965324103](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50965324103) passed static analysis and the complete test suite on `514e2e4d4d0c2d570c16e9156eeda68fad655958`: **2,339 passed, 5 skipped**.
 - Uploaded APK artifact `htcommander-plus-android-debug` (ID `17549682797`) is available until 2026-12-29 13:16 UTC. Its ZIP SHA-256 is `8f13369da243341f3b1b39d04e3ad058f8925183f41cf4aa76b1530d79ec3259`; the downloaded archive was inspected and contains `app-debug.apk`. This confirms packaging only, not installation, runtime behavior, or radio compatibility.
 - The dependency lockfile is still generated and uploaded by CI rather than tracked in the repository; deterministic dependency pinning remains open. Phone-only install/smoke tests and the wider full-application audit remain incomplete.
+
+
+## User UI review — 2026-12-22 (Android portrait feedback)
+
+The user reviewed the installed Plus build and requested the following product/UI changes. Track these independently from stabilization/security work; do not mark complete without code and verification evidence.
+
+### Layout and navigation
+- [ ] Replace the large top brand/action header with a compact header: small connection indicator/control and Settings gear only. Keep Settings in the bottom navigation; remove duplicate large top actions.
+- [ ] Move the Edit layout action into Settings.
+- [ ] Reduce bottom navigation height substantially (target about half the current height), and correct page/safe-area insets so every page can scroll to its true bottom without content being hidden behind the fixed navigation.
+- [ ] Keep a prominent red hold-to-talk PTT control persistently available on every page, integrated into the bottom bar. Reuse the existing PTT/audio pipeline; preserve pointer release, cancellation, disconnect and background safety.
+- [x] Preserve existing theme choices; user explicitly likes the themes.
+
+### Radio and FM Radio
+- [ ] FM Radio currently navigates to a nonexistent page, leaving no content and stale selected-page state. Route to a real Plus FM page/action that invokes the existing native FM radio dialog and updates navigation consistently.
+
+### Channels
+- [ ] Replace the read-only, connected-radio-only channel list with the VERO-style starter channel library and direct per-entry actions: load/tune to A, load/tune to B, and Save as a radio memory. Avoid action popups where practical.
+- [ ] Remove the band-plan section from Plus entirely.
+- [ ] Build a capability-aware starter set: calling frequencies for bands supported by the connected radio, appropriate SSTV operating presets, configurable regional APRS default, and optionally RepeaterBook-sourced local repeaters. Consider NOAA receive-only presets only when radio receive capability supports them. Do not imply a preset authorizes transmission or add unsupported bands.
+- [ ] Brainstorm/validate the exact regional SSTV frequencies and radio-capability matrix before populating final presets; no guessed channel frequencies.
+
+### APRS messaging
+- [ ] Make the Messages page an APRS feature launcher with distinct workflows for APRS text message, position/beacon sharing, email via supported APRS services, Winlink, weather/query services, bulletins and message history. Reuse existing APRS Messenger and transport/delivery paths; label availability and routing honestly.
+
+### SSTV scope
+- [ ] Rename Explore to SSTV in Plus navigation and page content.
+- [ ] Remove ISS and amateur satellite operations from the Plus SSTV page. This is an explicit scope exclusion; do not reintroduce satellite operation there.
+
+### Acceptance checks
+- [ ] Test all pages in Android portrait; bottom content must remain reachable.
+- [ ] Verify PTT remains visible on every page and always unkeys on release/cancel/navigation/disconnect/background.
+- [ ] Verify FM navigation opens the actual supported native dialog and highlights the correct navigation item.
+- [ ] Verify starter preset A/B tuning and Save actions against the connected radio, with radio readback where available.
+- [ ] Verify APRS launcher actions enter the intended existing workflows and do not falsely claim message delivery.
