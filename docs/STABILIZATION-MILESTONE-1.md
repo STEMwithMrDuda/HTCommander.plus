@@ -274,3 +274,9 @@ The user reviewed the installed Plus build and requested the following product/U
 - Added a distinct `Configure position beacon` action opening the existing software beacon configuration dialog, plus a separate radio beacon settings action. UI copy now explains that one-shot sending requires a configured software beacon.
 - Commits: `81539f6c6b8d4f6826546eec39bf651f82bf47eb`, `364960b0e958865d0d62d6b5b3685d75036ca919`, `65cc81b60abea51f145bf1fabe293369b0ea63ec`.
 - The Android/Flutter workflows currently running against `44835dc0264276995122e579e50a91fe850b42ba` predate these one-shot position changes. They cannot verify these newer changes. Trigger/confirm CI against the latest code commit once this batch is complete.
+
+
+### Starter preset connection-state correction — 2026-12-22
+- Source review found that the starter preset buttons were rendered once at WebView startup while the radio was disconnected. Their disabled state therefore would not refresh when a radio connected. The native-state handler now re-renders starter presets whenever connection state changes, enabling Tune A/B and Save only while connected.
+- Commit: `581db19263adf57d29936b5edead69a27e6c2dd2`.
+- This fix is source-reviewed but still requires CI/device confirmation. It is not yet included in the in-progress CI runs for earlier commits.
