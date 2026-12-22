@@ -332,7 +332,7 @@ class _ContactsTabState extends State<ContactsTab>
     _broker.dispatch(
       deviceId: _settingsDeviceId,
       name: 'StationUpdated',
-      data: updated.toJson(),
+      data: StationAuthPasswordStore.sanitize([updated.toJson()]).single,
       store: false,
     );
   }
@@ -468,7 +468,7 @@ class _ContactsTabState extends State<ContactsTab>
     }
     stations.addAll(imported);
     // The UI updates via the 'Stations' subscription in _onStationsChanged.
-    await _saveStations(stations);
+    if (!await _saveStations(stations)) return;
 
     messenger?.showSnackBar(
       SnackBar(

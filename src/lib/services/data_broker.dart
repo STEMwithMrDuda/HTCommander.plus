@@ -479,6 +479,7 @@ class DataBroker {
     }
 
     final deleted = readResult.value == _deletedSecretTombstone;
+    final hasStoredSecretMap = readResult.value != null && !deleted;
     final existing = deleted
         ? <String, String>{}
         : StationAuthPasswordStore.decode(readResult.value);
@@ -498,7 +499,11 @@ class DataBroker {
       }
     }
 
-    if (secureStoreSupported && legacy.isEmpty && existing.isEmpty && !deleted) {
+    if (secureStoreSupported &&
+        legacy.isEmpty &&
+        existing.isEmpty &&
+        !deleted &&
+        !hasStoredSecretMap) {
       return;
     }
     if (!secureStoreSupported && legacy.isEmpty && existing.isEmpty) return;
@@ -526,7 +531,7 @@ class DataBroker {
       persist: false,
     );
 
-    if (legacy.isNotEmpty || deleted) {
+    if ((legacy.isNotEmpty || deleted) && rawStations is List) {
       try {
         await DataBroker.persistJsonSetting(
           'Stations',
@@ -541,7 +546,7 @@ class DataBroker {
     }
 
     if (secureStoreSupported &&
-        (legacy.isNotEmpty || existing.isNotEmpty || deleted)) {
+        (legacy.isNotEmpty || hasStoredSecretMap || deleted)) {
       await scrubAllStarNodeSecretsFromBackup({'Stations'});
     }
   }
