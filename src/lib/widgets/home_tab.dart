@@ -21,7 +21,7 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab>
-    with AutomaticKeepAliveClientMixin<HomeTab> {
+    with AutomaticKeepAliveClientMixin<HomeTab>, WidgetsBindingObserver {
   final DataBrokerClient _broker = DataBrokerClient();
   final Map<String, Map<String, Object?>> _weatherReports = {};
   final List<Map<String, Object?>> _forecasts = [];
@@ -29,6 +29,7 @@ class _HomeTabState extends State<HomeTab>
   Timer? _wxBotAutoTimer;
   bool _wxBotAutoEnabled = false;
   int _wxBotAutoIntervalMinutes = 60;
+  bool _appForeground = true;
 
   @override
   bool get wantKeepAlive => true;
@@ -36,6 +37,8 @@ class _HomeTabState extends State<HomeTab>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _appForeground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _localCallsign = _broker.getValue<String>(0, 'CallSign', '') ?? '';
     _restoreWeatherHistory();
     _restoreForecastHistory();
@@ -270,6 +273,7 @@ class _HomeTabState extends State<HomeTab>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _wxBotAutoTimer?.cancel();
     _broker.dispose();
     super.dispose();
@@ -315,8 +319,13 @@ class _HomeTabState extends State<HomeTab>
     if (mounted) setState(() {});
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appForeground = state == AppLifecycleState.resumed;
+  }
+
   void _requestAutomaticForecast() {
-    if (!_wxBotAutoEnabled) return;
+    if (!_wxBotAutoEnabled || !_appForeground || !mounted) return;
     _broker.dispatch(
       deviceId: 0,
       name: 'MainSelectTab',
