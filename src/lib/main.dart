@@ -3270,7 +3270,9 @@ class _MainFormState extends State<MainForm>
     }
     if (_hiddenTabs.remove(data)) {
       _persistHiddenTabs();
-      setState(_rebuildTabList);
+      _pendingRestoreTab = data;
+      setState(() => _rebuildTabList(restorePending: true));
+      return;
     }
     final idx = _currentTabs.indexWhere((t) => t.label == data);
     if (idx < 0) {
