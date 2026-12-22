@@ -113,6 +113,8 @@ class BluetoothService {
   // not mistake the early _hostTransport assignment for a ready session.
   Future<int?>? _hostConnectFuture;
   int _hostSessionGeneration = 0;
+  bool _disposed = false;
+  Future<void>? _disposeFuture;
 
   // Hosted web build: device id of the single bridged radio, or -1. The radio is
   // only listed in ConnectedRadios while the host reports it as present.
@@ -247,6 +249,7 @@ class BluetoothService {
   /// Connect to a radio by MAC address
   /// Returns the device ID if successful, or null if failed
   Future<int?> connectToRadio(String macAddress, String friendlyName) async {
+    if (_disposed) return null;
     final int? deviceId = await _connectToRadioPlatform(
       macAddress,
       friendlyName,
@@ -265,6 +268,7 @@ class BluetoothService {
     required String Function(DiscoveredDevice device) friendlyNameFor,
     Duration timeout = const Duration(seconds: 5),
   }) async {
+    if (_disposed) throw StateError('Bluetooth service has been disposed');
     if (!kIsWeb || HostBridge.isHosted) {
       throw UnsupportedError('The BLE radio picker is for standalone web.');
     }
@@ -295,7 +299,9 @@ class BluetoothService {
   /// ([HostBridge.isHosted]). Returns the device id on success, or null if the
   /// bridge is unreachable or the host is not sharing a radio.
   Future<int?> connectToHostRadio() {
-    if (!HostBridge.isHosted) return Future<int?>.value(null);
+    if (_disposed || !HostBridge.isHosted) {
+      return Future<int?>.value(null);
+    }
     final inFlight = _hostConnectFuture;
     if (inFlight != null) return inFlight;
 
@@ -1349,11 +1355,19 @@ class BluetoothService {
     );
   }
 
-  /// Dispose all resources
-  Future<void> dispose() async {
+  /// Dispose all resources. Repeated calls share the same teardown future.
+  Future<void> dispose() {
+    final existing = _disposeFuture;
+    if (existing != null) return existing;
+    _disposed = true;
     // Invalidate any handshake that is still awaiting the host or radio.
     _hostSessionGeneration++;
+    final future = _disposeInternal();
+    _disposeFuture = future;
+    return future;
+  }
 
+  Future<void> _disposeInternal() async {
     // Cancel transport disconnect watchers.
     for (final sub in _transportSubs.values) {
       await sub.cancel();
