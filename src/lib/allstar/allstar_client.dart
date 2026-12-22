@@ -117,7 +117,7 @@ class AllStarClient {
           await _rxSub?.cancel();
         } catch (cleanupError) {
           try {
-            _onDiagnostic?.call(
+            onDiagnostic?.call(
               'AllStar partial open subscription cleanup failed: $cleanupError',
             );
           } catch (_) {}
@@ -132,7 +132,7 @@ class AllStarClient {
           await network.close();
         } catch (cleanupError) {
           try {
-            _onDiagnostic?.call(
+            onDiagnostic?.call(
               'AllStar partial open transport cleanup failed: $cleanupError',
             );
           } catch (_) {}
@@ -264,7 +264,7 @@ class AllStarClient {
         await _rxSub?.cancel();
       } catch (error) {
         try {
-          _onDiagnostic?.call(
+          onDiagnostic?.call(
             'AllStar receive subscription cleanup failed: $error',
           );
         } catch (_) {}
