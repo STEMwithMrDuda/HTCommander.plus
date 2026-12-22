@@ -1005,6 +1005,19 @@ class Radio implements FirmwareRadio {
         'phase': frameInProgress ? 'transmitting' : active ? 'queued' : 'idle',
       },
     );
+    final radioDataActive =
+        _tncFragmentInFlight || _tncFragmentQueue.isNotEmpty;
+    _dispatch(
+      'RadioTncTxState',
+      <String, Object?>{
+        'active': radioDataActive,
+        'phase': _tncFragmentInFlight
+            ? 'transmitting'
+            : radioDataActive
+                ? 'queued'
+                : 'idle',
+      },
+    );
   }
 
   void _onCancelDataTransmit(int devId, String name, Object? data) {
