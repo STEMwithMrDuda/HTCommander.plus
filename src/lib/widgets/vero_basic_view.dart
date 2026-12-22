@@ -810,8 +810,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'squelchLevel': settings?.squelchLevel ?? 0,
       // VFO power is stored on each channel record: max=High, med=Medium,
       // neither=Low. A missing/fixed channel stays unavailable in Plus.
-      'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),
-      'powerB': b == null ? null : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
+      // Free-tune VFO slots are not regular channel-table records. Their
+      // default flag bits do not describe a selectable power level, and the
+      // WriteChannel handler intentionally refuses to change them.
+      'powerA': a == null || isVfoSlot(channelAIndex)
+          ? null
+          : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),
+      'powerB': b == null || isVfoSlot(channelBIndex)
+          ? null
+          : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
       'powerFixedA': a?.fixedTxPower ?? false,
       'powerFixedB': b?.fixedTxPower ?? false,
       'channels': channels.map((c) => c.toJson()).toList(),

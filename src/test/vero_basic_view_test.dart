@@ -42,6 +42,14 @@ void main() {
     expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
     expect(nativeView, contains('fixedFreq: false'));
     expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
+    expect(
+      nativeView,
+      contains("'powerA': a == null || isVfoSlot(channelAIndex)"),
+    );
+    expect(
+      nativeView,
+      contains("'powerB': b == null || isVfoSlot(channelBIndex)"),
+    );
     expect(nativeView, contains("child: const Text('Retry Plus interface')"));
     expect(
       nativeView,
