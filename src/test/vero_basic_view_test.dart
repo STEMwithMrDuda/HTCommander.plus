@@ -96,7 +96,7 @@ void main() {
     expect(html, isNot(contains('.bottomnav .inner>button:nth-child(5){margin-left:22px}')));
     expect(html, contains('id="pttSlot"'));
     expect(html, contains('id="pttHomeSlot"'));
-    expect(html, contains('window.matchMedia(\'(max-width:899px\')'));
+    expect(html, contains('window.matchMedia(\'(max-width:899px)\')'));
     expect(html, contains('placePersistentPtt'));
     expect(html, contains('holdSeconds=savedHold'));
     expect(html, contains('value=String(holdSeconds)'));
