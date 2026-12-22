@@ -69,6 +69,11 @@ class DataBroker {
     'RepeaterBookToken',
     'AgentApiToken',
     'MailServerPassword',
+    'EchoLinkPassword',
+    'WinlinkPassword',
+    'AllStarWtToken',
+    'AllStarPassword',
+    'AllStarNodePassword',
   };
 
   /// Singleton instance
