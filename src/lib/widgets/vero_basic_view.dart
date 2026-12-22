@@ -2055,7 +2055,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // is a full-size interactive surface, so prefer Hybrid Composition on
       // Android; the modest performance trade-off is preferable to no UI.
       return WebViewWidget.fromPlatformCreationParams(
-        AndroidWebViewWidgetCreationParams(
+        params: AndroidWebViewWidgetCreationParams(
           controller: platformController,
           displayWithHybridComposition: true,
         ),
