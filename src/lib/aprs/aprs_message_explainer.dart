@@ -53,11 +53,13 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
   }
 
   if (packet.fromAprsIs) {
-    details.add(
-      'This copy arrived through APRS-IS, the Internet-connected APRS network, rather than directly over your radio.',
-    );
+    details.add(outgoing
+        ? 'This copy was sent through APRS-IS, the Internet-connected APRS network.'
+        : 'This copy arrived through APRS-IS, the Internet-connected APRS network, rather than directly over your radio.');
   } else {
-    details.add('This copy was received over RF (radio).');
+    details.add(outgoing
+        ? 'This copy was transmitted over RF (radio).'
+        : 'This copy was received over RF (radio).');
   }
 
   final addresses = packet.packet?.addresses ?? const [];
