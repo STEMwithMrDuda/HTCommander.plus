@@ -29,6 +29,12 @@ class _MessagesTabState extends State<MessagesTab> {
   bool get _allowTransmit =>
       (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) != 0;
 
+  @override
+  void dispose() {
+    _broker.dispose();
+    super.dispose();
+  }
+
   void _openTab(String tab) {
     _broker.dispatch(
       deviceId: 0,
