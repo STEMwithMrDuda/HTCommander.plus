@@ -217,6 +217,13 @@ class AllStarManager {
     if (client == null) return;
     try {
       await client.open();
+      // Record the open transport so a later Connect command does not try to
+      // open the same IAX client a second time.
+      if (!identical(_client, client)) {
+        await client.close();
+        return;
+      }
+      _opened = true;
       final Object? last = _broker.getValueDynamic(0, lastAllStarNodeKey);
       if (last is Map) {
         client.connectTo(
@@ -263,20 +270,35 @@ class AllStarManager {
   void _onGoOnline(int deviceId, String name, Object? data) {
     final AllStarClient? client = _client;
     if (client == null) return;
-    _broker.dispatch(
-      deviceId: 0,
-      name: allStarWasOnlineKey,
-      data: true,
-      store: true,
-    );
     unawaited(() async {
       try {
         // Authenticate against the portal to obtain a fresh Web Transceiver
         // token before opening the transport (tokens are short-lived).
         await _refreshToken();
+        // Authorization can change while portal authentication is in flight.
+        if (!identical(_client, client)) return;
         await client.open();
+        if (!identical(_client, client)) {
+          await client.close();
+          return;
+        }
         _opened = true;
+        // Persist the user's online preference only after the transport really
+        // opened. Otherwise a failed connection causes a futile auto-reconnect
+        // on every subsequent launch.
+        _broker.dispatch(
+          deviceId: 0,
+          name: allStarWasOnlineKey,
+          data: true,
+          store: true,
+        );
       } catch (e) {
+        _broker.dispatch(
+          deviceId: 0,
+          name: allStarWasOnlineKey,
+          data: false,
+          store: true,
+        );
         _broker.logError('[AllStar] Go online failed: $e');
       }
     }());
