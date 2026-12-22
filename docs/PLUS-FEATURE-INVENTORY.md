@@ -1071,3 +1071,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Found one additional persisted credential during the follow-up scan: device-0 `webServerPassword`, used by `WebServerHandler` to authenticate browser/WebSocket clients. Added it to the secure-store allowlist so it no longer persists as plaintext on supported platforms and follows the same migration path.
 - Continue the key inventory against all settings and service consumers before closing the credential audit. `AllStarNodes` embedded IAX secrets remain the outstanding structured-data case.
+
+
+### Additional API and integration credential inventory (2026-12-22)
+
+- Follow-up settings/handler scan identified two more simple-string credentials: `AprsFiApiKey` (APRS.fi integration) and `homeAssistantPassword` (Home Assistant integration). Both have been added to the secure-store allowlist.
+- The current simple-string credential inventory now includes RepeaterBook, Agent API, mail server, EchoLink local/proxy, Winlink, AllStar portal/node, hosted web server, APRS.fi, and Home Assistant credentials.
+- Structured credentials remain outside the string allowlist: AllStar per-node `iaxSecret` values embedded in `AllStarNodes`, and MeshCore channel `secret` values embedded in channel records. These require typed secure-record storage/migration and compatibility tests.
