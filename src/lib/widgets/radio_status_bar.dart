@@ -96,7 +96,6 @@ class _RadioStatusBarState extends State<RadioStatusBar>
   }
 
   @override
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
