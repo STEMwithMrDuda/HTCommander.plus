@@ -126,6 +126,26 @@ void main() {
     expect(legacy.iaxSecret, 'recoverable-legacy-secret');
   });
 
+  test('secure-store read errors prevent migration and backup scrubbing', () async {
+    final store = AllStarNodeSecretStore(
+      readSecret: (_) async => throw StateError('keychain unavailable'),
+      writeSecret: (_, _) async => true,
+    );
+
+    final AllStarNodeListMigration result = await store.migrateList([
+      <String, Object?>{
+        'Name': 'Saved node',
+        'Host': 'radio.example.net',
+        'User': 'client',
+        'NodeNumber': '12345',
+      },
+    ]);
+
+    expect(result.succeeded, isFalse);
+    expect(result.shouldPersist, isFalse);
+    expect(result.shouldScrubBackup, isFalse);
+  });
+
   test('account-auth nodes never read or write per-node IAX secrets', () async {
     var storageCalls = 0;
     final store = AllStarNodeSecretStore(
