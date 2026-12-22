@@ -128,3 +128,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **Validation update:** the current CI run (50933230652, commit `ac90b974cd1db1398a03fcae1d2f5b2aa19bc725`) passed Flutter/Dart static analysis with the expanded raw-command, FM/BSS lock, credential allowlist, and web secure-storage changes. The full test suite is now running; Android debug build follows if tests pass.
+
+
+- **New P1 security finding and mitigation:** `AllStarNodes` contained embedded IAX secrets but was not classified as a secret by the host bridge, so its full value could be included in hosted-browser settings sync. Added explicit host-only secret classification and a regression test. Typed secure at-rest migration for the embedded node secrets remains open.
