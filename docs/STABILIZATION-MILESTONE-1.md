@@ -303,3 +303,9 @@ The user reviewed the installed Plus build and requested the following product/U
 ### SSTV naming cleanup — 2026-12-22
 - Removed the last remaining "Explore / SSTV" label from the Plus layout-feedback category; all user-facing page and customization labels now call this section SSTV.
 - Latest source commit for this development batch: `fc3d42137f6a2284f2a296d04048f1efb3b10721`. CI should be associated with this source SHA; the following tracker-only commit does not alter code.
+
+
+### APRS composer bridge correction — 2026-12-22
+- Final interaction audit found the Plus APRS compose modal was checking for `window.veroOpenAprsDraft`, but the native bridge had not defined it. The modal therefore always stopped with an unavailable message instead of opening Messenger.
+- Added the missing WebView callback. It forwards the recipient, message draft, and selected delivery policy through the existing validated `messageContact` bridge action, which opens the APRS tab and pre-fills the native Messenger. This makes both ordinary APRS message composition and the gateway-message shortcut functional without simulating transmission.
+- Commit: `a39a9356da6868a30ff26186397b020736da6785`. CI should be checked against this source commit.
