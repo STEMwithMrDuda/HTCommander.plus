@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show File, Platform;
 import 'dart:typed_data';
 
@@ -439,6 +440,7 @@ class _DebugTabState extends State<DebugTab>
       outputPath = await FilePicker.saveFile(
         dialogTitle: AppLocalizations.of(context).debugSaveTitle,
         fileName: defaultFileName,
+        bytes: Uint8List.fromList(utf8.encode(logContent)),
       );
     } catch (e) {
       if (mounted) {
@@ -453,30 +455,14 @@ class _DebugTabState extends State<DebugTab>
       return;
     }
 
-    if (outputPath != null) {
-      try {
-        final file = File(outputPath);
-        await file.writeAsString(logContent);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context).debugLogSavedTo(outputPath),
-              ),
-            ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context).errorSavingFile(e.toString()),
-              ),
-            ),
-          );
-        }
-      }
+    if (outputPath != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).debugLogSavedTo(outputPath),
+          ),
+        ),
+      );
     }
   }
 
