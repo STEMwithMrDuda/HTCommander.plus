@@ -58,7 +58,10 @@ void main() {
   test('hydrates a credential when the persisted node map is sanitized', () async {
     final values = <String, String>{};
     final store = AllStarNodeSecretStore(
-      read: (key) async => values[key],
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
       write: (key, value) async {
         if (value == null || value.isEmpty) {
           values.remove(key);
