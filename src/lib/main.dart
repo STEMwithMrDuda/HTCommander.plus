@@ -3247,10 +3247,20 @@ class _MainFormState extends State<MainForm>
   /// other handoffs cannot silently lose their follow-up request.
   void _onRequestSelectTab(int deviceId, String name, dynamic data) {
     if (data is! String || data.isEmpty || !mounted) return;
+    final tabKnown = _orderedTabs.any((tab) => tab.label == data);
     final tabAvailable = _orderedTabs.any(
       (tab) => tab.label == data && _isTabAvailable(tab),
     );
+    if (!tabKnown) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('The $data tab is not available in this version.'),
+      ));
+      return;
+    }
     if (!tabAvailable) {
+      // Keep the request pending for mode/capability changes, but don't fail
+      // silently when the requested feature cannot currently be shown.
+      _pendingRestoreTab = data;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
           '$data is unavailable with the current setup or permissions.',
