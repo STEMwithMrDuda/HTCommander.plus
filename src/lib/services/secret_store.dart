@@ -21,10 +21,10 @@ class SecretStoreReadResult {
 /// Keychain (iOS/macOS), Keystore-backed EncryptedSharedPreferences (Android),
 /// DPAPI (Windows) and libsecret/Secret Service (Linux).
 ///
-/// The web build has no OS keychain, so [isSupported] is false there and
-/// callers fall back to the plaintext data broker (which, on the hosted web
-/// build, proxies device-0 settings to the desktop host rather than storing
-/// them in the browser).
+/// The web build has no OS keychain, so [isSupported] is false.
+/// Standalone web sessions keep credentials in memory only; hosted web clients
+/// proxy device-0 credential writes to the desktop host instead of storing
+/// them in browser preferences.
 class SecretStore {
   SecretStore._();
   static final SecretStore instance = SecretStore._();

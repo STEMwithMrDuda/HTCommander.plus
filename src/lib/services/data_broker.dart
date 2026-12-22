@@ -297,7 +297,18 @@ class DataBroker {
     final secretsToScrubFromBackup = <String>{};
     for (final name in _secretKeys) {
       try {
-        String? value = await SecretStore.instance.read(name);
+        final SecretStoreReadResult readResult =
+            await SecretStore.instance.readWithStatus(name);
+        if (!readResult.succeeded) {
+          // A locked/unavailable keychain is not the same as an absent key.
+          // Do not let a stale plaintext preference overwrite a credential
+          // that may still exist in secure storage.
+          debugPrint(
+            'DataBroker: secure read for $name failed; retaining legacy data without migration',
+          );
+          continue;
+        }
+        String? value = readResult.value;
         if (value != null && value.isNotEmpty) {
           secretsToScrubFromBackup.add(name);
         }
