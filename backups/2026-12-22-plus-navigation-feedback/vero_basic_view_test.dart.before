@@ -1,0 +1,135 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:htcommander/services/data_broker.dart';
+import 'package:htcommander/services/data_broker_client.dart';
+import 'package:htcommander/widgets/vero_basic_view.dart';
+
+void main() {
+  test('Plus WebView trusts only the bundled local HTML asset', () {
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///android_asset/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isTrue,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///android_asset/flutter_assets/assets/vero/other.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///tmp/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file://attacker.invalid/android_asset/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///private/var/Containers/Runner.app/Frameworks/App.framework/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.iOS,
+      ),
+      isTrue,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'https://attacker.invalid/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+  });
+
+  test('bundled Plus HTML contains the initial screen and native bridge', () async {
+    final html = await rootBundle.loadString(
+      'assets/vero/vero-basic-radio.html',
+    );
+
+    expect(html, contains('<section class="page active" id="page-home">'));
+    expect(html, contains('<section class="page" id="page-radio">'));
+    expect(html, contains('window.veroApplyNativeState=function(s)'));
+    expect(html, contains('window.__veroPendingDiagnostics'));
+    expect(html, contains('Content-Security-Policy'));
+    expect(html, contains('connect-src \'none\''));
+    expect(html, contains(r"function renderInbox(){const host=$('inbox');if(!host)return;host.replaceChildren()"));
+    expect(html, contains("title.textContent=String(x.title??'')"));
+    expect(html, contains("body.textContent=String(x.body??'')"));
+    expect(html, contains("stationInfoName').textContent=String(name??'')"));
+    expect(html, contains("function htmlEscape(value)"));
+    expect(html, contains('safeImageData(item.data)'));
+    expect(html, contains('function downloadSSTVImage(i){let item=sstvGallery[i];if(!item)return;let data=safeImageData(item.data)'));
+    expect(html, contains('function storeSSTVImage(data,name){const safeData=safeImageData(data)'));
+    expect(html, contains('window.__veroFlushDiagnostics'));
+    expect(html, contains("action:'webviewDiagnostic'"));
+    expect(html, contains("window.addEventListener('unhandledrejection'"));
+    expect(html, contains("data-page=\"radio\""));
+    expect(html, contains('id="page-settings"'));
+    expect(html, contains('id="themeSelect"'));
+    expect(html, contains("function fmt(n){return Number(n).toFixed(5)"));
+    expect(html, contains("fmt(hz/1000000)"));
+    expect(html, contains('fmt(s.aprsDefaultFrequency)'));
+    expect(html, contains("window.veroOpenAprsDraft('EMAIL-2',draft,'internet')"));
+    expect(html, contains("new TextEncoder().encode(draft).length"));
+    expect(html, contains("0 / 67 bytes"));
+    expect(html, contains("67-byte message limit"));
+    expect(html, contains("window.openComms=function(){send('openDtmf');}"));
+    expect(html, contains("go('settings')"));
+    expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
+    expect(html, contains('header{padding:2px 8px}'));
+    expect(html, contains('main{width:100%;max-width:1100px;margin:4px auto 0'));
+    expect(html, contains('.bottomnav{min-height:48px'));
+    expect(html, contains('left:50%;top:50%;transform:translate(-50%,-50%)'));
+    expect(html, contains('.bottomnav .inner>button:nth-child(3){margin-right:22px}'));
+    expect(html, contains('.bottomnav .inner>button:nth-child(5){margin-left:22px}'));
+    expect(html, contains('onpointercancel="stopPtt(event)"'));
+    expect(html, contains('onlostpointercapture="stopPtt(event)"'));
+    final bottomNavStart = html.indexOf('<div class="bottomnav">');
+    final bottomNavEnd = html.indexOf('</div></div>', bottomNavStart);
+    final bottomNav = html.substring(bottomNavStart, bottomNavEnd);
+    expect(bottomNavStart, greaterThanOrEqualTo(0));
+    expect(bottomNav, isNot(contains('data-page="settings"')));
+    expect(bottomNav, contains('data-page="radio"'));
+    expect(html, contains('aria-label="Settings"'));
+  });
+
+  testWidgets('Plus requests cached APRS history without a connected radio', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    DataBroker.clearDevice(1);
+    final observer = DataBrokerClient();
+    final requests = <Object?>[];
+    observer.subscribe(
+      deviceId: 1,
+      name: 'RequestAprsPackets',
+      callback: (_, __, data) => requests.add(data),
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      observer.dispose();
+      DataBroker.clearDevice(1);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VeroBasicView(deviceId: 0, onClassic: () {}),
+      ),
+    );
+
+    expect(requests, hasLength(1));
+    expect(requests.single, isNull);
+  });
+}
