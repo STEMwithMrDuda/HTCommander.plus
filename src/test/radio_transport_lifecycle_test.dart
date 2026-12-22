@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ht_commander/radio/radio.dart';
-import 'package:ht_commander/radio/radio_models.dart';
-import 'package:ht_commander/radio/radio_transport.dart';
+import 'package:htcommander/radio/radio.dart';
+import 'package:htcommander/radio/radio_models.dart';
+import 'package:htcommander/radio/radio_transport.dart';
 
 class _LifecycleTransport implements RadioTransport {
   final states = StreamController<TransportState>.broadcast();
