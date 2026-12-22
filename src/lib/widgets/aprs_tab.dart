@@ -959,8 +959,11 @@ class _AprsTabState extends State<AprsTab>
   /// True when messages can be sent to the APRS-IS internet service even
   /// without a radio: APRS-IS is enabled, transmit is allowed, and a callsign
   /// is set (which yields a verified passcode).
-  bool get _aprsIsTransmitAvailable =>
-      _aprsIsEnabled && _allowTransmit && _callsign.trim().isNotEmpty;
+  bool get _aprsIsTransmitAvailable => aprsInternetTransmitAvailable(
+    enabled: _aprsIsEnabled,
+    allowTransmit: _allowTransmit,
+    callsign: _callsign,
+  );
 
   bool get _inOtaConversation => isOtaPeer(_selectedContact);
 
@@ -986,7 +989,7 @@ class _AprsTabState extends State<AprsTab>
       _pendingCompose == null &&
       _allowTransmit &&
       (_effectiveMessageLinkPolicy == AprsLinkPolicy.internetOnly
-        ? _callsign.trim().isNotEmpty
+        ? _aprsIsTransmitAvailable
         : ((_hasAprsChannel || _isAprsSatActive ||
             (_effectiveMessageLinkPolicy == AprsLinkPolicy.automatic && _aprsIsTransmitAvailable)) &&
           (!_isRadioLockedForOtherUsage || _isAprsSatActive))) &&
