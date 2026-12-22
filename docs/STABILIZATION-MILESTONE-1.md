@@ -125,3 +125,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - Extended lock enforcement to FM mode/frequency/seek and BSS settings. Added a central raw-GATT guard: only an explicit read-only command allowlist is accepted while a radio lock is active; raw `HT_SEND_DATA` and `DO_PROG_FUNC` are rejected unless transmit permission is enabled. Added tests for these paths.
 - Expanded secure storage coverage to EchoLink, EchoLink proxy, Winlink, and AllStar string credentials. Standalone web sessions no longer read or write allowlisted secrets through plaintext SharedPreferences; they remain in memory only. Legacy browser copies are not automatically erased, and typed `AllStarNodes` IAX secrets still need a separate migration.
 - Latest code/test validation is queued for commit `c8af51c4e5a6b3355d005af4a951e9711600f0fe` (workflow run 50932501950). Do not treat the changes as validated until analysis, the full test suite, and the Android build gate are complete.
+
+
+- **Validation update:** the current CI run (50933230652, commit `ac90b974cd1db1398a03fcae1d2f5b2aa19bc725`) passed Flutter/Dart static analysis with the expanded raw-command, FM/BSS lock, credential allowlist, and web secure-storage changes. The full test suite is now running; Android debug build follows if tests pass.
