@@ -80,3 +80,16 @@ jobs:
 
       - name: Run Flutter test suite
         run: flutter test --no-pub --reporter expanded
+
+      # Keep Android plugin/Gradle integration covered as well as Dart tests.
+      # The artifact is useful for real-device verification of the Plus WebView.
+      - name: Build Android debug APK
+        run: flutter build apk --debug --no-pub
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: htcommander-plus-android-debug
+          path: src/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
