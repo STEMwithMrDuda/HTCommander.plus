@@ -74,7 +74,7 @@ void main() {
     expect(html, contains('window.__veroFlushDiagnostics'));
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
-    expect(html, contains("data-page=\\"radio\\""));
+    expect(html, contains("data-page=\"radio\""));
     expect(html, contains('id="page-settings"'));
     expect(html, contains('id="themeSelect"'));
     expect(html, contains("function fmt(n){return Number(n).toFixed(5)"));
