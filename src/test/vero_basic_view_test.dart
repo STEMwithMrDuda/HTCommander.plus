@@ -132,6 +132,7 @@ void main() {
     expect(nativeView, contains("info['supportMediumPower'] != true"));
     expect(html, contains('nativePower.supportMediumPower=s.supportMediumPower===true'));
     expect(html, contains('current===0?2:0'));
+    expect(html, contains("button.disabled=!!fixed;button.innerHTML='M<small>Unsupported</small>'"));
     expect(nativeView, contains('_confirmNoaaSettingsReadback();'));
     expect(
       nativeView,

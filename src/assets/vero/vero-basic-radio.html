@@ -545,7 +545,8 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     if(s.powerA!==undefined)nativePower.A=s.powerA==null?null:Number(s.powerA);
     if(s.powerB!==undefined)nativePower.B=s.powerB==null?null:Number(s.powerB);
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
-    if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;if(s.supportMediumPower!==undefined)nativePower.supportMediumPower=s.supportMediumPower===true;
+    if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
+     if(s.supportMediumPower!==undefined)nativePower.supportMediumPower=s.supportMediumPower===true;
     updateRadio();
     if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
     if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
@@ -1021,7 +1022,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       const level=nativePower[v],button=$('power'+v),meta=$('powerMeta'+v);
       const fixed=nativePower['fixed'+v];
       if(level===1&&!nativePower.supportMediumPower){
-         button.disabled=true;button.innerHTML='M<small>Unsupported</small>';
+         button.disabled=!!fixed;button.innerHTML='M<small>Unsupported</small>';
          meta.textContent='Medium power is not supported by this radio';
        }else if(level===0||level===1||level===2){
         const label=['L','M','H'][level],name=['Low','Medium','High'][level];

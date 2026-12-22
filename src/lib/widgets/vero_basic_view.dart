@@ -1972,13 +1972,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             return;
           }
           if (level == 1) {
-             final info = _broker.getValueDynamic(widget.deviceId, 'Info');
-             if (info is! Map || info['supportMediumPower'] != true) {
-               _showMessage('This radio does not report Medium power support.');
-               return;
-             }
-           }
-           // Match the existing channel editor's proven power encoding:
+            final info = _broker.getValueDynamic(widget.deviceId, 'Info');
+            if (info is! Map || info['supportMediumPower'] != true) {
+              _showMessage('This radio does not report Medium power support.');
+              return;
+            }
+          }
+          // Match the existing channel editor's proven power encoding:
           // High = txAtMaxPower, Medium = txAtMedPower, Low = neither.
           _broker.dispatch(
             deviceId: widget.deviceId,
