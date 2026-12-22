@@ -1259,3 +1259,13 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Android debug build and artifact upload succeeded for that exact SHA in run `51068565019`. Artifact ID `17550658349`, SHA-256 `d10b4cfe481a829f0514732d8b9e2e6f0f2c082aead1db212d253b13d0982d8a`.
 - Flutter analysis passed on the same SHA. The full suite had one failure in the unrelated timing-sensitive XARA test `xara_radio_latency_test.dart` (expected at most one retry, observed two); this is not evidence about WebView rendering. Run `51068564980`.
 - **Status remains OPEN / release-blocking:** the APK build is confirmed, but Plus rendering is not confirmed. User must retest the new APK. If it remains blank, capture the visible diagnostic or Android WebView/Logcat error before selecting another rendering or HTML fix. Do not resume unrelated Plus feature expansion until this blocker is closed.
+
+## 2026-12-22 — Plus mobile navigation and settings discoverability
+
+- User confirmed the Plus WebView now renders on the Android phone after manually selecting Plus. The phone currently defaults to Classic; this is an observed UX regression from the intended Plus-first experience.
+- **Implemented:** new installations now default to Plus (`InterfaceMode=modern`) when no saved mode preference exists. Explicitly saved user choices remain respected.
+- **Implemented:** mobile page navigation is now a horizontally scrollable bottom bar in both portrait and landscape. The former landscape-only left rail consumed screen width and could hide later pages; it has been removed. Home, Radio, Channels, FM Radio (when supported), APRS, Messages, Explore, and Settings remain in the same navigation.
+- **Implemented:** added a persistent Settings shortcut to the Plus header. The existing Settings page includes the Appearance section and six theme choices under **Settings → Appearance → Plus interface theme**.
+- Added regression assertions for the Settings page, theme selector, and horizontally scrollable mobile navigation.
+- Latest changes are on commit `131c710d689bcd7f15061a4aab81a1f015f06687`. Flutter CI run `51083087592` and Android debug APK run `51083087599` were queued at documentation time. Do not call these changes verified until both relevant checks complete; no new APK is available yet.
+- The user's report of excessive content scrolling in portrait remains a UX item for the next physical-device review. First confirm that the page bar is reachable and all pages open in both orientations before making broader page-layout changes.
