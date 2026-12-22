@@ -2,7 +2,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io' show File, Platform;
 
-import 'package:file_picker/file_picker.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'tab_visibility.dart';
