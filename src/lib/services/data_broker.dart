@@ -209,6 +209,21 @@ class DataBroker {
     );
   }
 
+  /// Recovers or clears a rollback copy left behind by an interrupted
+  /// replacement. When a current backup exists, copy its contents over the
+  /// rollback first so a failed delete cannot leave stale plaintext secrets.
+  static Future<void> _recoverOrCleanBackupRollback(File backup) async {
+    final rollback = File('${backup.path}.previous');
+    if (!await rollback.exists()) return;
+    if (!await backup.exists()) {
+      await rollback.rename(backup.path);
+      return;
+    }
+    final currentContents = await backup.readAsString();
+    await rollback.writeAsString(currentContents, flush: true);
+    await rollback.delete();
+  }
+
   /// Replaces a backup without deleting its last good copy first.
   ///
   /// POSIX rename atomically replaces an existing destination. On platforms
@@ -241,25 +256,17 @@ class DataBroker {
   static Future<void> _replaceBackupFile(File staged, File destination) async {
     try {
       await staged.rename(destination.path);
+      await _recoverOrCleanBackupRollback(destination);
       return;
     } catch (_) {
       // Fall back to a rollback-assisted replacement on platforms that cannot
       // rename over an existing destination.
     }
 
+    // Recover a prior interrupted replacement or clear a stale rollback
+    // before moving the current destination into the rollback slot.
+    await _recoverOrCleanBackupRollback(destination);
     final File rollback = File('${destination.path}.previous');
-    final bool destinationExists = await destination.exists();
-    if (await rollback.exists()) {
-      if (destinationExists) {
-        // The destination is the current good copy; this rollback is stale.
-        await rollback.delete();
-      } else {
-        // Recover a previous copy left behind if the process stopped midway
-        // through an earlier replacement.
-        await rollback.rename(destination.path);
-      }
-    }
-
     final bool hadOriginal = await destination.exists();
     if (hadOriginal) await destination.rename(rollback.path);
     try {
@@ -277,14 +284,7 @@ class DataBroker {
       Error.throwWithStackTrace(error, stackTrace);
     }
 
-    if (hadOriginal && await rollback.exists()) {
-      try {
-        await rollback.delete();
-      } catch (e) {
-        // The new backup is valid; a stale rollback file is harmless.
-        debugPrint('DataBroker: failed to remove old backup copy: $e');
-      }
-    }
+    await _recoverOrCleanBackupRollback(destination);
   }
 
   /// When the last successful preferences backup was written (host only).
@@ -392,7 +392,10 @@ class DataBroker {
             changed = true;
           }
         }
-        if (!changed) return;
+        if (!changed) {
+          await _recoverOrCleanBackupRollback(backup);
+          return;
+        }
 
         final tmp = _newBackupTempFile(dir.path);
         await tmp.writeAsString(jsonEncode(sanitized), flush: true);
@@ -452,7 +455,10 @@ class DataBroker {
             changed = true;
           }
         }
-        if (!changed) return;
+        if (!changed) {
+          await _recoverOrCleanBackupRollback(backup);
+          return;
+        }
 
         final tmp = _newBackupTempFile(dir.path);
         await tmp.writeAsString(jsonEncode(sanitized), flush: true);
