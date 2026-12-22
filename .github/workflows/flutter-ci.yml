@@ -13,13 +13,6 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/flutter-ci.yml'
-  workflow_dispatch:
-    inputs:
-      build_android_apk:
-        description: 'Build an Android debug APK (only when an installable APK is explicitly needed)'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -87,10 +80,9 @@ jobs:
       - name: Run Flutter test suite
         run: flutter test --no-pub --reporter expanded
 
-      # APK creation is opt-in even for manually dispatched CI runs.
-      # Pushes, pull requests, and ordinary manual validation never build APKs.
+      # Always compile Android after tests so plugin, Gradle and manifest
+      # integration failures are caught on every code change.
       - name: Set up Java for Android debug build
-        if: github.event_name == 'workflow_dispatch' && inputs.build_android_apk == true
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -98,11 +90,9 @@ jobs:
           problem-matcher: true
 
       - name: Build Android debug APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_android_apk == true
         run: flutter build apk --debug --no-pub
 
       - name: Upload Android debug APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_android_apk == true
         uses: actions/upload-artifact@v4
         with:
           name: htcommander-plus-android-debug
