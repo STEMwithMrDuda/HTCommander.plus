@@ -1013,6 +1013,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isEchoLink || !mounted) return;
     setState(() => _audioEnabled = _readAudioState());
     _updatePttMic();
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -1025,6 +1026,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isAllStar || !mounted) return;
     setState(() => _audioEnabled = _readAudioState());
     _updatePttMic();
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
