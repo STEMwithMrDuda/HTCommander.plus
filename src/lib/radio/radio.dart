@@ -11,8 +11,8 @@ import 'package:flutter/foundation.dart';
 import '../services/data_broker_client.dart';
 import '../gps/gps_data.dart';
 import '../utils/modem_setting.dart';
-import 'radio_models.dart';
 import 'aprs_arbitration.dart';
+import 'radio_models.dart';
 import 'radio_transport.dart';
 import 'tnc_data_fragment.dart';
 import 'ax25_packet.dart';
@@ -440,6 +440,7 @@ class Radio implements FirmwareRadio {
             _clearTransmitQueue();
             _trySendNextFragment();
           }
+          _publishAprsTncTransmitState();
         }
       },
     );
@@ -988,12 +989,12 @@ class Radio implements FirmwareRadio {
   void _publishAprsTncTransmitState() {
     final next = _tncFragmentQueue.isEmpty ? null : _tncFragmentQueue.first;
     final continuationQueued =
-        next != null && next.channelName == 'APRS' && next.fragId > 0;
+        next != null && next.channelName.toUpperCase() == 'APRS' && next.fragId > 0;
     final frameInProgress = isAprsTncFrameInProgress(
       aprsFragmentInFlight: _tncInFlightAprs,
       aprsContinuationQueued: continuationQueued,
     );
-    final queuedAprs = _tncFragmentQueue.any((f) => f.channelName == 'APRS');
+    final queuedAprs = _tncFragmentQueue.any((f) => f.channelName.toUpperCase() == 'APRS');
     final active = frameInProgress || queuedAprs;
     _dispatch(
       'AprsRadioTxState',
