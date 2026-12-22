@@ -42,7 +42,7 @@ void main() {
       final packet = parse(':N0CALL   :ack42');
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('acknowledgment'));
+      expect(explanation, contains('acknowledged APRS message'));
       expect(explanation, contains('message 42'));
       expect(explanation, contains('does not prove a person read it'));
     });
