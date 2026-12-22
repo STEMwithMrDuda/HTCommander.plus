@@ -1149,3 +1149,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Inspected all eight packages under `src/third_party/` used by local dependency overrides: `audioplayers_darwin`, `audioplayers_windows`, `desktop_drop`, `firebase_messaging`, `flutter_pcm_sound`, `flutter_tts`, `geolocator_apple`, and `record_darwin`.
 - Each vendored package contains its own `LICENSE` file. The observed licenses are permissive: MIT, Apache-2.0, BSD-style Chromium/Firebase notices, and public-domain/Unlicense-style terms. No GPL/AGPL package was found among these eight local overrides.
 - This is a license-file presence check, not yet a complete distribution audit. Verify that release packaging retains these license files and reconcile the root `NOTICE`/third-party attribution inventory with every bundled dependency before release.
+
+
+### Plus-specific license scope and distribution review (2026-12-22)
+
+- The root `NOTICE` distinguishes upstream Apache-2.0 material from original Plus-specific interface/design material covered by `PLUS-LICENSE`; it correctly identifies Nick Duda, N9ASE as the required attribution. The `PLUS-LICENSE` attribution text is exact and requires a reasonably visible credit in redistributed derivatives.
+- **Distribution consideration:** `PLUS-LICENSE` is a custom attribution license, not one of the standard OSI-approved open-source licenses. This may be intentional, but the project should describe itself as source-available rather than OSI open source unless the licensing strategy is changed. Do not relicense upstream or third-party code under it. Before public distribution, consider a legal review of the scope/wording and ensure the About dialog includes the exact required credit.
