@@ -67,6 +67,7 @@ class AllStarManager {
   bool _initialized = false;
   bool _opened = false;
   bool _reconciling = false;
+  bool _reconcileRequested = false;
 
   // --- Received-audio playback + re-dispatch -------------------------------
   final PcmPlayer _player = PcmPlayer();
@@ -171,43 +172,54 @@ class AllStarManager {
   /// authorized (a Web Transceiver token is stored). Configured channels are
   /// managed from the radio panel, not required for availability.
   Future<void> _reconcile() async {
-    if (_reconciling) return;
+    // Settings can change while closing an old client. Preserve that request
+    // and re-read broker state rather than silently dropping the update.
+    if (_reconciling) {
+      _reconcileRequested = true;
+      return;
+    }
     _reconciling = true;
     try {
-      final List<AllStarNode> nodes = _readNodes();
-      _publishNodeList(nodes);
+      do {
+        _reconcileRequested = false;
+        final List<AllStarNode> nodes = _readNodes();
+        _publishNodeList(nodes);
 
-      final bool shouldEnable = _wtToken() != null;
-      if (!shouldEnable) {
-        if (_client != null || _opened) {
-          await _closeClient();
-          _broker.logInfo('[AllStar] Disabled (account not authorized)');
+        final bool shouldEnable = _wtToken() != null;
+        if (!shouldEnable) {
+          if (_client != null || _opened) {
+            await _closeClient();
+            _broker.logInfo('[AllStar] Disabled (account not authorized)');
+          }
+          _publishAvailable(false);
+          continue;
         }
-        _publishAvailable(false);
-        return;
-      }
 
-      _publishAvailable(true);
-      if (_client != null) return; // Already prepared.
+        _publishAvailable(true);
+        if (_client != null) continue; // Already prepared.
 
-      final AllStarClient client =
-          AllStarClient(
-              network: DartIoIax2Network()..onDiagnostic = _onDiagnostic,
-            )
-            ..onAudio = _onRxAudio
-            ..onStateChanged = _onClientState
-            ..onConnectedNode = _onConnectedNode
-            ..onText = _onRxText
-            ..onDiagnostic = _onDiagnostic;
-      _client = client;
-      _broker.logInfo(
-        '[AllStar] Ready (account authorized, ${nodes.length} channel(s))',
-      );
-      unawaited(_maybeAutoReconnect());
+        final AllStarClient client =
+            AllStarClient(
+                network: DartIoIax2Network()..onDiagnostic = _onDiagnostic,
+              )
+              ..onAudio = _onRxAudio
+              ..onStateChanged = _onClientState
+              ..onConnectedNode = _onConnectedNode
+              ..onText = _onRxText
+              ..onDiagnostic = _onDiagnostic;
+        _client = client;
+        _broker.logInfo(
+          '[AllStar] Ready (account authorized, ${nodes.length} channel(s))',
+        );
+        unawaited(_maybeAutoReconnect());
+      } while (_reconcileRequested);
     } finally {
       _reconciling = false;
+      // Cover a request arriving between the loop condition and finally.
+      if (_reconcileRequested) unawaited(_reconcile());
     }
   }
+
 
   Future<void> _maybeAutoReconnect() async {
     final bool wasOnline =
