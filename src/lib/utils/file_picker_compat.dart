@@ -11,6 +11,7 @@ changes result and save-path types. Keep that migration isolated here.
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart' as upstream;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 typedef FileType = upstream.FileType;
 
@@ -41,6 +42,9 @@ class FilePickerResult {
 
 /// Keeps existing call sites stable while using the maintained federated API.
 class FilePicker {
+  @visibleForTesting
+  static Future<String?> Function(String fileName, Uint8List bytes)?
+      saveFileOverride;
   static Future<FilePickerResult?> pickFiles({
     String? dialogTitle,
     String? initialDirectory,
@@ -102,13 +106,17 @@ class FilePicker {
     List<String>? allowedExtensions,
     Uint8List? bytes,
   }) async {
+    final payload = bytes ?? Uint8List(0);
+    final testOverride = saveFileOverride;
+    if (testOverride != null) return testOverride(fileName, payload);
+
     final uri = await upstream.FilePicker.saveFile(
       dialogTitle: dialogTitle,
       fileName: fileName,
       initialDirectory: initialDirectory,
       type: type,
       allowedExtensions: allowedExtensions,
-      bytes: bytes ?? Uint8List(0),
+      bytes: payload,
     );
     if (uri == null) return null;
     return uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
