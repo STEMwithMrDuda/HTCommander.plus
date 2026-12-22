@@ -295,8 +295,7 @@ class DataBroker {
 
       final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
       await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupWithTemp(backup, tmp);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
     }
@@ -351,11 +350,39 @@ class DataBroker {
       if (!changed) return;
       final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
       await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupWithTemp(backup, tmp);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
     }
+  }
+
+  /// Replaces a backup without discarding the last good copy if the final
+  /// rename fails. The previous copy also lets startup recover from a process
+  /// interruption between removing the old destination and installing the new
+  /// file (notably on platforms whose rename cannot replace an existing file).
+  static Future<void> _replaceBackupWithTemp(File backup, File tmp) async {
+    final previous = File('${backup.path}.previous');
+
+    // Recover an interrupted earlier replacement before starting another one.
+    if (await previous.exists()) {
+      if (await backup.exists()) {
+        await previous.delete();
+      } else {
+        await previous.rename(backup.path);
+      }
+    }
+
+    if (await backup.exists()) await backup.copy(previous.path);
+    try {
+      if (await backup.exists()) await backup.delete();
+      await tmp.rename(backup.path);
+    } catch (_) {
+      if (!await backup.exists() && await previous.exists()) {
+        await previous.copy(backup.path);
+      }
+      rethrow;
+    }
+    if (await previous.exists()) await previous.delete();
   }
 
   /// Recovers from a corrupt preferences store: quarantine the bad main file,
@@ -420,14 +447,22 @@ class DataBroker {
       final dir = await getApplicationSupportDirectory();
       final sep = Platform.pathSeparator;
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      if (!await backup.exists()) return false;
-      final content = await backup.readAsString();
-      // Only restore a backup that is itself valid JSON.
-      try {
-        jsonDecode(content);
-      } on FormatException {
-        return false;
+      final previous = File('${backup.path}.previous');
+      String? content;
+      // Prefer the current backup, but fall back to the preserved copy if a
+      // replacement was interrupted or the current file is invalid.
+      for (final candidate in [backup, previous]) {
+        if (!await candidate.exists()) continue;
+        final candidateContent = await candidate.readAsString();
+        try {
+          jsonDecode(candidateContent);
+          content = candidateContent;
+          break;
+        } on FormatException {
+          continue;
+        }
       }
+      if (content == null) return false;
       final main = File('${dir.path}$sep$_prefsFileName');
       await main.writeAsString(content, flush: true);
       return true;
@@ -464,8 +499,7 @@ class DataBroker {
       final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
       await tmp.writeAsString(content, flush: true);
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupWithTemp(backup, tmp);
     } catch (e) {
       debugPrint('DataBroker: failed to back up preferences: $e');
     }
