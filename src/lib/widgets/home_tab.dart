@@ -52,7 +52,11 @@ class _HomeTabState extends State<HomeTab>
       deviceId: 0,
       name: 'CallSign',
       callback: (_, _, data) {
-        if (data is String) _localCallsign = data;
+        if (data is! String || _samePeer(data, _localCallsign)) return;
+        _localCallsign = data;
+        _forecasts.clear();
+        _restoreForecastHistory();
+        if (mounted) setState(() {});
       },
     );
     _broker.subscribe(
@@ -122,9 +126,13 @@ class _HomeTabState extends State<HomeTab>
     for (final item in raw) {
       if (item is Map) {
         final forecast = Map<String, Object?>.from(item);
+        final addressee = forecast['addressee'];
         if (forecast['sender'] is String &&
             forecast['text'] is String &&
-            forecast['time'] is String) {
+            forecast['time'] is String &&
+            addressee is String &&
+            _localCallsign.isNotEmpty &&
+            _samePeer(addressee, _localCallsign)) {
           _forecasts.add(forecast);
         }
       }
@@ -231,6 +239,7 @@ class _HomeTabState extends State<HomeTab>
         _samePeer(packet.messageData.addressee, _localCallsign)) {
       final forecast = <String, Object?>{
         'sender': station,
+        'addressee': packet.messageData.addressee,
         'text': packet.messageData.msgText,
         'time': timestamp.toIso8601String(),
         'source': packet.fromAprsIs ? 'APRS-IS' : 'RF',
