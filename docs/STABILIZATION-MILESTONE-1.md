@@ -220,3 +220,15 @@ The user reviewed the installed Plus build and requested the following product/U
 - [ ] Verify FM navigation opens the actual supported native dialog and highlights the correct navigation item.
 - [ ] Verify starter preset A/B tuning and Save actions against the connected radio, with radio readback where available.
 - [ ] Verify APRS launcher actions enter the intended existing workflows and do not falsely claim message delivery.
+
+
+### Implementation notes — 2026-12-22 (first UI pass)
+- Updated `src/assets/vero/vero-basic-radio.html`: reduced the top header to the HT+ mark, connection control and Settings gear; removed the redundant header Settings text action and moved Edit layout into Display preferences in Settings.
+- Reduced the mobile bottom bar footprint and reserved page-bottom space for scroll reachability. Moved the existing PTT button element into the persistent bottom navigation, preserving its existing native bridge handlers/state, with compact PTT/TX labels. Added blur/background release handling to the existing hold-to-talk lifecycle.
+- Added a real FM page entry point that calls the existing `fmRadio` bridge action (native dialog); made `go()` fail safely for missing pages rather than throwing and leaving stale navigation selection.
+- Renamed Explore to SSTV and removed ISS/satellite operations from that page. Removed the band-plan card.
+- Expanded the Messages page into a launcher for APRS messaging, position/beacon settings, Internet/email tools, Winlink, weather/query/bulletin activity and history. These are entry points to existing HTCommander workflows, not newly implemented delivery services.
+- Commits: `39bbfc34c5cc55f29ddeba39abe331f221f1959a` and `9d2705746ab73202001d1406a4b6812d02e6acee`.
+- GitHub Issues are disabled for this repository (API returned HTTP 410), so this stabilization document is the durable tracking location.
+- CI for the first UI commit was superseded by the second. Current latest-commit checks: Flutter CI run `51113930023` and Android Debug APK run `51113930017`, both targeting `9d2705746ab73202001d1406a4b6812d02e6acee`; they were pending at the time of this note. Do not claim these changes validated or the APK ready until these exact runs complete.
+- Still open: implement the VERO-style starter preset library with real A/B tuning and Save-to-radio-memory actions; finalize capability-aware/regional preset contents (including SSTV); make APRS position/email/Winlink actions launch their exact compose flows rather than generic service tabs; verify mobile scroll and PTT behavior on a device; verify FM dialog navigation; run CI against the latest documentation commit too.
