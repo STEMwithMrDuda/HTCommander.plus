@@ -1951,10 +1951,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _showMessage('Channel B is not assigned to APRS. Load the APRS channel into B first.');
       return;
     }
-    if (channel.fixedFreq) {
-      _showMessage('This APRS channel has a fixed frequency and cannot be retuned.');
-      return;
-    }
+    // The APRS Channel B frequency is intentionally user-editable even when
+    // the saved memory advertises fixedFreq. The capability check below is a
+    // hardware-range check, not a regional/legal frequency restriction.
     final ranges = _broker.getValueDynamic(widget.deviceId, 'FreqRanges');
     if (!isAprsFrequencyWithinRadioCapability(frequencyHz, ranges)) {
       _showMessage('That frequency is outside the radio\'s reported FM transmit/receive ranges, or its band data has not loaded yet.');

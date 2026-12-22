@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +35,9 @@ void main() {
     expect(html, contains("window.setAprsDefaultFrequency=function()"));
     expect(html, contains("send('setAprsDefaultFrequency')"));
     expect(html, contains("send('saveAprsDefaultFrequencySetting'"));
+    final nativeView = await File('lib/widgets/vero_basic_view.dart').readAsString();
+    expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
+    expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
   });
 
   testWidgets('Plus requests cached APRS history without a connected radio', (
