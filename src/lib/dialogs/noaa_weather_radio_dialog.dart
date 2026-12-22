@@ -53,6 +53,7 @@ class _NoaaWeatherRadioDialogState extends State<_NoaaWeatherRadioDialog> {
   @override
   void initState() {
     super.initState();
+    if (widget.deviceId <= 0) return;
     _state = _broker.getValue<String>(widget.deviceId, 'State');
     final info = _broker.getValueDynamic(widget.deviceId, 'Info');
     if (info is Map) _info = Map<String, dynamic>.from(info);
@@ -277,6 +278,19 @@ class _NoaaWeatherRadioDialogState extends State<_NoaaWeatherRadioDialog> {
         ),
       ),
       actions: [
+        if (!_connected)
+          TextButton(
+            onPressed: () {
+              _broker.dispatch(
+                deviceId: 1,
+                name: 'RadioConnect',
+                data: true,
+                store: false,
+              );
+              Navigator.of(context).pop();
+            },
+            child: const Text('Connect radio'),
+          ),
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Close')),
       ],
     );
