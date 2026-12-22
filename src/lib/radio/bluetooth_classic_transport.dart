@@ -193,6 +193,7 @@ class BluetoothClassicTransport implements RadioTransport {
       // the native socket; dispose() cannot infer its address after finally
       // clears _connectingAddress.
       await _cancelDataSubscription();
+      if (generation != _connectionGeneration) return false;
       _connectedDevice = null;
       try {
         await BluetoothClassicMacOS.instance
@@ -203,7 +204,9 @@ class BluetoothClassicTransport implements RadioTransport {
           'Classic connect cleanup failed for ${device.id}: $cleanupError',
         );
       }
-      _updateState(TransportState.disconnected);
+      if (generation == _connectionGeneration) {
+        _updateState(TransportState.disconnected);
+      }
       return false;
     } finally {
       if (generation == _connectionGeneration &&
