@@ -92,6 +92,7 @@ void main() {
     expect(html, contains('.bottomnav{min-height:44px'));
     expect(html, contains('.bottomnav .ptt-slot'));
     expect(html, contains('.bottomnav .inner{width:100%;height:40px'));
+    expect(html, isNot(contains('.bottomnav .ptt-btn{width:38px')));
     expect(html, isNot(contains('.bottomnav .inner>button:nth-child(3){margin-right:22px}')));
     expect(html, isNot(contains('.bottomnav .inner>button:nth-child(5){margin-left:22px}')));
     expect(html, contains('id="pttSlot"'));
