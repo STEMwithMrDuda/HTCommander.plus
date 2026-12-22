@@ -147,16 +147,14 @@ class _RecordingPlaybackDialogState extends State<RecordingPlaybackDialog> {
       }
     }
 
-    Uri? outputUri;
+    String? outputPath;
     try {
-      outputUri = await FilePicker.saveFile(
+      outputPath = await FilePicker.saveFile(
         dialogTitle: l10n.commsSaveAsTitle,
         fileName: baseName,
         type: extension.isNotEmpty ? FileType.custom : FileType.any,
         allowedExtensions: extension.isNotEmpty ? [extension] : null,
-        // file_picker 12 requires bytes on every platform. Desktop creates
-        // the destination first; the source file is copied into it below.
-        bytes: sourceBytes ?? Uint8List(0),
+        bytes: sourceBytes,
       );
     } catch (e) {
       if (mounted) {
@@ -169,37 +167,24 @@ class _RecordingPlaybackDialogState extends State<RecordingPlaybackDialog> {
       return;
     }
 
-    if (outputUri == null) return;
+    if (outputPath == null) return;
 
     // On web/mobile the picker already wrote the bytes to the chosen location.
     if (needsBytes) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.commonSavedTo(outputUri.toString())),
+            content: Text(l10n.commonSavedTo(outputPath)),
           ),
         );
       }
       return;
     }
 
-    if (outputUri.scheme != 'file') {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.errorSavingFile('Invalid destination: $outputUri'))),
-        );
-      }
-      return;
-    }
-    var outputPath = outputUri.toFilePath();
     // Ensure the chosen path keeps the original extension.
     if (extension.isNotEmpty &&
         !outputPath.toLowerCase().endsWith('.${extension.toLowerCase()}')) {
-      final originalPath = outputPath;
       outputPath = '$outputPath.$extension';
-      try {
-        await File(originalPath).delete();
-      } catch (_) {}
     }
 
     try {
