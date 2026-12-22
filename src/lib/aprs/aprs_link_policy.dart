@@ -20,6 +20,14 @@ enum AprsLinkPolicy {
   }
 }
 
+/// Whether APRS-IS can carry an outgoing message for this station.
+bool aprsInternetTransmitAvailable({
+  required bool enabled,
+  required bool allowTransmit,
+  required String callsign,
+}) =>
+    enabled && allowTransmit && callsign.trim().isNotEmpty;
+
 /// Parses the compact delivery choices passed by the Plus compose handoff.
 AprsLinkPolicy? parseAprsLinkPolicy(Object? value) {
   if (value is! String) return null;
