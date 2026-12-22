@@ -321,15 +321,23 @@ Future<int?> _connectToRadioClassicImpl(
       // Transfer ownership out of the service map before awaiting native
       // teardown so a concurrent user disconnect cannot race this cleanup.
       service._connectingClassicTransports.remove(deviceId);
-      service._classicConnections.remove(deviceId);
       await transport.dispose();
-      service._broker.dispatch(
-        deviceId: deviceId,
-        name: 'State',
-        data: 'UnableToConnect',
-        store: true,
+      final attemptStillOwned = identical(
+        service._connectingClassicTokens[deviceId],
+        connectionToken,
       );
-      service._publishConnectedRadios();
+      service._classicConnections.remove(deviceId);
+      if (attemptStillOwned &&
+          !service._disposed &&
+          generation == service._lifecycleGeneration) {
+        service._broker.dispatch(
+          deviceId: deviceId,
+          name: 'State',
+          data: 'UnableToConnect',
+          store: true,
+        );
+        service._publishConnectedRadios();
+      }
       return null;
     }
 
@@ -487,13 +495,26 @@ Future<int?> _connectToRadioClassicImpl(
         );
       }
     }
-    service._broker.dispatch(
-      deviceId: deviceId,
-      name: 'State',
-      data: 'UnableToConnect',
-      store: true,
+    // Keep the Classic reservation until teardown is complete so another
+    // connection cannot reuse this device ID while the old attempt is still
+    // cleaning up. A concurrent user disconnect invalidates the token and owns
+    // the final Disconnected state instead of being overwritten by this error.
+    final attemptStillOwned = identical(
+      service._connectingClassicTokens[deviceId],
+      connectionToken,
     );
-    service._publishConnectedRadios();
+    service._classicConnections.remove(deviceId);
+    if (attemptStillOwned &&
+        !service._disposed &&
+        generation == service._lifecycleGeneration) {
+      service._broker.dispatch(
+        deviceId: deviceId,
+        name: 'State',
+        data: 'UnableToConnect',
+        store: true,
+      );
+      service._publishConnectedRadios();
+    }
     return null;
   } finally {
     if (identical(
