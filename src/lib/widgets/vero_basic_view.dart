@@ -2114,6 +2114,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           const SizedBox(height: 12),
           Text('VERO interface could not load: $_error', textAlign: TextAlign.center),
           const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: _loadPage,
+            child: const Text('Retry Plus interface'),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton(onPressed: widget.onClassic, child: const Text('Open Classic interface')),
         ]),
       ));

@@ -42,6 +42,7 @@ void main() {
     expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
     expect(nativeView, contains('fixedFreq: false'));
     expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
+    expect(nativeView, contains("child: const Text('Retry Plus interface')"));
     expect(
       nativeView,
       contains("channel.name.trim().toUpperCase() != 'APRS'"),
