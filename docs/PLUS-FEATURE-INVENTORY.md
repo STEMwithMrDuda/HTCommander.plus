@@ -1387,3 +1387,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added per-VFO Talk Around controls for loaded memory channels, reusing the existing `RadioChannelInfo.talkAround` model field and Classic `WriteChannel` event path. No duplicate protocol implementation was introduced.
 - The control is disabled for temporary keypad VFO slots and the APRS channel. The native bridge revalidates the channel before writing, so the HTML cannot bypass those constraints.
 - Added availability-helper tests and bundled-HTML bridge assertions. Hardware behavior still requires confirmation on a connected VR-N7500.
+
+
+## 2026-12-22 — Power control also supports keypad VFO slots
+
+- Extended Plus power changes to resolve both ordinary memory channels and the radio's hidden keypad VFO channel records (A/B IDs outside the normal channel table).
+- This reuses HTCommander's existing `WriteChannel` and VFO readback flow; the power control is no longer unavailable merely because a user is free-tuning a VFO.
+- Added resolver tests for regular memories, both VFO slots, and an unloaded VFO record. Hardware confirmation remains pending.

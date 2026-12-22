@@ -1225,7 +1225,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   };
   window.cyclePower=function(v){
     const current=nativePower[v];
-    if(current!==0&&current!==1&&current!==2){toast('Load a memory channel before changing its power.');return;}
+    if(current!==0&&current!==1&&current!==2){toast('Wait for the radio to load this channel before changing its power.');return;}
     if(nativePower['fixed'+v]){toast('Transmit power is fixed for this channel.');return;}
     const levels=mediumPowerSupported?[0,1,2]:[0,2];
     const currentIndex=levels.indexOf(current);

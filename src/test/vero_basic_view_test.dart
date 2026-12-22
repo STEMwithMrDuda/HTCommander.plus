@@ -4,9 +4,52 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/services/data_broker.dart';
 import 'package:htcommander/services/data_broker_client.dart';
+import 'package:htcommander/radio/radio_models.dart' as radio;
 import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
+  test('Plus power writes resolve memory and keypad VFO channel records', () {
+    final memory = radio.RadioChannelInfo(channelId: 3, name: 'Local');
+    final vfoA = radio.RadioChannelInfo(channelId: 252, name: 'VFO A');
+    final vfoB = radio.RadioChannelInfo(channelId: 253, name: 'VFO B');
+    expect(
+      resolveVeroPowerChannel(
+        channelIndex: 3,
+        channelCount: 32,
+        channels: [memory],
+        vfoChannels: [vfoA, vfoB],
+      ),
+      isNull,
+    );
+    expect(
+      resolveVeroPowerChannel(
+        channelIndex: 0,
+        channelCount: 32,
+        channels: [memory],
+        vfoChannels: [vfoA, vfoB],
+      )?.channelId,
+      3,
+    );
+    expect(
+      resolveVeroPowerChannel(
+        channelIndex: 252,
+        channelCount: 32,
+        channels: [memory],
+        vfoChannels: [vfoA, vfoB],
+      )?.channelId,
+      252,
+    );
+    expect(
+      resolveVeroPowerChannel(
+        channelIndex: 253,
+        channelCount: 32,
+        channels: [memory],
+        vfoChannels: [vfoA],
+      ),
+      isNull,
+    );
+  });
+
   test('Plus Talk Around is limited to supported memory channels', () {
     expect(
       isVeroTalkAroundAvailable(isMemoryChannel: true, channelName: 'Local'),

@@ -84,6 +84,26 @@ bool isVeroTalkAroundAvailable({
 }) =>
     isMemoryChannel && channelName.trim().toUpperCase() != 'APRS';
 
+/// Resolves a channel record for a VFO power write. Keypad VFO slots live
+/// outside the ordinary memory-channel list, but the radio's existing
+/// WriteChannel/READ_RF_CH path supports their channel IDs as well.
+@visibleForTesting
+radio.RadioChannelInfo? resolveVeroPowerChannel({
+  required int channelIndex,
+  required int channelCount,
+  required List<radio.RadioChannelInfo> channels,
+  required List<radio.RadioChannelInfo> vfoChannels,
+}) {
+  if (radio.isVfoChannelId(channelIndex, channelCount)) {
+    for (final channel in vfoChannels) {
+      if (channel.channelId == channelIndex) return channel;
+    }
+    return null;
+  }
+  if (channelIndex < 0 || channelIndex >= channels.length) return null;
+  return channels[channelIndex];
+}
+
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
@@ -867,8 +887,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
       'supportsMediumPower': supportsMediumPower,
-      // VFO power is stored on each channel record: max=High, med=Medium,
-      // neither=Low. A missing/fixed channel stays unavailable in Plus.
+      // Power is stored on each memory or keypad-VFO channel record:
+      // max=High, med=Medium, neither=Low.
       'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),
       'powerB': b == null ? null : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
       'powerFixedA': a?.fixedTxPower ?? false,
@@ -2034,17 +2054,21 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
             widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
           );
+          final vfoChannels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'VfoChannels', radio.RadioChannelInfo.fromJson,
+          ) ?? const <radio.RadioChannelInfo>[];
           final level = parseVeroBridgePowerLevel(data['level']);
           if (settings == null || channels == null || level == null) return;
           final vfoB = data['vfo'] == 'B';
           final channelIndex = vfoB ? settings.channelB : settings.channelA;
-          // HTCommander stores channelA/channelB as indexes into Channels;
-          // the channel record's channelId is what WriteChannel expects.
-          final channel = channelIndex >= 0 && channelIndex < channels.length
-              ? channels[channelIndex]
-              : null;
+          final channel = resolveVeroPowerChannel(
+            channelIndex: channelIndex,
+            channelCount: channels.length,
+            channels: channels,
+            vfoChannels: vfoChannels,
+          );
           if (channel == null) {
-            _showMessage('Power control is available for loaded memory channels, not the free-tune VFO slot.');
+            _showMessage('Wait for the radio to load this channel before changing its power.');
             return;
           }
           if (channel.fixedTxPower) {
