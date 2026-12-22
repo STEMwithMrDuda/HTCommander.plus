@@ -5,10 +5,8 @@ on:
     branches:
       - feature/vero-basic-interface
     paths:
-      - 'src/android/**'
-      - 'src/third_party/**/android/**'
-      - 'src/pubspec.yaml'
-      - 'src/pubspec.lock'
+      - 'src/**'
+      - '.github/workflows/android-debug.yml'
   workflow_dispatch:
 
 permissions:
