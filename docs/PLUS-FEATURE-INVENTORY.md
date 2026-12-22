@@ -877,7 +877,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - **Original classification:** inherited upstream security gap in the shared DataBroker secret allowlist, not a Plus-introduced regression.
 - **Current Plus source:** the native secret allowlist now includes the application credential settings for RepeaterBook, Agent, mail, EchoLink, Winlink, AllStar, web server, APRS.fi, APRS-IS, and Home Assistant. `AprsIsPasscode` was the final scalar AppSettings credential found missing and has been added. On platforms with a native secure store, startup migration reads encrypted values, migrates legacy plaintext only after a successful secure write, and removes the plaintext preference/backup copy only after success. Normal persistence likewise retains the legacy copy when secure persistence fails.
-- **Platform boundary:** web or platforms without a native secret store retain the documented in-memory/plaintext fallback; do not describe those environments as encrypted at rest.
+- **Platform boundary:** web or platforms without a native secret store keep credential values in memory for the current session only; DataBroker deliberately neither loads legacy plaintext browser preferences nor persists new credential values in plaintext. Do not describe those environments as encrypted at rest or as having durable credential storage.
 - **Regression evidence:** HostBridge tests now assert the APRS-IS passcode is classified as a credential and is not synchronized to browsers. Secret-store migration failure injection and full cross-platform credential tests remain useful follow-up coverage. The source changes await the current CI run.
 
 ### Audio Clips parity audit — inherited Flutter-port feature gap (2026-12-21)
