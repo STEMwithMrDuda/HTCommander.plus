@@ -1304,3 +1304,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **EMAIL-2 routing correction:** the Plus email composer now explicitly selects Internet/APRS-IS delivery instead of Automatic. Automatic can resolve to RF + Internet when a radio is connected, but EMAIL-2 is an APRS-IS gateway service; sending that command over RF is not the intended transport. Added a bundled-HTML regression assertion. Source/test commits: `a5b65c446a9b9fcee03f7dcb502f5e92cac6bddf` and `327d168505695f45a585c811872b5c773ba29af6`. CI for this later change is pending.
 
 - Added explicit regression checks that PTT still stops on both pointer cancellation and lost pointer capture. Latest source/test commit: `bc60f4e03553c9924e29b11ec1a697e4fb6b18f9`. The earlier CI pair for `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f` was cancelled by subsequent pushes before completion; the later source/test commits have not yet produced a completed run. Keep validation open.
+
+
+## 2026-12-22 — APRS-IS delivery gating correction
+
+- Review of the native Messenger handoff found that an Internet-only message could remain enabled when APRS-IS was disabled, because the send predicate checked only for a callsign. That could queue EMAIL-2 or another Internet-only message without an available APRS-IS transport.
+- Added a shared pure predicate requiring APRS-IS enabled, transmit permission, and a non-empty callsign; Internet-only Messenger sends now use that same predicate. Added unit coverage for all three prerequisites.
+- Source/test commits: `4f24638b80b3b65e2b66ac93c2414472fcd13a59`, `950444978c4e85614cc1f1322ec4acf03249815c`, `37ec465ce6e5d2608273cb9c0d02b841f65f0ab2`, and test structure correction `3afd06962272a39c34541a351491b0a26331a5af`.
+- CI for this exact state is still pending; prior Flutter and Android runs were cancelled by subsequent pushes. No source-level or test result is claimed until a fresh run completes.
