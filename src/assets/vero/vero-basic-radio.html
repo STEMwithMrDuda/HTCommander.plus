@@ -599,6 +599,8 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       window.VeroBridge.postMessage(JSON.stringify({action,...data}));
     else toast('Radio bridge is not available.');
   };
+  // Inline HTML handlers execute in the page's global scope, so expose the validated bridge sender.
+  window.send=send;
   let aprsOnB=false;
   // Restore Plus WXBOT automation controls. The native APRS tab owns the
   // scheduler and performs scheduled transmissions over RF only.
