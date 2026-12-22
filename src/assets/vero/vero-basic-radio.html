@@ -400,7 +400,7 @@ let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=fa
 let channels=[];
 let inbox=[];
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page).classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
-function fmt(n){return Number(n).toFixed(3)}
+function fmt(n){return Number(n).toFixed(5).replace(/(\.\d{3,}?)0+$/,'$1')}
 function updateRadio(){
  $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
  for(const v of ['A','B']){
@@ -619,7 +619,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     }
     if(s.transmitting!==undefined){const voiceTx='A';$('txMini').textContent='TX: '+voiceTx+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission on the voice path.':(aprsOnB?'Voice PTT: A · APRS packets: B.':'Microphone PTT uses VFO A; the previous selection is restored after release.');}
     if(Array.isArray(s.channels)){
-      channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?(hz/1000000).toFixed(3):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
+      channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?fmt(hz/1000000):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
       renderChannels();
     }
     if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
