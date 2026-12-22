@@ -167,6 +167,13 @@ void main() {
       store: false,
     );
     expect(transport.sent, isEmpty);
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x42, 0x00, 0x0D, 0x06]),
+      store: false,
+    );
+    expect(transport.sent, isEmpty);
 
     broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
     broker.dispatch(
