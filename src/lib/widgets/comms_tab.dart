@@ -2227,7 +2227,7 @@ class _CommsTabState extends State<CommsTab>
       (!_isTransmitting || _pttActive);
 
   void _onModernPttStart(int deviceId, String name, Object? data) {
-    if (data == false || !mounted) return;
+    if (data != true || !mounted) return;
     _modernPttHeld = true;
     _publishModernPttStatus();
     unawaited(_startModernPtt());
@@ -2246,7 +2246,7 @@ class _CommsTabState extends State<CommsTab>
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     if (!mounted || !_modernPttHeld) return;
-    await _startPtt();
+    await _startPtt(requireModernHold: true);
     _publishModernPttStatus();
   }
 
@@ -2356,7 +2356,7 @@ class _CommsTabState extends State<CommsTab>
   /// Begins transmitting captured microphone audio. Called when the PTT button
   /// is pressed and held. The microphone is already warm in PTT mode, so the
   /// first chunk is sent without start-up latency.
-  Future<void> _startPtt() async {
+  Future<void> _startPtt({bool requireModernHold = false}) async {
     if (_pttActive) return;
     if (!_canPtt) {
       _showPttDisabledHint();
@@ -2368,7 +2368,10 @@ class _CommsTabState extends State<CommsTab>
     _pttDrainTimer = null;
     // Ensure the microphone is running (normally already warm in PTT mode).
     await _startPttMic();
-    if (!mounted || _micHandle == null) return;
+    if (!mounted || _micHandle == null ||
+        (requireModernHold && !_modernPttHeld)) {
+      return;
+    }
     _pttForwarding = true;
     setState(() => _pttActive = true);
     _publishModernPttStatus();
