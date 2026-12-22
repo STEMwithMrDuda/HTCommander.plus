@@ -208,7 +208,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 .bottomnav .ptt-btn{flex:0 0 48px;width:48px;min-width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:11px;line-height:1.05;background:#d83f38;color:#fff;border:2px solid #ffaaa3;box-shadow:0 2px 10px #0008;white-space:normal}
 .bottomnav .ptt-btn.pressed{background:#f0443b;box-shadow:0 0 0 4px #f0443b55}
 @media(max-width:420px){.bottomnav button{font-size:9px}.bottomnav .ico{font-size:15px}.bottomnav .ptt-btn{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px}}
-@media(min-width:900px){.bottomnav{display:flex!important}.bottomnav .inner{max-width:1100px}}
+@media(min-width:900px){.bottomnav{display:none!important}}
 </style>
 </head>
 <body>
@@ -1122,9 +1122,10 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   function renderPttState(){
     const button=$('pttButton'),status=$('pttStatus');if(!button)return;
     button.disabled=!pttAvailable&&!pttHeld;
+    button.setAttribute('aria-label',pttHeld?'Release transmit':pttActive?'Transmitting':'Hold to transmit');
     button.style.opacity=pttAvailable||pttHeld?'1':'.55';
     button.classList.toggle('pressed',pttHeld||pttActive);
-    button.textContent=pttHeld?'PTT REQUESTED · HOLD':pttActive?'TRANSMITTING · HOLD':pttDraining?'FINISHING TRANSMISSION…':'PUSH TO TALK · HOLD';
+    button.textContent=pttHeld?'PTT…':pttActive?'TX':pttDraining?'WAIT':'PTT';
     if(status)status.textContent=pttStatusReason;
   }
   window.startPtt=function(event){
