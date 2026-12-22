@@ -15,6 +15,7 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/flutter-ci.yml'
+      - '.github/scripts/**'
 
 permissions:
   contents: read
