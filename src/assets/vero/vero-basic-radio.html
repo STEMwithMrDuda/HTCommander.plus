@@ -476,7 +476,7 @@ const $=id=>document.getElementById(id);
 const persistentPtt=$('pttButton');
 function placePersistentPtt(){
  if(!persistentPtt)return;
- const useBottomBar=window.matchMedia('(max-width:1199px), (pointer:coarse)').matches;
+ const useBottomBar=window.matchMedia('(max-width:899px)').matches;
  const destination=$(useBottomBar?'pttSlot':'pttHomeSlot');
  if(destination&&persistentPtt.parentElement!==destination)destination.append(persistentPtt);
 }
