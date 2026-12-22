@@ -73,6 +73,33 @@ void main() {
     expect(html, contains('aria-label="VFO B frequency in MHz"'));
     expect(html, contains('id="aprsDefaultB"'));
     expect(html, contains('Set to default frequency'));
+    final pageIds = RegExp(
+      r'<section class="page(?: active)?" id="page-([^"]+)">',
+    ).allMatches(html).map((match) => match.group(1)!);
+    final pageRegistry = RegExp(
+      r'const defaults=\[(.*?)\];',
+      dotAll: true,
+    ).firstMatch(html)?.group(1);
+    expect(pageRegistry, isNotNull);
+    for (final pageId in pageIds) {
+      expect(pageRegistry, contains("id:'$pageId'"), reason: 'Missing layout page: $pageId');
+    }
+    for (final selector in [
+      '#homeWeatherCard',
+      '#homeMapCard',
+      '#homeActivityCard',
+      '#homeMessagesCard',
+      '#homeContactsCard',
+      '#page-weather > .card',
+      '#aprsMapCard',
+      '#aprsActivityCard',
+      '#aprsMessagesCard',
+      '#aprsRadioSettingsCard',
+      '#aprsWeatherCard',
+      '#page-messages > .card',
+    ]) {
+      expect(html, contains("selector:'$selector'"), reason: 'Missing layout widget: $selector');
+    }
     expect(html, contains('reset.hidden=!aprsOnB'));
     expect(html, contains("window.applyFrequencyFor=function(v)"));
     expect(html, contains("else if(aprsOnB)send('tuneAprsB',{freqHz})"));
