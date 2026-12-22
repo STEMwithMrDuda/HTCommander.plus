@@ -35,6 +35,15 @@ class AllStarNodeSecretStore {
     return node.copyWith(iaxSecret: stored ?? '');
   }
 
+  /// Saves an edited credential, including an intentional empty value.
+  Future<bool> save(AllStarNode node) async {
+    if (node.authMode == AllStarAuthMode.account) return true;
+    return SecretStore.instance.write(
+      _storageName(node),
+      node.iaxSecret,
+    );
+  }
+
   /// Deletes the credential for a node that the user removed or replaced.
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;

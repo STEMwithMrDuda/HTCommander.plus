@@ -2148,8 +2148,18 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Future<void> _addAllStarNodeViaDialog() async {
     final AllStarNode? node = await showAllStarNodeDialog(context);
     if (node == null || !mounted) return;
+    if (!await _allStarNodeSecrets.save(node)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not securely save the node credential.'),
+        ));
+      }
+      return;
+    }
     final next = <Map<String, Object?>>[..._allStarNodes, node.toMap()];
-    await _persistAllStarNodes(next);
+    if (!await _persistAllStarNodes(next)) {
+      await _allStarNodeSecrets.remove(node);
+    }
   }
 
   Future<void> _editAllStarNode(Map<String, Object?> node) async {
@@ -2169,11 +2179,25 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       existing: existing,
     );
     if (edited == null || !mounted) return;
+    if (!await _allStarNodeSecrets.save(edited)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not securely save the edited node credential.'),
+        ));
+      }
+      return;
+    }
     final next = _allStarNodes
         .map((n) => _isSameAllStarNode(n, node) ? edited.toMap() : n)
         .toList();
     final bool saved = await _persistAllStarNodes(next);
-    if (saved && edited.key != legacyNode.key) {
+    if (!saved) {
+      // Roll back the secure value so the still-persisted node remains usable.
+      await _allStarNodeSecrets.save(existing);
+      if (edited.key != existing.key) await _allStarNodeSecrets.remove(edited);
+      return;
+    }
+    if (edited.key != legacyNode.key) {
       await _allStarNodeSecrets.remove(legacyNode);
     }
   }
