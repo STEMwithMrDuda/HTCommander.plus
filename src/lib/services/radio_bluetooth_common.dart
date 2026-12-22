@@ -448,16 +448,44 @@ Future<int?> _connectToRadioClassicImpl(
     service._classicConnections.remove(deviceId);
 
     if (radioAudio != null) {
-      await radioAudio.dispose();
+      try {
+        await radioAudio.dispose();
+      } catch (cleanupError) {
+        service._broker.logError(
+          '[BT-Classic] Failed to dispose radio audio after connect failure: $cleanupError',
+        );
+      }
     }
-    radio?.dispose();
-    await watcher?.cancel();
+    try {
+      radio?.dispose();
+    } catch (cleanupError) {
+      service._broker.logError(
+        '[BT-Classic] Failed to dispose radio after connect failure: $cleanupError',
+      );
+    }
+    try {
+      await watcher?.cancel();
+    } catch (cleanupError) {
+      service._broker.logError(
+        '[BT-Classic] Failed to cancel disconnect watcher after connect failure: $cleanupError',
+      );
+    }
     final failedTransport = connectedTransport ?? transport;
     if (failedTransport != null) {
       try {
         await failedTransport.disconnect();
-      } catch (_) {}
-      await failedTransport.dispose();
+      } catch (cleanupError) {
+        service._broker.logError(
+          '[BT-Classic] Failed to disconnect after connect failure: $cleanupError',
+        );
+      }
+      try {
+        await failedTransport.dispose();
+      } catch (cleanupError) {
+        service._broker.logError(
+          '[BT-Classic] Failed to dispose transport after connect failure: $cleanupError',
+        );
+      }
     }
     service._broker.dispatch(
       deviceId: deviceId,
