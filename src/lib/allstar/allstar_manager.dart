@@ -570,43 +570,25 @@ class AllStarManager {
   Future<List<AllStarNode>> _readNodes() async {
     final Object? raw = _broker.getValueDynamic(0, allStarNodesKey);
     if (raw is! List) return <AllStarNode>[];
-    final List<AllStarNode> nodes = <AllStarNode>[];
-    final List<Map<String, Object?>> sanitized = <Map<String, Object?>>[];
-    var changed = false;
-    var migrationFailed = false;
-    for (final Object? entry in raw) {
-      if (entry is! Map) continue;
-      final Map<String, Object?> map = Map<String, Object?>.from(entry);
-      final AllStarNode legacyNode = AllStarNode.fromMap(map);
-      final AllStarNode? hydrated =
-          await _nodeSecrets.migrateAndHydrate(legacyNode);
-      if (hydrated == null) {
-        // Preserve the recoverable legacy credential if secure storage fails.
-        nodes.add(legacyNode);
-        sanitized.add(map);
-        migrationFailed = true;
-      } else {
-        nodes.add(hydrated);
-        sanitized.add(hydrated.toMap(includeSecret: false));
-        if (map.containsKey('Secret') || map.containsKey('secret')) {
-          changed = true;
-        }
-      }
-    }
-    // Scrub plaintext only after every credential in the list has been safely
-    // migrated. A partial migration must leave the complete legacy list intact.
-    if (changed && !migrationFailed) {
+
+    final AllStarNodeListMigration migration = await _nodeSecrets.migrateList(
+      raw.cast<dynamic>(),
+    );
+
+    // A partially migrated list must remain byte-for-byte recoverable in the
+    // broker and backup. Only replace it after every secure write succeeds.
+    if (migration.shouldPersist) {
       _broker.dispatch(
         deviceId: 0,
         name: allStarNodesKey,
-        data: sanitized,
+        data: migration.sanitized,
         store: true,
       );
     }
-    if (!migrationFailed) {
+    if (migration.shouldScrubBackup) {
       await DataBroker.scrubAllStarNodeSecretsFromBackup({allStarNodesKey});
     }
-    return nodes;
+    return migration.nodes;
   }
 
   /// Migrates the last-connected node independently of auto-reconnect so its
