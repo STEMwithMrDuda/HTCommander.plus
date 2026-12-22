@@ -1,6 +1,14 @@
 name: Android Debug APK
 
 on:
+  push:
+    branches:
+      - feature/vero-basic-interface
+    paths:
+      - 'src/android/**'
+      - 'src/third_party/**/android/**'
+      - 'src/pubspec.yaml'
+      - 'src/pubspec.lock'
   workflow_dispatch:
 
 permissions:
