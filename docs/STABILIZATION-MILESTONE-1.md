@@ -250,3 +250,13 @@ The user reviewed the installed Plus build and requested the following product/U
 - Commits: `f2c20e6675f9986b4af6c41dd3a6e2da3221a834`, `bf09bd9d0938ee32d44d8395fdff451f13dab21b`, `0122ca74b2ad2485e3bf6f5abbd65759b95c1004`, `5625d637e9b98de0ad0a49e74157e7bd3d32ab0e`, `44c3467f3086f7cf0ec48158a430071b57310b79`.
 - Verification pending against the latest commit. The initial CI runs for intermediate commits were cancelled by subsequent pushes; only runs associated with the current head can validate this work.
 - Before expanding presets: verify frequency support using the connected radio's reported ranges, verify memory slot indexing against representative radio firmware/readback, and add a user-visible region selector rather than assuming US presets for all installations. Confirm whether the current VERO hardware supports both bands/modes and do not imply transmit authorization.
+
+
+### APRS position/beacon and SSTV navigation follow-up — 2026-12-22
+- Added dedicated Plus bridge requests for APRS beacon settings and the existing software-position/beacon dialog. The APRS tab handles both by opening HTCommander's existing native dialogs; Plus does not implement a second beacon transmitter.
+- Fixed the SSTV send button, which previously called an undefined JavaScript function. It now invokes the existing `sendSstvImage` bridge action and reuses the native Comms SSTV picker/encoder/audio path, including its existing audio/radio-busy safety checks.
+- Renamed the built-in page route and layout-editor defaults from the stale internal `explore` identifier to `sstv`, so the route, tab label, and layout customization metadata agree.
+- Improved the APRS gateway shortcut to open the existing guided APRS composer. Winlink is now described as not implemented, without a misleading button that opened the generic APRS tab.
+- Commits: `77eb60aec34df43ba5aae8e389e8b06b3c2450f6`, `32c5b0fc6d437ef0af69494c160c4833d24deacb`, `d3f91c061015081b7748be488ae5273690fa5733`, `a6336ae8b3bd6e765cd7327f3e4cb69bd47e3967`.
+- Verified by source inspection that `RequestSstvSendFromPlus` is consumed by the existing Comms tab and checks the native SSTV send-availability guard before opening the picker. APRS beacon/position requests are consumed by the APRS tab and call the existing native dialogs.
+- CI must be checked against the current branch head after these commits. No APK/device test is claimed by this source review.
