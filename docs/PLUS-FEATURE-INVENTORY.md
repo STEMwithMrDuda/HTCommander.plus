@@ -1136,3 +1136,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Classification: inherited upstream lifecycle gap; P2.** `BluetoothClassicMacOS` logs control/audio EventChannel errors but does not transition affected per-device streams or connection state. `BluetoothClassicTransport` logs RX stream errors without closing/disconnecting the transport, and `Radio.connect()` subscribes to transport state/data streams without `onError`/`onDone` handling. `RadioAudio` likewise logs audio data-stream errors while leaving `_running` true and the UI reporting audio active. A native event-channel failure can therefore leave stale connected/audio state with no useful RX data.
 - **Remediation direction:** distinguish recoverable per-device stream errors from fatal EventChannel termination; for fatal control-channel failure, close the affected data streams and emit a disconnected state. For audio-channel failure, mark audio stopped and notify the service/UI; do not automatically disconnect the control radio unless the native channel reports the control transport itself is broken. Add injected error/done tests for control and audio paths.
 - No code change yet; keep open pending a testable failure-propagation design. This is inherited from upstream, not introduced by Plus.
+
+
+### Hosted browser audio context shutdown (2026-12-22)
+
+- **Classification: inherited hosted-web lifecycle leak; P2.** `BluetoothService` owns a `HostAudioPlayer` backed by the browser Web Audio `AudioContext`, which exposes an asynchronous `dispose()` that closes the context. `BluetoothService.dispose()` did not call it, so the browser audio context could outlive the service/session and retain native/browser resources.
+- **Fix planned:** await `_hostAudio.dispose()` during service shutdown and reset the host-audio-enabled state. Validate browser teardown and service recreation. No code change yet.
