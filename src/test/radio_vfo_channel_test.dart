@@ -71,12 +71,14 @@ void main() {
   int vfoReads() =>
       transport.sent.where((f) => f.contains(_readVfoSlot)).length;
 
-  test('slot ids between the channel table and 254 are VFO slots', () {
+  test('keypad VFO slots are recognized before the channel table loads', () {
     expect(isVfoChannelId(252, 32), isTrue);
     expect(isVfoChannelId(253, 32), isTrue);
     expect(isVfoChannelId(31, 32), isFalse);
     expect(isVfoChannelId(254, 32), isFalse);
-    expect(isVfoChannelId(252, 0), isFalse);
+    expect(isVfoChannelId(252, 0), isTrue);
+    expect(isVfoChannelId(253, 0), isTrue);
+    expect(isVfoChannelId(31, 0), isFalse);
   });
 
   test('entering keypad VFO mode reads the selected VFO slot', () async {

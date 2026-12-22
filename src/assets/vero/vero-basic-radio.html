@@ -304,7 +304,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <section class="page" id="page-radio">
 <div class="radio-layout">
  <div class="card">
-  <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
+  <div class="section-head"><h2>Radio</h2><div class="row"><span class="pill" id="radioMode">Reading radio…</span><button class="small" onclick="go('channels')">Radio memories</button></div></div>
   <div class="radio-squelch">
    <label for="squelch">Squelch <b id="squelchValue">5</b></label><span class="tiny muted">0</span>
    <input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value" onchange="setSquelch(this.value)">
@@ -508,7 +508,12 @@ function updateRadio(){
  $('txNotice').textContent='Voice TX VFO: '+tx+'.';
 }
 window.fa=0;window.fb=0;
-function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
+function selectVFO(v){
+ const changed=selected!==v;selected=v;tx=v;
+ if(followTimer){clearTimeout(followTimer);followTimer=null}
+ updateRadio();
+ if(changed&&connected)send('selectVfo',{vfo:v});
+}
 
 function toggleDW(){dw=!dw;updateRadio()}
 function toggleFollow(){follow=!follow;updateRadio()}
@@ -705,6 +710,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.radioMode!==undefined)$('radioMode').textContent=String(s.radioMode);
     if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
     if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=fmt(s.aprsDefaultFrequency);}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}

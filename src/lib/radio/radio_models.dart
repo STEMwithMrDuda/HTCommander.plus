@@ -1132,12 +1132,15 @@ const int kSatelliteTransmitChannelId = 254;
 /// from the radio's channel count up to (but excluding) 254 are such VFO slots.
 const int kVfoChannelIdLimit = 254;
 
-/// True when [channelId] is a keypad VFO memory slot rather than a regular
-/// channel, given the radio's regular [channelCount].
+/// True when [channelId] is a keypad VFO slot rather than a regular channel.
+/// The two standard keypad slots are unambiguous even before the channel table
+/// has loaded; other hidden slots are identified relative to [channelCount].
 bool isVfoChannelId(int channelId, int channelCount) =>
-    channelCount > 0 &&
-    channelId >= channelCount &&
-    channelId < kVfoChannelIdLimit;
+    channelId == kKeypadVfoChannelId ||
+    channelId == kKeypadVfoBChannelId ||
+    (channelCount > 0 &&
+        channelId >= channelCount &&
+        channelId < kVfoChannelIdLimit);
 
 /// Slot the radio uses for keypad VFO mode on channel A (see
 /// [isVfoChannelId]). HTCommander enters the mode by tuning this slot and

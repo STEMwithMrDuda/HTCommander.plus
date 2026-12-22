@@ -152,6 +152,9 @@ void main() {
     expect(html, contains('txFreqA=s.txFreqA'));
     expect(html, contains("v==='A'?txFreqA:txFreqB"));
     expect(html, contains('mediumPowerSupported?[0,1,2]:[0,2]'));
+    expect(html, contains("send('selectVfo',{vfo:v})"));
+    expect(html, contains('s.radioMode'));
+    expect(html, contains('Radio memories'));
     expect(html, contains('id="talkAroundA"'));
     expect(html, contains('id="talkAroundB"'));
     expect(html, contains("send('setTalkAround',{vfo:v,enabled:!talkAroundState[v]})"));

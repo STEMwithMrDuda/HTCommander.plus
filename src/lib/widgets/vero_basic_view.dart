@@ -751,6 +751,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     if (widget.deviceId <= 0) {
       return {
         'connected': false,
+        'radioMode': 'Not connected',
         'fmRadioSupported': false,
         'noaaSupported': false,
         'noaaChannel': null,
@@ -874,6 +875,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     return {
       'connected': state == 'Connected',
+      'radioMode': settings == null
+          ? 'Reading radio…'
+          : (freqModeActive ||
+                  isVfoSlot(channelAIndex) ||
+                  isVfoSlot(channelBIndex)
+              ? 'VFO mode'
+              : 'Memory mode'),
       'fmRadioSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportRadio'] == true),
       'noaaSupported': state == 'Connected' && (_broker.getValueDynamic(widget.deviceId, 'Info') is Map && (_broker.getValueDynamic(widget.deviceId, 'Info') as Map)['supportNoaa'] == true),
       'noaaChannel': settings?.noaaCh,
