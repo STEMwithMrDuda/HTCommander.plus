@@ -1144,8 +1144,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Requests the radio switch its selected VFO to [vfoIndex] (1 = A, 2 = B)
   /// while in dual-channel mode. Sends the target VFO so the radio's
-  /// `doubleChannel` value is set to exactly that VFO (no blind toggle); a no-op
-  /// when that VFO is already selected.
+  /// `doubleChannel` value is set to exactly that VFO (no blind toggle). It
+  /// deliberately reasserts the selection even when already selected so a
+  /// manual tap can reclaim focus from dual-watch receive activity.
   void _switchToVfo(int vfoIndex) {
     if (widget.deviceId <= 0) return;
     if (!_isDualChannel) return;
