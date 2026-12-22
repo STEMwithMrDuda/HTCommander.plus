@@ -134,4 +134,85 @@ void main() {
     expect(await store.remove(_node()), isTrue);
     expect(secrets, isEmpty);
   });
+  test('a partial list migration never authorizes persistence or backup scrub', () async {
+    final List<Map<String, Object?>> legacy = <Map<String, Object?>>[
+      <String, Object?>{
+        'Name': 'First',
+        'Host': 'first.example.net',
+        'User': 'client',
+        'Secret': 'first-secret',
+        'NodeNumber': '11111',
+      },
+      <String, Object?>{
+        'Name': 'Second',
+        'Host': 'second.example.net',
+        'User': 'client',
+        'Secret': 'second-secret',
+        'NodeNumber': '22222',
+      },
+    ];
+    final store = AllStarNodeSecretStore(
+      readSecret: (_) async => null,
+      writeSecret: (_, value) async => value != 'second-secret',
+    );
+
+    final AllStarNodeListMigration result = await store.migrateList(legacy);
+
+    expect(result.succeeded, isFalse);
+    expect(result.shouldPersist, isFalse);
+    expect(result.shouldScrubBackup, isFalse);
+    expect(result.nodes.map((node) => node.iaxSecret), [
+      'first-secret',
+      'second-secret',
+    ]);
+    expect(result.sanitized[0].containsKey('Secret'), isFalse);
+    expect(result.sanitized[1]['Secret'], 'second-secret');
+    expect(legacy[0]['Secret'], 'first-secret');
+    expect(legacy[1]['Secret'], 'second-secret');
+  });
+
+  test('a complete list migration sanitizes all records before persistence', () async {
+    final List<Map<String, Object?>> legacy = <Map<String, Object?>>[
+      <String, Object?>{
+        'Name': 'First',
+        'Host': 'first.example.net',
+        'User': 'client',
+        'Secret': 'first-secret',
+        'NodeNumber': '11111',
+      },
+      <String, Object?>{
+        'Name': 'Second',
+        'Host': 'second.example.net',
+        'User': 'client',
+        'Secret': 'second-secret',
+        'NodeNumber': '22222',
+      },
+    ];
+    final Map<String, String> secrets = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      readSecret: (name) async => secrets[name],
+      writeSecret: (name, value) async {
+        if (value == null || value.isEmpty) {
+          secrets.remove(name);
+        } else {
+          secrets[name] = value;
+        }
+        return true;
+      },
+    );
+
+    final AllStarNodeListMigration result = await store.migrateList(legacy);
+
+    expect(result.succeeded, isTrue);
+    expect(result.shouldPersist, isTrue);
+    expect(result.shouldScrubBackup, isTrue);
+    expect(result.nodes.map((node) => node.iaxSecret), [
+      'first-secret',
+      'second-secret',
+    ]);
+    expect(result.sanitized, hasLength(2));
+    expect(result.sanitized.every((entry) => !entry.containsKey('Secret')), isTrue);
+    expect(secrets.values, containsAll(['first-secret', 'second-secret']));
+  });
+
 }
