@@ -2178,7 +2178,8 @@ class Radio implements FirmwareRadio {
     if (settings == null) return;
     if (settings!.doubleChannel == 0) return;
     if (vfoIndex != 1 && vfoIndex != 2) return;
-    if (settings!.doubleChannel == vfoIndex) return;
+    // Reapply even when already selected: an explicit user tap must override
+    // the radio's temporary dual-watch receive focus.
     writeSettings(settings!.toByteArrayWith(doubleChannel: vfoIndex));
   }
 
