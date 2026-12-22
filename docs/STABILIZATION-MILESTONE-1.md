@@ -141,3 +141,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 - **CI validation result:** run `50934899689` completed Flutter analysis and the full test suite successfully. Android debug APK build then failed before app compilation because inherited Gradle 8.14 / AGP 8.11.1 / KGP 2.2.20 settings were below Flutter 3.50.4's required versions.
 - **Android toolchain remediation committed:** Gradle wrapper 9.3.1, AGP 9.1.1, and KGP 2.4.10. CI rerun pending; do not treat Android build as validated until APK artifact upload succeeds.
+
+
+- **Latest CI validation (run `50937853256`, commit `3b1b5ffb`):** Flutter/Dart analysis passed and the complete Flutter test suite passed after the Gradle 9.3.1 / AGP 9.1.1 / KGP 2.4.10 migration, hosted WebSocket cleanup, and preferences-backup credential scrub. Android debug APK compilation is now running; release build validation remains separate.
