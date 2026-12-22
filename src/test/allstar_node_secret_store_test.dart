@@ -3,10 +3,11 @@ import 'package:htcommander/allstar/allstar_node.dart';
 import 'package:htcommander/allstar/allstar_node_secret_store.dart';
 
 AllStarNode _node({
+  String name = 'Test repeater',
   String secret = '',
   AllStarAuthMode authMode = AllStarAuthMode.node,
 }) => AllStarNode(
-  name: 'Test repeater',
+  name: name,
   host: 'radio.example.net',
   iaxUser: 'client',
   iaxSecret: secret,
@@ -129,9 +130,16 @@ void main() {
       },
     );
 
-    expect(await store.save(_node(secret: 'edited-secret')), isTrue);
+    final AllStarNode original = _node(secret: 'edited-secret');
+    expect(await store.save(original), isTrue);
     expect(secrets.values, contains('edited-secret'));
-    expect(await store.remove(_node()), isTrue);
+
+    final AllStarNode renamed = original.copyWith(name: 'Renamed repeater');
+    final AllStarNode? hydrated = await store.migrateAndHydrate(
+      renamed.copyWith(iaxSecret: ''),
+    );
+    expect(hydrated?.iaxSecret, 'edited-secret');
+    expect(await store.remove(renamed), isTrue);
     expect(secrets, isEmpty);
   });
   test('a partial list migration never authorizes persistence or backup scrub', () async {
