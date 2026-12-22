@@ -314,6 +314,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         callback: (_, name, data) {
           if (name == 'State' && data == 'Connected') _requestRadioVolume();
           if (name == 'State' && data != 'Connected') {
+            if (_pendingNoaaExpected != null) {
+              _noaaWriteTimer?.cancel();
+              _noaaWriteTimer = null;
+              _pendingNoaaRadioKey = null;
+              _pendingNoaaExpected = null;
+              _pendingNoaaLeaving = false;
+              _showMessage(
+                'Radio disconnected before confirming the NOAA setting change. '
+                'Saved restore data was retained.',
+              );
+            }
             _aprsModeAutoCheckedDeviceId = null;
             _aprsModeExpectedBIndex = null;
             _aprsBWriteTimer?.cancel();

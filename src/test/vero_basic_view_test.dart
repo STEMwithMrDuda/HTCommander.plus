@@ -91,6 +91,10 @@ void main() {
       contains('Your saved normal-channel restore data was retained.'),
     );
     expect(nativeView, contains('..remove(radioKey)'));
+    expect(
+      nativeView,
+      contains('Radio disconnected before confirming the NOAA setting change.'),
+    );
     expect(nativeView, contains("child: const Text('Retry Plus interface')"));
     expect(
       nativeView,
