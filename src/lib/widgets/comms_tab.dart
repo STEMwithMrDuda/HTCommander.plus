@@ -2263,6 +2263,7 @@ class _CommsTabState extends State<CommsTab>
   /// the radio's internal modem is used, so a connected radio is sufficient;
   /// the other modes require the audio channel to be enabled.
   bool get _canSend {
+    if (!_allowTransmit) return false;
     if (_isTransmitting) return false;
     if (_isRadioLocked) return false;
     if (_isVfoATransmitBlocked) return false;
