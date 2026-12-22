@@ -293,3 +293,8 @@ The user reviewed the installed Plus build and requested the following product/U
 - CI must complete against the latest test commit before these tests are considered passed.
 
 - Additional assertion: loading the APRS memory onto VFO B remains valid and does not disable APRS mode.
+
+
+### Final SSTV wording polish — 2026-12-22
+- Clarified that both sending and received-image monitoring reuse HTCommander's native Comms SSTV tools. The receive button now identifies the Comms destination rather than implying a separate gallery page.
+- Latest source commit for this batch: `7ae74cb36ee52a567f7026974aba936e162da047`. The Flutter and Android workflows should be checked against this code commit; the subsequent documentation-only commit does not change source.
