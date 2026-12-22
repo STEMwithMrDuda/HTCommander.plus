@@ -31,6 +31,7 @@ limitations under the License.
 //
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../echolink/pcm_resampler.dart';
@@ -570,6 +571,9 @@ class AllStarManager {
   Future<List<AllStarNode>> _readNodes() async {
     final Object? raw = _broker.getValueDynamic(0, allStarNodesKey);
     if (raw is! List) return <AllStarNode>[];
+    // Secure-store writes are asynchronous. Do not overwrite a newer node list
+    // if the user edits it while this migration is in progress.
+    final String sourceSnapshot = jsonEncode(raw);
     final List<AllStarNode> nodes = <AllStarNode>[];
     final List<Map<String, Object?>> sanitized = <Map<String, Object?>>[];
     var changed = false;
@@ -596,12 +600,19 @@ class AllStarManager {
     // Scrub plaintext only after every credential in the list has been safely
     // migrated. A partial migration must leave the complete legacy list intact.
     if (changed && !migrationFailed) {
-      _broker.dispatch(
-        deviceId: 0,
-        name: allStarNodesKey,
-        data: sanitized,
-        store: true,
-      );
+      final Object? current = _broker.getValueDynamic(0, allStarNodesKey);
+      if (current is List && jsonEncode(current) == sourceSnapshot) {
+        _broker.dispatch(
+          deviceId: 0,
+          name: allStarNodesKey,
+          data: sanitized,
+          store: true,
+        );
+      } else {
+        // The list changed while credentials were being migrated. The broker
+        // subscription will request another reconciliation using fresh data.
+        _reconcileRequested = true;
+      }
     }
     if (!migrationFailed) {
       await DataBroker.scrubAllStarNodeSecretsFromBackup({allStarNodesKey});
