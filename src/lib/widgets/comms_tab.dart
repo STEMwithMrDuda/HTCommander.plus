@@ -1059,6 +1059,7 @@ class _CommsTabState extends State<CommsTab>
       _sstvAutoMuted = _readSstvAutoMuteState();
       _updateVfoAInfo();
     });
+    _loadAprsTncTransmitState();
     if (_currentMode == VoiceTransmitMode.ptt && !_pttModeSupported) {
       _setMode(VoiceTransmitMode.chat);
     } else {
