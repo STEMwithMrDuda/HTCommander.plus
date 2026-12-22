@@ -54,11 +54,21 @@ void main() {
       jsonEncode({
         'databroker_AllStarNodes':
             '~~JSON:List<Map<String,dynamic>>:${jsonEncode(nodeList)}',
+        'databroker_LastAllStarNode':
+            '~~JSON:Map<String,dynamic>:${jsonEncode({
+              'Name': 'Last node',
+              'Host': 'last.example.net',
+              'NodeNumber': '54321',
+              'Secret': 'last-private-secret',
+            })}',
         'databroker_Unrelated': unrelated,
       }),
     );
 
-    await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({
+      'AllStarNodes',
+      'LastAllStarNode',
+    });
 
     final result = jsonDecode(await backupFile().readAsString()) as Map;
     final encodedNodes = result['databroker_AllStarNodes'] as String;
@@ -73,6 +83,15 @@ void main() {
       },
       'legacy non-map entry',
     ]);
+    final encodedLastNode = result['databroker_LastAllStarNode'] as String;
+    final lastNode = jsonDecode(
+      encodedLastNode.substring(encodedLastNode.indexOf(':', 7) + 1),
+    ) as Map;
+    expect(lastNode, {
+      'Name': 'Last node',
+      'Host': 'last.example.net',
+      'NodeNumber': '54321',
+    });
     expect(result['databroker_Unrelated'], unrelated);
     expect(await backupFile().exists(), isTrue);
   });
