@@ -329,6 +329,8 @@ class Radio implements FirmwareRadio {
   // Last regular (non-VFO) settings channel A, restored when leaving keypad
   // VFO mode. The radio's settings do not expose it while in that mode.
   int? _lastRegularChannelA;
+  // Last regular (non-VFO) settings channel B, restored when leaving VFO B.
+  int? _lastRegularChannelB;
   bool hardwareModemEnabled = true;
 
   /// Live general software-modem mode (enum name, e.g. 'afsk1200' / 'none'),
@@ -376,7 +378,7 @@ class Radio implements FirmwareRadio {
 
     _broker.subscribeMultiple(
       deviceId: deviceId,
-      names: ['VfoTune', 'VfoExit'],
+      names: ['VfoTune', 'VfoExit', 'VfoBExit'],
       callback: _onKeypadVfoEvent,
     );
 
@@ -799,16 +801,25 @@ class Radio implements FirmwareRadio {
       exitKeypadVfo();
       return;
     }
+    if (name == 'VfoBExit') {
+      exitKeypadVfoB();
+      return;
+    }
     if (data is! Map) return;
     final freqHz = (data['freqHz'] as num?)?.toInt();
     if (freqHz == null) return;
-    tuneKeypadVfo(
-      freqHz: freqHz,
-      mod: data['am'] == true ? RadioModulationType.am : RadioModulationType.fm,
-      bandwidth: data['wide'] == true
-          ? RadioBandwidthType.wide
-          : RadioBandwidthType.narrow,
-    );
+    final mod = data['am'] == true
+        ? RadioModulationType.am
+        : RadioModulationType.fm;
+    final bandwidth = data['wide'] == true
+        ? RadioBandwidthType.wide
+        : RadioBandwidthType.narrow;
+    final vfoIndex = (data['vfoIndex'] as num?)?.toInt() ?? 1;
+    if (vfoIndex == 2) {
+      tuneKeypadVfoB(freqHz: freqHz, mod: mod, bandwidth: bandwidth);
+    } else {
+      tuneKeypadVfo(freqHz: freqHz, mod: mod, bandwidth: bandwidth);
+    }
   }
 
   /// True while settings channel A is a keypad VFO slot.
@@ -860,6 +871,88 @@ class Radio implements FirmwareRadio {
     if (settings!.channelA != slot) {
       writeSettings(settings!.toByteArrayWith(channelA: slot));
     }
+    return true;
+  }
+
+  /// True while settings channel B is assigned to a hidden VFO slot.
+  bool get isKeypadVfoBActive =>
+      settings != null && _isVfoChannelId(settings!.channelB);
+
+  /// Tunes VFO B using a hidden channel slot. The radio's built-in keypad VFO
+  /// command only targets A, so B is programmed as a normal channel record in
+  /// a spare VFO slot and selected through the dual-channel settings.
+  ///
+  /// This is available only while dual watch is enabled: the firmware ignores
+  /// channel-B changes while VFO A has focus.
+  bool tuneKeypadVfoB({
+    required int freqHz,
+    required RadioModulationType mod,
+    required RadioBandwidthType bandwidth,
+  }) {
+    if (_state != RadioState.connected || settings == null) return false;
+    if (_lockState?.isLocked == true || settings!.doubleChannel == 0) {
+      _debug('Ignoring VFO B tune - dual watch is off or radio is locked');
+      return false;
+    }
+    if (!isFreqAllowed(freqBands, freqHz, mod)) {
+      _broker.logError(
+        '[Radio $deviceId] VFO B frequency $freqHz Hz (${mod.name}) is outside '
+        'the radio\'s allowed range',
+      );
+      return false;
+    }
+    final channelCount = channels?.length ?? info?.channelCount ?? 0;
+    final slot = selectVfoBChannelSlot(
+      channelCount: channelCount,
+      channelA: settings!.channelA,
+      channelB: settings!.channelB,
+    );
+    if (slot == null) {
+      _broker.logError(
+        '[Radio $deviceId] No spare VFO memory slot is available for VFO B',
+      );
+      return false;
+    }
+    final base =
+        vfoChannels[slot] ??
+        RadioChannelInfo(channelId: slot, txAtMaxPower: false);
+    setChannel(
+      base.copyWith(
+        channelId: slot,
+        rxFreq: freqHz,
+        txFreq: freqHz,
+        rxSubAudio: 0,
+        txSubAudio: 0,
+        rxMod: mod,
+        txMod: mod,
+        bandwidth: bandwidth,
+        mute: false,
+      ),
+    );
+    if (settings!.channelB != slot || settings!.doubleChannel != 2) {
+      writeSettings(
+        settings!.toByteArrayWith(channelB: slot, doubleChannel: 2),
+      );
+    }
+    return true;
+  }
+
+  /// Leaves VFO B's hidden frequency slot and restores the last regular B
+  /// channel. Dual watch remains enabled and VFO B stays selected.
+  bool exitKeypadVfoB() {
+    if (_state != RadioState.connected ||
+        settings == null ||
+        !isKeypadVfoBActive ||
+        settings!.doubleChannel == 0) {
+      return false;
+    }
+    if (_lockState?.isLocked == true) return false;
+    writeSettings(
+      settings!.toByteArrayWith(
+        channelB: _lastRegularChannelB ?? 0,
+        doubleChannel: 2,
+      ),
+    );
     return true;
   }
 
@@ -2301,6 +2394,9 @@ class Radio implements FirmwareRadio {
     if (s == null) return;
     if (s.channelA < kVfoChannelIdLimit && !_isVfoChannelId(s.channelA)) {
       _lastRegularChannelA = s.channelA;
+    }
+    if (s.channelB < kVfoChannelIdLimit && !_isVfoChannelId(s.channelB)) {
+      _lastRegularChannelB = s.channelB;
     }
     for (final id in {s.channelA, s.channelB}) {
       if (!_isVfoChannelId(id)) continue;
