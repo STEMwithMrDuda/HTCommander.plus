@@ -524,6 +524,7 @@ class DataBroker {
     if (last != null && now.difference(last) < _prefsBackupInterval) return;
     // Reserve the slot up front so bursts of writes trigger only one backup.
     _lastPrefsBackup = now;
+    var succeeded = false;
     try {
       final dir = await getApplicationSupportDirectory();
       final sep = Platform.pathSeparator;
@@ -541,8 +542,14 @@ class DataBroker {
       await tmp.writeAsString(content, flush: true);
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
       await _replaceBackupFile(tmp, backup);
+      succeeded = true;
     } catch (e) {
       debugPrint('DataBroker: failed to back up preferences: $e');
+    } finally {
+      // A failed/missing/corrupt source must not suppress retries for an hour.
+      if (!succeeded && identical(_lastPrefsBackup, now)) {
+        _lastPrefsBackup = last;
+      }
     }
   }
 
