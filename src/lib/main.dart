@@ -4166,16 +4166,10 @@ class _MainFormState extends State<MainForm>
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
                 if (_showBuiltInMenus) _buildBuiltInMenuBar(),
-                // Compact-mode radio status bar (below menu, above tabs). Only
-                // shown when the Radio tab is not the currently selected tab.
-                if (_isCompactMode)
-                  AnimatedBuilder(
-                    animation: _tabController,
-                    builder: (context, _) {
-                      if (_isRadioTabSelected) return const SizedBox.shrink();
-                      return _buildRadioStatusBar();
-                    },
-                  ),
+                // Persistent A/B strip and hold-to-talk control. Keep it
+                // visible on every tab so the selected frequencies and PTT
+                // remain available while using APRS, Messages, Map, or SSTV.
+                _buildRadioStatusBar(),
                 // Main content
                 Expanded(
                   child: Row(

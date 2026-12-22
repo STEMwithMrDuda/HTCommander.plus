@@ -86,6 +86,7 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
   void didUpdateWidget(RadioStatusBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.deviceId != widget.deviceId) {
+      _stopPttPointer();
       _broker.unsubscribeAll();
       _clearCachedState();
       _subscribeToDevice();
@@ -226,12 +227,15 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
   Widget _buildPttButton() {
     final theme = Theme.of(context);
     final active = _pttActive;
-    final enabled = _pttAvailable || active;
+    final draining = _pttDraining;
+    final enabled = _pttAvailable || active || draining;
     final background = active
         ? theme.colorScheme.error
-        : enabled
-            ? theme.colorScheme.primary
-            : theme.colorScheme.surfaceContainerHigh;
+        : draining
+            ? theme.colorScheme.tertiaryContainer
+            : enabled
+                ? theme.colorScheme.primary
+                : theme.colorScheme.surfaceContainerHigh;
     final foreground = enabled
         ? theme.colorScheme.onPrimary
         : theme.colorScheme.onSurfaceVariant;
@@ -266,7 +270,7 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
                 ),
                 const SizedBox(width: 3),
                 Text(
-                  active ? 'TX' : 'PTT',
+                  active ? 'TX' : draining ? '…' : 'PTT',
                   style: TextStyle(
                     color: foreground,
                     fontSize: 10,
@@ -893,6 +897,8 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
             ),
           ),
         ),
+        const SizedBox(width: 8),
+        _buildPttButton(),
       ],
     );
   }
