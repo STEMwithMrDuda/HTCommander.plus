@@ -29,6 +29,7 @@ class BluetoothClassicTransport implements RadioTransport {
   StreamSubscription<BluetoothClassicEvent>? _connectionSubscription;
   Future<void>? _dataCancelFuture;
   int _connectionGeneration = 0;
+  bool _disposed = false;
 
   @override
   TransportState get state => _state;
@@ -87,6 +88,7 @@ class BluetoothClassicTransport implements RadioTransport {
   Future<void> startScan({
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    if (_disposed) return;
     // For Bluetooth Classic, we return paired/bonded devices
     // No actual scanning is needed
     try {
@@ -140,6 +142,7 @@ class BluetoothClassicTransport implements RadioTransport {
 
   @override
   Future<bool> connect(DiscoveredDevice device) async {
+    if (_disposed) return false;
     if (_state != TransportState.disconnected) {
       _logInfo('Connect ignored for ${device.id}; state=${_state.name}');
       return false;
@@ -286,6 +289,8 @@ class BluetoothClassicTransport implements RadioTransport {
 
   @override
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     await disconnect();
     await _cancelDataSubscription();
     await _connectionSubscription?.cancel();
