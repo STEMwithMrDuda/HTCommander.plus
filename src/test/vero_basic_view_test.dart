@@ -63,7 +63,7 @@ void main() {
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('Content-Security-Policy'));
     expect(html, contains('connect-src \'none\''));
-    expect(html, contains("function renderInbox(){const host=$('inbox');if(!host)return;host.replaceChildren()"));
+    expect(html, contains(r"function renderInbox(){const host=$('inbox');if(!host)return;host.replaceChildren()"));
     expect(html, contains("title.textContent=String(x.title??'')"));
     expect(html, contains("body.textContent=String(x.body??'')"));
     expect(html, contains("stationInfoName').textContent=String(name??'')"));
