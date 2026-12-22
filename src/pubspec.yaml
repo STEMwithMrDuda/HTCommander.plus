@@ -96,6 +96,9 @@ dependencies:
   web_socket_channel: ^3.0.1
   # Embedded approved VERO HTML interface on Android/iOS/macOS.
   webview_flutter: ^4.13.0
+  # Explicit Android platform API dependency: Plus opts into Hybrid Composition
+  # to avoid WebView SurfaceTexture blank-rendering on affected devices.
+  webview_flutter_android: ^4.14.1
 
   # Web platform bindings (Web Audio API) used to play the desktop host's
   # mirrored audio in the browser. See lib/services/web/host_audio_player_web.dart.
