@@ -39,6 +39,33 @@ import 'aprs_tab.dart';
 import 'tab_visibility.dart';
 import 'comms_tab.dart';
 
+/// Returns true only for the Plus HTML bundled with this application.
+///
+/// The WebView JavaScript bridge is privileged. Never let a remote page or an
+/// arbitrary local file inherit that bridge through an in-WebView navigation.
+@visibleForTesting
+bool isBundledVeroAssetUrl(
+  String rawUrl, {
+  TargetPlatform? platform,
+}) {
+  final Uri? uri = Uri.tryParse(rawUrl);
+  if (uri == null || uri.scheme != 'file' || uri.host.isNotEmpty) {
+    return false;
+  }
+  final String path = uri.path.replaceAll(r'\\', '/');
+  const String suffix = '/flutter_assets/assets/vero/vero-basic-radio.html';
+  switch (platform ?? defaultTargetPlatform) {
+    case TargetPlatform.android:
+      return path ==
+          '/android_asset/flutter_assets/assets/vero/vero-basic-radio.html';
+    case TargetPlatform.iOS:
+    case TargetPlatform.macOS:
+      return path.endsWith(suffix);
+    default:
+      return false;
+  }
+}
+
 class VeroBasicView extends StatefulWidget {
   const VeroBasicView({
     super.key,
@@ -124,12 +151,30 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..addJavaScriptChannel('VeroBridge', onMessageReceived: _onBridgeMessage)
         ..setNavigationDelegate(NavigationDelegate(
-          onPageFinished: (_) {
+          onNavigationRequest: (request) {
+            // The bridge exposes privileged radio controls. The only page
+            // allowed to remain in this WebView is the bundled Plus asset;
+            // external URLs must be opened outside this bridge (there are no
+            // external links in the bundled page today).
+            return isBundledVeroAssetUrl(request.url)
+                ? NavigationDecision.navigate
+                : NavigationDecision.prevent;
+          },
+          onPageFinished: (url) {
+            if (!isBundledVeroAssetUrl(url)) {
+              _pageReady = false;
+              _controller?.removeJavaScriptChannel('VeroBridge');
+              if (mounted) {
+                setState(() {
+                  _error = 'Blocked an untrusted page inside the Plus WebView.';
+                });
+              }
+              return;
+            }
             _pageReady = true;
             _publishState();
-            // Verify that Android actually mounted the bundled document. A
-            // successful navigation callback alone does not prove that the
-            // HTML body contains the expected Plus screen.
+            // Verify that the bundled document actually mounted. A successful
+            // navigation callback alone does not prove the page has content.
             unawaited(_flushWebViewDiagnostics());
             unawaited(_verifyWebViewDocument());
           },
