@@ -7,6 +7,8 @@ http://www.apache.org/licenses/LICENSE-2.0
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../services/bluetooth_classic_macos.dart';
 import '../services/data_broker_client.dart';
 import 'radio_transport.dart';
@@ -303,7 +305,7 @@ class BluetoothClassicTransport implements RadioTransport {
     try {
       _broker.dispose();
     } catch (error) {
-      _logError('Classic transport broker cleanup failed: $error');
+      debugPrint('Classic transport broker cleanup failed: $error');
     }
     await _stateController.close();
     await _dataController.close();
