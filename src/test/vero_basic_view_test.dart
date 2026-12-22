@@ -90,6 +90,8 @@ void main() {
     expect(html, contains('left:50%;top:50%;transform:translate(-50%,-50%)'));
     expect(html, contains('.bottomnav .inner>button:nth-child(3){margin-right:22px}'));
     expect(html, contains('.bottomnav .inner>button:nth-child(5){margin-left:22px}'));
+    expect(html, contains('onpointercancel="stopPtt(event)"'));
+    expect(html, contains('onlostpointercapture="stopPtt(event)"'));
     final bottomNavStart = html.indexOf('<div class="bottomnav">');
     final bottomNavEnd = html.indexOf('</div></div>', bottomNavStart);
     final bottomNav = html.substring(bottomNavStart, bottomNavEnd);
