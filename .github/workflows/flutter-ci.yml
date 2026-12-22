@@ -46,7 +46,7 @@ jobs:
         working-directory: src/tools/htc_agent
 
       - name: Check bundled VERO Plus JavaScript syntax
-        run: node .github/scripts/check_vero_html_scripts.js
+        run: node ../.github/scripts/check_vero_html_scripts.js
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
