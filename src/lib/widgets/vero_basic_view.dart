@@ -104,6 +104,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..addJavaScriptChannel('VeroBridge', onMessageReceived: _onBridgeMessage)
+        ..setOnConsoleMessage((message) {
+          if (message.level == JavaScriptLogLevel.error) {
+            _broker.logError(
+              '[Plus WebView] JavaScript console error: ${message.message}',
+            );
+          }
+        })
         ..setNavigationDelegate(NavigationDelegate(
           onPageFinished: (_) {
             _pageReady = true;
@@ -182,22 +189,42 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   Future<void> _verifyWebViewDocument() async {
+    // Allow the platform view to receive its first layout before checking its
+    // document geometry; on Android, page-finished can precede final sizing.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted) return;
     try {
       final result = await _controller?.runJavaScriptReturningResult(
-        "JSON.stringify({ready:document.readyState,"
+        "JSON.stringify((()=>{"
+        "const main=document.querySelector('main');"
+        "const active=document.querySelector('main .page.active');"
+        "const rect=active?active.getBoundingClientRect():null;"
+        "const style=active?getComputedStyle(active):null;"
+        "return {ready:document.readyState,"
         "title:document.title,"
         "pages:document.querySelectorAll('main .page').length,"
         "active:document.querySelectorAll('main .page.active').length,"
-        "bodyHeight:document.body?document.body.scrollHeight:0})",
+        "bodyHeight:document.body?document.body.scrollHeight:0,"
+        "mainWidth:main?Math.round(main.getBoundingClientRect().width):0,"
+        "activeWidth:rect?Math.round(rect.width):0,"
+        "activeHeight:rect?Math.round(rect.height):0,"
+        "activeDisplay:style?style.display:'missing',"
+        "activeVisibility:style?style.visibility:'missing'};"
+        "})())",
       );
       if (!mounted || result == null) return;
       final diagnostic = result.toString();
       if (diagnostic.contains('"pages":0') ||
           diagnostic.contains('"active":0') ||
-          diagnostic.contains('"bodyHeight":0')) {
+          diagnostic.contains('"bodyHeight":0') ||
+          diagnostic.contains('"mainWidth":0') ||
+          diagnostic.contains('"activeWidth":0') ||
+          diagnostic.contains('"activeHeight":0') ||
+          diagnostic.contains('"activeDisplay":"none"') ||
+          diagnostic.contains('"activeVisibility":"hidden"')) {
         setState(() {
-          _error = 'The Plus page loaded, but its screen content is missing. '
-              'WebView diagnostic: $diagnostic';
+          _error = 'The Plus page loaded, but its screen content is missing or '
+              'has no visible layout. WebView diagnostic: $diagnostic';
         });
       } else {
         _broker.logInfo('[Plus WebView] Document mounted: $diagnostic');
