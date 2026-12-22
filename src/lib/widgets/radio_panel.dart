@@ -2166,7 +2166,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     }
     final next = <Map<String, Object?>>[..._allStarNodes, nodeMap];
     if (!await _persistAllStarNodes(next)) {
-      await _allStarNodeSecrets.remove(node);
+      if (!await _allStarNodeSecrets.remove(node)) {
+        _broker.logError(
+          'Could not retire the secure credential for an unsaved AllStar node.',
+        );
+      }
     }
   }
 
@@ -2220,16 +2224,26 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final bool saved = await _persistAllStarNodes(next);
     if (!saved) {
       // Roll back the secure value so the still-persisted node remains usable.
-      await _allStarNodeSecrets.save(existing);
-      if (!edited.hasSameConnectionIdentity(existing)) {
-        await _allStarNodeSecrets.remove(edited);
+      if (!await _allStarNodeSecrets.save(existing)) {
+        _broker.logError(
+          'Could not restore the previous secure AllStar credential after an edit rollback.',
+        );
+      }
+      if (!edited.hasSameConnectionIdentity(existing) &&
+          !await _allStarNodeSecrets.remove(edited)) {
+        _broker.logError(
+          'Could not retire the secure credential for a rolled-back AllStar edit.',
+        );
       }
       return;
     }
     // The sanitized node list is now durably persisted, so the previous
     // credential can be removed when the connection identity changed.
-    if (!edited.hasSameConnectionIdentity(existing)) {
-      await _allStarNodeSecrets.remove(existing);
+    if (!edited.hasSameConnectionIdentity(existing) &&
+        !await _allStarNodeSecrets.remove(existing)) {
+      _broker.logError(
+        'Could not retire the previous secure AllStar credential after an identity change.',
+      );
     }
   }
 
@@ -2237,8 +2251,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
-    if (await _persistAllStarNodes(next)) {
-      await _allStarNodeSecrets.remove(removed);
+    if (await _persistAllStarNodes(next) &&
+        !await _allStarNodeSecrets.remove(removed)) {
+      _broker.logError(
+        'Could not tombstone the secure credential for a removed AllStar node.',
+      );
     }
   }
 
