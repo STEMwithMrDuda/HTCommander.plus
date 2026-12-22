@@ -1354,3 +1354,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - The user approved the generated HTCommander.plus artwork as the Android home-screen icon direction.
 - Launcher generation is already configured through `flutter_launcher_icons` to use `src/assets/images/AppIcon.png` for Android, iOS, web, Windows, and macOS.
 - **Not yet integrated:** the approved generated image is visible in the earlier conversation but its image bytes are not available to the repository editing tools in this session. Do not replace the current launcher asset with an approximation; obtain the exact approved image file before regenerating launcher assets.
+
+
+## 2026-12-22 — TX-follow preference display correction
+
+- Fixed a startup-only UI mismatch where the saved receive-follow hold duration was loaded into the internal value and selector, then a later initialization block reset the visible selector to 0.5 seconds.
+- Startup now preserves the saved selector value; the default remains 0.5 seconds for users without a saved preference.
+- Added a bundled-HTML regression assertion for restoration of the saved hold duration.
