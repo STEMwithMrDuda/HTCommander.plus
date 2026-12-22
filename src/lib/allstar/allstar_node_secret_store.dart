@@ -12,6 +12,15 @@ import 'allstar_node.dart';
 /// Keeps per-node IAX credentials in the OS secure store, not in broker state,
 /// preferences backups, detached-window snapshots, or UI-facing node lists.
 class AllStarNodeSecretStore {
+  AllStarNodeSecretStore({
+    Future<String?> Function(String name)? read,
+    Future<bool> Function(String name, String? value)? write,
+  }) : _read = read ?? SecretStore.instance.read,
+       _write = write ?? SecretStore.instance.write;
+
+  final Future<String?> Function(String name) _read;
+  final Future<bool> Function(String name, String? value) _write;
+
   static String _storageName(AllStarNode node) {
     // Base64URL gives a deterministic, collision-free key without relying on
     // Dart's process-randomized String.hashCode implementation.
@@ -28,25 +37,22 @@ class AllStarNodeSecretStore {
     }
     final String name = _storageName(node);
     if (node.iaxSecret.isNotEmpty) {
-      if (!await SecretStore.instance.write(name, node.iaxSecret)) return null;
+      if (!await _write(name, node.iaxSecret)) return null;
       return node;
     }
-    final String? stored = await SecretStore.instance.read(name);
+    final String? stored = await _read(name);
     return node.copyWith(iaxSecret: stored ?? '');
   }
 
   /// Saves an edited credential, including an intentional empty value.
   Future<bool> save(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
-    return SecretStore.instance.write(
-      _storageName(node),
-      node.iaxSecret,
-    );
+    return _write(_storageName(node), node.iaxSecret);
   }
 
   /// Deletes the credential for a node that the user removed or replaced.
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
-    return SecretStore.instance.write(_storageName(node), null);
+    return _write(_storageName(node), null);
   }
 }

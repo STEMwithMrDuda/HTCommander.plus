@@ -1,30 +1,106 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/allstar/allstar_node.dart';
+import 'package:htcommander/allstar/allstar_node_secret_store.dart';
 
-void main() {
-  test('published node map omits IAX secret by default when requested', () {
-    const node = AllStarNode(
+AllStarNode node({String secret = 'test-secret', AllStarAuthMode mode = AllStarAuthMode.node}) =>
+    AllStarNode(
       name: 'Test repeater',
       host: 'radio.example.net',
+      port: 4569,
       iaxUser: 'client',
-      iaxSecret: 'do-not-publish',
+      iaxSecret: secret,
       nodeNumber: '12345',
+      authMode: mode,
     );
 
-    final Map<String, Object?> safe = node.toMap(includeSecret: false);
+void main() {
+  test('node serialization omits IAX secret by default', () {
+    final saved = node();
+    final Map<String, Object?> safe = saved.toMap();
     expect(safe.containsKey('Secret'), isFalse);
     expect(AllStarNode.fromMap(safe).iaxSecret, isEmpty);
   });
 
   test('legacy node maps remain readable for migration', () {
-    final node = AllStarNode.fromMap(<String, Object?>{
+    final parsed = AllStarNode.fromMap(<String, Object?>{
       'Name': 'Legacy',
       'Host': 'legacy.example.net',
       'User': 'client',
       'Secret': 'legacy-secret',
       'NodeNumber': '54321',
     });
-    expect(node.iaxSecret, 'legacy-secret');
-    expect(node.toMap(includeSecret: true)['Secret'], 'legacy-secret');
+    expect(parsed.iaxSecret, 'legacy-secret');
+  });
+
+  test('migrates legacy credentials into secure storage', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => values[key],
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    final hydrated = await store.migrateAndHydrate(node());
+    expect(hydrated?.iaxSecret, 'test-secret');
+    expect(values.values, contains('test-secret'));
+  });
+
+  test('hydrates a credential when the persisted node map is sanitized', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => values[key],
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+    await store.save(node());
+    final sanitized = AllStarNode.fromMap(node().toMap());
+
+    final hydrated = await store.migrateAndHydrate(sanitized);
+    expect(hydrated?.iaxSecret, 'test-secret');
+  });
+
+  test('failed secure migration leaves legacy data available to caller', () async {
+    final legacy = node();
+    final store = AllStarNodeSecretStore(
+      read: (_) async => null,
+      write: (_, _) async => false,
+    );
+
+    final hydrated = await store.migrateAndHydrate(legacy);
+    expect(hydrated, isNull);
+    expect(legacy.iaxSecret, 'test-secret');
+  });
+
+  test('account authentication does not read or write an IAX secret', () async {
+    var accesses = 0;
+    final store = AllStarNodeSecretStore(
+      read: (_) async {
+        accesses++;
+        return null;
+      },
+      write: (_, _) async {
+        accesses++;
+        return false;
+      },
+    );
+
+    final accountNode = node(mode: AllStarAuthMode.account);
+    final hydrated = await store.migrateAndHydrate(accountNode);
+    expect(hydrated?.iaxSecret, isEmpty);
+    expect(await store.save(accountNode), isTrue);
+    expect(await store.remove(accountNode), isTrue);
+    expect(accesses, 0);
   });
 }
