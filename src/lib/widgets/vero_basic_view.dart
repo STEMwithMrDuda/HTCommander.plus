@@ -37,6 +37,7 @@ import '../services/data_broker_client.dart';
 import '../services/bluetooth_service.dart';
 import '../services/microphone_capture.dart';
 import 'aprs_tab.dart';
+import 'map_tab.dart';
 import 'tab_visibility.dart';
 import 'comms_tab.dart';
 
@@ -1697,6 +1698,23 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           requestName: 'RequestDtmfModeFromPlus',
           requestData: true,
         );
+        return;
+      }
+      if (action == 'openMap') {
+        // Keep the Plus WebView mounted underneath this route. Android's
+        // hybrid-composition WebView can render blank when moved into a Stack
+        // or Offstage subtree, so the native Classic map is pushed as a route.
+        unawaited(Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('Live map')),
+              body: const SafeArea(
+                top: false,
+                child: TabVisibility(visible: true, child: MapTab()),
+              ),
+            ),
+          ),
+        ));
         return;
       }
       if (action == 'openTab') {
