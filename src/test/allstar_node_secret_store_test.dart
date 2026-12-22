@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/allstar/allstar_node.dart';
 import 'package:htcommander/allstar/allstar_node_secret_store.dart';
+import 'package:htcommander/services/secret_store.dart';
 
 AllStarNode node({String secret = 'test-secret', AllStarAuthMode mode = AllStarAuthMode.node}) =>
     AllStarNode(
@@ -35,7 +36,10 @@ void main() {
   test('migrates legacy credentials into secure storage', () async {
     final values = <String, String>{};
     final store = AllStarNodeSecretStore(
-      read: (key) async => values[key],
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
       write: (key, value) async {
         if (value == null || value.isEmpty) {
           values.remove(key);
@@ -74,7 +78,7 @@ void main() {
   test('failed secure migration leaves legacy data available to caller', () async {
     final legacy = node();
     final store = AllStarNodeSecretStore(
-      read: (_) async => null,
+      read: (_) async => const SecretStoreReadResult(succeeded: true),
       write: (_, _) async => false,
     );
 
@@ -83,12 +87,24 @@ void main() {
     expect(legacy.iaxSecret, 'test-secret');
   });
 
+  test('fails closed when secure storage cannot be read', () async {
+    final store = AllStarNodeSecretStore(
+      read: (_) async => const SecretStoreReadResult(succeeded: false),
+      write: (_, _) async => true,
+    );
+
+    final hydrated = await store.migrateAndHydrate(
+      AllStarNode.fromMap(node(secret: '').toMap()),
+    );
+    expect(hydrated, isNull);
+  });
+
   test('account authentication does not read or write an IAX secret', () async {
     var accesses = 0;
     final store = AllStarNodeSecretStore(
       read: (_) async {
         accesses++;
-        return null;
+        return const SecretStoreReadResult(succeeded: true);
       },
       write: (_, _) async {
         accesses++;

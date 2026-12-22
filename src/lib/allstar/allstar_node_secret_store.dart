@@ -13,12 +13,12 @@ import 'allstar_node.dart';
 /// preferences backups, detached-window snapshots, or UI-facing node lists.
 class AllStarNodeSecretStore {
   AllStarNodeSecretStore({
-    Future<String?> Function(String name)? read,
+    Future<SecretStoreReadResult> Function(String name)? read,
     Future<bool> Function(String name, String? value)? write,
-  }) : _read = read ?? SecretStore.instance.read,
+  }) : _read = read ?? SecretStore.instance.readWithStatus,
        _write = write ?? SecretStore.instance.write;
 
-  final Future<String?> Function(String name) _read;
+  final Future<SecretStoreReadResult> Function(String name) _read;
   final Future<bool> Function(String name, String? value) _write;
 
   static String _storageName(AllStarNode node) {
@@ -40,8 +40,9 @@ class AllStarNodeSecretStore {
       if (!await _write(name, node.iaxSecret)) return null;
       return node;
     }
-    final String? stored = await _read(name);
-    return node.copyWith(iaxSecret: stored ?? '');
+    final SecretStoreReadResult result = await _read(name);
+    if (!result.succeeded) return null;
+    return node.copyWith(iaxSecret: result.value ?? '');
   }
 
   /// Saves an edited credential, including an intentional empty value.

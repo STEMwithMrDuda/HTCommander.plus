@@ -2197,18 +2197,18 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       if (edited.key != existing.key) await _allStarNodeSecrets.remove(edited);
       return;
     }
-    if (edited.key != legacyNode.key) {
-      await _allStarNodeSecrets.remove(legacyNode);
-    }
+    // Keep the previous secure entry. DataBroker dispatch persistence is
+    // asynchronous, so deleting it here could strand the still-persisted old
+    // node if the preference write fails. Orphaned secure entries are harmless.
   }
 
   Future<void> _removeAllStarNode(Map<String, Object?> node) async {
     final AllStarNode removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
-    if (await _persistAllStarNodes(next)) {
-      await _allStarNodeSecrets.remove(removed);
-    }
+    // Retain the secure credential: the broker's preference write is
+    // fire-and-forget, and deleting first could break a node if it fails.
+    await _persistAllStarNodes(next);
   }
 
   /// Secure every node credential before writing the sanitized list. If any

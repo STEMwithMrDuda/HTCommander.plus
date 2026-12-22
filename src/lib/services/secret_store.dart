@@ -7,6 +7,15 @@ See http://www.apache.org/licenses/LICENSE-2.0
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// Result of a secure-store read. A failed read is distinct from a missing key,
+/// so callers never mistake a locked/unavailable keychain for an empty secret.
+class SecretStoreReadResult {
+  const SecretStoreReadResult({required this.succeeded, this.value});
+
+  final bool succeeded;
+  final String? value;
+}
+
 /// Thin wrapper over the OS-native secret store, mirroring the C#
 /// `ISecretStore` seam. Secrets are encrypted at rest by the platform:
 /// Keychain (iOS/macOS), Keystore-backed EncryptedSharedPreferences (Android),
@@ -28,16 +37,27 @@ class SecretStore {
   /// Whether an OS-native secret store is available on this platform.
   static bool get isSupported => !kIsWeb;
 
-  /// Reads a secret, or null when absent/unsupported/unreadable.
-  Future<String?> read(String name) async {
-    if (!isSupported) return null;
+  /// Reads a secret and reports whether the underlying read succeeded.
+  /// A successful read with a null value means the key is absent.
+  Future<SecretStoreReadResult> readWithStatus(String name) async {
+    if (!isSupported) {
+      return const SecretStoreReadResult(succeeded: false);
+    }
     try {
-      return await _storage.read(key: _key(name));
+      return SecretStoreReadResult(
+        succeeded: true,
+        value: await _storage.read(key: _key(name)),
+      );
     } catch (e) {
       debugPrint('SecretStore.read($name) failed: $e');
-      return null;
+      return const SecretStoreReadResult(succeeded: false);
     }
   }
+
+  /// Reads a secret, or null when absent/unsupported/unreadable.
+  /// Use [readWithStatus] when absence must be distinguished from failure.
+  Future<String?> read(String name) async =>
+      (await readWithStatus(name)).value;
 
   /// Writes a secret. A null or empty value deletes the entry.
   Future<bool> write(String name, String? value) async {
