@@ -3413,10 +3413,69 @@ class Radio implements FirmwareRadio {
   /// the browser's `SendCommand`/`writeToCharacteristic`. The frame is wrapped
   /// in GAIA serial framing for Bluetooth Classic transports, or sent as-is for
   /// BLE GATT transports. Used by the web server WebSocket bridge.
+  static const Set<RadioBasicCommand> _rawReadOnlyCommandsDuringLock = {
+    RadioBasicCommand.getDevId,
+    RadioBasicCommand.getRegTimes,
+    RadioBasicCommand.getDevInfo,
+    RadioBasicCommand.readStatus,
+    RadioBasicCommand.registerNotification,
+    RadioBasicCommand.getNotification,
+    RadioBasicCommand.readSettings,
+    RadioBasicCommand.readRfCh,
+    RadioBasicCommand.getInScan,
+    RadioBasicCommand.getTrustedDevice,
+    RadioBasicCommand.getHtStatus,
+    RadioBasicCommand.getVolume,
+    RadioBasicCommand.radioGetStatus,
+    RadioBasicCommand.readAdvancedSettings,
+    RadioBasicCommand.readBssSettings,
+    RadioBasicCommand.freqModeGetStatus,
+    RadioBasicCommand.readRda1846sAgc,
+    RadioBasicCommand.readFreqRange,
+    RadioBasicCommand.getIba,
+    RadioBasicCommand.getVoc,
+    RadioBasicCommand.getDid,
+    RadioBasicCommand.getPf,
+    RadioBasicCommand.getPpId,
+    RadioBasicCommand.readAdvancedSettings2,
+    RadioBasicCommand.getMsg,
+    RadioBasicCommand.getAprsPath,
+    RadioBasicCommand.readRegionName,
+    RadioBasicCommand.getPfActions,
+    RadioBasicCommand.getPosition,
+  };
+
+  bool _isRawCommandReadOnlyDuringLock(Uint8List data) {
+    if (data.length < 4) return false;
+    final group = (data[0] << 8) | data[1];
+    if (group != RadioCommandGroup.basic.value) return false;
+    final command = RadioBasicCommand.fromValue((data[2] << 8) | data[3]);
+    return _rawReadOnlyCommandsDuringLock.contains(command);
+  }
+
   void _onSendRawCommandEvent(int devId, String name, dynamic data) {
     if (devId != deviceId) return;
     if (_transport == null || _state != RadioState.connected) return;
     if (data is! Uint8List || data.length < 4) return;
+
+    final group = (data[0] << 8) | data[1];
+    final command = (data[2] << 8) | data[3];
+    if (group == RadioCommandGroup.basic.value &&
+        command == RadioBasicCommand.htSendData.value &&
+        !_allowTransmit) {
+      _broker.logInfo(
+        '[Radio $deviceId] Rejected raw HT_SEND_DATA: transmit permission is disabled',
+      );
+      return;
+    }
+    if (_lockState?.isLocked == true &&
+        !_isRawCommandReadOnlyDuringLock(data)) {
+      _broker.logInfo(
+        '[Radio $deviceId] Rejected raw radio command while locked',
+      );
+      return;
+    }
+
     final framed = _useGattFraming ? data : GaiaProtocol.encode(data);
     _transport!.send(framed);
   }
