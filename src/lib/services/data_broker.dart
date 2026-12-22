@@ -358,32 +358,47 @@ class DataBroker {
           continue;
         }
         String? value = readResult.value;
-        if (value != null && value.isNotEmpty) {
-          secretsToScrubFromBackup.add(name);
-        }
         final legacyKey = 'databroker_$name';
-        final legacy = broker._prefs?.getString(legacyKey);
-        if ((value == null || value.isEmpty) &&
-            legacy != null &&
-            legacy.isNotEmpty) {
+        final prefs = broker._prefs;
+        final hasLegacyCopy = prefs?.containsKey(legacyKey) ?? false;
+        final legacy = prefs?.getString(legacyKey);
+        var legacyCopyCleared = true;
+
+        if (value != null && value.isNotEmpty) {
+          if (hasLegacyCopy && prefs != null) {
+            await prefs.remove(legacyKey);
+            legacyCopyCleared = !prefs.containsKey(legacyKey);
+            if (!legacyCopyCleared) {
+              debugPrint(
+                'DataBroker: could not remove legacy plaintext $name; retaining its backup copy',
+              );
+            }
+          }
+        } else if (legacy != null && legacy.isNotEmpty) {
           // Migrate a plaintext value into the encrypted store, then drop it.
           value = legacy;
           final migrated = await SecretStore.instance.write(name, legacy);
           if (migrated) {
-            secretsToScrubFromBackup.add(name);
-            await broker._prefs?.remove(legacyKey);
+            if (hasLegacyCopy && prefs != null) {
+              await prefs.remove(legacyKey);
+              legacyCopyCleared = !prefs.containsKey(legacyKey);
+            }
+            if (!legacyCopyCleared) {
+              debugPrint(
+                'DataBroker: legacy plaintext $name remains; retaining its backup copy',
+              );
+            }
           } else {
+            legacyCopyCleared = false;
             debugPrint(
               'DataBroker: keeping legacy $name until secure migration succeeds',
             );
           }
-        } else if (value != null && value.isNotEmpty && legacy != null) {
-          // A stale plaintext copy alongside the secret: remove it.
-          secretsToScrubFromBackup.add(name);
-          await broker._prefs?.remove(legacyKey);
         }
+
         if (value != null && value.isNotEmpty) {
           broker._dataStore[_DataKey(0, name)] = value;
+          if (legacyCopyCleared) secretsToScrubFromBackup.add(name);
         }
       } catch (e) {
         debugPrint('DataBroker: loadSecrets($name) failed: $e');
@@ -807,10 +822,22 @@ class DataBroker {
         );
         return;
       }
-      await _prefs?.remove('databroker_$name');
+      final legacyKey = 'databroker_$name';
+      final prefs = _prefs;
+      if (prefs != null && prefs.containsKey(legacyKey)) {
+        await prefs.remove(legacyKey);
+        if (prefs.containsKey(legacyKey)) {
+          // Keep the backup copy too; a later startup can retry cleanup.
+          debugPrint(
+            'DataBroker: legacy plaintext $name remains in preferences; retaining its backup copy',
+          );
+          return;
+        }
+      }
+      await DataBroker._scrubMigratedSecretsFromBackup({name});
     } catch (e) {
-      // A secure-store failure must never cause the only recoverable copy to
-      // be deleted. The next startup can retry migration from SharedPreferences.
+      // A secure-store or plaintext-cleanup failure must never cause the only
+      // recoverable copy to be discarded. Startup can retry the migration.
       debugPrint('DataBroker: _persistSecret($name) failed: $e');
     }
   }
