@@ -148,6 +148,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Implemented (source-level):** The default APRS frequency is configurable in the APRS page's APRS radio settings and is also saved when configuring an APRS channel. The initial regional default is selected from the device locale (US default 144.390 MHz).
 - User may choose another frequency for a private/local APRS arrangement (for example, two stations communicating off the standard APRS frequency).
 - Do not impose application-level legality restrictions or hard-code the standard frequency as the only permitted value. The user is responsible for their amateur-radio operating choices.
+- The Plus editor does not treat the channel's `fixedFreq` metadata bit as an application-level lock; the radio's write acknowledgement and channel readback remain authoritative.
 - The app must still validate that the radio can accept the requested frequency and report failures honestly.
 - Keep the configured APRS frequency distinct from a confirmed live radio frequency. Never claim a tune succeeded until confirmed.
 
@@ -1078,7 +1079,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Follow-up settings/handler scan identified two more simple-string credentials: `AprsFiApiKey` (APRS.fi integration) and `homeAssistantPassword` (Home Assistant integration). Both have been added to the secure-store allowlist.
 - The current simple-string credential inventory now includes RepeaterBook, Agent API, mail server, EchoLink local/proxy, Winlink, AllStar portal/node, hosted web server, APRS.fi, and Home Assistant credentials.
-- Structured credentials remain outside the string allowlist: AllStar per-node `iaxSecret` values embedded in the persisted `AllStarNodes` record require typed secure-record storage/migration and compatibility tests. MeshCore channel secrets are held by the connected manager and are returned only through the explicit channel-details operation; the manager's persisted snapshot stores channel index/name/key/kind, not the secret. Keep that non-persistence property intact and verify it with a regression test if snapshot serialization changes.
+- Structured credentials remain outside the string allowlist. AllStar per-node IAX secrets are now handled by a dedicated typed secure-record migration for both saved nodes and the last-connected node. MeshCore channel secrets remain non-persistent: the manager's saved snapshot stores channel index/name/key/kind, not the secret. Keep that property intact and verify it if snapshot serialization changes.
 
 
 ### MeshCore channel secret persistence verification (2026-12-22)
@@ -1243,3 +1244,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ## 2026-12-22 — Transport lifecycle regression coverage
 
 - Added a deterministic Radio transport test covering data-stream failure handling and subscription cancellation during dispose. CI is pending; keep lifecycle status open until the full suite passes.
+
+
+## 2026-12-22 — APRS precision and connection-intent follow-up
+
+- Plus frequency displays, inline entry, channel-list values, and the APRS default-frequency field now retain up to five decimal places (while keeping at least three), preserving 6.25 kHz steps such as 146.00625 MHz. CI's Node check exercises exact formatting cases.
+- APRS Channel B identification is case-insensitive and ignores surrounding whitespace. The editor remains user-selectable and checks only the radio-reported FM TX/RX capability range, not an amateur-band legality list.
+- AllStar manual connect and auto-reconnect work now carry separate connect-intent generations. A newer connect, disconnect, go-offline, or client teardown invalidates stale secure-store hydration so an old asynchronous request cannot start a later call.
+- Bluetooth Classic failure cleanup now detaches service-owned resources before awaiting native teardown, avoiding ownership races with concurrent user disconnect and continuing cleanup after an individual resource disposal error.

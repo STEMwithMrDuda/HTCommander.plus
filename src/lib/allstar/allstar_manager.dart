@@ -492,12 +492,12 @@ class AllStarManager {
     final AllStarClient? client = _client;
     if (client == null || data is! Map) return;
     final int intent = _onlineIntentGeneration;
-    final int connectIntent = ++_connectIntentGeneration;
     final AllStarNode requestedNode = AllStarNode.fromMap(data);
     if (requestedNode.effectiveHost.isEmpty || requestedNode.nodeNumber.isEmpty) {
       _broker.logError('[AllStar] Cannot connect: node missing host/number');
       return;
     }
+    final int connectIntent = ++_connectIntentGeneration;
     unawaited(() async {
       try {
         final AllStarNode? node =
