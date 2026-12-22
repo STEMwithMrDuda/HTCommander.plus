@@ -1088,7 +1088,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### GPS position-update transmit gate — newly identified (2026-12-22)
 
 - **Severity: High / P1 candidate; inherited upstream behavior.** `Radio._onGpsDataReceived` forwards enabled serial/manual/phone GPS fixes to the radio with `setPosition()` but does not check the global `AllowTransmit` permission or an active radio operation lock. The firmware BSS settings include automatic location-sharing/beacon controls, so updating the radio's position may lead to an RF beacon even while app-level transmission is disabled or another operation owns the radio.
-- The raw GATT bridge guard already blocks `SET_POSITION` while a lock is active, but the direct `Radio.setPosition()` path remains unguarded. Add a central permission/lock guard to `setPosition`, make `_onGpsDataReceived` avoid reporting a successful send when blocked, and add regression tests for disabled permission and active lock. Keep open until validated.
+- The raw GATT bridge guard now treats `SET_POSITION` as transmit-capable. Added central permission/lock guards to `Radio.setPosition()` and `_onGpsDataReceived`, plus regression tests for disabled permission and active lock. Keep open until CI and the firmware behavior are validated.
 
 
 ### Critical AllStar credential synchronization leak (2026-12-22)
@@ -1102,3 +1102,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - **Severity: High / P1 follow-up.** The desktop DataBroker hourly backup copies the raw `shared_preferences.json` file to `shared_preferences.backup.json`. Secure migration removes simple credential keys from the live preferences store after a successful Keychain/Keystore write, but the existing backup file is not scrubbed as part of `loadSecrets()`. Therefore a pre-migration plaintext credential may remain in the backup and could be restored if the main preferences file later corrupts. `AllStarNodes` is still a plaintext structured value in both the live preferences and backup until its typed migration is implemented.
 - **Required remediation:** after successful migration, scrub migrated secret keys from the backup file atomically; ensure backup generation excludes all simple and structured secret keys; add recovery tests proving a restored backup cannot reintroduce plaintext credentials. Preserve recoverability of unrelated settings.
+
+
+### GPS position beacon permission and lock enforcement (2026-12-22)
+
+- Added fail-closed checks before forwarding serial/manual/phone GPS fixes to the radio. Position updates are now dropped when `AllowTransmit` is disabled or a radio operation lock is active; the public `Radio.setPosition()` method independently enforces the same policy.
+- Added `SET_POSITION` to the raw GATT transmit-permission gate and regression coverage for raw command rejection, direct position writes, and GPS-event forwarding under disabled permission/active lock.
+- **Validation pending:** full Flutter tests and Android build must pass. Confirm the radio firmware's BSS location-sharing behavior on hardware before closing the finding.
