@@ -70,6 +70,8 @@ class AllStarManager {
   AllStarClient? _client;
   bool _initialized = false;
   bool _opened = false;
+  Future<void>? _clientOpenFuture;
+  Future<void>? _clientCloseFuture;
   bool _reconciling = false;
   bool _reconcileRequested = false;
 
@@ -226,6 +228,71 @@ class AllStarManager {
   }
 
 
+  /// Serializes concurrent attempts to open the shared AllStar client.
+  /// Startup auto-reconnect and an immediate user connect can otherwise both
+  /// call open() on the same IAX transport before either sets [_opened].
+  Future<void> _ensureClientOpen(AllStarClient client) async {
+    if (!identical(_client, client)) {
+      throw StateError('AllStar client was replaced before opening');
+    }
+    if (_opened) return;
+
+    final closing = _clientCloseFuture;
+    if (closing != null) await closing;
+    if (!identical(_client, client)) {
+      throw StateError('AllStar client was replaced while closing');
+    }
+    if (_opened) return;
+
+    final existing = _clientOpenFuture;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+
+    late final Future<void> opening;
+    opening = client.open().then((_) {
+      if (!identical(_client, client)) {
+        throw StateError('AllStar client was replaced while opening');
+      }
+      _opened = true;
+    }).whenComplete(() {
+      if (identical(_clientOpenFuture, opening)) {
+        _clientOpenFuture = null;
+      }
+    });
+    _clientOpenFuture = opening;
+    await opening;
+  }
+
+  /// Closes after any in-flight open completes. A later online request waits
+  /// for this close before starting a fresh open.
+  Future<void> _closeClientTransport(AllStarClient client) {
+    final existing = _clientCloseFuture;
+    if (existing != null) return existing;
+
+    _opened = false;
+    final opening = _clientOpenFuture;
+    late final Future<void> closing;
+    closing = (() async {
+      if (opening != null) {
+        try {
+          await opening;
+        } catch (_) {
+          // A failed open still needs a close attempt to release partial I/O.
+        }
+      }
+      if (!identical(_client, client)) return;
+      await client.close();
+    })().whenComplete(() {
+      if (identical(_clientCloseFuture, closing)) {
+        _clientCloseFuture = null;
+      }
+    });
+    _clientCloseFuture = closing;
+    return closing;
+  }
+
   Future<void> _maybeAutoReconnect() async {
     final bool wasOnline =
         _broker.getValue<bool>(0, allStarWasOnlineKey, false) ?? false;
@@ -233,7 +300,7 @@ class AllStarManager {
     final AllStarClient? client = _client;
     if (client == null) return;
     try {
-      await client.open();
+      await _ensureClientOpen(client);
       // Record the open transport so a later Connect command does not try to
       // open the same IAX client a second time.
       if (!identical(_client, client)) {
@@ -279,6 +346,18 @@ class AllStarManager {
     _currentNode = null;
     _endRxRun();
     _endTx();
+    final closing = _clientCloseFuture;
+    if (closing != null) {
+      try {
+        await closing;
+      } catch (_) {}
+    }
+    final opening = _clientOpenFuture;
+    if (opening != null) {
+      try {
+        await opening;
+      } catch (_) {}
+    }
     try {
       await client?.close();
     } catch (_) {}
@@ -311,7 +390,7 @@ class AllStarManager {
         await _refreshToken();
         // Authorization can change while portal authentication is in flight.
         if (!identical(_client, client)) return;
-        await client.open();
+        await _ensureClientOpen(client);
         if (!identical(_client, client)) {
           await client.close();
           return;
@@ -388,8 +467,7 @@ class AllStarManager {
     );
     unawaited(() async {
       try {
-        await client.close();
-        _opened = false;
+        await _closeClientTransport(client);
       } catch (e) {
         _broker.logError('[AllStar] Go offline failed: $e');
       }
@@ -415,7 +493,7 @@ class AllStarManager {
           return;
         }
         if (!_opened) {
-          await client.open();
+          await _ensureClientOpen(client);
           _opened = true;
         }
         client.connectTo(
