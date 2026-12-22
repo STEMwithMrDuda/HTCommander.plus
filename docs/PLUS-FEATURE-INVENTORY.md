@@ -1065,3 +1065,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Changed Flutter CI to compile and upload an Android debug APK on every push/PR validation run, rather than only on manual workflow dispatch. This catches Gradle, plugin, manifest, and native packaging regressions continuously. The artifact is a debug build for validation, not a production-signed release.
 - **Status:** workflow updated; validation pending in the next run.
+
+
+### Web-server authentication credential inventory (2026-12-22)
+
+- Found one additional persisted credential during the follow-up scan: device-0 `webServerPassword`, used by `WebServerHandler` to authenticate browser/WebSocket clients. Added it to the secure-store allowlist so it no longer persists as plaintext on supported platforms and follows the same migration path.
+- Continue the key inventory against all settings and service consumers before closing the credential audit. `AllStarNodes` embedded IAX secrets remain the outstanding structured-data case.
