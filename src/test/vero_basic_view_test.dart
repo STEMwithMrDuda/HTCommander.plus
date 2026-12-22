@@ -89,10 +89,13 @@ void main() {
     expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
     expect(html, contains('header{padding:2px 8px}'));
     expect(html, contains('main{width:100%;max-width:1100px;margin:4px auto 0'));
-    expect(html, contains('.bottomnav{min-height:48px'));
-    expect(html, contains('left:50%;top:50%;transform:translate(-50%,-50%)'));
-    expect(html, contains('.bottomnav .inner>button:nth-child(3){margin-right:22px}'));
-    expect(html, contains('.bottomnav .inner>button:nth-child(5){margin-left:22px}'));
+    expect(html, contains('.bottomnav{min-height:44px'));
+    expect(html, contains('.bottomnav .ptt-slot'));
+    expect(html, contains('id="pttSlot"'));
+    expect(html, contains('id="pttHomeSlot"'));
+    expect(html, contains('window.matchMedia(\'(max-width:1199px), (pointer:coarse)\')'));
+    expect(html, contains('placePersistentPtt'));
+    expect(html, contains('.bottomnav .ico{font-size:21px'));
     expect(html, contains('onpointercancel="stopPtt(event)"'));
     expect(html, contains('onlostpointercapture="stopPtt(event)"'));
     final bottomNavStart = html.indexOf('<div class="bottomnav">');
@@ -101,6 +104,9 @@ void main() {
     expect(bottomNavStart, greaterThanOrEqualTo(0));
     expect(bottomNav, isNot(contains('data-page="settings"')));
     expect(bottomNav, contains('data-page="radio"'));
+    expect(bottomNav, contains('class="classic-nav"'));
+    expect(bottomNav, contains('id="pttSlot"'));
+    expect(bottomNav, contains('onclick="send(\'classic\')"'));
     expect(html, contains('aria-label="Settings"'));
   });
 
