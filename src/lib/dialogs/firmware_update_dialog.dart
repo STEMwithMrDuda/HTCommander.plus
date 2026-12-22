@@ -8,7 +8,7 @@ download + assemble, then the two-phase GAIA VM flash (transfer, radio reboot,
 reconnect, confirm). Only supported over Bluetooth Classic transports.
 */
 
-import 'package:file_picker/file_picker.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 import 'package:flutter/material.dart' hide Radio;
 
 import '../l10n/app_localizations.dart';
