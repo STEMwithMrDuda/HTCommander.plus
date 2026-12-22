@@ -80,6 +80,7 @@ void main() {
     expect(html, contains("function fmt(n){return Number(n).toFixed(5)"));
     expect(html, contains("fmt(hz/1000000)"));
     expect(html, contains('fmt(s.aprsDefaultFrequency)'));
+    expect(html, contains("window.veroOpenAprsDraft('EMAIL-2',draft,'internet')"));
     expect(html, contains("window.openComms=function(){send('openDtmf');}"));
     expect(html, contains("go('settings')"));
     expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
