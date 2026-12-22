@@ -18,7 +18,7 @@ for (let index = 0; index < scripts.length; index++) {
 }
 
 const formatterStart = html.indexOf('function fmt(n){');
-const formatterEnd = html.indexOf('\\nfunction updateRadio', formatterStart);
+const formatterEnd = html.indexOf('\nfunction updateRadio', formatterStart);
 if (formatterStart < 0 || formatterEnd < 0) {
   throw new Error('Could not locate the VERO frequency formatter');
 }
