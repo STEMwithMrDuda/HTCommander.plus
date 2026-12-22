@@ -3,7 +3,7 @@
 **Objective:** Deliver a safe, reliable, reproducibly buildable Android application that connects to supported radios and reliably performs essential radio and APRS functions.
 
 **Status:** In progress  
-**Working branch:** `feature/vero-basic-interface`  
+**Working branch:** `automation/autonomous-development` (isolated development; `feature/vero-basic-interface` remains the preserved baseline)  
 **Created:** 2026-12-21
 
 This is the working release-readiness plan. Keep it updated as findings are verified, fixes land, and evidence becomes available. The detailed audit findings remain in [PLUS-FEATURE-INVENTORY.md](PLUS-FEATURE-INVENTORY.md).
@@ -175,3 +175,11 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 - Added `src/test/radio_transport_lifecycle_test.dart`, using an in-memory RadioTransport to verify a data-stream error transitions Radio to disconnected and Radio.dispose cancels both transport subscriptions.
 - Test commit: 65a5a875862906cb207a0e32b5f59dbe3f7639b5. CI run 50951499032 is pending; this regression test and the combined lifecycle changes are not yet validated.
+
+
+## Update — 2026-12-22 (Plus WebView recovery UX)
+
+- Removed the dead “Retry Plus interface” action from unsupported platforms. Those platforms never create a WebView controller, so retry could only reset loading state without being able to load the Plus page; the working Classic fallback remains available.
+- Added a widget regression assertion for the unsupported-platform screen: no retry action is shown and the Classic fallback is present.
+- Commits: `3d58420dd4c513544730ac9e5519475c13538c43` (fix), `abbf2e7d9c48056ba7cf5569fef8858abe1cc447` (test).
+- Flutter CI run `51042169981` is pending for commit `abbf2e7d9c48056ba7cf5569fef8858abe1cc447`; this change is not yet marked validated.
