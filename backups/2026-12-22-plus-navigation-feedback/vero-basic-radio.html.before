@@ -1,0 +1,1299 @@
+<!doctype html>
+<!-- Original Plus interface design and independently authored Plus-specific materials: Nick Duda, N9ASE.
+     Covered by the repository's PLUS-LICENSE. Underlying HTCommander code retains its own license. -->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+(function(){
+  // The native JavaScript channel may not be attached yet when an early
+  // inline script fails. Queue diagnostics until Flutter flushes them after
+  // the document finishes loading, so startup errors are not silently lost.
+  var pending = window.__veroPendingDiagnostics = [];
+  function report(kind, message){
+    var item = {kind:String(kind),message:String(message)};
+    try{
+      if(window.VeroBridge&&window.VeroBridge.postMessage){
+        window.VeroBridge.postMessage(JSON.stringify({
+          action:'webviewDiagnostic',kind:item.kind,message:item.message
+        }));
+      }else{
+        pending.push(item);
+        if(pending.length>30) pending.shift();
+      }
+    }catch(_){
+      pending.push(item);
+      if(pending.length>30) pending.shift();
+    }
+  }
+  window.__veroFlushDiagnostics = function(){
+    if(!window.VeroBridge||!window.VeroBridge.postMessage) return;
+    while(pending.length){
+      var item=pending.shift();
+      try{
+        window.VeroBridge.postMessage(JSON.stringify({
+          action:'webviewDiagnostic',kind:item.kind,message:item.message
+        }));
+      }catch(_){
+        pending.unshift(item);
+        break;
+      }
+    }
+  };
+  window.addEventListener('error',function(e){
+    report('javascript-error',(e.message||'Unknown error')+
+      (e.filename?' at '+e.filename+':'+e.lineno+':'+e.colno:''));
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    report('unhandled-rejection',e.reason&&e.reason.stack?
+      e.reason.stack:String(e.reason||'Unknown rejection'));
+  });
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HTCommander Plus</title>
+<style>
+:root{--bg:#0d1117;--panel:#161d27;--panel2:#1d2734;--text:#eef3fa;--muted:#9aa9bb;--line:#2b394a;--accent:#52b7a5;--accent2:#83d6c7;--danger:#e46e6e;--warn:#e8b45c;--good:#69c58d;--shadow:0 12px 35px #0005}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+/* Lightweight VERO themes: CSS-only palettes and typography; no bundled image assets. */
+body[data-theme="time-circuits"]{--bg:#090b10;--panel:#151923;--panel2:#202632;--text:#f5f2e9;--muted:#a9a99f;--line:#45464a;--accent:#ef493f;--accent2:#ffb64c;--danger:#ff514b;--warn:#ffd45c;--good:#7bdc77;--shadow:0 12px 35px #0008;font-family:"Courier New",monospace}
+body[data-theme="traditional"]{--bg:#10151d;--panel:#1a222d;--panel2:#252f3c;--text:#f0f4f8;--muted:#a4b1c0;--line:#3a4858;--accent:#e0a94b;--accent2:#ffd27a;--danger:#e56b6b;--warn:#e9b75b;--good:#70c58b;--shadow:0 12px 35px #0006}
+body[data-theme="tactical"]{--bg:#111610;--panel:#1c241b;--panel2:#293329;--text:#edf1e5;--muted:#aab39f;--line:#46513f;--accent:#9bb66a;--accent2:#c4d98a;--danger:#d96e63;--warn:#d9b45d;--good:#91c77a;--shadow:0 12px 35px #0008}
+body[data-theme="cyberpunk"]{--bg:#090816;--panel:#17142a;--panel2:#24203c;--text:#f5f0ff;--muted:#b6afd0;--line:#494064;--accent:#35e0df;--accent2:#ff63d8;--danger:#ff547c;--warn:#ffd166;--good:#68f0ad;--shadow:0 12px 35px #0009}
+body[data-theme="industrial"]{--bg:#171a1d;--panel:#242a2e;--panel2:#30383d;--text:#f0f2f2;--muted:#b0b9bc;--line:#515d62;--accent:#df8745;--accent2:#ffb16e;--danger:#df625d;--warn:#e6b65e;--good:#83bd8a;--shadow:0 12px 35px #0008}
+body[data-theme="spacecraft"]{--bg:#080f20;--panel:#111d32;--panel2:#1a2a43;--text:#eaf2ff;--muted:#9eafc9;--line:#344b6a;--accent:#70a9ff;--accent2:#9ce7ff;--danger:#ff7189;--warn:#ffc96b;--good:#76ddb0;--shadow:0 12px 35px #0008}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#071b18;border-color:var(--accent);font-weight:700}button.ghost{background:transparent}button.danger{border-color:#85434a;color:var(--danger)}button.small{padding:6px 9px;font-size:13px}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}textarea{min-height:78px;resize:vertical}label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.muted{color:var(--muted)}.tiny{font-size:12px}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 14px}
+.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo{width:34px;height:34px;border-radius:11px;background:var(--accent);display:grid;place-items:center;color:#071b18;font-weight:900}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}.dot.on{background:var(--good)}
+main{max-width:1100px;margin:18px auto 90px;padding:0 14px}.vfo-strip{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:9px 12px;margin-bottom:15px;flex-wrap:wrap}.vfo-mini{display:flex;gap:7px;align-items:center;font-size:13px}.vfo-mini b{font-variant-numeric:tabular-nums}.pill{font-size:11px;padding:3px 7px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.pill.active{color:var(--accent2);border-color:var(--accent)}.pill.aging{color:var(--warn,#b98526);border-color:var(--warn,#b98526)}.pill.stale{color:var(--danger,#c45b5b);border-color:var(--danger,#c45b5b)}
+nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}nav button{white-space:nowrap;border-radius:10px;padding:9px 13px;color:var(--muted)}nav button.active{background:var(--panel2);border-color:var(--accent);color:var(--text)}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.stack{display:grid;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}.card h2,.card h3{margin:0 0 12px}.card h2{font-size:18px}.card h3{font-size:15px}.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}.freq-card{padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:9px}.freq-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.freq{font-size:clamp(27px,6vw,42px);font-weight:750;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}.freq small{font-size:14px;color:var(--muted);letter-spacing:0}.freq.selected{color:var(--accent2)}.freq-actions{display:flex;gap:6px}.freq-actions button{padding:7px 10px}.tune-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.tune-row button{font-size:18px;padding:12px}.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.keypad button{font-size:19px;padding:13px}.keypad button:last-child{font-size:13px}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.control-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.control-grid button{min-height:47px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.section-head h2{margin:0}.field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.field{min-width:0}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--panel2)}.item strong{display:block}.item .sub{font-size:12px;color:var(--muted);margin-top:3px}.item-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.statusline{padding:10px 12px;border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}.statusline.good{border-left:3px solid var(--good)}.statusline.warn{border-left:3px solid var(--warn)}.statusline.bad{border-left:3px solid var(--danger)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{font-size:13px;padding:7px 10px}.tabs button.active{border-color:var(--accent);color:var(--accent2)}.mapfake{height:190px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(30deg,transparent 48%,var(--line) 49%,transparent 50%),linear-gradient(120deg,transparent 48%,var(--line) 49%,transparent 50%),var(--panel2);background-size:62px 62px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:18px}.map-pin{display:inline-block;color:var(--accent);font-size:20px}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--panel) 94%,transparent);border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:12}.bottomnav .inner{width:min(1100px,100%);display:flex;justify-content:space-around;gap:5px}.bottomnav button{border:0;background:transparent;padding:6px 8px;font-size:11px;color:var(--muted);display:grid;gap:3px;justify-items:center}.bottomnav button.active{color:var(--accent2)}.bottomnav .ico{font-size:18px}.modalback{position:fixed;inset:0;background:#0009;display:none;align-items:end;justify-content:center;z-index:30;padding:12px}.modalback.show{display:flex}.modal{width:min(480px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:var(--shadow)}.modal h2{margin:0 0 12px}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalfoot{display:flex;gap:8px;margin-top:12px}.modalfoot button{flex:1}.checkrow{display:flex;align-items:center;gap:8px}.checkrow input{width:auto}.checkrow label{margin:0}.notice{font-size:12px;color:var(--muted);margin-top:9px;line-height:1.5}.tag{font-size:11px;border-radius:6px;padding:3px 6px;background:var(--panel);color:var(--muted)}.slider{width:100%}
+@media(max-width:720px){main{margin-top:12px}.grid{grid-template-columns:1fr}.card{padding:14px}.desktop-only{display:none}.vfo-strip{gap:7px}.freq{font-size:32px}.field-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.bottomnav{display:none}nav{padding-bottom:16px}}
+
+/* VERO revision: persistent VFO strip, receive indication, responsive radio dashboard */
+.vfo-strip{position:sticky;top:58px;z-index:9;box-shadow:0 5px 16px #0003}
+.vfo-mini{cursor:pointer;padding:4px 7px;border-radius:9px;min-width:0}
+.vfo-mini:active{background:var(--panel2)}
+.vfo-mini .pill{min-width:22px;text-align:center}
+.vfo-mini.rx-active{background:#1d6b4c55;outline:1px solid var(--good)}
+.vfo-mini.monitored{box-shadow:inset 0 0 0 1px #52b7a555}
+.freq-card{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.freq-card.selected-vfo{border:2px solid var(--accent);padding:12px}
+.freq-card.rx-active{box-shadow:0 0 0 2px #69c58d,0 0 18px #69c58d44}
+.freq-card.monitored:not(.rx-active){box-shadow:inset 0 0 0 1px #52b7a555}
+.vfo-power{width:52px;min-width:52px;font-weight:800;padding:7px 5px}
+.vfo-power small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+.vfo-freq{font-size:clamp(28px,6vw,39px);font-weight:800;letter-spacing:-1.3px;font-variant-numeric:tabular-nums;line-height:1.15;padding:5px 0;cursor:pointer}
+.radio-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:12px}
+.radio-vfos{display:grid;grid-template-columns:1fr;gap:9px}
+.radio-vfo{min-width:0}
+/* APRS memory on B gets a distinct, restrained radar identity. The display
+   only activates from native channel state; it is never a simulated tune. */
+#freqCardB.aprs-mode{position:relative;isolation:isolate;overflow:hidden;background:#071b1a;border-color:#397d68}
+#freqCardB.aprs-mode:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.62;background:radial-gradient(circle at 72% 48%,transparent 0 24px,#3b9b7b55 25px 26px,transparent 27px 49px,#3b9b7b44 50px 51px,transparent 52px 74px,#3b9b7b33 75px 76px,transparent 77px),linear-gradient(90deg,transparent 49.7%,#55b99544 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,#55b99544 50%,transparent 50.3%)}
+#freqCardB.aprs-mode:after{content:"";position:absolute;z-index:-1;top:50%;left:72%;width:50%;height:50%;transform-origin:0 0;background:conic-gradient(from 0deg,transparent 0deg,transparent 300deg,#5bd6a455 355deg,#5bd6a488 360deg);animation:aprsRadarSweep 12s linear infinite;pointer-events:none}
+#freqCardB.aprs-mode .vfo-freq{color:#9ce8c7;text-shadow:0 0 12px #4cc99455}
+#freqCardB.aprs-mode .aprs-mode-label{display:inline-flex}
+.aprs-mode-label{display:none;color:#9ce8c7;border-color:#397d68}
+#aprsTopIndicator{display:none}
+#aprsTopIndicator.active{display:inline-flex;color:#9ce8c7;border-color:#397d68}
+@keyframes aprsRadarSweep{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#freqCardB.aprs-mode:after{animation:none;opacity:.18}}
+
+.radio-vfo .freq-head{align-items:flex-start}
+.vfo-inline-tuning{display:grid;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.vfo-frequency-entry{display:flex;gap:7px;align-items:center}
+.vfo-frequency-entry input{min-width:0;font-size:17px;font-variant-numeric:tabular-nums;padding:8px 9px}
+.vfo-frequency-entry button{flex:0 0 auto}
+.vfo-step-row{display:grid;grid-template-columns:1fr minmax(100px,.9fr) 1fr;gap:7px;align-items:center}
+.vfo-step-row button{padding:8px;font-size:18px}
+.vfo-step-row select{padding:8px 5px;font-size:12px}
+.radio-squelch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:11px}
+.radio-squelch label{margin:0;white-space:nowrap}
+.radio-squelch input{flex:1;min-width:100px}
+.radio-mode-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.radio-mode-actions button{min-height:44px}
+@media(max-width:600px){.vfo-step-row{grid-template-columns:1fr 1.2fr 1fr}.vfo-frequency-entry input{font-size:16px}}
+.radio-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.radio-ops button{min-height:46px}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input{flex:1}
+.ptt-btn{width:100%;min-height:58px;font-size:20px;font-weight:800;border-radius:14px;background:#8d3037;color:white;border-color:#bd5960}
+.ptt-btn.pressed{background:#c04d45;box-shadow:0 0 0 3px #c04d4544}
+.vfo-strip .mini-status{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aprs-map{height:270px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background-color:var(--panel2);background-image:linear-gradient(28deg,transparent 48%,#60748733 49%,transparent 50%),linear-gradient(112deg,transparent 48%,#60748733 49%,transparent 50%),linear-gradient(0deg,transparent 94%,#60748722 95%),linear-gradient(90deg,transparent 94%,#60748722 95%);background-size:120px 90px,150px 110px,38px 38px,38px 38px}
+.aprs-pin{position:absolute;border:0;border-radius:50%;width:36px;height:36px;padding:0;background:var(--accent);color:#08221d;font-weight:800;box-shadow:0 2px 8px #0008}
+.aprs-pin.igate{background:#e6b45d;color:#241a08}.aprs-pin.digi{background:#83a9e8;color:#101a2a}.aprs-pin.me{background:#69c58d;color:#082016}
+.map-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:9px}
+.map-legend span:before{content:'●';margin-right:5px;color:var(--accent)}
+.map-legend .lg-igate:before{color:#e6b45d}.map-legend .lg-digi:before{color:#83a9e8}.map-legend .lg-me:before{color:#69c58d}
+.message-original .item{margin:8px 0}
+@media(max-width:899px){#topnav{display:none}.bottomnav{display:flex}.vfo-strip{top:58px}}
+@media(min-width:900px){.bottomnav{display:none}#topnav{display:flex}}
+.home-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.home-map{height:190px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;background-color:var(--panel2);background-image:linear-gradient(0deg,transparent 96%,#60748722 97%),linear-gradient(90deg,transparent 96%,#60748722 97%),linear-gradient(35deg,transparent 49.5%,#48616a55 50%,transparent 50.5%);background-size:28px 28px,28px 28px,110px 82px}.home-map .map-label{position:absolute;left:9px;top:8px;z-index:2;background:#07141bd9;color:#e8f4f2;border-radius:7px;padding:4px 7px;font-size:11px;pointer-events:none}.home-map-marker{position:absolute;z-index:1;transform:translate(-50%,-50%);width:24px;height:24px;padding:0;border:2px solid var(--panel);border-radius:50%;background:var(--accent);color:#071b18;font-size:10px;font-weight:800;box-shadow:0 2px 7px #0009;line-height:20px}.home-map-marker:focus-visible{outline:2px solid var(--text);outline-offset:2px}.home-map-marker.self{width:13px;height:13px;background:var(--good);border:2px solid #fff;pointer-events:none}.home-map-selection{position:absolute;left:8px;right:8px;bottom:7px;z-index:2;padding:5px 8px;border-radius:8px;background:#07141ddd;color:#e8f4f2;font-size:11px;pointer-events:none}.home-map-empty{position:absolute;inset:0;display:grid;place-items:center;padding:35px 18px 18px;text-align:center;color:var(--muted);font-size:12px}.home-map-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:11px}.home-map-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.home-map-legend .self:before{background:var(--good)}.weather-hero{display:flex;align-items:center;justify-content:space-between;gap:10px}.weather-temp{font-size:34px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}.weather-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.weather-metrics .metric{background:var(--panel2);border-radius:10px;padding:8px}.weather-metrics b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.weather-metrics span{font-size:11px;color:var(--muted)}.activity-list{display:grid;gap:7px}.activity-row{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.activity-row:last-child{border-bottom:0}@media(max-width:720px){.home-snapshot{grid-template-columns:1fr}.home-snapshot .card{padding:13px}}
+/* Plus layout editor: presentation changes remain separate from radio state. */
+.custom-page{display:none;min-height:180px}.custom-page.active{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-content:start;gap:12px}.custom-page .custom-page-title{grid-column:1/-1;margin:0 0 2px}.layout-editor-list{display:grid;gap:8px;margin-top:12px}.layout-editor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.layout-editor-row label{font-size:13px;color:var(--text);margin:0}.layout-editor-row .tiny{margin-top:3px}.layout-editor-actions{display:flex;gap:6px;flex-wrap:wrap}.layout-editor-actions button{padding:6px 9px;font-size:12px}.layout-editor-page{display:grid;gap:8px;margin-top:12px}.layout-editor-danger{border-color:#85434a;color:var(--danger)}
+
+@media(orientation:landscape) and (max-height:600px){.radio-layout{grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr)}.radio-vfos{grid-template-columns:1fr 1fr}.radio-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.radio-side .card{margin:0}.aprs-map{height:230px}}
+@media(max-width:600px){.radio-layout{grid-template-columns:1fr}.radio-vfos{grid-template-columns:1fr}.vfo-strip{padding:7px;gap:3px}.vfo-mini{gap:4px;font-size:12px}.vfo-mini b{font-size:12px}.mini-status{font-size:10px}}
+@media(orientation:landscape) and (max-height:600px){.radio-vfos{grid-template-columns:1fr 1fr}}
+
+
+.sstv-preview{width:100%;max-height:260px;object-fit:contain;background:#101820;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.sstv-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.sstv-gallery img{width:100%;height:115px;object-fit:cover;border-radius:9px;background:var(--panel2)}
+.sstv-gallery .item{min-width:0}
+@media(min-width:650px){.modal.sstv-modal{width:min(720px,100%)}}
+
+/* Mobile page navigation: keep every destination reachable with a horizontal
+   swipe in both portrait and landscape. The previous landscape rail consumed
+   scarce width and hid later destinations on short screens. */
+@media(max-width:899px){
+  body{overflow-x:hidden}
+  main{width:auto;min-width:0;margin-left:0;margin-right:0}
+  main>*{min-width:0}
+  .bottomnav{left:0;right:0;top:auto;bottom:0;width:auto;display:flex;justify-content:flex-start;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--line);border-right:0;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+  .bottomnav::-webkit-scrollbar{display:none}
+  .bottomnav .inner{width:max-content;min-width:100%;height:auto;flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:7px}
+  .bottomnav button{flex:0 0 auto;min-width:64px;padding:6px 9px}
+  main{margin-bottom:86px}
+}
+@media(max-width:420px){
+  .bottomnav button{min-width:61px;padding-left:7px;padding-right:7px}
+  .bottomnav .ico{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:600px) and (max-width:899px){
+  .bottomnav{left:0;right:0;top:auto;bottom:0;width:auto}
+  .bottomnav .inner{height:auto;flex-direction:row}
+  main{margin-left:0;margin-right:0;margin-bottom:82px}
+}
+
+/* Keep touch-first phones in the bottom navigation even when landscape
+   reports a CSS viewport wider than the old 899px desktop breakpoint. */
+@media(max-width:1199px),(pointer:coarse){
+  #topnav{display:none!important}
+  .bottomnav{display:flex!important;left:0;right:0;top:auto;bottom:0;width:100%;max-width:100vw;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
+  .bottomnav::-webkit-scrollbar{display:none}
+  .bottomnav .inner{width:max-content;min-width:100%;flex:0 0 auto;justify-content:flex-start;gap:7px}
+  .bottomnav button{flex:0 0 auto;min-width:64px}
+}
+@media(min-width:1200px) and (pointer:fine){
+  .bottomnav{display:none!important}
+  #topnav{display:flex!important}
+}
+@media(max-width:600px){
+  .top{align-items:flex-start;flex-wrap:wrap}
+  .status{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .status #btStatus{display:none}
+  .status button{padding:6px 8px;font-size:11px}
+}
+
+/* Compact phone layout: keep the radio controls on screen, not inside oversized chrome. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+header{padding:2px 8px}
+.compact-top{min-height:32px}
+.compact-top .brand .logo{width:26px;height:26px;border-radius:8px;font-size:12px}
+.compact-top .status{gap:6px}
+.compact-top .status .dot{width:8px;height:8px}
+.compact-top .icon-button{width:30px;height:30px;padding:0;border-radius:50%;font-size:17px;display:grid;place-items:center}
+main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env(safe-area-inset-bottom))}
+.vfo-strip{top:34px;padding:5px 8px;margin-bottom:7px;border-radius:11px;gap:5px}
+.vfo-mini{gap:5px;padding:2px 4px;font-size:12px}
+.vfo-strip .row{gap:4px}
+.vfo-strip .pill{font-size:10px;padding:2px 5px}
+.bottomnav{min-height:48px;padding:2px 4px calc(2px + env(safe-area-inset-bottom));position:fixed;left:0;right:0;bottom:0;top:auto;overflow:visible}
+.bottomnav .inner{position:relative;width:100%;min-width:0;height:44px;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 23px}
+.bottomnav button{min-width:0;flex:1 1 0;padding:2px 0;font-size:9px;line-height:1.05;gap:1px}
+.bottomnav .ico{font-size:15px;line-height:1}
+.bottomnav .inner>button:nth-child(3){margin-right:22px}
+.bottomnav .inner>button:nth-child(5){margin-left:22px}
+.bottomnav .ptt-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;flex:none;width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;font-size:10px;line-height:1.05;background:#d83f38;color:#fff;border:2px solid #ffaaa3;box-shadow:0 2px 10px #0008;white-space:normal}
+.bottomnav .ptt-btn.pressed{background:#f0443b;box-shadow:0 0 0 4px #f0443b55}
+@media(max-width:420px){
+  .bottomnav .inner{padding-left:22px;padding-right:22px}
+  .bottomnav button{font-size:8px}
+  .bottomnav .ico{font-size:14px}
+  .bottomnav .ptt-btn{width:40px;min-width:40px;height:40px;min-height:40px}
+  main{padding-left:6px;padding-right:6px;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+}
+@media(min-width:900px){.bottomnav{display:none!important}}
+</style>
+</head>
+<body>
+<header><div class="top compact-top">
+  <div class="brand"><div class="logo">HT+</div></div>
+  <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Connect radio">⌁</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
+</div></header>
+<main>
+<div class="vfo-strip" id="vfoStrip">
+  <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">—</b><span class="muted">MHz</span></div>
+  <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">—</b><span class="muted">MHz</span></div>
+  <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
+</div>
+<nav id="topnav">
+<button class="active" data-page="home" onclick="go('home')">⌂ Home</button>
+<button data-page="radio" onclick="go('radio')">◉ Radio</button>
+<button data-page="channels" onclick="go('channels')">▤ Channels</button>
+<button id="fmTopNav" data-page="fm" hidden onclick="go('fm')">♫ FM Radio</button>
+<button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
+<button data-page="messages" onclick="go('messages')">✉ Messages</button>
+<button data-page="sstv" onclick="go('sstv')">▧ SSTV</button>
+<button data-page="settings" onclick="go('settings')">⚙ Settings</button>
+</nav>
+
+
+<section class="page active" id="page-home">
+<div class="card" id="homeWeatherCard">
+ <div class="section-head"><h2>Local weather stations</h2><span class="pill" id="homeWeatherCount">Waiting for APRS weather</span></div>
+ <div class="weather-hero"><div><div class="weather-temp" id="homeWeatherTemp">—</div><div class="tiny muted" id="homeWeatherStation">No APRS weather station heard yet</div></div><span class="pill" id="homeWeatherAge">No report</span></div>
+ <div class="weather-metrics"><div class="metric"><b id="homeWeatherWind">—</b><span>Wind</span></div><div class="metric"><b id="homeWeatherRain">—</b><span>Rain</span></div><div class="metric"><b id="homeWeatherPressure">—</b><span>Pressure</span></div></div>
+ <div class="list" id="homeWeatherStations" style="margin-top:10px"><div class="item muted">Decoded reports from nearby APRS weather stations will appear here.</div></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button><button class="small" onclick="go('aprs')">All APRS weather reports</button><button class="small" onclick="go('weather')">NOAA Weather Radio</button></div>
+ <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalHome">Automatic RF request interval</label><select id="wxBotIntervalHome" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoHome" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
+ <div class="tiny muted" id="wxBotAutoStatus">Automatic requests are off. Forecasts are separate from APRS station observations.</div>
+ <div id="homeWxBotForecast" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
+</div>
+<div class="home-snapshot">
+ <div class="card" id="homeMapCard"><div class="section-head"><h2>Nearby APRS stations</h2><button class="small" onclick="openLiveMap()">Open live map →</button></div><div class="home-map" id="homeMapPlot" role="group" aria-label="Relative plot of received APRS station positions"><div class="map-label" id="homeMapSummary">Waiting for APRS position reports</div><div class="home-map-selection" id="homeMapSelection">Station positions appear here when APRS location reports are received.</div></div><div class="home-map-legend"><span>APRS station</span><span class="self">Your current GPS position</span><span>Relative positions · not a street map</span></div><div class="tiny muted" id="homeGpsStatus">GPS: checking available position sources…</div><div class="tiny muted" id="homeRadioStatus">Radio telemetry: waiting for radio data…</div><div class="activity-list" id="homeStationList"><div class="item muted">Live station positions will appear when APRS position reports are received.</div></div></div>
+ <div class="card" id="homeActivityCard"><div class="section-head"><h2>Activity nearby</h2><span class="pill">Live packet activity</span></div><div class="activity-list" id="homeActivityList"><div class="item muted">New station reports, position updates, weather reports and digipeater activity will appear as real APRS packets are received.</div></div><div class="notice">A position report is not proof of voice activity. Activity is labeled by packet type and RF/APRS-IS source.</div></div>
+ <div class="card" id="homeMessagesCard"><div class="section-head"><h2>Recent messages</h2><button class="small" onclick="go('messages')">All messages →</button></div><div class="activity-list" id="homeRecentMessages"><div class="item muted">Open Messages to see the live HTCommander inbox.</div></div></div>
+ <div class="card" id="homeContactsCard"><div class="section-head"><h2>APRS contacts</h2><span class="pill">Address book</span></div><div class="activity-list" id="homeAprsContacts"><div class="item muted">Saved APRS contacts will appear here.</div></div></div>
+</div>
+</section>
+
+<section class="page" id="page-weather">
+<div class="card">
+ <div class="section-head"><h2>NOAA Weather Radio</h2><span class="pill" id="noaaSupportStatus">Checking radio support…</span></div>
+ <p class="muted">Listen to the seven standard U.S. NOAA Weather Radio channels using the radio’s built-in weather receiver.</p>
+ <div class="notice">Receive-only audio monitoring. These are broadcast weather channels, not APRS forecasts or text alerts. This feature does not transmit, decode SAME alerts, or provide NOAA text messages.</div>
+ <div class="item" style="margin-top:12px"><strong id="noaaCurrentChannel">No NOAA channel selected</strong><div class="tiny muted" id="noaaModeStatus">Connect a compatible radio to use NOAA Weather Radio.</div></div>
+ <div class="list" id="noaaChannelList" style="margin-top:10px">
+  <button class="item" data-noaa-channel="0" onclick="selectNoaaWeatherChannel(0)">Channel 1 · 162.400 MHz</button>
+  <button class="item" data-noaa-channel="1" onclick="selectNoaaWeatherChannel(1)">Channel 2 · 162.425 MHz</button>
+  <button class="item" data-noaa-channel="2" onclick="selectNoaaWeatherChannel(2)">Channel 3 · 162.450 MHz</button>
+  <button class="item" data-noaa-channel="3" onclick="selectNoaaWeatherChannel(3)">Channel 4 · 162.475 MHz</button>
+  <button class="item" data-noaa-channel="4" onclick="selectNoaaWeatherChannel(4)">Channel 5 · 162.500 MHz</button>
+  <button class="item" data-noaa-channel="5" onclick="selectNoaaWeatherChannel(5)">Channel 6 · 162.525 MHz</button>
+  <button class="item" data-noaa-channel="6" onclick="selectNoaaWeatherChannel(6)">Channel 7 · 162.550 MHz</button>
+ </div>
+ <div class="row wrap" style="margin-top:12px"><button id="noaaOffButton" onclick="leaveNoaaWeather()" disabled>Stop NOAA monitoring</button><button class="small" onclick="go('home')">Back to Home</button></div>
+ <div class="tiny muted" style="margin-top:9px">The channel selection is stored in the radio’s native NOAA setting. Ordinary channel memories are not changed.</div>
+</div>
+</section>
+
+<section class="page" id="page-radio">
+<div class="radio-layout">
+ <div class="card">
+  <div class="section-head"><h2>Dual VFO</h2><span class="pill" id="radioMode">VFO mode</span></div>
+  <div class="radio-squelch">
+   <label for="squelch">Squelch <b id="squelchValue">5</b></label><span class="tiny muted">0</span>
+   <input id="squelch" type="range" min="0" max="15" value="5" oninput="$('squelchValue').textContent=this.value" onchange="setSquelch(this.value)">
+   <span class="tiny muted">15</span>
+  </div>
+  <div class="radio-vfos">
+   <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
+    <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
+    <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
+    <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span></div>
+    <div class="vfo-inline-tuning">
+     <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" onclick="event.stopPropagation()" placeholder="146.520"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="event.stopPropagation();openKeypadFor('A',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('A',-1)" aria-label="Tune VFO A down">−</button><select id="stepA" aria-label="VFO A tuning step" onfocus="selectVFO('A')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('A',1)" aria-label="Tune VFO A up">+</button></div>
+    </div>
+   </div>
+   <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
+    <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
+    <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
+    <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();selectVFO('B');setAprsDefaultFrequency()">Set to default frequency</button></div>
+    <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span></div>
+    <div class="vfo-inline-tuning">
+     <div class="vfo-frequency-entry"><input id="freqEntryB" inputmode="decimal" type="text" aria-label="VFO B frequency in MHz" onfocus="selectVFO('B')" onclick="event.stopPropagation()" placeholder="446.000"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('B')">Set</button><button class="small" aria-label="Open VFO B frequency keypad" onclick="event.stopPropagation();openKeypadFor('B',true)">⌗</button></div>
+     <div class="vfo-step-row"><button onclick="event.stopPropagation();tuneVfo('B',-1)" aria-label="Tune VFO B down">−</button><select id="stepB" aria-label="VFO B tuning step" onfocus="selectVFO('B')" onclick="event.stopPropagation()" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025" selected>25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select><button onclick="event.stopPropagation();tuneVfo('B',1)" aria-label="Tune VFO B up">+</button></div>
+    </div>
+   </div>
+  </div>
+  <div class="radio-mode-actions"><button id="dwBtn" onclick="toggleDW()">Dual Watch: Off</button><button id="scanBtn" onclick="toggleScan()">▥ Scan: Off</button></div>
+  <div class="row wrap" style="margin-top:8px"><button class="grow" id="followBtn" onclick="toggleFollow()">TX Follows Last Received: Off</button><button class="grow" id="aprsModeBtn" onclick="toggleAprsMode()" disabled>APRS on B: Waiting for radio</button></div>
+  <div class="statusline warn" style="margin-top:10px" id="txNotice">TX status: waiting for radio status.</div>
+   
+  <div class="notice">Tap a VFO card to select it. Tap or long-press its frequency to edit. Dual Watch and receive activity are shown from live radio status. Manual A/B selection takes priority.</div>
+ </div>
+ <div class="radio-side">
+   <div class="card">
+   <h3>Radio controls</h3>
+   <div class="radio-ops"><button onclick="send('openTab',{tab:'Comms'})">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
+   <div class="row" style="margin-top:10px;align-items:center"><button class="primary grow" id="audioToggle" disabled onclick="toggleRadioAudio()">Enable radio audio</button><span class="tiny muted" id="audioStateValue">Off</span></div>
+   <div class="tiny muted" id="audioStatus" style="margin-top:5px">Radio audio must be enabled before microphone PTT is available.</div>
+   <div class="field" style="margin-top:10px"><label>Microphone gain <span id="micGainValue">1.0×</span></label><div class="range-row"><span>1×</span><input id="micGain" type="range" min="1" max="8" step="0.1" value="1" disabled oninput="$('micGainValue').textContent=Number(this.value).toFixed(1)+'×'" onchange="setMicGain(this.value)"><span>8×</span></div></div>
+   <div class="field" style="margin-top:10px"><label>Radio speaker volume <span id="radioVolumeValue">—</span></label><div class="range-row"><span>0</span><input id="radioVolume" type="range" min="0" max="15" step="1" value="0" disabled oninput="$('radioVolumeValue').textContent=this.value" onchange="setRadioVolume(this.value)"><span>15</span></div></div>
+   <div class="field" id="appAudioControls" style="margin-top:10px"><label>Received audio volume <span id="appVolumeValue">100%</span></label><div class="range-row"><span>0%</span><input id="appVolume" type="range" min="0" max="1" step="0.01" value="1" disabled oninput="$('appVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'" onchange="setAppVolume(this.value)"><span>100%</span></div><div class="row" style="margin-top:6px"><button id="appMuteButton" class="small" disabled onclick="toggleAppMute()">Mute received audio</button><span class="tiny muted">Software audio level; separate from the radio speaker volume.</span></div></div>
+ 
+   <div class="statusline">Uplink monitoring is not currently available in Plus.</div>
+   <div class="tiny muted" id="pttStatus" style="margin-top:10px">Connect a radio and enable radio audio to use PTT.</div>
+   <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
+   <div class="tiny muted" style="margin-top:7px">Hold to transmit; release to stop. PTT uses HTCommander's shared microphone and radio audio pipeline.</div>
+  </div>
+ </div>
+</div>
+<div class="card" style="margin-top:12px"><div class="section-head"><h2>Quick access</h2><button class="small" onclick="go('channels')">View radio channels →</button></div><div class="row wrap"><button onclick="openClassicRadio()">Radio controls</button><button onclick="go('aprs')">Live APRS activity</button></div><div class="notice">Quick access uses the channels actually stored in your connected radio; no sample frequencies are loaded automatically.</div></div>
+</section>
+
+<section class="page" id="page-aprs">
+<div class="card" id="aprsMapCard">
+ <div class="section-head"><h2>Live APRS map</h2><button class="primary small" onclick="openLiveMap()">Open interactive map →</button></div>
+ <div class="home-map" id="aprsMapPlot" role="group" aria-label="Relative plot of APRS station positions"><div class="map-label" id="aprsMapSummary">Waiting for APRS position reports</div><div class="home-map-selection" id="aprsMapSelection">Station positions will appear here as APRS reports arrive.</div></div>
+ <div class="home-map-legend"><span>APRS station</span><span class="self">Your current GPS position</span><span>Relative preview · not a street map</span></div>
+ <div class="tiny muted" id="aprsMapStatus">The interactive geographic map is available from the button above.</div>
+ <div class="notice">This preview shows the latest reported station positions. Open the interactive map for geographic tiles, station details, filters, and map controls.</div>
+</div>
+<div class="card" id="aprsActivityCard" style="margin-top:12px">
+ <div class="section-head"><h2>Recent APRS activity</h2><span class="pill">Live packets</span></div>
+ <div class="activity-list" id="aprsActivityList"><div class="item muted">Decoded station activity will appear when packets are received.</div></div>
+ <div class="notice">A position report is the location a station transmitted at the reported time, not continuous tracking. RF means the packet was received over radio; APRS-IS means it arrived through the internet service. AX.25 paths list requested routing hops, while an iGate marker indicates an internet-gateway component.</div>
+</div>
+<div class="card" id="aprsMessagesCard" style="margin-top:12px">
+ <div class="section-head"><h2>Recent APRS messages</h2><span class="pill">Decoded messages</span></div>
+ <div class="activity-list" id="aprsMessagesList"><div class="item muted">Incoming and outgoing messages will appear here when available.</div></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="composeAprsMessage()">Compose APRS message</button><button onclick="send('openTab',{tab:'APRS'})">Open APRS messaging and tools</button></div>
+ <div class="notice">Message composition, delivery options, acknowledgements, and advanced APRS controls use HTCommander's existing APRS interface. Plus does not simulate message delivery.</div>
+</div>
+<div class="card" id="aprsRadioSettingsCard" style="margin-top:12px">
+ <div class="section-head"><h2>APRS radio settings</h2><span class="pill">Channel B default</span></div>
+ <div class="field"><label for="aprsDefaultFrequency">Default APRS frequency (MHz)</label><div class="row"><input id="aprsDefaultFrequency" inputmode="decimal" placeholder="144.390"><button class="small" onclick="saveAprsDefaultFrequency()">Save</button></div></div>
+ <div class="notice">Used by “Set to default frequency” on the Radio screen when APRS is assigned to Channel B. The regional default is prefilled; you can choose another frequency.</div>
+</div>
+<div class="card" id="aprsWeatherCard" style="margin-top:12px">
+ <div class="section-head"><h2>Weather heard over APRS</h2><span class="pill" id="weatherCount">Waiting for reports</span></div>
+ <div id="aprsWeatherReports" class="list"><div class="item muted">No decoded APRS weather reports have been received in this session.</div></div>
+ <div class="section-head" style="margin-top:12px"><h3>Temporarily ignored stations</h3><span class="pill" id="weatherIgnoredCount">0</span></div>
+ <div id="aprsWeatherIgnored" class="list"><div class="tiny muted">No weather stations are ignored.</div></div>
+ <div id="wxBotForecasts" class="list" style="margin-top:10px"><div class="item muted">WXBOT replies will appear here after they are received.</div></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="requestWxBot()">Request forecast now</button></div>
+ <div class="row wrap" style="margin-top:9px;align-items:end"><div style="min-width:150px;flex:1"><label for="wxBotIntervalAprs">Automatic RF request interval</label><select id="wxBotIntervalAprs" onchange="setWxBotInterval(this.value)"><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="240">Every 4 hours</option></select></div><label class="checkrow" style="margin:0 0 9px"><input type="checkbox" id="wxBotAutoAprs" onchange="setWxBotAuto(this.checked)"> Automatic requests</label></div>
+ <div class="tiny muted" id="wxBotAutoStatusAprs">Automatic requests are off. Scheduled requests use RF only.</div>
+ <div class="notice">Automatic requests are off by default, use your saved WXBOT location and forecast settings, and transmit over RF only. No Internet fallback is used.</div>
+</div>
+</section>
+
+<section class="page" id="page-channels">
+<div class="card">
+ <div class="section-head"><h2>Channel library</h2><button class="primary small" onclick="openClassicRadio()">Manage channels in Classic</button></div>
+ <div class="card" style="margin-bottom:14px">
+ <div class="section-head"><h2>Starter channels · United States</h2><span class="pill">Common FM presets</span></div>
+ <p class="muted">Quick-tune common simplex calling channels. Check your radio's supported frequency range and local operating rules before transmitting.</p>
+ <div class="list" id="starterPresetList"></div>
+ <div class="notice">A/B tunes the selected VFO. Save opens the radio's native channel editor and programs a radio memory only after you confirm it. Presets are starting points, not a band plan or transmit authorization.</div>
+</div>
+<div class="row wrap" style="margin-bottom:12px"><input id="channelSearch" placeholder="Search radio channels by name or frequency…" oninput="renderChannels()" style="max-width:300px"><span class="pill" id="channelLibraryStatus">Radio disconnected</span></div>
+ <div class="list" id="channelList"></div>
+ <div class="notice">This is a live, read-only list of channels loaded from the connected radio. Use Classic mode to create, edit, import, organize, or assign groups.</div>
+</div>
+<div class="card" style="margin-top:14px">
+ <div class="section-head"><h2>RepeaterBook</h2><span class="pill">Live search</span></div>
+ <p class="muted">Search real, open/on-air amateur repeaters, view them on a map, and stage channels for the connected radio. Your RepeaterBook API token is stored in HTCommander settings.</p>
+ <button class="primary" onclick="send('searchRepeaters')">Search RepeaterBook</button>
+ <div class="notice">Search and channel programming use HTCommander's existing RepeaterBook integration. Frequency compatibility is checked against the connected radio before a channel can be assigned.</div>
+</div>
+
+<!-- Band plan intentionally removed from Plus; curated channel presets are tracked separately. -->
+</section>
+
+<section class="page" id="page-fm"><div class="card"><div class="section-head"><h2>FM Radio</h2><span class="pill">Broadcast receiver</span></div><p class="muted">Open the radio's native FM broadcast controls.</p><button class="primary" onclick="send('fmRadio')">Open FM Radio controls</button></div></section>
+
+<section class="page" id="page-messages"><div class="card"><div class="section-head"><h2>APRS messaging and services</h2><span class="pill">Native APRS tools</span></div><p class="muted">Choose what you want to send. HTCommander handles packet formatting, acknowledgements, and the configured RF/APRS-IS route.</p><div class="list">
+ <div class="item"><strong>Send an APRS message</strong><div class="sub">Message another station by callsign and follow acknowledgement/delivery status.</div><button class="primary small" onclick="composeAprsMessage()">Compose APRS message</button></div>
+ <div class="item"><strong>Share your position</strong><div class="sub">Send a one-time beacon using your saved software-beacon configuration, or configure its callsign, location source, route and radio first.</div><div class="row wrap"><button class="small" onclick="send('sendPosition')">Send my saved position beacon now</button><button class="small" onclick="send('configurePositionBeacon')">Configure position beacon</button><button class="small" onclick="send('openBeaconSettings')">Radio beacon settings</button></div></div>
+ <div class="item"><strong>Email and Internet messaging</strong><div class="sub">Compose an APRS message to a gateway whose callsign and service are valid for your region. APRS-IS is a transport, not itself an email gateway.</div><button class="small" onclick="composeAprsEmail()">Compose email via APRS gateway</button></div>
+ <div class="item"><strong>Winlink email</strong><div class="sub">Open HTCommander's native Winlink mailbox to compose, transfer, and manage radio email. Connection and station setup are handled there.</div><button class="small" onclick="send('openTab',{tab:'Mail'})">Open Winlink Mail</button></div>
+ <div class="item"><strong>Weather, queries and bulletins</strong><div class="sub">Explore APRS weather reports, supported query services, and bulletin traffic.</div><button class="small" onclick="go('aprs')">APRS activity and weather</button></div>
+ <div class="item"><strong>Message history</strong><div class="sub">Review conversations, acknowledgements and delivery status.</div><button class="small" onclick="send('openTab',{tab:'APRS'})">Open message history</button></div>
+ </div><div class="notice">These actions open existing HTCommander services; this launcher does not itself send or mark anything delivered. Gateway availability and RF/APRS-IS routing depend on your configuration.</div><div id="inbox" class="hidden"></div></div></section>
+
+<section class="page" id="page-sstv">
+<div class="section-head"><h2>SSTV</h2><span class="pill">Slow-scan television</span></div>
+<div class="card"><h3>Send and receive SSTV images</h3><div class="list">
+ <div class="item"><strong>Send an SSTV image</strong><div class="sub">Sending and received-image monitoring reuse HTCommander's native Comms SSTV tools.</div><div class="row wrap"><button class="primary small" onclick="send('sendSstvImage')">Send SSTV image</button><button class="small" onclick="send('openTab',{tab:'Comms'})">View received images in Comms</button></div></div>
+</div></div>
+<div class="notice">Choose an operating frequency appropriate to your region, license privileges, and SSTV mode before transmitting. Satellite and ISS operation are intentionally not part of this page.</div>
+</section>
+
+<section class="page" id="page-settings">
+<div class="grid">
+ <div class="stack">
+  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div><div style="margin-top:12px"><button class="small" onclick="openLayoutEditor()">Edit Plus layout</button></div></div>
+  <div class="card"><h2>Appearance</h2><div class="field"><label for="themeSelect">Plus interface theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="traditional">Traditional Amateur Radio · Default</option><option value="time-circuits">Time Circuits · 1980s Sci-Fi</option><option value="tactical">Modern Tactical</option><option value="cyberpunk">Cyberpunk Radio</option><option value="industrial">Industrial Hardware</option><option value="spacecraft">Modern Spacecraft</option></select></div><p class="notice">Choose a look for the Plus interface. Your selection is saved on this device and does not change Classic mode.</p></div>
+  <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="setFollowEnabled(this.checked)"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="setFollowHold(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">When Dual Watch receives on the other VFO, that VFO becomes the temporary transmit selection. Manual A/B selection overrides it. After reception ends, the selected VFO returns after the hold period.</div></div>
+  <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
+  <div class="card"><h2>Operating preferences</h2>
+   <div class="field"><label>Default tuning step</label><select id="defaultStep" onchange="setDefaultStep(this.value)"><option value=".005">5 kHz</option><option value=".00625">6.25 kHz</option><option value=".010">10 kHz</option><option value=".0125">12.5 kHz</option><option value=".025">25 kHz</option><option value=".050">50 kHz</option><option value=".100">100 kHz</option></select></div>
+   <div class="field" style="margin-top:10px"><label>Default power</label><select disabled><option>Use each channel's saved power setting</option></select></div>
+  </div>
+ </div>
+ <div class="stack">
+  <div class="card"><h2>Data & privacy</h2><p class="notice">Radio configuration, channel data, and application settings are managed by HTCommander. Plus mode does not maintain a separate radio database.</p></div>
+  <div class="card"><h2>About this concept</h2><p class="muted">A phone-first Plus interface for HTCommander, using the VERO-inspired radio layout. It aims to make core radio operation obvious while keeping APRS, channel management and advanced tools discoverable.</p><div class="statusline">Plus mode uses HTCommander for radio state and supported controls. APRS, messaging, RepeaterBook, and other advanced tools remain available in Classic mode.</div></div>
+ </div>
+</div>
+</section>
+</main>
+<div class="bottomnav"><div class="inner" id="bottomNavInner">
+<button class="active" data-page="home" onclick="go('home')"><span class="ico">⌂</span>Home</button>
+<button data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
+<button data-page="channels" onclick="go('channels')"><span class="ico">▤</span>Channels</button>
+<button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
+<button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
+<button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
+<button data-page="sstv" onclick="go('sstv')"><span class="ico">▧</span>SSTV</button>
+</div></div>
+
+<div class="modalback" id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
+<script>
+const $=id=>document.getElementById(id);
+// Keep the same safety-wired PTT element (and its native state updates) in the persistent app bar.
+const persistentPtt=$('pttButton');if(persistentPtt){persistentPtt.textContent='PTT';persistentPtt.setAttribute('aria-label','Hold to transmit');$('bottomNavInner')?.append(persistentPtt)}
+let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
+let channels=[];
+let inbox=[];
+function go(page){const target=$('page-'+page);if(!target){toast('This page is not available yet.');return}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
+function fmt(n){return Number(n).toFixed(5).replace(/(\.\d{3,}?)0+$/,'$1')}
+function updateRadio(){
+ $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
+ for(const v of ['A','B']){
+  const card=$('freqCard'+v),role=$(v.toLowerCase()+'Role'),mini=$('miniCard'+v),miniPill=$('mini'+v);
+  card.classList.toggle('selected-vfo',selected===v);card.classList.toggle('monitored',dw&&selected!==v);card.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);
+  role.textContent=(selected===v?'Selected':(dw?'Dual watch':'Standby'))+(tx===v?' · TX':'')+(lastRx===v?' · RX':'');
+  mini.classList.toggle('monitored',dw&&selected!==v);mini.classList.toggle('rx-active',lastRx===v && Date.now()-lastRxAt<5000);miniPill.classList.toggle('active',selected===v);
+  const p=2,bandName=(v==='A'?fa:fb)<300?'VHF':'UHF',watts=bandName==='VHF'?'50 W':'40 W';
+  $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
+ }
+ $('miniAf').textContent=fmt(fa);$('miniBf').textContent=fmt(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
+ for(const v of ['A','B']){const entry=$('freqEntry'+v),value=v==='A'?fa:fb;if(entry&&document.activeElement!==entry)entry.value=value>0?fmt(value):'';}
+ $('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
+ $('txNotice').textContent='Voice TX VFO: '+tx+'.';
+}
+window.fa=0;window.fb=0;
+function selectVFO(v){selected=v;tx=v;if(followTimer){clearTimeout(followTimer);followTimer=null}updateRadio()}
+
+function toggleDW(){dw=!dw;updateRadio()}
+function toggleFollow(){follow=!follow;updateRadio()}
+
+function openKeypadFor(v,force=false){if(selected!==v&&!force){window.selectVFO(v);return}if(selected!==v)window.selectVFO(v);editingFreq=v;selected=v;updateRadio();openKeypad() }
+
+function toggleSquelch(){toast('Adjust squelch with the slider.');}
+
+function toggleVfoStrip(on){$('vfoStrip').style.display=on?'flex':'none';$('showVfoStrip').checked=on;localStorage.setItem('veroShowVfoStrip',on?'1':'0')}
+ function setDefaultStep(value){if(!['.005','.00625','.010','.0125','.025','.050','.100'].includes(String(value)))return;['stepA','stepB'].forEach(id=>{if($(id))$(id).value=String(value)});$('defaultStep').value=String(value);localStorage.setItem('veroDefaultStep',String(value))}
+function setAprsView(v){$('aprsMapView').style.display=v==='map'?'block':'none';$('aprsListView').style.display=v==='list'?'grid':'none';$('mapTab').classList.toggle('active',v==='map');$('listTab').classList.toggle('active',v==='list')}
+function stationInfo(name,detail){showModal('<div class="modalhead"><h2 id="stationInfoName"></h2><button class="small" onclick="closeModal()">Close</button></div><p class="muted" id="stationInfoDetail"></p><button class="primary" onclick="closeModal();go(\'aprs\')">Open APRS composer</button>');$('stationInfoName').textContent=String(name??'');$('stationInfoDetail').textContent=String(detail??'')}
+
+function toggleUplink(){let on=$('uplink').checked;$('uplinkInfo').textContent=on?'Monitoring repeater input (uplink) for the currently selected VFO.':'Normal repeater output monitoring.';toast(on?'Uplink monitor enabled for VFO '+selected+'.':'Uplink monitor disabled.')}
+function renderBandPlan(){let country=$('bandCountry').value;let data={US:[['146.520','2 m FM national simplex calling'],['144.200','2 m SSB weak-signal calling'],['144.390','2 m APRS national frequency (North America)'],['145.500','2 m FM simplex (local conventions vary)'],['146.550','2 m FM simplex (common regional use)'],['145.800','ISS voice downlink (activity dependent)'],['145.825','Packet/APRS frequency used by ISS (activity dependent)'],['446.000','70 cm FM national simplex calling'],['446.500','70 cm FM simplex (regional use varies)'],['432.100','70 cm weak-signal calling']],CA:[['146.520','2 m FM simplex calling (regional plan applies)'],['144.200','2 m SSB weak-signal calling'],['446.000','70 cm FM simplex calling (regional plan applies)'],['432.100','70 cm weak-signal calling']],UK:[['145.500','2 m FM calling channel'],['144.300','2 m SSB calling frequency'],['433.500','70 cm FM calling channel'],['432.200','70 cm SSB calling frequency']],AU:[['146.500','2 m FM calling (regional band plan applies)'],['144.100','2 m weak-signal calling (regional plan applies)'],['439.000','70 cm FM calling (regional plan applies)']]};$('bandPlanList').innerHTML=data[country].map(x=>'<div class="item"><strong>'+x[0]+' MHz</strong><div class="sub">'+x[1]+'</div></div>').join('')}
+function splitCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++}else q=!q}else if(c===','&&!q){out.push(v);v=''}else v+=c}out.push(v);return out}
+function setTx(v){tx=v;selected=v;updateRadio();toast('Transmit VFO set to '+v+' (simulated).')}
+function swapVFO(){let t=fa;fa=fb;fb=t;updateRadio();toast('A/B frequencies swapped.')}
+function toggleDW(){dw=!dw;updateRadio()}
+function applyFrequency(){let v=Number($('freqEntry'+selected)?.value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Enter a valid frequency in MHz.');return}if(selected==='A')fa=v;else fb=v;updateRadio()}
+function tune(dir){let step=Number($('step').value);if(dir===0){toast('Center tune is not available in simulation.');return}if(selected==='A')fa=Math.round((fa+dir*step)*1000000)/1000000;else fb=Math.round((fb+dir*step)*1000000)/1000000;updateRadio()}
+function openKeypad(){editingFreq=selected;let val=$('freqEntry'+editingFreq)?.value||fmt(editingFreq==='A'?fa:fb);showModal(`<div class="modalhead"><h2>Frequency keypad · VFO ${editingFreq}</h2><button class="small" onclick="closeModal()">✕</button></div><input id="keyVal" inputmode="decimal" value="" style="font-size:24px;text-align:center;margin-bottom:12px"><div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button onclick="keyPress('${k}')">${k}</button>`).join('')}</div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="commitKey()">Set frequency</button></div>`);$('keyVal').value=String(val)}
+function keyPress(k){let e=$('keyVal');if(k==='⌫')e.value=e.value.slice(0,-1);else if(k==='.'&&!e.value.includes('.'))e.value+='.';else if(k!=='.')e.value+=k}
+function commitKey(){let v=Number($('keyVal').value);if(!Number.isFinite(v)||v<=0||v>1000){toast('Invalid frequency.');return}if(editingFreq==='A')fa=v;else fb=v;selected=editingFreq;closeModal();updateRadio()}
+
+function setTheme(value){const allowed=['traditional','time-circuits','tactical','cyberpunk','industrial','spacecraft'];theme=allowed.includes(value)?value:'traditional';document.body.dataset.theme=theme;$('themeSelect').value=theme;localStorage.setItem('veroTheme',theme)}
+function toggleTheme(){setTheme(theme==='traditional'?'time-circuits':'traditional')}
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
+function showModal(content){$('modal').innerHTML=content;$('modal').classList.toggle('sstv-modal',content.includes('sstv-workspace'));$('modalBack').classList.add('show')}
+function closeModal(){$('modalBack').classList.remove('show')}
+const starterPresets=[
+ {name:'2 m FM calling',freq:146.520,detail:'VHF · FM simplex · United States'},
+ {name:'70 cm FM calling',freq:446.000,detail:'UHF · FM simplex · United States'},
+ {name:'2 m SSTV calling',freq:145.500,detail:'VHF · FM SSTV convention · United States (check local activity)'}
+];
+function renderStarterPresets(){
+ const host=$('starterPresetList');if(!host)return;host.replaceChildren();
+ starterPresets.forEach(p=>{
+  const item=document.createElement('div');item.className='item';
+  const head=document.createElement('div');head.className='row between';
+  const title=document.createElement('strong');title.textContent=p.name;
+  const frequency=document.createElement('span');frequency.className='pill';frequency.textContent=p.freq.toFixed(3)+' MHz';
+  head.append(title,frequency);
+  const detail=document.createElement('div');detail.className='sub';detail.textContent=p.detail;
+  const actions=document.createElement('div');actions.className='item-actions';
+  ['A','B'].forEach(vfo=>{const b=document.createElement('button');b.className='small';b.textContent='Tune '+vfo;b.disabled=!connected;b.addEventListener('click',()=>{selected=vfo;tx=vfo;updateRadio();send('selectVfo',{vfo});send('tune',{freqHz:Math.round(p.freq*1000000),vfo});go('radio')});actions.append(b)});
+  const save=document.createElement('button');save.className='small';save.textContent='Save to radio';save.disabled=!connected;save.addEventListener('click',()=>send('savePreset',{name:p.name,freqHz:Math.round(p.freq*1000000)}));actions.append(save);
+  item.append(head,detail,actions);host.append(item);
+ });
+}
+function renderChannels(){
+ const host=$('channelList');if(!host)return;
+ const query=String($('channelSearch')?.value||'').trim().toLocaleLowerCase();
+ const all=Array.isArray(channels)?channels:[];
+ const list=all.filter(c=>String(c.name||'').toLocaleLowerCase().includes(query)||String(c.freq||'').includes(query));
+ const status=$('channelLibraryStatus');
+ if(status){status.textContent=connected?all.length+' saved radio channel'+(all.length===1?'':'s'):'Radio disconnected';status.classList.toggle('active',connected)}
+ host.replaceChildren();
+ const empty=(message,detail,action)=>{const item=document.createElement('div');item.className='item';const title=document.createElement('strong');title.textContent=message;const sub=document.createElement('div');sub.className='sub';sub.textContent=detail;item.append(title,sub);if(action){const button=document.createElement('button');button.className='small';button.textContent='Open radio setup';button.addEventListener('click',openClassicRadio);item.append(button)}host.append(item)};
+ if(!connected){empty('Connect your radio to view its channels.','The channel library shows memories stored on the connected radio. Nothing is loaded from sample data.',true);return}
+ if(!all.length){empty('No saved radio channels were reported.','Create or import channel memories in Classic, then return here to load them into A or B.',true);return}
+ if(!list.length){empty('No channels match “'+query+'”.','Try a different name or frequency.');return}
+ list.forEach(channel=>{
+  const item=document.createElement('div');item.className='item';
+  const head=document.createElement('div');head.className='row between';
+  const name=document.createElement('strong');name.textContent=String(channel.name||'Unnamed channel');
+  const pill=document.createElement('span');pill.className='pill';pill.textContent='Radio memory';head.append(name,pill);
+  const detail=document.createElement('div');detail.className='sub';detail.textContent=[channel.freq||'Frequency unavailable',channel.band,channel.mode].filter(Boolean).join(' MHz · ');
+  const actions=document.createElement('div');actions.className='item-actions';
+  ['A','B'].forEach(vfo=>{
+   const button=document.createElement('button');button.className='small';button.textContent='Load into '+vfo;
+   button.disabled=!Number.isInteger(channel.channelId)||typeof window.veroLoadChannel!=='function';
+   button.addEventListener('click',()=>window.veroLoadChannel(channel.channelId,vfo));actions.append(button);
+  });
+  item.append(head,detail,actions);host.append(item);
+ });
+}
+function loadByName(name,v){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
+function loadChannel(i,v){let c=channels[i];if(!c)return;if(!Number.isInteger(c.channelId)||!window.veroLoadChannel){toast('This is not a live radio memory. Open Classic to manage channels.');return}window.veroLoadChannel(c.channelId,v)}
+function addChannel(){showModal(`<div class="modalhead"><h2>Add channel</h2><button class="small" onclick="closeModal()">✕</button></div><div class="field"><label>Name</label><input id="newName" placeholder="Channel name"></div><div class="field" style="margin-top:9px"><label>Frequency (MHz)</label><input id="newFreq" inputmode="decimal" placeholder="146.520"></div><div class="field" style="margin-top:9px"><label>Group</label><select id="newGroup"><option>Local</option><option>Travel</option><option>Emergency</option><option>Favorites</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveChannel()">Save channel</button></div>`)}
+function saveChannel(){let name=$('newName').value.trim(),freq=Number($('newFreq').value);if(!name||!freq){toast('Enter a name and frequency.');return}channels.push({name,freq:fmt(freq),band:freq<200?'2m':'70cm',group:$('newGroup').value,mode:'FM',tone:'None',offset:'Simplex'});persist();closeModal();renderChannels();toast('Channel saved in this browser.')}
+function saveChannelGroup(name){let c=channels.find(x=>x.name===decodeURIComponent(name));if(!c)return;let g=prompt('Save to which group?',c.group||'Favorites');if(g){c.group=g;persist();renderChannels();toast('Saved to '+g)}}
+// APRS composition is handled by the native Messenger bridge below; no simulated sender remains.
+function composeAprsMessage(){showModal(`<div class="modalhead"><h2>Compose APRS message</h2><button class="small" onclick="closeModal()">✕</button></div><p class="notice">Your message will be opened in HTCommander's APRS Messenger. Review its delivery route and press Send there; this screen does not transmit messages itself.</p><div class="field"><label for="quickAprsTo">Recipient callsign</label><input id="quickAprsTo" autocapitalize="characters" placeholder="Optional — choose in Messenger"></div><div class="field" style="margin-top:10px"><label for="quickAprsDraft">Message</label><textarea id="quickAprsDraft" rows="4" maxlength="67" placeholder="Type your APRS message"></textarea></div><div class="field" style="margin-top:10px"><label for="quickAprsPolicy">Delivery method</label><select id="quickAprsPolicy"><option value="automatic">Automatic · choose available paths</option><option value="rf">Radio (RF) only</option><option value="internet">Internet (APRS-IS) only</option><option value="both">RF and Internet</option></select><div class="tiny muted">RF digipeater routing follows your saved APRS route automatically.</div></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsMessage()">Continue to Messenger</button></div>`)}
+function continueAprsMessage(){const callsign=$('quickAprsTo').value.trim().toUpperCase(),draft=$('quickAprsDraft').value.trim(),policy=$('quickAprsPolicy').value;if(!draft){toast('Enter a message first.');return}if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return}window.veroOpenAprsDraft(callsign,draft,policy);closeModal();}
+
+function composeAprsEmail(){
+ showModal(`<div class="modalhead"><h2>Send email via APRS</h2><button class="small" onclick="closeModal()">✕</button></div>
+ <p class="notice">This uses the EMAIL-2 APRS-IS gateway. Enter the email address first, followed by a short message. The combined text must fit the APRS 67-byte message limit. Review delivery status in Messenger; sending is interactive and requires a working APRS-IS connection.</p>
+ <div class="field"><label for="quickEmailAddress">Recipient email address</label><input id="quickEmailAddress" type="email" maxlength="64" placeholder="name@example.com"></div>
+ <div class="field" style="margin-top:10px"><label for="quickEmailBody">Email message</label><textarea id="quickEmailBody" rows="3" maxlength="66" placeholder="Your short message"></textarea></div>
+ <div class="tiny muted" id="quickEmailLength">0 / 67 bytes</div>
+ <div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="continueAprsEmail()">Continue to Messenger</button></div>`);
+ const address=$('quickEmailAddress'),body=$('quickEmailBody'),counter=$('quickEmailLength');
+ const update=()=>{const draft=address.value.trim()+(body.value.trim()?' '+body.value.trim():'');const bytes=new TextEncoder().encode(draft).length;counter.textContent=bytes+' / 67 bytes';counter.style.color=bytes>67?'var(--danger)':'var(--muted)';};
+ address.addEventListener('input',update);body.addEventListener('input',update);
+}
+function continueAprsEmail(){
+ const address=$('quickEmailAddress').value.trim(),body=$('quickEmailBody').value.trim(),draft=address+' '+body;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){toast('Enter a valid email address.');return;}
+ if(!body){toast('Enter a short email message.');return;}
+ if(new TextEncoder().encode(draft).length>67){toast('The email address and message must fit within 67 APRS message bytes.');return;}
+ if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return;}
+ window.veroOpenAprsDraft('EMAIL-2',draft,'internet');closeModal();
+}
+
+function renderInbox(){const host=$('inbox');if(!host)return;host.replaceChildren();const rows=Array.isArray(inbox)?inbox:[];if(!rows.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='No messages yet.';host.append(empty);return}rows.forEach(x=>{if(!x||typeof x!=='object')return;const item=document.createElement('div');item.className='item';const title=document.createElement('strong');title.textContent=String(x.title??'');const body=document.createElement('div');body.className='sub';body.textContent=String(x.body??'');const meta=document.createElement('div');meta.className='sub';meta.textContent=(x.time?String(x.time)+' · ':'')+String(x.status??'');item.append(title,body,meta);host.append(item)})}
+let sstvTab='receive',sstvReceivedImage=null,sstvSelectedImage=null,sstvGallery=[];
+try{const saved=JSON.parse(localStorage.getItem('veroSSTVGallery')||'[]');sstvGallery=Array.isArray(saved)?saved.filter(x=>x&&typeof x==='object'):[]}catch(e){sstvGallery=[]}
+function openSSTV(){sstvTab='receive';sstvReceivedImage=null;sstvSelectedImage=null;renderSSTVWorkspace();}
+function htmlEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safeImageData(value){const src=String(value??'');return /^data:image\/(?:png|jpe?g|gif|webp|bmp|tiff|svg\+xml)(?:;[^,]*)?,/i.test(src)?src:''}
+function renderSSTVWorkspace(){
+ const receivedSrc=safeImageData(sstvReceivedImage),selectedSrc=safeImageData(sstvSelectedImage);
+ let tabs=`<div class="modalhead"><h2>SSTV image workspace</h2><button class="small" onclick="closeModal()">✕</button></div><div class="tabs"><button class="${sstvTab==='receive'?'active':''}" onclick="setSSTVTab('receive')">Receive</button><button class="${sstvTab==='send'?'active':''}" onclick="setSSTVTab('send')">Choose picture</button><button class="${sstvTab==='gallery'?'active':''}" onclick="setSSTVTab('gallery')">Saved pictures (${sstvGallery.length})</button></div>`;
+ let body='';
+ if(sstvTab==='receive'){
+  body=`<div class="statusline warn">Prototype only — no radio audio or SSTV decoder is connected.</div><p class="notice">Receive one SSTV image at a time. A real decoder must identify the received mode, show synchronization/decoding progress, and preserve incomplete or failed receptions without pretending they are complete.</p><div class="field"><label>Receive mode</label><select id="sstvReceiveMode"><option>Auto-detect supported mode</option><option>Robot 36</option><option>Robot 72</option><option>Scottie S1</option><option>Martin M1</option></select></div><div class="row wrap" style="margin-top:10px"><button class="primary grow" onclick="simulateSSTVReceive()">Receive one image · demo</button>${receivedSrc?'<button class="grow" onclick="saveSSTVReceived()">Save picture</button>':''}</div>${receivedSrc?`<img class="sstv-preview" alt="Simulated received SSTV picture" src="${htmlEscape(receivedSrc)}"><div class="notice">Sample image only · received from a simulated source. It was not decoded from radio audio.</div>`:''}`;
+ }else if(sstvTab==='send'){
+  body=`<div class="statusline warn">Picture selection and preview are available in this prototype. RF transmission is not implemented.</div><div class="field" style="margin-top:10px"><label>Choose a picture from this device</label><input type="file" accept="image/*" onchange="chooseSSTVImage(this)"></div>${selectedSrc?`<img class="sstv-preview" alt="Selected picture preview" src="${htmlEscape(selectedSrc)}"><div class="row wrap" style="margin-top:10px"><button class="primary grow" onclick="prepareSSTVTransmission()">Prepare SSTV picture</button><button class="grow" onclick="saveSSTVSelected()">Save to picture gallery</button></div>`:'<div class="statusline" style="margin-top:10px">Choose an image to preview it here.</div>'}<p class="notice">A production version must resize/crop the image, select a compatible SSTV mode, and verify the radio's audio/PTT path before enabling transmission.</p>`;
+ }else{
+  const gallery=sstvGallery.filter(item=>safeImageData(item.data));
+  body=gallery.length?`<div class="sstv-gallery">${gallery.map((item,i)=>`<div class="item"><img src="${htmlEscape(safeImageData(item.data))}" alt="${htmlEscape(item.name)}"><strong>${htmlEscape(item.name)}</strong><div class="sub">${htmlEscape(item.date)}</div><div class="item-actions"><button class="small" onclick="downloadSSTVImage(${sstvGallery.indexOf(item)})">Save file</button><button class="small" onclick="removeSSTVImage(${sstvGallery.indexOf(item)})">Remove</button></div></div>`).join('')}</div>`:'<div class="statusline">No saved pictures yet. Receive a sample image or choose a picture to add it to this gallery.</div>';
+ }
+ showModal(`<div id="sstv-workspace">${tabs}<div id="sstv-workspace-content">${body}</div></div>`);
+}
+function setSSTVTab(tab){sstvTab=tab;renderSSTVWorkspace()}
+function sampleSSTVImage(){let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#193d61"/><stop offset="1" stop-color="#d68b57"/></linearGradient></defs><rect width="640" height="420" fill="url(#sky)"/><circle cx="490" cy="115" r="45" fill="#f4d28b"/><path d="M0 310 L145 170 250 290 370 135 640 320 V420 H0Z" fill="#263c4d"/><path d="M0 350 Q170 300 320 355 T640 340 V420 H0Z" fill="#182b38"/><text x="32" y="390" font-family="sans-serif" font-size="22" fill="#fff">VERO · SSTV TEST IMAGE</text></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+function simulateSSTVReceive(){sstvReceivedImage=sampleSSTVImage();renderSSTVWorkspace();toast('Sample SSTV image ready. No radio signal was received.')}
+function chooseSSTVImage(input){let file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Please choose an image file.');return}if(file.size>4*1024*1024){toast('For this prototype, choose an image smaller than 4 MB.');return}let reader=new FileReader();reader.onload=()=>{sstvSelectedImage=String(reader.result);renderSSTVWorkspace()};reader.onerror=()=>toast('Could not read that image.');reader.readAsDataURL(file)}
+function storeSSTVImage(data,name){const safeData=safeImageData(data);if(!safeData){toast('That picture format is not supported.');return}let next=[{data:safeData,name,date:new Date().toLocaleString()},...sstvGallery].slice(0,12);try{localStorage.setItem('veroSSTVGallery',JSON.stringify(next));sstvGallery=next;toast('Picture saved in this browser.')}catch(e){toast('Browser storage is full; picture was not saved.')}}
+function saveSSTVReceived(){if(!sstvReceivedImage)return;storeSSTVImage(sstvReceivedImage,'Received SSTV sample');renderSSTVWorkspace()}
+function saveSSTVSelected(){if(!sstvSelectedImage)return;storeSSTVImage(sstvSelectedImage,'Selected picture');renderSSTVWorkspace()}
+function prepareSSTVTransmission(){if(!sstvSelectedImage)return;toast('Picture prepared for review; no radio transmission is available in this prototype.')}
+function downloadSSTVImage(i){let item=sstvGallery[i];if(!item)return;let data=safeImageData(item.data);if(!data){toast('That saved picture is not a supported image.');return}let mime=(data.match(/^data:([^;,]+)/)||[])[1]||'image/png',ext=mime.includes('svg')?'svg':mime.includes('jpeg')||mime.includes('jpg')?'jpg':'png';let a=document.createElement('a');a.href=data;a.download='vero-sstv-picture-'+(i+1)+'.'+ext;a.click()}
+function removeSSTVImage(i){sstvGallery.splice(i,1);try{localStorage.setItem('veroSSTVGallery',JSON.stringify(sstvGallery))}catch(e){}renderSSTVWorkspace()}
+function openFeedback(){showModal(`<div class="modalhead"><h2>Give feedback</h2><button class="small" onclick="closeModal()">✕</button></div><p class="muted tiny">Tell us what to change. You can identify a screen or control and describe what feels confusing or missing.</p><div class="field"><label>Screen / element</label><select id="fbArea"><option>Radio screen</option><option>Frequency keypad / tuning</option><option>A/B and dual watch</option><option>APRS composer</option><option>Repeater finder</option><option>Channels</option><option>Messages / inbox</option><option>SSTV</option><option>Settings</option><option>Other</option></select></div><div class="field" style="margin-top:10px"><label>What should change?</label><textarea id="fbText" placeholder="For example: make the A/B select control larger…"></textarea></div><div class="field" style="margin-top:10px"><label>Priority</label><select id="fbPriority"><option>Usability issue</option><option>Feature request</option><option>Visual adjustment</option><option>Bug / unexpected behavior</option></select></div><div class="modalfoot"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="submitFeedback()">Submit feedback</button></div>`)}
+function submitFeedback(){let area=$('fbArea').value,body=$('fbText').value.trim(),p=$('fbPriority').value;if(!body){toast('Please describe the feedback.');return}inbox.unshift({type:'System',title:'Prototype feedback: '+area,body:body,status:p,time:'Just now'});renderInbox();closeModal();toast('Feedback saved in this browser session.')}
+function persist(){localStorage.setItem('veroChannels',JSON.stringify(channels))}
+function exportData(){let blob=new Blob([JSON.stringify({channels,inbox,fa,fb,selected,tx,dw},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vero-radio-prototype-data.json';a.click();URL.revokeObjectURL(a.href)}
+function resetData(){if(!confirm('Reset channel sample data?'))return;localStorage.removeItem('veroChannels');channels=[{name:'2m Calling',freq:'146.520',band:'2m',group:'Local',mode:'FM',tone:'None',offset:'Simplex'},{name:'Local Repeater 147.000',freq:'147.000',band:'2m',group:'Local',mode:'FM',tone:'107.2 Hz',offset:'-0.600'},{name:'70cm Simplex',freq:'446.000',band:'70cm',group:'Favorites',mode:'FM',tone:'None',offset:'Simplex'},{name:'Travel 2m',freq:'146.940',band:'2m',group:'Travel',mode:'FM',tone:'100.0 Hz',offset:'-0.600'},{name:'Emergency Coordination',freq:'146.550',band:'2m',group:'Emergency',mode:'FM',tone:'None',offset:'Simplex'}];renderChannels();toast('Sample channels restored.')}
+try{let t=localStorage.getItem('veroTheme');setTheme(t||'traditional');follow=localStorage.getItem('veroTxFollow')==='1';let savedHold=Number(localStorage.getItem('veroTxFollowHold'));if(savedHold>=0.25&&savedHold<=10)holdSeconds=savedHold;$('followSetting').checked=follow;$('hold').value=String(holdSeconds);setDefaultStep(localStorage.getItem('veroDefaultStep')||'.025')}catch(e){}
+updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=localStorage.getItem('veroShowVfoStrip');if(vis==='0')toggleVfoStrip(false);$('hold').value='0.5';}catch(e){}
+</script>
+
+<script>
+// Native bridge: the original VERO layout stays intact, while live radio actions
+// are delegated to HTCommander's existing DataBroker commands.
+(function(){
+  const send=(action,data={})=>{
+    if(window.VeroBridge&&window.VeroBridge.postMessage)
+      window.VeroBridge.postMessage(JSON.stringify({action,...data}));
+    else toast('Radio bridge is not available.');
+  };
+  // Inline HTML handlers execute in the page's global scope, so expose the validated bridge sender.
+  window.send=send;
+  let aprsOnB=false;
+  // Restore Plus WXBOT automation controls. The native APRS tab owns the
+  // scheduler and performs scheduled transmissions over RF only.
+  let wxAuto=false,wxInterval=60;
+  try{wxAuto=localStorage.getItem('veroWxBotAuto')==='1';wxInterval=Number(localStorage.getItem('veroWxBotInterval')||60);if(![30,60,120,240].includes(wxInterval))wxInterval=60;}catch(e){}
+  ['wxBotAutoHome','wxBotAutoAprs'].forEach(id=>{const el=$(id);if(el)el.checked=wxAuto;});
+  ['wxBotIntervalHome','wxBotIntervalAprs'].forEach(id=>{const el=$(id);if(el)el.value=String(wxInterval);});
+  ['wxBotAutoStatus','wxBotAutoStatusAprs'].forEach(id=>{const el=$(id);if(el)el.textContent=wxAuto?'Automatic RF requests enabled · using saved WXBOT settings':'Automatic requests are off';});
+  send('setWxBotAuto',{enabled:wxAuto,intervalMinutes:wxInterval});
+  // Start with no illustrative radio values. Native state fills these fields.
+  channels=[];inbox=[];fa=0;fb=0;updateRadio();renderChannels();renderInbox();
+
+  window.veroApplyNativeState=function(s){
+    if(!s)return;
+    const fmAvailable=s.fmRadioSupported===true&&s.connected===true;
+    const fmTop=$('fmTopNav'),fmBottom=$('fmBottomNav');
+    if(fmTop)fmTop.hidden=!fmAvailable;
+    if(fmBottom)fmBottom.hidden=!fmAvailable;
+
+    if(s.pttAvailable!==undefined)pttAvailable=!!s.pttAvailable;
+    if(s.pttStatus&&typeof s.pttStatus==='object'){
+      pttAvailable=s.pttStatus.available===true;
+      pttActive=s.pttStatus.active===true;
+      pttDraining=s.pttStatus.draining===true;
+      pttStatusReason=String(s.pttStatus.reason||'PTT is unavailable.');
+      renderPttState();
+    }
+    if(s.connected!==undefined){
+      connected=!!s.connected;
+      $('btDot').classList.toggle('on',!!s.connected);
+      $('btStatus').textContent=s.connected?'Radio connected':'Radio disconnected';
+      $('btBtn').textContent=s.connected?'●':'＋';$('btBtn').setAttribute('aria-label',s.connected?'Manage radio connection':'Connect radio');$('btDot').title=s.connected?'Radio connected':'Radio disconnected';
+      $('connectionButton').textContent=s.connected?'Open connection controls':'Connect';
+      $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
+      renderStarterPresets();
+      renderChannels();
+    }
+    if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
+    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
+    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
+    if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=fmt(s.aprsDefaultFrequency);}
+    if(s.selected){selected=s.selected;tx=selected;updateRadio();}
+    if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
+    if(s.scanning!==undefined){$('scanBtn').textContent='▥ Scan: '+(s.scanning?'On':'Off');scanOn=!!s.scanning;}
+    if(s.squelchLevel!==undefined){$('squelch').value=String(s.squelchLevel);$('squelchValue').textContent=String(s.squelchLevel);}
+    if(s.powerA!==undefined)nativePower.A=s.powerA==null?null:Number(s.powerA);
+    if(s.powerB!==undefined)nativePower.B=s.powerB==null?null:Number(s.powerB);
+    if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
+    if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
+    updateRadio();
+    if(s.rxVfo!==undefined){lastRx=s.rxVfo||null;lastRxAt=Date.now();updateRadio();}
+    if(Array.isArray(s.weatherReports))renderAprsWeather(s.weatherReports,s.homeLocation);
+    if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderHomeAprs(s.aprsSnapshot);
+    if(s.aprsSnapshot&&typeof s.aprsSnapshot==='object')renderAprsPage(s.aprsSnapshot);
+    if(Array.isArray(s.aprsContacts))renderHomeContacts(s.aprsContacts);
+    const stations=Array.isArray(s.homeStations)?s.homeStations:[];
+    const location=s.homeLocation||{fixed:false,source:'No GPS fix'};
+    renderHomeMap(stations,location,s.batteryPercent,s.signalLevel);
+    renderAprsMap(stations,location);
+    if(s.radioVolume!==undefined){
+      const volume=$('radioVolume'),value=$('radioVolumeValue');
+      if(volume&&s.radioVolume!=null){volume.value=String(Math.max(0,Math.min(15,Number(s.radioVolume)||0)));value.textContent=volume.value;volume.disabled=!s.connected;}
+      else if(volume){value.textContent='—';volume.disabled=true;}
+    }
+    if(s.audioChannelSupported!==undefined){
+      const supported=s.audioChannelSupported===true&&s.connected===true;
+    if(s.audioEnabled!==undefined){
+      audioEnabled=s.audioEnabled===true;
+      const button=$('audioToggle'),label=$('audioStateValue'),status=$('audioStatus');
+      if(button){button.disabled=!s.connected||s.audioChannelSupported!==true;button.textContent=s.audioChannelSupported!==true?'Radio audio unavailable':audioEnabled?'Disable radio audio':'Enable radio audio';}
+      if(label)label.textContent=audioEnabled?'On':'Off';
+      if(status)status.textContent=s.audioChannelSupported!==true?'Radio audio is not supported on this platform.':audioEnabled?'Radio audio channel is active. PTT still requires transmit permission and an available voice channel.':'Enable radio audio before using microphone PTT.';
+    }
+    if(s.microphoneSupported!==undefined){
+      microphoneSupported=s.microphoneSupported===true;
+      const mic=$('micGain');if(mic)mic.disabled=!microphoneSupported;
+    }
+    if(typeof s.micGain==='number'){
+      const mic=$('micGain'),label=$('micGainValue');
+      if(mic)mic.value=String(Math.max(1,Math.min(8,s.micGain)));
+      if(label&&mic)label.textContent=Number(mic.value).toFixed(1)+'×';
+    }
+
+      const panel=$('appAudioControls'),volume=$('appVolume'),mute=$('appMuteButton');
+      if(panel)panel.hidden=s.audioChannelSupported!==true;
+      if(volume)volume.disabled=!supported;
+      if(mute){mute.disabled=!supported;mute.textContent=s.appMuted?'Unmute received audio':'Mute received audio';}
+      const appValue=$('appVolumeValue');
+      if(volume&&typeof s.appVolume==='number'){volume.value=String(Math.max(0,Math.min(1,s.appVolume)));if(appValue)appValue.textContent=Math.round(Number(volume.value)*100)+'%';}
+    }
+    if(s.transmitting!==undefined){const voiceTx='A';$('txMini').textContent='TX: '+voiceTx+(s.transmitting?' · ACTIVE':'');$('txNotice').textContent=s.transmitting?'Radio reports active transmission on the voice path.':(aprsOnB?'Voice PTT: A · APRS packets: B.':'Microphone PTT uses VFO A; the previous selection is restored after release.');}
+    if(Array.isArray(s.channels)){
+      channels=s.channels.map(c=>{const hz=Number(c.rxFreq||0),modes=['FM','AM','DMR','Reserved'];return {name:c.name||('Channel '+c.channelId),freq:hz>0?fmt(hz/1000000):'—',band:hz>0?(hz<300000000?'VHF':'UHF'):'—',group:'Radio',mode:modes[Number(c.rxMod)||0]||'Unknown',tone:'—',offset:'—',channelId:c.channelId};});
+      renderChannels();
+    }
+    if(s.freqA==null){$('freqA').textContent='—';$('miniAf').textContent='—';}
+    if(s.freqB==null){$('freqB').textContent='—';$('miniBf').textContent='—';}
+    if((selected==='A'&&s.freqA==null)||(selected==='B'&&s.freqB==null)){const entry=$('freqEntry'+selected);if(entry&&document.activeElement!==entry)entry.value='';}
+  };
+  window.renderHomeAprs=function(snapshot){
+    const activityHost=$('homeActivityList'),messageHost=$('homeRecentMessages');
+    if(!activityHost||!messageHost)return;
+    const activity=Array.isArray(snapshot.activity)?snapshot.activity:[];
+    const messages=Array.isArray(snapshot.messages)?snapshot.messages:[];
+    const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
+    activityHost.replaceChildren();
+    if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
+    activity.slice(0,5).forEach(entry=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+(entry.typeLabel||'APRS packet');
+      const details=[entry.summary||'Packet received',entry.source==='APRS-IS'?'Received from APRS-IS (internet)':'Received over radio (RF)'];
+      if(entry.latitude!=null&&entry.longitude!=null&&Number.isFinite(Number(entry.latitude))&&Number.isFinite(Number(entry.longitude)))details.push('Station-reported position: '+Number(entry.latitude).toFixed(4)+', '+Number(entry.longitude).toFixed(4));
+      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → ')+' (requested packet path; not proof every hop retransmitted)');
+      if(entry.internetPath)details.push('The path includes an internet-gateway marker, indicating an APRS-IS/RF gateway component.');
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
+      body.append(title,detail,when);row.append(body);activityHost.append(row);
+    });
+    messageHost.replaceChildren();
+    if(!messages.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS messages are available yet. Incoming and outgoing messages will appear here.';messageHost.append(empty);}
+    messages.slice(0,4).forEach(message=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(message.incoming?'From ':'To ')+(message.sender||'Unknown station')+(message.destination?' · '+message.destination:'');
+      const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
+      body.append(title,detail,when);row.append(body);messageHost.append(row);
+    });
+  };
+  window.renderWxBotForecasts=function(items,pending=false){
+    const rows=Array.isArray(items)?items:[];
+    ['wxBotForecasts','homeWxBotForecast'].forEach(id=>{
+      const host=$(id);if(!host)return;host.replaceChildren();
+      if(pending){const status=document.createElement('div');status.className='statusline warn';status.textContent='WXBOT RF request pending · waiting for a reply. If none arrives, the request will clear after 5 minutes.';host.append(status);}
+      if(!rows.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent=pending?'No forecast reply received yet.':'No WXBOT forecast replies received yet.';host.append(empty);return;}
+      rows.forEach(item=>{
+        const card=document.createElement('div');card.className='item';
+        const title=document.createElement('strong');title.textContent='WXBOT forecast · '+(item.sender||'WXBOT');
+        const body=document.createElement('div');body.className='tiny';body.style.whiteSpace='pre-wrap';body.textContent=item.text||'Forecast response contained no readable text.';
+        const meta=document.createElement('div');meta.className='tiny muted';const stamp=Date.parse(item.time||'');meta.textContent=(Number.isFinite(stamp)?new Date(stamp).toLocaleString():'Time unavailable')+' · Received '+(item.source==='APRS-IS'?'via APRS-IS (Internet)':'over radio (RF)');
+        card.append(title,body,meta);host.append(card);
+      });
+    });
+  };
+  window.setWxBotInterval=function(value){
+    const n=Number(value);if(![30,60,120,240].includes(n))return;
+    try{localStorage.setItem('veroWxBotInterval',String(n));}catch(e){}
+    const a=$('wxBotIntervalHome'),b=$('wxBotIntervalAprs');if(a)a.value=String(n);if(b)b.value=String(n);
+    send('setWxBotAuto',{enabled:$('wxBotAutoHome')?.checked===true||$('wxBotAutoAprs')?.checked===true,intervalMinutes:n});
+  };
+  window.setWxBotAuto=function(enabled){
+    const a=$('wxBotAutoHome'),b=$('wxBotAutoAprs');if(a)a.checked=!!enabled;if(b)b.checked=!!enabled;
+    const interval=Number($('wxBotIntervalHome')?.value||$('wxBotIntervalAprs')?.value||60);
+    try{localStorage.setItem('veroWxBotAuto',enabled?'1':'0');localStorage.setItem('veroWxBotInterval',String(interval));}catch(e){}
+    const status=enabled?'Automatic RF requests enabled · using saved WXBOT settings':'Automatic requests are off';
+    ['wxBotAutoStatus','wxBotAutoStatusAprs'].forEach(id=>{const el=$(id);if(el)el.textContent=status;});
+    send('setWxBotAuto',{enabled:!!enabled,intervalMinutes:interval});
+  };
+  window.renderAprsPage=function(snapshot){
+    const activityHost=$('aprsActivityList'),messageHost=$('aprsMessagesList');
+    if(!activityHost||!messageHost)return;
+    const activity=Array.isArray(snapshot?.activity)?snapshot.activity:[];
+    const messages=Array.isArray(snapshot?.messages)?snapshot.messages:[];
+    renderWxBotForecasts(snapshot?.wxBotForecasts||[],snapshot?.wxBotPending===true);
+    const age=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.round((Date.now()-stamp)/60000));return mins<1?'Just now':mins+' min ago';};
+    activityHost.replaceChildren();
+    if(!activity.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS packet activity has been recorded yet.';activityHost.append(empty);}
+    activity.forEach(entry=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=(entry.station||'Unknown station')+' · '+(entry.typeLabel||'APRS packet');
+      const details=[entry.summary||'Packet received',entry.source==='APRS-IS'?'Received from APRS-IS (internet)':'Received over radio (RF)'];
+      if(entry.latitude!=null&&entry.longitude!=null&&Number.isFinite(Number(entry.latitude))&&Number.isFinite(Number(entry.longitude)))details.push('Station-reported position: '+Number(entry.latitude).toFixed(4)+', '+Number(entry.longitude).toFixed(4));
+      if(Array.isArray(entry.path)&&entry.path.length)details.push('AX.25 path: '+entry.path.join(' → ')+' (requested packet path; not proof every hop retransmitted)');
+      if(entry.internetPath)details.push('The path includes an internet-gateway marker, indicating an APRS-IS/RF gateway component.');
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=details.join(' · ');
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(entry.time);
+      body.append(title,detail,when);row.append(body);
+      const action=document.createElement('button');action.className='small';action.textContent='Message';action.disabled=entry.canMessage!==true||!entry.station;action.addEventListener('click',()=>messageContact(entry.station));row.append(action);
+      activityHost.append(row);
+    });
+    messageHost.replaceChildren();
+    if(!messages.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No APRS messages are available yet.';messageHost.append(empty);}
+    messages.forEach(message=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=message.incoming?'From '+(message.sender||'Unknown station'):'To '+(message.destination||'Unknown station');
+      const detail=document.createElement('div');detail.className='tiny';detail.textContent=message.text||'(empty APRS message)';
+      const when=document.createElement('div');when.className='tiny muted';when.textContent=age(message.time)+' · '+(message.source||'Unknown source')+(message.acknowledged?' · Acknowledged':message.rejected?' · Rejected':'');
+      body.append(title,detail,when);row.append(body);
+      const peer=message.incoming?message.sender:message.destination;
+      const action=document.createElement('button');action.className='small';action.textContent=message.incoming?'Reply':'Conversation';action.disabled=!peer;action.addEventListener('click',()=>messageContact(peer));row.append(action);
+      messageHost.append(row);
+    });
+  };
+  window.renderHomeContacts=function(contacts){
+    const host=$('homeAprsContacts');if(!host)return;
+    host.replaceChildren();
+    const list=Array.isArray(contacts)?contacts:[];
+    if(!list.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No saved APRS contacts yet. Add contacts in Classic Contacts.';host.append(empty);return;}
+    list.slice(0,8).forEach(contact=>{
+      const row=document.createElement('div');row.className='activity-row';
+      const body=document.createElement('div');body.className='grow';
+      const title=document.createElement('strong');title.textContent=contact.name||contact.callsign||'Unknown contact';
+      const detail=document.createElement('div');detail.className='tiny muted';detail.textContent=contact.callsign||'';
+      body.append(title,detail);
+      const action=document.createElement('button');action.className='small';action.textContent='Message';
+      action.addEventListener('click',()=>messageContact(contact.callsign));
+      row.append(body,action);host.append(row);
+    });
+  };
+  window.messageContact=function(callsign){if(!callsign)return;send('messageContact',{callsign:String(callsign)});};
+  window.veroOpenAprsDraft=function(callsign,draft,policy){send('messageContact',{callsign:String(callsign||''),draft:String(draft||''),policy:String(policy||'automatic')});};
+  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
+  window.veroLoadChannel=function(channelId,vfo){send('loadChannel',{channelId:Number(channelId),vfo:vfo==='B'?'B':'A'});go('radio');};
+  window.renderHomeMap=function(stations,location,battery,signal){
+    const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList'),plot=$('homeMapPlot'),selection=$('homeMapSelection');
+    if(!summary||!gpsHost||!host||!plot)return;
+    const valid=(Array.isArray(stations)?stations:[]).filter(s=>{const lat=Number(s.latitude),lng=Number(s.longitude);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);});
+    const hasFix=location&&location.fixed===true&&Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))&&Math.abs(Number(location.latitude))<=90&&Math.abs(Number(location.longitude))<=180;
+    const centerLat=hasFix?Number(location.latitude):(valid.length?(Math.min(...valid.map(s=>Number(s.latitude)))+Math.max(...valid.map(s=>Number(s.latitude))))/2:0);
+    const centerLng=hasFix?Number(location.longitude):(valid.length?(Math.min(...valid.map(s=>Number(s.longitude)))+Math.max(...valid.map(s=>Number(s.longitude))))/2:0);
+    const cosLng=Math.max(.2,Math.cos(centerLat*Math.PI/180));
+    const projected=valid.map(s=>({...s,_x:(Number(s.longitude)-centerLng)*cosLng,_y:Number(s.latitude)-centerLat}));
+    const extent=Math.max(.025,...projected.map(s=>Math.abs(s._x)),...projected.map(s=>Math.abs(s._y)));
+    const displayed=projected.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)).slice(0,30);
+    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+(hasFix?' · GPS centered':' · auto-centered');
+    plot.setAttribute('aria-label',valid.length+' APRS station positions. '+(hasFix?'Centered on your current GPS fix.':'Automatically centered on received stations.')+' Relative plot, not a street map.');
+    plot.querySelectorAll('.home-map-marker,.home-map-empty').forEach(node=>node.remove());
+    if(selection)selection.textContent=hasFix?'Green marker: your current position. Select a station marker for its latest report.':'Select a station marker to inspect its latest position report.';
+    if(hasFix){const self=document.createElement('span');self.className='home-map-marker self';self.style.left='50%';self.style.top='50%';self.setAttribute('aria-label','Your current GPS position');self.title='Your current GPS position';plot.append(self);}
+    if(!displayed.length){const empty=document.createElement('div');empty.className='home-map-empty';empty.textContent='No geolocated APRS stations have been received yet. Station markers will appear here when position reports arrive.';plot.append(empty);}
+    else displayed.forEach((station,index)=>{
+      const marker=document.createElement('button');marker.type='button';marker.className='home-map-marker';marker.style.left=(50+station._x/extent*37)+'%';marker.style.top=(50-station._y/extent*37)+'%';
+      const call=String(station.station||'').trim()||'Station '+(index+1);marker.textContent=call.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'•';
+      const stamp=Date.parse(station.time||''),age=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000))+' min ago':'time unavailable';
+      const description=call+' · '+Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'unknown source')+' · '+age;
+      marker.title=description;marker.setAttribute('aria-label',description);marker.addEventListener('click',()=>{if(selection)selection.textContent=description;});plot.append(marker);
+    });
+    if(hasFix){const lat=Number(location.latitude),lng=Number(location.longitude);gpsHost.textContent=(location.source||'GPS')+' fix · '+lat.toFixed(4)+', '+lng.toFixed(4)+(location.satellites!=null?' · '+location.satellites+' satellites':'');}
+    else gpsHost.textContent='GPS: no current fix · '+(location?.source||'No GPS fix')+'. Station positions are auto-centered; distances are not available.';
+    const radioStatus=$('homeRadioStatus');
+    if(radioStatus){const details=[];if(Number.isFinite(Number(battery)))details.push('Battery '+Number(battery)+'%');if(Number.isFinite(Number(signal)))details.push('Signal level '+Number(signal));radioStatus.textContent=details.length?details.join(' · '):'Radio telemetry not currently reported';}
+    host.replaceChildren();
+    if(!valid.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No geolocated APRS stations have been heard yet.';host.append(empty);return;}
+    const distanceKm=station=>{if(!hasFix)return null;const rad=n=>n*Math.PI/180,lat1=rad(centerLat),lat2=rad(Number(station.latitude)),dLat=lat2-lat1,dLng=rad(Number(station.longitude)-centerLng),a=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;return 6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));};
+    valid.sort((a,b)=>hasFix?distanceKm(a)-distanceKm(b):(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0));
+    valid.slice(0,4).forEach(station=>{
+      const row=document.createElement('div');row.className='activity-row';const body=document.createElement('div');body.className='grow';const title=document.createElement('strong');title.textContent=station.station||'Unknown station';
+      const detail=document.createElement('div');detail.className='tiny muted';const km=distanceKm(station);detail.textContent=Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'Unknown source')+(km===null?'':' · '+(km<1?Math.round(km*1000)+' m':km<10?km.toFixed(1):Math.round(km))+' km away');
+      const when=document.createElement('div');when.className='tiny muted';const stamp=Date.parse(station.time||''),mins=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000)):null;when.textContent=mins===null?'Time unavailable':mins<1?'Just now':mins+' min ago';body.append(title,detail,when);row.append(body);host.append(row);
+    });
+  };
+  window.renderAprsMap=function(stations,location){
+    const plot=$('aprsMapPlot'),summary=$('aprsMapSummary'),selection=$('aprsMapSelection'),status=$('aprsMapStatus');
+    if(!plot||!summary||!selection)return;
+    const valid=(Array.isArray(stations)?stations:[]).filter(s=>{const lat=Number(s.latitude),lng=Number(s.longitude);return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&!(lat===0&&lng===0);});
+    const hasFix=location&&location.fixed===true&&Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))&&Math.abs(Number(location.latitude))<=90&&Math.abs(Number(location.longitude))<=180;
+    const centerLat=hasFix?Number(location.latitude):(valid.length?(Math.min(...valid.map(s=>Number(s.latitude)))+Math.max(...valid.map(s=>Number(s.latitude))))/2:0);
+    const centerLng=hasFix?Number(location.longitude):(valid.length?(Math.min(...valid.map(s=>Number(s.longitude)))+Math.max(...valid.map(s=>Number(s.longitude))))/2:0);
+    const cosLng=Math.max(.2,Math.cos(centerLat*Math.PI/180));
+    const points=valid.map(s=>({...s,x:(Number(s.longitude)-centerLng)*cosLng,y:Number(s.latitude)-centerLat}));
+    const extent=Math.max(.025,...points.map(s=>Math.abs(s.x)),...points.map(s=>Math.abs(s.y)));
+    const latest=points.slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)).slice(0,30);
+    summary.textContent=valid.length+' station position'+(valid.length===1?'':'s')+(hasFix?' · GPS centered':' · auto-centered');
+    plot.setAttribute('aria-label',summary.textContent+'. Relative station-position preview, not a street map.');
+    plot.querySelectorAll('.home-map-marker,.home-map-empty').forEach(node=>node.remove());
+    selection.textContent='Select a station marker to inspect its last reported position.';
+    if(hasFix){const self=document.createElement('span');self.className='home-map-marker self';self.style.left='50%';self.style.top='50%';self.title='Your current GPS position';self.setAttribute('aria-label','Your current GPS position');plot.append(self);}
+    if(!latest.length){const empty=document.createElement('div');empty.className='home-map-empty';empty.textContent='No geolocated APRS stations have been received yet.';plot.append(empty);}
+    latest.forEach((station,index)=>{
+      const marker=document.createElement('button');marker.type='button';marker.className='home-map-marker';marker.style.left=(50+station.x/extent*37)+'%';marker.style.top=(50-station.y/extent*37)+'%';
+      const call=String(station.station||'Station '+(index+1));marker.textContent=call.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'•';
+      const stamp=Date.parse(station.time||''),age=Number.isFinite(stamp)?Math.max(0,Math.round((Date.now()-stamp)/60000))+' min ago':'time unavailable';
+      const detail=call+' · '+Number(station.latitude).toFixed(4)+', '+Number(station.longitude).toFixed(4)+' · '+(station.source||'unknown source')+' · '+age;
+      marker.title=detail;marker.setAttribute('aria-label',detail);marker.addEventListener('click',()=>{selection.textContent=detail;});
+      plot.append(marker);
+    });
+    if(status)status.textContent=hasFix?'Centered on current '+(location.source||'GPS')+' position.':'No current GPS fix; preview is auto-centered on received stations.';
+  };
+  window.openAprsTools=function(){send('openTab',{tab:'APRS'});};
+  const NOAA_WEATHER_FREQUENCIES=[162.400,162.425,162.450,162.475,162.500,162.525,162.550];
+  window.selectNoaaWeatherChannel=function(channel){
+    const index=Number(channel);
+    if(!Number.isInteger(index)||index<0||index>=NOAA_WEATHER_FREQUENCIES.length)return;
+    send('selectNoaaChannel',{channel:index});
+  };
+  window.leaveNoaaWeather=function(){send('leaveNoaaWeather');};
+  function renderNoaaWeather(state){
+    const supported=state.noaaSupported===true&&state.connected===true;
+    const status=$('noaaSupportStatus'),current=$('noaaCurrentChannel'),mode=$('noaaModeStatus'),off=$('noaaOffButton'),list=$('noaaChannelList');
+    if(status)status.textContent=!state.connected?'Radio disconnected':supported?'Native NOAA supported':'NOAA not supported';
+    const channel=Number(state.noaaChannel),valid=Number.isInteger(channel)&&channel>=0&&channel<7;
+    const active=supported&&state.noaaActive===true;
+    if(current)current.textContent=active&&valid?'Selected · NOAA Channel '+(channel+1)+' · '+NOAA_WEATHER_FREQUENCIES[channel].toFixed(3)+' MHz':'No NOAA channel selected';
+    if(mode)mode.textContent=active?'Radio weather mode is active. Audio is received from the selected NOAA broadcast channel.':supported?'Select a channel to start receive-only monitoring.':'Connect a compatible radio that reports native NOAA support.';
+    if(off)off.disabled=!active;
+    if(list)list.querySelectorAll('button[data-noaa-channel]').forEach(button=>{
+      const selected=active&&Number(button.dataset.noaaChannel)===channel;
+      button.disabled=!supported;
+      button.classList.toggle('primary',selected);
+      button.setAttribute('aria-pressed',selected?'true':'false');
+    });
+  }
+  window.requestWxBot=function(){send('requestWxBot');};
+  window.sendSstvImage=function(){send('sendSstvImage');};
+  window.veroOpenAprsDraft=function(callsign,draft,policy){send('messageContact',{callsign,draft,policy});};
+  // Local, timed weather-station exclusions. Ignoring affects weather summaries
+  // only; APRS activity and map packets remain visible and inspectable.
+  const WEATHER_IGNORE_KEY='veroWeatherIgnoredStations';
+  let weatherIgnoredUntil={};
+  try{const saved=JSON.parse(localStorage.getItem(WEATHER_IGNORE_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))weatherIgnoredUntil=saved;}catch(_){}
+  function pruneWeatherIgnores(){
+    const now=Date.now();let changed=false;
+    Object.keys(weatherIgnoredUntil).forEach(station=>{if(!Number.isFinite(Number(weatherIgnoredUntil[station]))||Number(weatherIgnoredUntil[station])<=now){delete weatherIgnoredUntil[station];changed=true;}});
+    if(changed)localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+  }
+  function isWeatherIgnored(station){pruneWeatherIgnores();return Number(weatherIgnoredUntil[station]||0)>Date.now();}
+  function weatherIgnorePayload(){pruneWeatherIgnores();return Object.entries(weatherIgnoredUntil).map(([station,expiresAt])=>({station,expiresAt:Number(expiresAt)}));}
+  function syncWeatherIgnores(action='weatherIgnoreSync'){send(action,{stations:weatherIgnorePayload()});}
+  window.ignoreWeatherStation=function(station,minutes){
+    const duration=String(minutes);
+    if(!station||!['60','1440','10080','permanent'].includes(duration))return;
+    weatherIgnoredUntil[String(station)]=duration==='permanent'?253402300799000:Date.now()+Number(duration)*60000;
+    localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+    syncWeatherIgnores('weatherIgnoreChanged');
+    renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+  };
+  window.restoreWeatherStation=function(station){
+    if(!station)return;delete weatherIgnoredUntil[String(station)];
+    localStorage.setItem(WEATHER_IGNORE_KEY,JSON.stringify(weatherIgnoredUntil));
+    syncWeatherIgnores('weatherIgnoreChanged');
+    renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+  };
+  // Keep the last decoded weather snapshot so report ages continue to advance
+  // even when no new packets arrive. Weather observations are never forecast data.
+  window.__plusWeatherReports=[];
+  window.__plusWeatherLocation=null;
+  window.weatherDistanceLabel=function(item,location){
+    if(!location||location.fixed!==true||!Number.isFinite(Number(location.latitude))||!Number.isFinite(Number(location.longitude)))return '';
+    const lat=Number(item.latitude),lng=Number(item.longitude),fromLat=Number(location.latitude),fromLng=Number(location.longitude);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat===0&&lng===0))return '';
+    const rad=n=>n*Math.PI/180,dLat=rad(lat-fromLat),dLng=rad(lng-fromLng);
+    const a=Math.sin(dLat/2)**2+Math.cos(rad(fromLat))*Math.cos(rad(lat))*Math.sin(dLng/2)**2;
+    const km=6371.0088*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+    const locale=Intl.NumberFormat().resolvedOptions().locale||'';
+    const metric=!/-(US|LR|MM)$/i.test(locale),value=metric?km:km*0.621371;
+    return ' · '+value.toFixed(value<10?1:0)+' '+(metric?'km':'mi')+' away';
+  };
+  window.renderHomeWeather=function(reports,location){
+    const rows=Array.isArray(reports)?reports.filter(item=>!isWeatherIgnored(item.station)).slice().sort((a,b)=>(Date.parse(b.time||'')||0)-(Date.parse(a.time||'')||0)):[];
+    const count=$('homeWeatherCount'),temp=$('homeWeatherTemp'),station=$('homeWeatherStation'),ageNode=$('homeWeatherAge'),wind=$('homeWeatherWind'),rain=$('homeWeatherRain'),pressure=$('homeWeatherPressure'),list=$('homeWeatherStations');
+    if(!count||!list)return;
+    count.textContent=rows.length+' station'+(rows.length===1?'':'s');
+    list.replaceChildren();
+    const ageMinutes=value=>{const stamp=Date.parse(value||'');return Number.isFinite(stamp)?Math.max(0,Math.floor((Date.now()-stamp)/60000)):null;};
+    const ageLabel=mins=>mins===null?'Time unavailable':mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';
+    const ageClass=mins=>mins!==null&&mins>30?'stale':mins!==null&&mins>10?'aging':'';
+    if(!rows.length){
+      temp.textContent='—';station.textContent='No APRS weather station heard yet';ageNode.textContent='No report';ageNode.classList.remove('stale','aging');
+      wind.textContent='—';rain.textContent='—';pressure.textContent='—';
+      const empty=document.createElement('div');empty.className='item muted';empty.textContent='Decoded reports from nearby APRS weather stations will appear here.';list.append(empty);return;
+    }
+    const latest=rows[0],report=String(latest.report||''),minutes=ageMinutes(latest.time);
+    const t=report.match(/-?\d+(?:\.\d+)?\s*°\s*[FC]/i),w=report.match(/wind\s+[^,]+/i),r=report.match(/rain\s+[^,]+/i),p=report.match(/\d+(?:\.\d+)?\s*(?:hPa|mb|inHg)/i);
+    temp.textContent=t?t[0]:'—';station.textContent=(latest.station||'Unknown station')+' · '+(latest.source||'Unknown source')+weatherDistanceLabel(latest,location);
+    ageNode.textContent=ageLabel(minutes)+(minutes!==null&&minutes>30?' · stale':minutes!==null&&minutes>10?' · aging':'');
+    ageNode.classList.remove('stale','aging');if(ageClass(minutes))ageNode.classList.add(ageClass(minutes));
+    wind.textContent=w?w[0].replace(/^wind\s*/i,''):'Not reported';
+    rain.textContent=r?r[0].replace(/^rain\s*/i,''):'Not reported';
+    pressure.textContent=p?p[0]:'Not reported';
+    rows.slice(0,3).forEach(item=>{
+      const row=document.createElement('div');row.className='item';
+      const title=document.createElement('strong');title.textContent=item.station||'Unknown station';
+      const detail=document.createElement('div');detail.className='sub';detail.textContent=item.report||'Weather values unavailable';
+      const mins=ageMinutes(item.time),meta=document.createElement('div');meta.className='tiny muted';
+      meta.textContent=ageLabel(mins)+' · '+(item.source||'Unknown source')+weatherDistanceLabel(item,location)+(ageClass(mins)==='stale'?' · STALE':ageClass(mins)==='aging'?' · aging':'');
+      row.append(title,detail,meta);list.append(row);
+    });
+  };
+  window.renderAprsWeather=function(reports,location){
+    window.__plusWeatherReports=Array.isArray(reports)?reports.slice():[];
+    window.__plusWeatherLocation=location||null;
+    const host=$('aprsWeatherReports'),count=$('weatherCount'),ignoredHost=$('aprsWeatherIgnored'),ignoredCount=$('weatherIgnoredCount');
+    if(!host||!count)return;
+    const allRows=Array.isArray(reports)?reports.slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))):[];
+    const rows=allRows.filter(report=>!isWeatherIgnored(report.station));
+    const ignored=weatherIgnorePayload().map(entry=>({
+      station:entry.station,
+      expiresAt:entry.expiresAt,
+      report:allRows.find(report=>report.station===entry.station)||null
+    }));
+    renderHomeWeather(allRows,location);
+    count.textContent=rows.length+' active station'+(rows.length===1?'':'s');
+    host.replaceChildren();
+    const ageText=value=>{const stamp=Date.parse(value||'');if(!Number.isFinite(stamp))return 'Time unavailable';const mins=Math.max(0,Math.floor((Date.now()-stamp)/60000));return mins<1?'Just reported':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+' hr ago':Math.floor(mins/1440)+' days ago';};
+    if(!rows.length){
+      const empty=document.createElement('div');empty.className='item muted';empty.textContent='No active APRS weather stations. Ignored stations are listed separately below.';host.appendChild(empty);
+    }
+    for(const report of rows){
+      const item=document.createElement('div');item.className='item';
+      const station=document.createElement('strong');station.textContent=report.station||'Unknown station';
+      const details=document.createElement('div');details.className='sub';details.textContent=report.report||'Weather data unavailable';
+      const meta=document.createElement('div');meta.className='tiny muted';meta.textContent=ageText(report.time)+' · '+(report.source||'Unknown source')+weatherDistanceLabel(report,location);
+      const controls=document.createElement('div');controls.className='row wrap';controls.style.marginTop='7px';
+      const duration=document.createElement('select');duration.setAttribute('aria-label','Ignore duration for '+(report.station||'station'));
+      [['60','1 hour'],['1440','24 hours'],['10080','7 days'],['permanent','Until restored']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;duration.append(option);});
+      const ignore=document.createElement('button');ignore.className='small';ignore.textContent='Ignore station';ignore.addEventListener('click',()=>ignoreWeatherStation(report.station,duration.value));
+      controls.append(duration,ignore);item.append(station,details,meta,controls);host.appendChild(item);
+    }
+    if(ignoredHost&&ignoredCount){
+      ignoredHost.replaceChildren();ignoredCount.textContent=ignored.length+' ignored';
+      if(!ignored.length){const empty=document.createElement('div');empty.className='tiny muted';empty.textContent='No weather stations are ignored.';ignoredHost.append(empty);}
+      ignored.forEach(entry=>{
+        const item=document.createElement('div');item.className='item muted';item.style.opacity='.72';
+        const station=document.createElement('strong');station.textContent=entry.station||'Unknown station';
+        const detail=document.createElement('div');detail.className='tiny muted';
+        detail.textContent=entry.report?(entry.report.report||'Weather values unavailable')+' · '+ageText(entry.report.time):'No recent weather report in this session.';
+        const expiry=document.createElement('div');expiry.className='tiny muted';expiry.textContent=Number(entry.expiresAt)>Date.now()+365*24*60*60*1000?'Ignored until restored':'Ignored until '+new Date(Number(entry.expiresAt)).toLocaleString();
+        const restore=document.createElement('button');restore.className='small';restore.textContent='Restore station';restore.addEventListener('click',()=>restoreWeatherStation(entry.station));
+        item.append(station,detail,expiry,restore);ignoredHost.append(item);
+      });
+    }
+  };
+  // Sync local ignore expirations with the native map so ignored stations can
+  // retain a small, subdued weather readout beside their live map marker.
+  syncWeatherIgnores();
+  // Refresh freshness labels once per minute without requiring another packet.
+  setInterval(function(){
+    if(typeof window.renderAprsWeather==='function'){
+      window.renderAprsWeather(window.__plusWeatherReports,window.__plusWeatherLocation);
+    }
+  },60000);
+  window.setFollowEnabled=function(enabled){
+    follow=!!enabled;localStorage.setItem('veroTxFollow',follow?'1':'0');updateRadio();
+    send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
+  };
+  window.toggleFollow=function(){setFollowEnabled(!follow);};
+  window.setFollowHold=function(value){
+    const next=Number(value);if(!Number.isFinite(next)||next<0.25||next>10)return;
+    holdSeconds=next;localStorage.setItem('veroTxFollowHold',String(holdSeconds));
+    send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
+  };
+
+  window.toggleRadioAudio=function(){if(!connected){toast('Connect a radio first.');return;}send('setRadioAudio',{enabled:!audioEnabled});};
+  window.setMicGain=function(level){const value=Number(level);if(!Number.isFinite(value)||value<1||value>8)return;send('setMicGain',{level:value});};
+  window.setRadioVolume=function(level){const value=Number(level);if(!Number.isInteger(value)||value<0||value>15)return;send('setRadioVolume',{level:value});};
+  window.setAppVolume=function(level){const value=Number(level);if(!Number.isFinite(value)||value<0||value>1)return;send('setAppVolume',{level:value});};
+  window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
+  window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
+  window.openComms=function(){send('openDtmf');};
+  window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
+  // Connection is owned by HTCommander's native radio controller. Never
+  // simulate a Bluetooth connection in the Plus web interface.
+  window.toggleBT=function(){if(connected){window.openClassicRadio();return;}send('connect');};
+
+  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
+  window.loadPreset=function(freq,label){
+    selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
+    send('tune',{freqHz:Math.round(Number(freq)*1000000)});
+    toast(label+' frequency requested.');
+  };
+  // Restore the user's Plus TX-follow preference into the native controller.
+  send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
+
+
+  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+  window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
+  window.applyFrequencyFor=function(v){
+    if(selected!==v)window.selectVFO(v);
+    const value=Number($('freqEntry'+v)?.value);
+    if(!Number.isFinite(value)||value<=0||value>1000){toast('Enter a valid frequency in MHz.');return;}
+    const freqHz=Math.round(value*1000000);
+    if(v==='A')send('tune',{freqHz,vfo:'A'});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else send('tune',{freqHz,vfo:'B'});
+  };
+  window.applyFrequency=function(){applyFrequencyFor(selected);};
+  // The modal keypad must use the same validated native tuner as the inline
+  // frequency field; never let a local HTML edit masquerade as a radio tune.
+  window.commitKey=function(){
+    const value=Number($('keyVal').value);
+    if(!Number.isFinite(value)||value<=0){toast('Enter a valid frequency.');return;}
+    const freqHz=Math.round(value*1000000);
+    if(editingFreq==='A')send('tune',{freqHz,vfo:'A'});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else send('tune',{freqHz,vfo:'B'});
+    closeModal();
+  };
+
+  window.tuneVfo=function(v,dir){
+    if(selected!==v)window.selectVFO(v);
+    const base=v==='A'?fa:fb,step=Number($('step'+v)?.value||.025);
+    if(!(base>0)){toast('Connect a radio and load VFO '+v+' before tuning.');return;}
+    const next=base+dir*step;
+    if(!(next>0)){toast('Frequency must remain above zero.');return;}
+    const freqHz=Math.round(next*1000000);
+    if(v==='A')send('tune',{freqHz,vfo:'A'});
+    else if(aprsOnB)send('tuneAprsB',{freqHz});
+    else send('tune',{freqHz,vfo:'B'});
+  };
+  window.tune=function(dir){if(dir!==0)tuneVfo(selected,dir);};
+  window.setAprsDefaultFrequency=function(){
+    if(!aprsOnB)return;
+    send('setAprsDefaultFrequency');
+  };
+  window.saveAprsDefaultFrequency=function(){
+    const value=Number($('aprsDefaultFrequency')?.value);
+    if(!Number.isFinite(value)||value<=0||value>1000){toast('Enter a valid frequency in MHz.');return;}
+    send('saveAprsDefaultFrequencySetting',{freqHz:Math.round(value*1000000)});
+  };
+  window.toggleDW=function(){send('dualWatch',{enabled:!dw});};
+  window.toggleScan=function(){send('scan',{enabled:!scanOn});};
+  window.setSquelch=function(value){const level=Number(value);if(!Number.isInteger(level)||level<0||level>15)return;send('squelch',{level});};
+  window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
+  let nativePower={A:null,B:null,fixedA:false,fixedB:false};
+  const originalUpdateRadio=window.updateRadio;
+  window.updateRadio=function(){
+    tx=aprsOnB?'A':selected;originalUpdateRadio();
+    for(const v of ['A','B']){
+      const level=nativePower[v],button=$('power'+v),meta=$('powerMeta'+v);
+      const fixed=nativePower['fixed'+v];
+      if(level===0||level===1||level===2){
+        const label=['L','M','H'][level],name=['Low','Medium','High'][level];
+        const mhz=v==='A'?fa:fb,watts=level===0?8:level===1?25:(mhz<300?50:40);
+        button.disabled=!!fixed;button.innerHTML=label+'<small>'+watts+' W</small>';
+        meta.textContent=fixed?name+' · fixed':name+' · '+watts+' W nominal';
+      }else{
+        button.disabled=true;button.innerHTML='—<small>Unavailable</small>';
+        meta.textContent='Power requires a loaded memory channel';
+      }
+    }
+    renderPttState();
+    $('scanBtn').textContent='▥ Scan: '+(scanOn?'On':'Off');
+    const voiceTx='A';tx=voiceTx;$('txMini').textContent='TX: '+voiceTx;
+    $('txNotice').textContent=aprsOnB?'Voice PTT: A · APRS packets: B.':'Microphone PTT uses VFO A; the previous selection is restored after release.';
+    $('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');
+  };
+  window.cyclePower=function(v){
+    const current=nativePower[v];
+    if(current!==0&&current!==1&&current!==2){toast('Load a memory channel before changing its power.');return;}
+    if(nativePower['fixed'+v]){toast('Transmit power is fixed for this channel.');return;}
+    send('setPower',{vfo:v,level:(current+1)%3});
+  };
+  window.toggleScan=function(){send('scan',{enabled:!scanOn});};
+  let pttHeld=false;
+  function renderPttState(){
+    const button=$('pttButton'),status=$('pttStatus');if(!button)return;
+    button.disabled=!pttAvailable&&!pttHeld;
+    button.setAttribute('aria-label',pttHeld?'Release transmit':pttActive?'Transmitting':'Hold to transmit');
+    button.style.opacity=pttAvailable||pttHeld?'1':'.55';
+    button.classList.toggle('pressed',pttHeld||pttActive);
+    button.textContent=pttHeld?'PTT…':pttActive?'TX':pttDraining?'WAIT':'PTT';
+    if(status)status.textContent=pttStatusReason;
+  }
+  window.startPtt=function(event){
+    if(pttHeld||!pttAvailable)return;
+    pttHeld=true;
+    if(event&&event.currentTarget&&event.pointerId!==undefined){
+      try{event.currentTarget.setPointerCapture(event.pointerId);}catch(_){}
+    }
+    $('pttButton').classList.add('pressed');
+    renderPttState();
+    send('pttStart');
+  };
+  window.stopPtt=function(){
+    if(!pttHeld)return;
+    pttHeld=false;
+    $('pttButton').classList.remove('pressed');
+    renderPttState();
+    send('pttStop');
+  };
+  window.addEventListener('blur',()=>window.stopPtt());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.stopPtt()});
+  // Power controls are enabled after channel-backed settings arrive.
+  $('squelch').disabled=false;
+  document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();
+
+  const sstvReceive=document.querySelector('button[onclick="simulateSSTVReceive()"]');if(sstvReceive){sstvReceive.disabled=true;sstvReceive.textContent='SSTV receive unavailable';}const sstvSend=document.querySelector('button[onclick="prepareSSTVTransmission()"]');if(sstvSend){sstvSend.disabled=true;sstvSend.textContent='SSTV transmit unavailable';}
+  window.loadChannel=function(i,v){
+    const c=channels[i];if(!c||c.channelId===undefined)return;
+    send('loadChannel',{channelId:c.channelId,vfo:v});
+    go('radio');
+  };
+  window.loadByName=function(name,v){
+    const c=channels.find(x=>x.name===decodeURIComponent(name));if(!c||c.channelId===undefined)return;
+    send('loadChannel',{channelId:c.channelId,vfo:v});go('radio');
+  };
+})();
+</script>
+
+<script>
+(function(){
+ const KEY='htcPlusLayoutV1';
+ const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'sstv',name:'SSTV'},{id:'settings',name:'Settings'}];
+ const widgets=[
+  {id:'home-weather',name:'Live local APRS weather',page:'home',selector:'#homeWeatherCard'},
+  {id:'home-map',name:'Nearby APRS map shortcut',page:'home',selector:'#homeMapCard'},
+  {id:'home-activity',name:'Nearby radio activity',page:'home',selector:'#homeActivityCard'},
+  {id:'home-messages',name:'Recent messages snapshot',page:'home',selector:'#homeMessagesCard'},
+  {id:'aprs-activity',name:'Live APRS packet activity',page:'aprs',selector:'#aprsActivityCard'},
+  {id:'aprs-messages',name:'Recent decoded APRS messages',page:'aprs',selector:'#aprsMessagesCard'},
+  {id:'aprs-weather',name:'Weather reports heard over APRS',page:'aprs',selector:'#aprsWeatherCard'},
+  {id:'radio-console',name:'Dual VFO and radio controls',page:'radio',selector:'#page-radio > .radio-layout'},
+  {id:'channel-library',name:'Channel library',page:'channels',selector:'#page-channels > .card:nth-of-type(1)'},
+  {id:'repeater-tools',name:'RepeaterBook shortcut',page:'channels',selector:'#page-channels > .card:nth-of-type(2)'},
+  {id:'band-plan',name:'Band plan',page:'channels',selector:'#page-channels > .card:nth-of-type(3)'},
+  {id:'messages-inbox',name:'Unified message inbox',page:'messages',selector:'#page-messages > .card'},
+  {id:'radio-activities',name:'Radio activities and SSTV',page:'sstv',selector:'#page-sstv > .card'},
+  {id:'plus-settings',name:'Plus settings',page:'settings',selector:'#page-settings > .grid'}
+ ];
+ const pages=new Map(defaults.map(p=>[p.id,p]));let nextPage=1;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const page=id=>document.getElementById('page-'+id);
+ const host=id=>page(id);
+ function addPage(p){const el=document.createElement('section');el.className='page custom-page';el.id='page-'+p.id;const h=document.createElement('h2');h.className='custom-page-title';h.textContent=p.name;el.append(h);document.querySelector('main').append(el)}
+ function navFor(p){['topnav','.bottomnav .inner'].forEach(sel=>{const n=sel==='topnav'?document.getElementById(sel):document.querySelector(sel);if(!n||n.querySelector('[data-page="'+p.id+'"]'))return;const b=document.createElement('button');b.dataset.page=p.id;b.textContent=p.name;b.onclick=()=>window.go(p.id);n.append(b)})}
+ function removeNav(id){document.querySelectorAll('[data-page="'+id+'"]').forEach(n=>n.remove())}
+ function activeId(){return (document.querySelector('.page.active')?.id||'page-home').replace('page-','')}
+ const baseGo=window.go;
+ window.go=function(id){if(pages.has(id)){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page(id)?.classList.add('active');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'});return}baseGo(id)};
+ widgets.forEach(w=>{w.node=document.querySelector(w.selector);w.current=w.page;w.enabled=true;if(w.node){w.originalParent=w.node.parentElement;w.originalNext=w.node.nextElementSibling;w.node.dataset.plusWidget=w.id}});
+ function save(){try{localStorage.setItem(KEY,JSON.stringify({pages:[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)),widgets:widgets.filter(w=>w.node).map(w=>({id:w.id,page:w.current,enabled:w.enabled,order:Array.from(w.node.parentElement?.children||[]).filter(n=>n.dataset.plusWidget).indexOf(w.node)}))}))}catch(_){toast('Unable to save this layout on the device.')}}
+ function restore(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return}if(!d)return;
+  (d.pages||[]).forEach(p=>{if(!p||!/^custom-\d+$/.test(p.id)||typeof p.name!=='string')return;const q={id:p.id,name:p.name.slice(0,28)};pages.set(q.id,q);addPage(q);nextPage=Math.max(nextPage,Number(q.id.slice(7))+1)});
+  const savedWidgets=(d.widgets||[]).slice().sort((a,b)=>String(a.page).localeCompare(String(b.page))||(Number(a.order)||0)-(Number(b.order)||0));savedWidgets.forEach(s=>{const w=widgets.find(x=>x.id===s.id);if(!w?.node)return;const target=pages.has(s.page)?s.page:w.page;w.current=target;w.enabled=s.enabled!==false;host(target)?.append(w.node);w.node.hidden=!w.enabled});
+  pages.forEach(p=>{if(!defaults.some(d=>d.id===p.id))navFor(p)});
+ }
+ function pageOpts(id){return [...pages.values()].map(p=>'<option value="'+esc(p.id)+'" '+(p.id===id?'selected':'')+'>'+esc(p.name)+'</option>').join('')}
+ function openLayoutEditor(){const current=activeId();const rows=widgets.filter(w=>w.node).map(w=>'<div class="layout-editor-row"><div><label><input type="checkbox" '+(w.enabled?'checked':'')+' onchange="plusSetWidget(\''+w.id+'\',this.checked)"> '+esc(w.name)+'</label><div class="tiny muted">On '+esc(pages.get(w.current)?.name||'page')+'</div><select aria-label="Move widget" onchange="plusMoveWidget(\''+w.id+'\',this.value)">'+pageOpts(w.current)+'</select></div><div class="layout-editor-actions"><button onclick="plusMoveWidget(\''+w.id+'\',\''+w.current+'\',-1)">↑</button><button onclick="plusMoveWidget(\''+w.id+'\',\''+w.current+'\',1)">↓</button></div></div>').join('');
+  showModal('<div class="modalhead"><h2>Customize Plus layout</h2><button class="small" onclick="closeModal()">Close</button></div><p class="notice">Your VERO arrangement is the built-in default. Hide widgets, move them between pages, or create pages. Layout changes do not alter radio settings, channels, contacts or messages.</p><div class="layout-editor-list">'+rows+'</div><div class="layout-editor-page"><button class="primary" onclick="plusCreatePage()">＋ Create page</button><button onclick="plusResetPage(\''+current+'\')">Reset this page to default</button><button class="layout-editor-danger" onclick="plusResetAll()">Reset all Plus layouts to VERO default</button><button class="layout-editor-danger" onclick="plusDeletePage(\''+current+'\')">Remove this custom page</button></div>')}
+ window.openLayoutEditor=openLayoutEditor;
+ window.plusSetWidget=(id,on)=>{const w=widgets.find(x=>x.id===id);if(!w)return;w.enabled=!!on;w.node.hidden=!w.enabled;save()};
+ window.plusMoveWidget=(id,target,dir)=>{const w=widgets.find(x=>x.id===id);if(!w||!pages.has(target))return;if(dir){const parent=w.node.parentElement;const siblings=[...parent.children].filter(n=>n.dataset.plusWidget);const i=siblings.indexOf(w.node);if(dir<0&&i>0)parent.insertBefore(w.node,siblings[i-1]);if(dir>0&&i>=0&&i<siblings.length-1)parent.insertBefore(siblings[i+1],w.node)}else if(w.current!==target){host(target)?.append(w.node);w.current=target}save();if(document.getElementById('modalBack').classList.contains('show'))openLayoutEditor()};
+ window.plusCreatePage=()=>{const name=prompt('Name this Plus page:','My Radio Page');if(!name?.trim())return;const p={id:'custom-'+nextPage++,name:name.trim().slice(0,28)};pages.set(p.id,p);addPage(p);navFor(p);save();closeModal();window.go(p.id);toast('Page created.')};
+ window.plusDeletePage=id=>{const p=pages.get(id);if(!p||defaults.some(d=>d.id===id)){toast('Built-in pages cannot be removed.');return}if(!confirm('Remove "'+p.name+'"? Widgets will return to their original pages.'))return;widgets.filter(w=>w.current===id).forEach(w=>{if(w.originalParent)w.originalParent.insertBefore(w.node,w.originalNext?.parentElement===w.originalParent?w.originalNext:null);w.current=w.page;w.enabled=true;w.node.hidden=false});page(id)?.remove();pages.delete(id);removeNav(id);save();closeModal();window.go('home')};
+ window.plusResetPage=id=>{if(!pages.has(id))return;widgets.filter(w=>w.page===id||w.current===id).forEach(w=>{if(w.originalParent){w.originalParent.insertBefore(w.node,w.originalNext?.parentElement===w.originalParent?w.originalNext:null)}w.current=w.page;w.enabled=true;w.node.hidden=false});save();closeModal();window.go(id);toast('Page restored to its VERO default.')};
+ window.plusResetAll=()=>{if(!confirm('Restore the original VERO Plus layout? Custom pages and layout changes will be removed. Radio settings, channels, contacts and messages will remain.'))return;widgets.forEach(w=>{if(w.originalParent){w.originalParent.insertBefore(w.node,w.originalNext?.parentElement===w.originalParent?w.originalNext:null)}w.current=w.page;w.enabled=true;w.node.hidden=false});[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)).forEach(p=>{page(p.id)?.remove();removeNav(p.id);pages.delete(p.id)});nextPage=1;localStorage.removeItem(KEY);closeModal();window.go('home');toast('Original VERO Plus layout restored.')};
+ restore();
+  // Keep horizontal touch gestures responsive inside Android WebView.
+  const pageNav=document.querySelector('.bottomnav');
+  if(pageNav){
+    let touchX=0,touchScroll=0,touchMoved=false;
+    pageNav.addEventListener('touchstart',event=>{
+      if(event.touches.length!==1)return;
+      touchX=event.touches[0].clientX;
+      touchScroll=pageNav.scrollLeft;
+      touchMoved=false;
+    },{passive:true});
+    pageNav.addEventListener('touchmove',event=>{
+      if(event.touches.length!==1)return;
+      const delta=event.touches[0].clientX-touchX;
+      if(Math.abs(delta)>6)touchMoved=true;
+      if(touchMoved)pageNav.scrollLeft=touchScroll-delta;
+    },{passive:true});
+    pageNav.addEventListener('touchend',()=>{touchMoved=false;},{passive:true});
+  }
+ })();
+</script>
+
+
+</body></html>

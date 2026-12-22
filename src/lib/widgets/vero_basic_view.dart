@@ -1599,6 +1599,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         unawaited(_openRepeaterBook());
         return;
       }
+      if (action == 'openClassic') {
+        widget.onClassic();
+        return;
+      }
       if (action == 'openSettings') {
         widget.onClassic();
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2207,37 +2211,21 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       ));
     }
     return Column(children: [
-      Material(
-        color: Theme.of(context).colorScheme.surface,
-        child: SizedBox(
-          height: 44,
-          child: Row(children: [
-            const SizedBox(width: 12),
-            const Expanded(child: Text('HTCommander Plus', style: TextStyle(fontWeight: FontWeight.w600))),
-            TextButton(onPressed: widget.onClassic, child: const Text('Classic')),
-          ]),
-        ),
+      // The bundled Plus page owns its compact header and bottom navigation.
+      // Keep the Android platform view as a direct flex child rather than
+      // positioning it inside a Stack; this avoids WebView composition issues.
+      Expanded(child: _buildWebView()),
+      // Keep the existing APRS decoder/message tracker alive while Plus
+      // is visible. It publishes decoded live activity for the Plus screen,
+      // avoiding a second APRS parser or a stale Classic-only feed.
+      const Offstage(
+        offstage: true,
+        child: TabVisibility(visible: false, child: AprsTab()),
       ),
-      Expanded(
-        // Keep the Android platform view as a direct flex child rather than
-        // positioning it inside a Stack. Some Android WebView composition
-        // paths can allocate the platform surface but fail to paint it when
-        // stacked with offstage Flutter children, producing a blank Plus page.
-        child: Column(children: [
-          Expanded(child: _buildWebView()),
-          // Keep the existing APRS decoder/message tracker alive while Plus
-          // is visible. It publishes decoded live activity for the Plus screen,
-          // avoiding a second APRS parser or a stale Classic-only feed.
-          const Offstage(
-            offstage: true,
-            child: TabVisibility(visible: false, child: AprsTab()),
-          ),
-          // Keep HTCommander's existing PTT/microphone controller alive while
-          // Plus is visible. It is invisible but receives bridge start/stop
-          // events, so there is only one audio transmission implementation.
-          const Offstage(offstage: true, child: CommsTab()),
-        ]),
-      ),
+      // Keep HTCommander's existing PTT/microphone controller alive while
+      // Plus is visible. It receives bridge start/stop events, so there is
+      // only one audio transmission implementation.
+      const Offstage(offstage: true, child: CommsTab()),
     ]);
   }
 }
