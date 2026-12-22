@@ -1238,12 +1238,18 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return const SizedBox.shrink();
     }
     final label = channelPowerLabel(channel);
+    final l10n = AppLocalizations.of(context);
+    final powerName = channel.txAtMaxPower
+        ? l10n.chPowerHigh
+        : channel.txAtMedPower
+        ? l10n.chPowerMedium
+        : l10n.chPowerLow;
     final fixed = channel.fixedTxPower || (_lockState?.isLocked ?? false);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(left: 5, right: 4),
       child: Tooltip(
-        message: fixed ? 'TX power: $label (fixed)' : 'TX power: $label',
+        message: powerName,
         child: Material(
           color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(3),
