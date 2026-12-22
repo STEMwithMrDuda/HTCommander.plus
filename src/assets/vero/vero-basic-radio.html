@@ -894,7 +894,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   };
   window.messageContact=function(callsign){if(!callsign)return;send('messageContact',{callsign:String(callsign)});};
   window.veroOpenAprsDraft=function(callsign,draft,policy){send('messageContact',{callsign:String(callsign||''),draft:String(draft||''),policy:String(policy||'automatic')});};
-  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
+  window.openLiveMap=function(){send('openMap');};
   window.veroLoadChannel=function(channelId,vfo){send('loadChannel',{channelId:Number(channelId),vfo:vfo==='B'?'B':'A'});go('radio');};
   window.renderHomeMap=function(stations,location,battery,signal){
     const summary=$('homeMapSummary'),gpsHost=$('homeGpsStatus'),host=$('homeStationList'),plot=$('homeMapPlot'),selection=$('homeMapSelection');
@@ -1137,7 +1137,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   // simulate a Bluetooth connection in the Plus web interface.
   window.toggleBT=function(){if(connected){window.openClassicRadio();return;}send('connect');};
 
-  window.openLiveMap=function(){send('openTab',{tab:'Map'});};
+  window.openLiveMap=function(){send('openMap');};
   window.loadPreset=function(freq,label){
     selected='A';tx='A';updateRadio();send('selectVfo',{vfo:'A'});
     send('tune',{freqHz:Math.round(Number(freq)*1000000)});
