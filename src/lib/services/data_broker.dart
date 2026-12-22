@@ -4,7 +4,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 import 'dart:io' show File, Platform;
 import 'package:flutter/foundation.dart';
@@ -197,6 +197,74 @@ class DataBroker {
   /// Minimum spacing between on-disk preference backups.
   static const Duration _prefsBackupInterval = Duration(hours: 1);
 
+  /// Serializes backup replacements so concurrent secret migrations and
+  /// periodic backups cannot race over the same destination/rollback files.
+  static Future<void> _backupMutation = Future<void>.value();
+  static int _backupTempSequence = 0;
+
+  static File _newBackupTempFile(String directoryPath) {
+    final int sequence = ++_backupTempSequence;
+    return File(
+      '$directoryPath${Platform.pathSeparator}shared_preferences.backup.$sequence.tmp',
+    );
+  }
+
+  /// Replaces a backup without deleting its last good copy first.
+  ///
+  /// POSIX rename atomically replaces an existing destination. On platforms
+  /// where rename refuses to overwrite (notably Windows), retain the original
+  /// under a rollback name until the staged file is in place. If that move
+  /// fails, restore the original before propagating the error.
+  static Future<void> _replaceBackupFile(File staged, File destination) {
+    final Future<void> previous = _backupMutation;
+    final Completer<void> finished = Completer<void>();
+    _backupMutation = finished.future;
+
+    return () async {
+      try {
+        await previous;
+        try {
+          await staged.rename(destination.path);
+          return;
+        } catch (_) {
+          // Fall back to a rollback-assisted replacement on platforms that
+          // cannot rename over an existing destination.
+        }
+
+        final File rollback = File('${destination.path}.previous');
+        if (await rollback.exists()) await rollback.delete();
+        final bool hadOriginal = await destination.exists();
+        if (hadOriginal) await destination.rename(rollback.path);
+
+        try {
+          await staged.rename(destination.path);
+        } catch (error, stackTrace) {
+          if (hadOriginal && await rollback.exists()) {
+            try {
+              await rollback.rename(destination.path);
+            } catch (restoreError) {
+              debugPrint(
+                'DataBroker: failed to restore previous backup after replacement error: $restoreError',
+              );
+            }
+          }
+          Error.throwWithStackTrace(error, stackTrace);
+        }
+
+        if (hadOriginal && await rollback.exists()) {
+          try {
+            await rollback.delete();
+          } catch (e) {
+            // The new backup is valid; a stale rollback file is harmless.
+            debugPrint('DataBroker: failed to remove old backup copy: $e');
+          }
+        }
+      } finally {
+        finished.complete();
+      }
+    }();
+  }
+
   /// When the last successful preferences backup was written (host only).
   DateTime? _lastPrefsBackup;
 
@@ -292,10 +360,9 @@ class DataBroker {
       }
       if (!changed) return;
 
-      final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
+      final tmp = _newBackupTempFile(dir.path);
       await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupFile(tmp, backup);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
     }
@@ -348,10 +415,9 @@ class DataBroker {
         }
       }
       if (!changed) return;
-      final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
+      final tmp = _newBackupTempFile(dir.path);
       await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupFile(tmp, backup);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
     }
@@ -459,12 +525,11 @@ class DataBroker {
       } on FormatException {
         return;
       }
-      // Write atomically: temp file then rename over the previous backup.
-      final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
+      // Stage a complete copy, then replace without discarding the last good backup.
+      final tmp = _newBackupTempFile(dir.path);
       await tmp.writeAsString(content, flush: true);
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      if (await backup.exists()) await backup.delete();
-      await tmp.rename(backup.path);
+      await _replaceBackupFile(tmp, backup);
     } catch (e) {
       debugPrint('DataBroker: failed to back up preferences: $e');
     }
