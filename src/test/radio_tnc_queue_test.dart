@@ -7,6 +7,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:htcommander/gps/gps_data.dart';
 import 'package:htcommander/radio/radio.dart';
 import 'package:htcommander/radio/radio_models.dart';
 import 'package:htcommander/radio/radio_transport.dart';
@@ -173,6 +174,12 @@ void main() {
       data: Uint8List.fromList([0x00, 0x02, 0x00, 0x42, 0x00, 0x0D, 0x06]),
       store: false,
     );
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SendRawCommand',
+      data: Uint8List.fromList([0x00, 0x02, 0x00, 0x20, 0x00, 0x00]),
+      store: false,
+    );
     expect(transport.sent, isEmpty);
 
     broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
@@ -209,6 +216,60 @@ void main() {
       data: Uint8List.fromList([0x00, 0x02, 0x00, 0x0B, 0x01]),
       store: false,
     );
+    expect(transport.sent, isEmpty);
+  });
+
+  test('GPS position updates obey transmit permission and operation locks', () async {
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
+    broker.dispatch(deviceId: 0, name: 'ShareSerialGpsLocation', data: 1);
+    transport.sent.clear();
+
+    final gps = GpsData(
+      latitude: 41.8,
+      longitude: -88.3,
+      altitude: 220,
+      speed: 0,
+      heading: 0,
+      fixQuality: 1,
+      satellites: 8,
+      isFixed: true,
+      gpsTime: DateTime.now().toUtc(),
+    );
+    final position = RadioPosition.fromCoordinates(
+      lat: gps.latitude,
+      lon: gps.longitude,
+      altitudeMetres: gps.altitude,
+      speedKnots: gps.speed,
+      headingDegrees: gps.heading,
+      utcTime: gps.gpsTime,
+    );
+
+    broker.dispatch(
+      deviceId: 1,
+      name: 'GpsData',
+      data: gps,
+      store: false,
+    );
+    radio.setPosition(position);
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    await receive('FF010005000200090184EB0000');
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetLock',
+      data: SetLockData(usage: 'APRS', regionId: 0, channelId: 15),
+    );
+    expect(radio.lockUsage, 'APRS');
+    transport.sent.clear();
+
+    broker.dispatch(
+      deviceId: 1,
+      name: 'GpsData',
+      data: gps,
+      store: false,
+    );
+    radio.setPosition(position);
     expect(transport.sent, isEmpty);
   });
 
