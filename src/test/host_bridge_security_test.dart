@@ -7,6 +7,19 @@ void main() {
     expect(HostBridge.isSyncedSetting('webServerPassword'), isFalse);
   });
 
+  test('saved AllStar node records with embedded IAX secrets never sync', () {
+    expect(HostBridge.isSecretSetting('AllStarNodes'), isTrue);
+    expect(HostBridge.isSyncedSetting('AllStarNodes'), isFalse);
+    expect(
+      HostBridge.configuredCredentials({
+        'AllStarNodes': [
+          {'NodeNumber': '12345', 'Secret': 'never-share-this'},
+        ],
+      }),
+      ['AllStarNodes'],
+    );
+  });
+
   test('remote browsers cannot change the web server bind address', () {
     expect(HostBridge.hostOnlySettings, contains('webServerLocalOnly'));
     expect(HostBridge.isSyncedSetting('webServerLocalOnly'), isTrue);
