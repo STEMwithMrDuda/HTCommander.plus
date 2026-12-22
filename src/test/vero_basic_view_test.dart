@@ -94,7 +94,7 @@ void main() {
     expect(html, contains('.bottomnav .ico{font-size:20px;line-height:1}'));
     expect(html, contains('.bottomnav .ptt-btn{position:static;grid-column:4;grid-row:1'));
     expect(html, contains("insertBefore(persistentPtt,aprsNav)"));
-    expect(html, contains("onclick=\\"send('openClassic')\\""));
+    expect(html, contains("onclick=\"send('openClassic')\""));
     expect(html, contains('onpointercancel="stopPtt(event)"'));
     expect(html, contains('onlostpointercapture="stopPtt(event)"'));
     final bottomNavStart = html.indexOf('<div class="bottomnav">');
