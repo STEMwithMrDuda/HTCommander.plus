@@ -906,6 +906,7 @@ class Radio implements FirmwareRadio {
       channelCount: channelCount,
       channelA: settings!.channelA,
       channelB: settings!.channelB,
+      knownVfoSlots: vfoChannels.keys,
     );
     if (slot == null) {
       _broker.logError(
