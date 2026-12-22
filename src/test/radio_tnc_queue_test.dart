@@ -115,6 +115,46 @@ void main() {
     expect(transport.sent, isNotEmpty);
   });
 
+  test('FM and BSS configuration writes are rejected during a radio lock', () async {
+    await receive('FF010005000200090184EB0000');
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetLock',
+      data: SetLockData(usage: 'APRS', regionId: 0, channelId: 15),
+    );
+    expect(radio.lockUsage, 'APRS');
+
+    transport.sent.clear();
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSetMode', data: true);
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'FmRadioSetFrequency',
+      data: 91500000,
+    );
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekUp');
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSeekDown');
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetBssSettings',
+      data: RadioBssSettings.fromBytes(Uint8List(51)),
+    );
+    expect(transport.sent, isEmpty);
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetUnlock',
+      data: SetUnlockData(usage: 'APRS'),
+    );
+    transport.sent.clear();
+    broker.dispatch(deviceId: radio.deviceId, name: 'FmRadioSetMode', data: true);
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'SetBssSettings',
+      data: RadioBssSettings.fromBytes(Uint8List(51)),
+    );
+    expect(transport.sent, hasLength(2));
+  });
+
   test('transmission is denied when global permission is disabled', () async {
     broker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 0);
     final accepted = radio.transmitTncData(
