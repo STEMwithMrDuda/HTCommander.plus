@@ -20,6 +20,7 @@ import 'package:htcommander/widgets/chat_widget.dart';
 import 'package:htcommander/widgets/comms_tab.dart';
 import 'package:htcommander/dialogs/file_transfer_dialog.dart';
 import 'package:htcommander/widgets/file_transfer_card.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 
 final epoch = DateTime.fromMillisecondsSinceEpoch(1700000000000, isUtc: true);
 
@@ -717,21 +718,16 @@ void main() {
   ) async {
     DataBroker.reset();
     final bus = DataBrokerClient();
-    const pickerChannel = MethodChannel(
-      'miguelruivo.flutter.plugins.filepicker',
-    );
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     var size = 65537;
     var bytes = Uint8List(65537);
-    messenger.setMockMethodCallHandler(pickerChannel, (call) async {
-      expect(call.method, 'any');
-      return [
-        {'name': 'test.bin', 'size': size, 'bytes': bytes},
-      ];
-    });
+    FilePicker.pickFilesOverride = ({
+      bool allowMultiple = false,
+      bool withData = false,
+    }) async => FilePickerResult([
+      PlatformFile.forTesting(name: 'test.bin', size: size, bytes: bytes),
+    ]);
     addTearDown(() {
-      messenger.setMockMethodCallHandler(pickerChannel, null);
+      FilePicker.pickFilesOverride = null;
       bus.dispose();
       DataBroker.reset();
     });
