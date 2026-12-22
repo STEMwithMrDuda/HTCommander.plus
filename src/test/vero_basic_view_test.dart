@@ -114,6 +114,9 @@ void main() {
     expect(html, contains("send('setAprsDefaultFrequency')"));
     expect(html, contains("send('saveAprsDefaultFrequencySetting'"));
     final nativeView = await File('lib/widgets/vero_basic_view.dart').readAsString();
+    final commsView = await File('lib/widgets/comms_tab.dart').readAsString();
+    expect(commsView, contains("name: 'RequestVoiceTransmitMode'"));
+    expect(commsView, contains("_setMode(_modeFromName(requested))"));
     expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
     expect(nativeView, contains('fixedFreq: false'));
     expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
