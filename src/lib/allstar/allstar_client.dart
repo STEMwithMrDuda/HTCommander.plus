@@ -235,7 +235,11 @@ class AllStarClient {
       try {
         await _rxSub?.cancel();
       } catch (error) {
-        _onDiagnostic?.call('AllStar receive subscription cleanup failed: $error');
+        try {
+          _onDiagnostic?.call(
+            'AllStar receive subscription cleanup failed: $error',
+          );
+        } catch (_) {}
       } finally {
         _rxSub = null;
       }
