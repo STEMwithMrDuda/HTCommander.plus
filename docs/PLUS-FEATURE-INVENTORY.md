@@ -1033,3 +1033,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added defense in depth in `Radio`: raw `HT_SEND_DATA` is rejected unless the shared fail-closed transmit permission is enabled; while a radio lock is active, only an explicit allowlist of basic read-only commands may pass. Mutating, unknown, and extended commands are rejected during the lock. Read-only status and configuration queries remain available.
 - Added regression coverage for raw data transmission denied/allowed by permission, status reads allowed during a lock, and raw settings writes blocked during a lock.
 - **Validation pending:** verify the allowlist against actual web bridge traffic and the radio firmware's command behavior, then require CI and hosted-WebSocket regression tests. This guard intentionally favors fail-closed behavior for unknown commands during an active lock.
+
+
+### Web secure-storage fallback hardening (2026-12-22)
+
+- Updated DataBroker so allowlisted secrets are never newly persisted to plaintext SharedPreferences when `SecretStore` is unsupported (currently web). They remain available in memory for the current session only. Persisted-value reads also skip legacy plaintext secret keys on unsupported platforms, preventing old browser-local values from being silently loaded back into the app.
+- Hosted web mode continues forwarding device-0 secret settings to the desktop host; this change affects standalone web/other unsupported secure-store use.
+- Existing legacy plaintext values already present in browser preferences are not automatically deleted by this change. A user-visible migration/cleanup policy remains open; do not claim old browser copies are erased.
+- **Validation pending:** add a web-targeted test proving secrets are not read or written through SharedPreferences, and verify hosted-web forwarding still works.
