@@ -191,12 +191,30 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
   .status #btStatus{display:none}
   .status button{padding:6px 8px;font-size:11px}
 }
+
+/* Android portrait refinements: compact header/footer and persistent PTT. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+header{padding:4px 12px}
+.compact-top{min-height:38px}
+.compact-top .brand .logo{width:29px;height:29px;border-radius:9px;font-size:13px}
+.compact-top .status{gap:8px}
+.compact-top .status .dot{width:9px;height:9px}
+.compact-top .icon-button{width:34px;height:34px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center}
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
+.bottomnav{padding:3px 5px calc(3px + env(safe-area-inset-bottom));min-height:54px}
+.bottomnav .inner{display:flex;align-items:center;justify-content:space-around;gap:2px}
+.bottomnav button{min-width:0;flex:1;padding:2px 1px;font-size:10px;line-height:1.1;gap:1px}
+.bottomnav .ico{font-size:16px;line-height:1}
+.bottomnav .ptt-btn{flex:0 0 48px;width:48px;min-width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:11px;line-height:1.05;background:#d83f38;color:#fff;border:2px solid #ffaaa3;box-shadow:0 2px 10px #0008;white-space:normal}
+.bottomnav .ptt-btn.pressed{background:#f0443b;box-shadow:0 0 0 4px #f0443b55}
+@media(max-width:420px){.bottomnav button{font-size:9px}.bottomnav .ico{font-size:15px}.bottomnav .ptt-btn{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px}}
+@media(min-width:900px){.bottomnav{display:flex!important}.bottomnav .inner{max-width:1100px}}
 </style>
 </head>
 <body>
-<header><div class="top">
-  <div class="brand"><div class="logo">HT+</div><div>HTCOMMANDER PLUS <div class="tiny muted" style="font-weight:500">Home dashboard · VERO-inspired radio control</div></div></div>
-  <div class="status"><span class="dot" id="btDot"></span><span id="btStatus">Radio disconnected</span><button class="small" onclick="toggleBT()" id="btBtn">Connect</button><button class="small" onclick="go('settings')">⚙ Settings</button><button class="small" onclick="openLayoutEditor()">Edit layout</button></div>
+<header><div class="top compact-top">
+  <div class="brand"><div class="logo">HT+</div></div>
+  <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Connect radio">⌁</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
 </div></header>
 <main>
 <div class="vfo-strip" id="vfoStrip">
@@ -211,7 +229,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <button id="fmTopNav" data-page="fm" hidden onclick="go('fm')">♫ FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
 <button data-page="messages" onclick="go('messages')">✉ Messages</button>
-<button data-page="explore" onclick="go('explore')">✦ Explore</button>
+<button data-page="explore" onclick="go('explore')">▧ SSTV</button>
 <button data-page="settings" onclick="go('settings')">⚙ Settings</button>
 </nav>
 
@@ -362,24 +380,32 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="notice">Search and channel programming use HTCommander's existing RepeaterBook integration. Frequency compatibility is checked against the connected radio before a channel can be assigned.</div>
 </div>
 
-<div class="card"><h3>Standard 2 m / 70 cm band plan</h3><div class="field"><label>Country / region</label><select id="bandCountry" onchange="renderBandPlan()"><option value="US" selected>United States</option><option value="CA">Canada</option><option value="UK">United Kingdom</option><option value="AU">Australia</option></select></div><div id="bandPlanList" class="list"></div><div class="notice">These are operating-convention examples, not a complete band plan or an authorization to transmit. Confirm your country's allocation, license privileges and local coordination before use.</div></div>
+<!-- Band plan intentionally removed from Plus; curated channel presets are tracked separately. -->
 </section>
 
-<section class="page" id="page-messages"><div class="card"><div class="section-head"><h2>APRS messages</h2><span class="pill">Native Messenger</span></div><p class="muted">Your conversations, delivery status, acknowledgements, and RF / Internet routing are managed by HTCommander’s APRS Messenger.</p><div class="row wrap"><button class="primary" onclick="composeAprsMessage()">Compose message</button><button onclick="openAprsTools()">Open message history</button></div><div class="notice">Plus opens the existing Messenger so messages use the radio and APRS-IS services configured in HTCommander. Nothing is queued or marked delivered by this screen.</div><div id="inbox" class="hidden"></div></div></section>
+<section class="page" id="page-fm"><div class="card"><div class="section-head"><h2>FM Radio</h2><span class="pill">Broadcast receiver</span></div><p class="muted">Open the radio's native FM broadcast controls.</p><button class="primary" onclick="send('fmRadio')">Open FM Radio controls</button></div></section>
+
+<section class="page" id="page-messages"><div class="card"><div class="section-head"><h2>APRS messaging and services</h2><span class="pill">Native APRS tools</span></div><p class="muted">Choose what you want to send. HTCommander handles packet formatting, acknowledgements, and the configured RF/APRS-IS route.</p><div class="list">
+ <div class="item"><strong>Send an APRS message</strong><div class="sub">Message another station by callsign and follow acknowledgement/delivery status.</div><button class="primary small" onclick="composeAprsMessage()">Compose APRS message</button></div>
+ <div class="item"><strong>Share your position</strong><div class="sub">Open the existing APRS position/beacon controls. Confirm the position source and beacon settings before sending.</div><button class="small" onclick="send('openTab',{tab:'APRS'})">Position and beacon settings</button></div>
+ <div class="item"><strong>Email and Internet messaging</strong><div class="sub">Use supported APRS message gateways and Internet routing configured in HTCommander.</div><button class="small" onclick="send('openTab',{tab:'Mail'})">Open email / Internet tools</button></div>
+ <div class="item"><strong>Winlink</strong><div class="sub">Open HTCommander's existing Winlink workflow for email over amateur radio.</div><button class="small" onclick="send('openTab',{tab:'Mail'})">Open Winlink mail</button></div>
+ <div class="item"><strong>Weather, queries and bulletins</strong><div class="sub">Explore APRS weather reports, supported query services, and bulletin traffic.</div><button class="small" onclick="go('aprs')">APRS activity and weather</button></div>
+ <div class="item"><strong>Message history</strong><div class="sub">Review conversations, acknowledgements and delivery status.</div><button class="small" onclick="openAprsTools()">Open message history</button></div>
+ </div><div class="notice">These actions open existing HTCommander services; this launcher does not itself send or mark anything delivered. Gateway availability and RF/APRS-IS routing depend on your configuration.</div><div id="inbox" class="hidden"></div></div></section>
 
 <section class="page" id="page-explore">
-<div class="section-head"><h2>Explore radio activities</h2><span class="pill">Experimental tools</span></div>
-<div class="card"><h3>2 m / 70 cm activities</h3><div class="list">
- <div class="item"><strong>SSTV images</strong><div class="sub">Send an image using HTCommander's existing SSTV encoder and radio audio pipeline. Received SSTV pictures and the full image history remain available in the Comms viewer.</div><div class="row wrap"><button class="primary small" onclick="sendSstvImage()">Send SSTV image</button><button class="small" onclick="openComms()">View received SSTV images</button></div></div>
- <div class="item"><strong>ISS and amateur satellite operations</strong><div class="sub">Current operating frequencies, pass predictions, Doppler corrections, and radio duplex capability must be checked before operating. Plus does not present static frequency presets as live satellite guidance.</div><button class="small" onclick="send('openTab',{tab:'Satellite'})">Open satellite tools in Classic</button></div>
+<div class="section-head"><h2>SSTV</h2><span class="pill">Slow-scan television</span></div>
+<div class="card"><h3>Send and receive SSTV images</h3><div class="list">
+ <div class="item"><strong>Send an SSTV image</strong><div class="sub">Use HTCommander's existing SSTV encoder and radio audio pipeline.</div><div class="row wrap"><button class="primary small" onclick="sendSstvImage()">Send SSTV image</button><button class="small" onclick="openComms()">View received SSTV images</button></div></div>
 </div></div>
-<div class="notice">Explore tools are separate from everyday radio and APRS operation. Frequencies and satellite activity must be checked against current authoritative information before transmitting.</div>
+<div class="notice">Choose an operating frequency appropriate to your region, license privileges, and SSTV mode before transmitting. Satellite and ISS operation are intentionally not part of this page.</div>
 </section>
 
 <section class="page" id="page-settings">
 <div class="grid">
  <div class="stack">
-  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div></div>
+  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div><div style="margin-top:12px"><button class="small" onclick="openLayoutEditor()">Edit Plus layout</button></div></div>
   <div class="card"><h2>Appearance</h2><div class="field"><label for="themeSelect">Plus interface theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="traditional">Traditional Amateur Radio · Default</option><option value="time-circuits">Time Circuits · 1980s Sci-Fi</option><option value="tactical">Modern Tactical</option><option value="cyberpunk">Cyberpunk Radio</option><option value="industrial">Industrial Hardware</option><option value="spacecraft">Modern Spacecraft</option></select></div><p class="notice">Choose a look for the Plus interface. Your selection is saved on this device and does not change Classic mode.</p></div>
   <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="setFollowEnabled(this.checked)"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="setFollowHold(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">When Dual Watch receives on the other VFO, that VFO becomes the temporary transmit selection. Manual A/B selection overrides it. After reception ends, the selected VFO returns after the hold period.</div></div>
   <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
@@ -395,7 +421,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 </div>
 </section>
 </main>
-<div class="bottomnav"><div class="inner">
+<div class="bottomnav"><div class="inner" id="bottomNavInner">
 <button class="active" data-page="home" onclick="go('home')"><span class="ico">⌂</span>Home</button>
 <button data-page="settings" onclick="go('settings')"><span class="ico">⚙</span>Settings</button>
 <button data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
@@ -403,17 +429,19 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
 <button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
 <button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
-<button data-page="explore" onclick="go('explore')"><span class="ico">✦</span>Explore</button>
+<button data-page="explore" onclick="go('explore')"><span class="ico">▧</span>SSTV</button>
 </div></div>
 
 <div class="modalback" id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
 <div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
 <script>
 const $=id=>document.getElementById(id);
+// Keep the same safety-wired PTT element (and its native state updates) in the persistent app bar.
+const persistentPtt=$('pttButton');if(persistentPtt){persistentPtt.textContent='PTT';persistentPtt.setAttribute('aria-label','Hold to transmit');$('bottomNavInner')?.append(persistentPtt)}
 let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let inbox=[];
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page).classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
+function go(page){const target=$('page-'+page);if(!target){toast('This page is not available yet.');return}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
 function fmt(n){return Number(n).toFixed(5).replace(/(\.\d{3,}?)0+$/,'$1')}
 function updateRadio(){
  $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
@@ -576,7 +604,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
       connected=!!s.connected;
       $('btDot').classList.toggle('on',!!s.connected);
       $('btStatus').textContent=s.connected?'Radio connected':'Radio disconnected';
-      $('btBtn').textContent=s.connected?'Manage':'Connect';
+      $('btBtn').textContent=s.connected?'●':'＋';$('btBtn').setAttribute('aria-label',s.connected?'Manage radio connection':'Connect radio');$('btDot').title=s.connected?'Radio connected':'Radio disconnected';
       $('connectionButton').textContent=s.connected?'Open connection controls':'Connect';
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
       renderChannels();
@@ -1116,6 +1144,8 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
     renderPttState();
     send('pttStop');
   };
+  window.addEventListener('blur',()=>window.stopPtt());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.stopPtt()});
   // Power controls are enabled after channel-backed settings arrive.
   $('squelch').disabled=false;
   document.querySelectorAll('button[onclick^="simulateRx("]').forEach(b=>{b.disabled=true;b.textContent='Live RX status';});const quick=document.querySelector('#page-radio > .card:last-child');if(quick)quick.remove();
