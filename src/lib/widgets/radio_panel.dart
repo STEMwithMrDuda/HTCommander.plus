@@ -1592,10 +1592,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// True when VFO B is selected or temporarily receiving in dual-watch mode.
   bool get _isVfo2Active {
-    if (!_isConnected) return false;
-    if (_channelB == null || !_isDualChannel || _currentHtStatus == null) {
+    if (!_isConnected || !_isDualChannel || _currentHtStatus == null) {
       return false;
     }
+    final channelBId = _currentSettings?.channelB ?? -1;
+    if (_channelB == null && !_isVfoSlot(channelBId)) return false;
     return _displayedVfo == 2;
   }
 
