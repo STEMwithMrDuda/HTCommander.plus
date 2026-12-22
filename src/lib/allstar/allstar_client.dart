@@ -99,9 +99,11 @@ class AllStarClient {
   /// Concurrent opens share one operation; an open requested during close is
   /// queued behind it so the datagram stream is never attached mid-teardown.
   Future<void> open() {
-    if (_opened) return Future<void>.value();
+    // A close may have started but not yet flipped _opened to false while it
+    // awaits subscription teardown. Queue the reopen behind that close first.
     final closing = _closing;
     if (closing != null) return closing.then((_) => open());
+    if (_opened) return Future<void>.value();
     final existing = _opening;
     if (existing != null) return existing;
 
@@ -260,16 +262,16 @@ class AllStarClient {
         c.disconnect();
       }
       _closingCalls.clear();
+      final rxSub = _rxSub;
+      _rxSub = null;
       try {
-        await _rxSub?.cancel();
+        if (rxSub != null) await rxSub.cancel();
       } catch (error) {
         try {
           onDiagnostic?.call(
             'AllStar receive subscription cleanup failed: $error',
           );
         } catch (_) {}
-      } finally {
-        _rxSub = null;
       }
       _opened = false;
       _setState(AllStarClientState.offline);

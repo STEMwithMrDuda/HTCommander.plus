@@ -233,7 +233,9 @@ void main() {
 
     await expectLater(
       player.setup(sampleRate: 32000, channelCount: 1),
-      throwsA(isA<StateError>()),
+      // Platform channels wrap errors thrown by the native/mock handler in a
+      // PlatformException rather than preserving the original Dart exception.
+      throwsA(isA<PlatformException>()),
     );
     await player.release();
 
