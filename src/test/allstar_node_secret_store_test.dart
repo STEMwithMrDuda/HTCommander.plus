@@ -25,6 +25,6 @@ void main() {
       'NodeNumber': '54321',
     });
     expect(node.iaxSecret, 'legacy-secret');
-    expect(node.toMap()['Secret'], 'legacy-secret');
+    expect(node.toMap(includeSecret: true)['Secret'], 'legacy-secret');
   });
 }

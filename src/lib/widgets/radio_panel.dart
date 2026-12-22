@@ -2156,7 +2156,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       }
       return;
     }
-    final next = <Map<String, Object?>>[..._allStarNodes, node.toMap()];
+    final next = <Map<String, Object?>>[..._allStarNodes, node.toMap(includeSecret: false)];
     if (!await _persistAllStarNodes(next)) {
       await _allStarNodeSecrets.remove(node);
     }
@@ -2188,7 +2188,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return;
     }
     final next = _allStarNodes
-        .map((n) => _isSameAllStarNode(n, node) ? edited.toMap() : n)
+        .map((n) => _isSameAllStarNode(n, node) ? edited.toMap(includeSecret: false) : n)
         .toList();
     final bool saved = await _persistAllStarNodes(next);
     if (!saved) {

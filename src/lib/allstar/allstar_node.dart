@@ -192,7 +192,7 @@ class AllStarNode {
 
   /// Serializes node metadata. Set [includeSecret] only for an explicitly
   /// transient legacy handoff; persisted and published maps must omit it.
-  Map<String, Object?> toMap({bool includeSecret = true}) => <String, Object?>{
+  Map<String, Object?> toMap({bool includeSecret = false}) => <String, Object?>{
         'Name': name,
         'Host': host,
         'Port': port,
