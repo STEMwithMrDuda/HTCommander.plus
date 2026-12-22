@@ -22,7 +22,7 @@ import 'dart:convert';
 import 'dart:io' show File, Platform;
 import 'dart:typed_data' show Uint8List;
 
-import 'package:file_picker/file_picker.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
