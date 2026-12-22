@@ -571,7 +571,13 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa;
+      _allowTransmit &&
+      _audioEnabled &&
+      _isCurrentRadioConnected &&
+      !_isTransmitting &&
+      !_isRadioLocked &&
+      !_isVfoAAprs &&
+      !_isVfoANoaa;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
