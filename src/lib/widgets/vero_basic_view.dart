@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../models/radio_models.dart';
 import '../aprs/aprs_packet.dart';
@@ -2044,6 +2045,25 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     super.dispose();
   }
 
+  Widget _buildWebViewWidget() {
+    final controller = _controller!;
+    final platformController = controller.platform;
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        platformController is AndroidWebViewController) {
+      // The default Texture Layer composition can be blank on devices where
+      // the WebView's SurfaceTexture is not composited correctly. This screen
+      // is a full-size interactive surface, so prefer Hybrid Composition on
+      // Android; the modest performance trade-off is preferable to no UI.
+      return WebViewWidget.fromPlatformCreationParams(
+        AndroidWebViewWidgetCreationParams(
+          controller: platformController,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(controller: controller);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_supportsWebView) {
@@ -2088,7 +2108,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         // paths can allocate the platform surface but fail to paint it when
         // stacked with offstage Flutter children, producing a blank Plus page.
         child: Column(children: [
-          Expanded(child: WebViewWidget(controller: _controller!)),
+          Expanded(child: _buildWebViewWidget()),
           // Keep the existing APRS decoder/message tracker alive while Plus
           // is visible. It publishes decoded live activity for the Plus screen,
           // avoiding a second APRS parser or a stale Classic-only feed.

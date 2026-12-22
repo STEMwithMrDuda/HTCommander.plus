@@ -224,12 +224,8 @@ class DataBroker {
     await rollback.delete();
   }
 
-  /// Replaces a backup without deleting its last good copy first.
-  ///
-  /// POSIX rename atomically replaces an existing destination. On platforms
-  /// where rename refuses to overwrite (notably Windows), retain the original
-  /// under a rollback name until the staged file is in place. If that move
-  /// fails, restore the original before propagating the error.
+  /// Runs a complete backup read/modify/write operation in sequence with
+  /// other backup mutations, preventing stale concurrent replacements.
   static Future<void> _withBackupMutation(
     Future<void> Function() action,
   ) {
