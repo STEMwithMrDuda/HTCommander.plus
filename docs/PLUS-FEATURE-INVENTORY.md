@@ -681,6 +681,10 @@ Requirements for this comparison:
 
 ## 11. Change log
 
+- **2026-12-22:** Closed the global transmit-permission gaps found in the shared PCM/Comms/file-transfer audit: Comms send eligibility now checks the global permission, and file transfer fails closed when the setting is unset. The shared PCM ingress and native TNC queue protections were already present; regression coverage confirms disabled/unset permission blocks key-up and PCM while still permitting unkey.
+- **2026-12-22:** Added the APRS-IS passcode to native encrypted secret storage/migration and extended host-bridge credential classification coverage so the passcode remains host-only.
+- **2026-12-22:** Corrected Plus frequency formatting to preserve five-decimal MHz values (including the 6.25 kHz step) in VFO, channel, and APRS default displays; added a bundled-HTML regression assertion.
+- **2026-12-22:** Re-audited two previously listed Plus issues: saved TX-follow hold restoration and free-tune power availability are already corrected in current source, so the stale findings were closed with device verification still pending.
 - **2026-12-21:** Replaced the Home dashboard's decorative station-map placeholder with a live relative APRS position plot: validated station coordinates render as selectable markers, the plot centers on a current GPS fix when available or auto-fits received stations otherwise, and the nearby list sorts by actual distance only when a current fix exists. The UI explicitly labels this as a relative plot rather than a street map.
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
 - **2026-12-21:** Confirmed the requested APRS position-source choices are already implemented in upstream HTCommander (radio/serial GPS, phone location, manual map position); Plus reuses them unchanged. Recorded the Android lock-screen radio display as a deferred optional upgrade.
