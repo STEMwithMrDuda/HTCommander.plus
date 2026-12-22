@@ -372,6 +372,7 @@ void main() {
     final bus = DataBrokerClient();
     addTearDown(bus.dispose);
     bus.dispatch(deviceId: 0, name: 'CallSign', data: 'N0CALL');
+    bus.dispatch(deviceId: 0, name: 'AprsIsEnabled', data: 1);
     bus.dispatch(deviceId: 0, name: 'AprsDestination', data: 'W1AW');
     final sent = <AprsSendMessageData>[];
     bus.subscribe(deviceId: 1, name: 'SendAprsMessage', callback: (_, _, data) {
