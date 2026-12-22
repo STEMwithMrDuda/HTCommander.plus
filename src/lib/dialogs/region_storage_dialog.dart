@@ -826,7 +826,9 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
         fileName: defaultFileName,
         type: needsBytes ? FileType.any : FileType.custom,
         allowedExtensions: needsBytes ? null : const ['json'],
-        bytes: needsBytes ? Uint8List.fromList(utf8.encode(content)) : null,
+        // file_picker 12 requires bytes on every platform. On desktop we
+        // create the destination first, then write the content ourselves.
+        bytes: needsBytes ? Uint8List.fromList(utf8.encode(content)) : Uint8List(0),
       );
       if (outputPath == null) return;
       if (!needsBytes) {
