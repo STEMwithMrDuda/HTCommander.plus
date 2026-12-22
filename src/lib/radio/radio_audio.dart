@@ -922,17 +922,31 @@ class RadioAudio {
 
   Future<void> _initPcmSound() async {
     if (_pcmSoundReady) return;
-    await _pcm.setLogLevelError();
-    await _pcm.setup(
-      sampleRate: _sampleRate,
-      channelCount: 1,
-      deviceId: _outputDeviceId.isEmpty ? null : _outputDeviceId,
-    );
-    // ~125 ms threshold; the plugin signals us when it drains below this.
-    await _pcm.setFeedThreshold(_sampleRate ~/ 8);
-    _pcm.setFeedCallback(_onFeed);
-    _pcm.start();
-    _pcmSoundReady = true;
+    try {
+      await _pcm.setLogLevelError();
+      await _pcm.setup(
+        sampleRate: _sampleRate,
+        channelCount: 1,
+        deviceId: _outputDeviceId.isEmpty ? null : _outputDeviceId,
+      );
+      // ~125 ms threshold; the plugin signals us when it drains below this.
+      await _pcm.setFeedThreshold(_sampleRate ~/ 8);
+      _pcm.setFeedCallback(_onFeed);
+      _pcm.start();
+      _pcmSoundReady = true;
+    } catch (error, stackTrace) {
+      // The shared player may have acquired its reference during setup even
+      // when a later configuration step failed. Release that partial owner so
+      // a failed start cannot leak the process-wide audio device reference.
+      try {
+        await _pcm.release();
+      } catch (releaseError) {
+        _debug('PCM setup rollback error: $releaseError');
+      }
+      _pcmSoundReady = false;
+      _bufferedFrames = 0;
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   /// Releases and re-initializes the PCM player, e.g. after the output device

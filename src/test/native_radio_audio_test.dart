@@ -22,6 +22,103 @@ class _ListeningRadio extends Radio {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('a replacement start waits for stale setup cleanup', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final firstSetupStarted = Completer<void>();
+    final secondSetupStarted = Completer<void>();
+    final allowFirstSetup = Completer<void>();
+    final allowSecondSetup = Completer<void>();
+    var setupCount = 0;
+    var releaseCount = 0;
+    var connectAttempts = 0;
+
+    for (final name in [
+      'com.htcommander/bluetooth_classic_data',
+      'com.htcommander/bluetooth_classic_audio',
+      'com.htcommander/pcm_player_feed',
+    ]) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(name),
+        (_) async => null,
+      );
+    }
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.htcommander/bluetooth_classic'),
+      (call) async {
+        switch (call.method) {
+          case 'disconnectAudio':
+          case 'configureNativeAudioPlayback':
+            return true;
+          case 'connectAudio':
+            connectAttempts++;
+            return true;
+          case 'getNativeAudioPlaybackStats':
+            return <String, Object>{'droppedSamples': 0, 'decodeErrors': 0};
+          default:
+            throw StateError('Unexpected Bluetooth method ${call.method}');
+        }
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.htcommander/pcm_player'),
+      (call) async {
+        switch (call.method) {
+          case 'setup':
+            setupCount++;
+            if (setupCount == 1) {
+              firstSetupStarted.complete();
+              await allowFirstSetup.future;
+            } else if (setupCount == 2) {
+              secondSetupStarted.complete();
+              await allowSecondSetup.future;
+            }
+            return true;
+          case 'release':
+            releaseCount++;
+            return true;
+          default:
+            return true;
+        }
+      },
+    );
+
+    final radio = _ListeningRadio();
+    final broker = DataBrokerClient();
+    final audio = RadioAudio(
+      radio: radio,
+      deviceId: radio.deviceId,
+      macAddress: radio.macAddress,
+    );
+    addTearDown(() async {
+      await audio.dispose();
+      radio.dispose();
+      broker.dispose();
+      DataBroker.clearDevice(radio.deviceId);
+      PcmPlayer.playbackTap = null;
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    final firstStart = audio.start();
+    await firstSetupStarted.future.timeout(const Duration(seconds: 5));
+    await audio.stop();
+    final secondStart = audio.start();
+    allowFirstSetup.complete();
+
+    await secondSetupStarted.future.timeout(const Duration(seconds: 10));
+    await audio.stop();
+    allowSecondSetup.complete();
+    await Future.wait([firstStart, secondStart]).timeout(
+      const Duration(seconds: 10),
+    );
+
+    expect(setupCount, 2);
+    expect(releaseCount, 2);
+    expect(connectAttempts, 0);
+    expect(audio.isAudioEnabled, isFalse);
+  });
+
   test('stop during PCM setup cannot resurrect the audio session', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     final messenger =
