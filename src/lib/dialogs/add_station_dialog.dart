@@ -18,6 +18,7 @@ import '../models/station_info.dart';
 import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
 import '../services/data_broker_client.dart';
+import '../services/host_bridge.dart';
 import '../services/callsign_lookup_service.dart';
 import '../utils/callsign_input_formatter.dart';
 import '../widgets/contact_avatar.dart';
@@ -38,6 +39,7 @@ Future<StationInfo?> showStationDialog(
   String? initialCallsign,
   String? initialName,
 }) {
+  if (HostBridge.isHosted) return Future.value(null);
   return showDialog<StationInfo>(
     context: context,
     barrierDismissible: false,
@@ -62,6 +64,7 @@ Future<StationInfo?> showStationConnectErrorDialog(
   required StationInfo station,
   required String message,
 }) async {
+  if (HostBridge.isHosted) return null;
   final l10n = AppLocalizations.of(context);
   final edit = await showDialog<bool>(
     context: context,
