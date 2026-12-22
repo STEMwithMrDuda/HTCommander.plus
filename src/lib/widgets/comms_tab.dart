@@ -497,6 +497,26 @@ class _CommsTabState extends State<CommsTab>
     );
     _broker.subscribe(
       deviceId: 0,
+      name: 'RequestVoiceTransmitMode',
+      callback: (_, _, data) {
+        if (data is! String || !mounted) return;
+        final requested = data.toLowerCase();
+        const supported = {
+          'chat',
+          'speak',
+          'morse',
+          'dtmf',
+          'ptt',
+          'morsekey',
+          'none',
+        };
+        if (supported.contains(requested)) {
+          _setMode(_modeFromName(requested));
+        }
+      },
+    );
+    _broker.subscribe(
+      deviceId: 0,
       name: 'MorseKeySettings',
       callback: _onMorseKeySettingsChanged,
     );

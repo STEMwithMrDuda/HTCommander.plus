@@ -250,7 +250,7 @@ nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}n
  <div class="radio-side">
    <div class="card">
    <h3>Radio controls</h3>
-   <div class="radio-ops"><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
+   <div class="radio-ops"><button onclick="openDtmf()">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
    <div class="row" style="margin-top:10px;align-items:center"><button class="primary grow" id="audioToggle" disabled onclick="toggleRadioAudio()">Enable radio audio</button><span class="tiny muted" id="audioStateValue">Off</span></div>
    <div class="tiny muted" id="audioStatus" style="margin-top:5px">Radio audio must be enabled before microphone PTT is available.</div>
    <div class="field" style="margin-top:10px"><label>Microphone gain <span id="micGainValue">1.0×</span></label><div class="range-row"><span>1×</span><input id="micGain" type="range" min="1" max="8" step="0.1" value="1" disabled oninput="$('micGainValue').textContent=Number(this.value).toFixed(1)+'×'" onchange="setMicGain(this.value)"><span>8×</span></div></div>
@@ -948,6 +948,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
   window.openComms=function(){send('openTab',{tab:'Comms'});};
+  window.openDtmf=function(){send('openDtmf');};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
   // Connection is owned by HTCommander's native radio controller. Never
   // simulate a Bluetooth connection in the Plus web interface.

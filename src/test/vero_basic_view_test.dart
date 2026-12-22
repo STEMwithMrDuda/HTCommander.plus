@@ -58,6 +58,12 @@ void main() {
     expect(html, contains("id:'home-contacts',name:'APRS contacts'"));
     expect(html, contains("id:'aprs-map',name:'APRS station map'"));
     expect(html, contains("id:'aprs-radio-settings',name:'APRS radio settings'"));
+    expect(html, contains('onclick="openDtmf()"'));
+    expect(html, contains("window.openDtmf=function(){send('openDtmf');}"));
+    expect(
+      nativeView,
+      contains("requestName: 'RequestVoiceTransmitMode'"),
+    );
     expect(html, contains('window.veroApplyNativeState=function(s)'));
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('window.__veroFlushDiagnostics'));

@@ -1654,6 +1654,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _openClassicTab(tab);
         return;
       }
+      if (action == 'openDtmf') {
+        _openClassicTab(
+          'Comms',
+          requestDeviceId: 0,
+          requestName: 'RequestVoiceTransmitMode',
+          requestData: 'dtmf',
+        );
+        return;
+      }
       if (action == 'requestWxBot') {
         _openClassicTab(
           'APRS',
