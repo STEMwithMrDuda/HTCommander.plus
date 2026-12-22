@@ -50,8 +50,8 @@ class _MessagesTabState extends State<MessagesTab> {
       deviceId: 0,
       name: 'AprsMessageDraft',
       data: <String, Object?>{
-        if (text != null) 'text': text,
-        if (policy != null) 'policy': policy,
+        'text': text ?? '',
+        'policy': policy ?? '',
       },
       store: true,
     );
