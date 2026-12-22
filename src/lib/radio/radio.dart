@@ -1925,7 +1925,12 @@ class Radio implements FirmwareRadio {
     _frameAccumulator = null;
     _tncFragmentQueue.clear();
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
+    _voiceTransmitHolds.clear();
+    _voiceTransmitHeld = false;
+    _dispatch('VoiceTransmitHeldState', false);
+    _publishAprsTncTransmitState();
     _resetSatelliteTuning();
     _satelliteRxActive = false;
     _gpsEnabled = false;
