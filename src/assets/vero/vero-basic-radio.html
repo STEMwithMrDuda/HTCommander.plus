@@ -351,7 +351,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
  
    <div class="statusline">Uplink monitoring is not currently available in Plus.</div>
    <div class="tiny muted" id="pttStatus" style="margin-top:10px">Connect a radio and enable radio audio to use PTT.</div>
-   <button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button>
+   <div id="pttHomeSlot"><button class="ptt-btn" id="pttButton" disabled style="touch-action:none;user-select:none" onpointerdown="startPtt(event)" onpointerup="stopPtt(event)" onpointercancel="stopPtt(event)" onlostpointercapture="stopPtt(event)">PUSH TO TALK · HOLD</button></div>
    <div class="tiny muted" style="margin-top:7px">Hold to transmit; release to stop. PTT uses HTCommander's shared microphone and radio audio pipeline.</div>
   </div>
  </div>
@@ -473,8 +473,22 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <div id="toast" style="position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 15px;border-radius:30px;z-index:50;display:none;box-shadow:var(--shadow);font-size:13px"></div>
 <script>
 const $=id=>document.getElementById(id);
-// Keep the same safety-wired PTT element (and its native state updates) in the persistent app bar.
-const persistentPtt=$('pttButton');if(persistentPtt){persistentPtt.textContent='PTT';persistentPtt.setAttribute('aria-label','Hold to transmit');$('pttSlot')?.append(persistentPtt)}
+// Reuse one safety-wired PTT element. Phones get a dedicated bottom-bar slot;
+// desktop layouts keep the full-width control beside the radio audio settings.
+const persistentPtt=$('pttButton');
+function placePersistentPtt(){
+ if(!persistentPtt)return;
+ const useBottomBar=window.matchMedia('(max-width:1199px), (pointer:coarse)').matches;
+ const destination=$(useBottomBar?'pttSlot':'pttHomeSlot');
+ if(destination&&persistentPtt.parentElement!==destination)destination.append(persistentPtt);
+}
+if(persistentPtt){
+ persistentPtt.textContent='PTT';
+ persistentPtt.setAttribute('aria-label','Hold to transmit');
+ placePersistentPtt();
+ window.addEventListener('resize',placePersistentPtt,{passive:true});
+ window.addEventListener('orientationchange',placePersistentPtt,{passive:true});
+}
 let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let inbox=[];
