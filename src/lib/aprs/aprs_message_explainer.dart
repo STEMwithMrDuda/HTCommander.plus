@@ -107,6 +107,12 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
 
   details.add(transport);
 
+  if (packet.hasInternetPath) {
+    details.add(
+      'The route contains an Internet-gateway marker. An iGate (Internet gateway) passes APRS packets between radio and APRS-IS; this marker shows gateway routing was involved but does not establish the exact RF path.',
+    );
+  }
+
   final addresses = packet.packet?.addresses ?? const [];
   final path = addresses.length > 2
       ? addresses.skip(2).map((address) => address.toString()).toList()
