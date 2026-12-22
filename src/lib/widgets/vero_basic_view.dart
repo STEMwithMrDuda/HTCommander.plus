@@ -74,6 +74,13 @@ bool isBundledVeroAssetUrl(
 bool supportsVeroMediumPower(Object? rawInfo) =>
     rawInfo is Map && rawInfo['supportMediumPower'] == true;
 
+/// Wattage labels are only verified for the VERO VR-N7500 product ID.
+/// Other HTCommander-compatible radios keep the L/M/H controls without
+/// inheriting another model's output-power ratings.
+@visibleForTesting
+bool hasVeroN7500PowerRatings(Object? rawInfo) =>
+    rawInfo is Map && rawInfo['productId'] == 0x0001;
+
 /// Talk-around is a per-memory-channel setting. Do not offer the edit on
 /// temporary keypad VFO slots or the APRS channel, where changing repeater
 /// offset behavior is not a useful Plus action.
@@ -759,6 +766,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'scanning': false,
         'squelchLevel': 0,
         'supportsMediumPower': false,
+        'showVrn7500Wattage': false,
         'talkAroundA': false,
         'talkAroundB': false,
         'talkAroundAvailableA': false,
@@ -783,9 +791,9 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       };
     }
     final state = _broker.getValue<String>(widget.deviceId, 'State', 'Disconnected') ?? 'Disconnected';
-    final supportsMediumPower = supportsVeroMediumPower(
-      _broker.getValueDynamic(widget.deviceId, 'Info'),
-    );
+    final rawInfo = _broker.getValueDynamic(widget.deviceId, 'Info');
+    final supportsMediumPower = supportsVeroMediumPower(rawInfo);
+    final showVrn7500Wattage = hasVeroN7500PowerRatings(rawInfo);
     final pttStatus = _modernPttStatusSnapshot();
     final settings = _broker.getJsonValue<RadioSettings>(
       widget.deviceId, 'Settings', RadioSettings.fromJson,
@@ -887,6 +895,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'scanning': settings?.scan ?? false,
       'squelchLevel': settings?.squelchLevel ?? 0,
       'supportsMediumPower': supportsMediumPower,
+      'showVrn7500Wattage': showVrn7500Wattage,
       // Power is stored on each memory or keypad-VFO channel record:
       // max=High, med=Medium, neither=Low.
       'powerA': a == null ? null : (a.txAtMaxPower ? 2 : (a.txAtMedPower ? 1 : 0)),

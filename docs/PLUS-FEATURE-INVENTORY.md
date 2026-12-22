@@ -1397,3 +1397,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - Follow-up radio-level regression test dispatches `WriteChannel` for keypad VFO slot 252 and verifies the serialized frame carries both the updated power flag and Talk Around flag. This confirms the existing native write/read protocol path accepts VFO channel IDs; it does not replace physical-radio testing.
+
+
+## 2026-12-22 — Keep nominal wattage labels model-specific
+
+- L/M/H controls remain available across supported radios, but numeric wattage labels are now shown only when the radio identifies itself as product ID `0x0001` (VERO VR-N7500).
+- This avoids presenting the VR-N7500's published nominal 8/25/50 W VHF and 8/25/40 W UHF values as if they applied to every HTCommander-compatible radio. Other models show the power level without an unverified wattage.
+- Added product-ID helper tests and bundled-HTML assertions.

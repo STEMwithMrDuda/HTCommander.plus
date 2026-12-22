@@ -65,6 +65,12 @@ void main() {
     );
   });
 
+  test('Plus wattage labels are limited to the verified VR-N7500 model', () {
+    expect(hasVeroN7500PowerRatings({'productId': 0x0001}), isTrue);
+    expect(hasVeroN7500PowerRatings({'productId': 0x0002}), isFalse);
+    expect(hasVeroN7500PowerRatings(null), isFalse);
+  });
+
   test('Plus power modes respect the radio-reported capability', () {
     expect(supportsVeroMediumPower({'supportMediumPower': true}), isTrue);
     expect(supportsVeroMediumPower({'supportMediumPower': false}), isFalse);
@@ -126,6 +132,8 @@ void main() {
     expect(html, contains('<section class="page" id="page-radio">'));
     expect(html, contains('window.veroApplyNativeState=function(s)'));
     expect(html, contains('s.supportsMediumPower'));
+    expect(html, contains('s.showVrn7500Wattage'));
+    expect(html, contains('powerRatingsKnown?'));
     expect(html, contains('mediumPowerSupported?[0,1,2]:[0,2]'));
     expect(html, contains('id="talkAroundA"'));
     expect(html, contains('id="talkAroundB"'));

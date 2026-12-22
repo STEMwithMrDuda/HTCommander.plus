@@ -716,6 +716,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     if(s.powerFixedA!==undefined)nativePower.fixedA=!!s.powerFixedA;
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.supportsMediumPower!==undefined)mediumPowerSupported=!!s.supportsMediumPower;
+    if(s.showVrn7500Wattage!==undefined)powerRatingsKnown=!!s.showVrn7500Wattage;
     if(s.talkAroundA!==undefined)talkAroundState.A=!!s.talkAroundA;
     if(s.talkAroundB!==undefined)talkAroundState.B=!!s.talkAroundB;
     if(s.talkAroundAvailableA!==undefined)talkAroundAvailable.A=!!s.talkAroundAvailableA;
@@ -1192,7 +1193,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   window.setSquelch=function(value){const level=Number(value);if(!Number.isInteger(level)||level<0||level>15)return;send('squelch',{level});};
   window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
-  let mediumPowerSupported=false;
+  let mediumPowerSupported=false,powerRatingsKnown=false;
   const talkAroundState={A:false,B:false},talkAroundAvailable={A:false,B:false};
   const originalUpdateRadio=window.updateRadio;
   window.updateRadio=function(){
@@ -1203,8 +1204,9 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       if(level===0||level===1||level===2){
         const label=['L','M','H'][level],name=['Low','Medium','High'][level];
         const mhz=v==='A'?fa:fb,watts=level===0?8:level===1?25:(mhz<300?50:40);
-        button.disabled=!!fixed;button.innerHTML=label+'<small>'+watts+' W</small>';
-        meta.textContent=fixed?name+' · fixed':name+' · '+watts+' W nominal';
+        button.disabled=!!fixed;
+        button.innerHTML=label+(powerRatingsKnown?'<small>'+watts+' W</small>':'');
+        meta.textContent=fixed?name+' · fixed':powerRatingsKnown?name+' · '+watts+' W nominal':name;
       }else{
         button.disabled=true;button.innerHTML='—<small>Unavailable</small>';
         meta.textContent='Power requires a loaded memory channel';
