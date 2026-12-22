@@ -101,12 +101,10 @@ radio.RadioChannelInfo? resolveVeroPowerChannel({
   required List<radio.RadioChannelInfo> channels,
   required List<radio.RadioChannelInfo> vfoChannels,
 }) {
-  if (radio.isVfoChannelId(channelIndex, channelCount)) {
-    for (final channel in vfoChannels) {
-      if (channel.channelId == channelIndex) return channel;
-    }
-    return null;
+  for (final channel in vfoChannels) {
+    if (channel.channelId == channelIndex) return channel;
   }
+  if (radio.isVfoChannelId(channelIndex, channelCount)) return null;
   if (channelIndex < 0 || channelIndex >= channels.length) return null;
   return channels[channelIndex];
 }

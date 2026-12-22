@@ -54,6 +54,15 @@ void main() {
       ),
       isNull,
     );
+    expect(
+      resolveVeroPowerChannel(
+        channelIndex: 252,
+        channelCount: 0,
+        channels: const [],
+        vfoChannels: [vfoA],
+      )?.channelId,
+      252,
+    );
   });
 
   test('Plus Talk Around is limited to supported memory channels', () {
