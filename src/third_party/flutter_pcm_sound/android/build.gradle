@@ -4,7 +4,9 @@ version '1.0'
 apply plugin: 'com.android.library'
 
 android {
-    compileSdkVersion 33
+    // Keep in step with the app's compileSdk; AndroidX Window and lifecycle
+    // dependencies now require API 34 or newer.
+    compileSdkVersion 37
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
