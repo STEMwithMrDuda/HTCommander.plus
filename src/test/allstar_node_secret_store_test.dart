@@ -104,6 +104,51 @@ void main() {
     expect(hydrated, isNull);
   });
 
+  test('deletion tombstone overrides embedded and legacy credentials', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    final saved = node();
+    expect(await store.save(saved), isTrue);
+    expect(await store.remove(saved), isTrue);
+
+    final restoredFromOldMap = await store.migrateAndHydrate(
+      node(secret: 'old-embedded-secret'),
+    );
+    expect(restoredFromOldMap?.iaxSecret, isEmpty);
+    expect(
+      values.values,
+      contains('__HTCOMMANDER_ALLSTAR_SECRET_DELETED_93A7C4E1__'),
+    );
+  });
+
+  test('saving an empty node credential writes a tombstone', () async {
+    String? stored;
+    final store = AllStarNodeSecretStore(
+      read: (_) async => const SecretStoreReadResult(succeeded: true),
+      write: (_, value) async {
+        stored = value;
+        return true;
+      },
+    );
+
+    expect(await store.save(node(secret: '')), isTrue);
+    expect(stored, '__HTCOMMANDER_ALLSTAR_SECRET_DELETED_93A7C4E1__');
+  });
+
   test('connection identity ignores display name but includes auth fields', () {
     final original = node();
     expect(

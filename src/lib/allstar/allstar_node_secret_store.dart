@@ -14,6 +14,11 @@ import 'allstar_node.dart';
 /// Keeps per-node IAX credentials in the OS secure store, not in broker state,
 /// preferences backups, detached-window snapshots, or UI-facing node lists.
 class AllStarNodeSecretStore {
+  // A secure tombstone makes deletion authoritative if legacy secure-store
+  // keys or an old embedded-secret backup reappear later.
+  static const String _deletedTombstone =
+      '__HTCOMMANDER_ALLSTAR_SECRET_DELETED_93A7C4E1__';
+
   AllStarNodeSecretStore({
     Future<SecretStoreReadResult> Function(String name)? read,
     Future<bool> Function(String name, String? value)? write,
@@ -78,14 +83,19 @@ class AllStarNodeSecretStore {
       return node.copyWith(iaxSecret: '');
     }
     final String name = _storageName(node);
+    final SecretStoreReadResult result = await _read(name);
+    if (!result.succeeded) return null;
+    if (result.value == _deletedTombstone) {
+      // Explicit deletion wins over older node maps and V1/V2 secure entries.
+      await _removeLegacyCredentials(node);
+      return node.copyWith(iaxSecret: '');
+    }
     if (node.iaxSecret.isNotEmpty) {
       if (!await _write(name, node.iaxSecret)) return null;
       await _removeLegacyCredentials(node);
       return node;
     }
 
-    final SecretStoreReadResult result = await _read(name);
-    if (!result.succeeded) return null;
     if (result.value != null && result.value!.isNotEmpty) {
       await _removeLegacyCredentials(node);
       return node.copyWith(iaxSecret: result.value!);
@@ -115,17 +125,20 @@ class AllStarNodeSecretStore {
   /// Saves an edited credential, including an intentional empty value.
   Future<bool> save(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
-    if (!await _write(_storageName(node), node.iaxSecret)) return false;
+    final String value =
+        node.iaxSecret.isEmpty ? _deletedTombstone : node.iaxSecret;
+    if (!await _write(_storageName(node), value)) return false;
     await _removeLegacyCredentials(node);
     return true;
   }
 
   /// Deletes the credential for a node that the user removed or replaced.
+  /// The tombstone remains at the V3 key so stale V1/V2 or backup data cannot
+  /// silently restore a credential the user explicitly removed.
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
-    final bool currentRemoved = await _write(_storageName(node), null);
-    final bool v2Removed = await _write(_v2StorageName(node), null);
-    final bool legacyRemoved = await _write(_legacyStorageName(node), null);
-    return currentRemoved && v2Removed && legacyRemoved;
+    if (!await _write(_storageName(node), _deletedTombstone)) return false;
+    await _removeLegacyCredentials(node);
+    return true;
   }
 }
