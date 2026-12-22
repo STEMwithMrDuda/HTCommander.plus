@@ -76,6 +76,8 @@ class DataBroker {
     'AllStarPassword',
     'AllStarNodePassword',
     'webServerPassword',
+    'AprsFiApiKey',
+    'homeAssistantPassword',
   };
 
   /// Secrets may only be loaded from persistent storage when an OS-native
