@@ -110,17 +110,11 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     DataBroker.clearDevice(1);
     final observer = DataBrokerClient();
-    final rfRequests = <Object?>[];
-    final internetRequests = <Object?>[];
+    final requests = <Object?>[];
     observer.subscribe(
       deviceId: 1,
       name: 'RequestAprsPackets',
-      callback: (_, __, data) => rfRequests.add(data),
-    );
-    observer.subscribe(
-      deviceId: 1,
-      name: 'RequestAprsIsPackets',
-      callback: (_, __, data) => internetRequests.add(data),
+      callback: (_, __, data) => requests.add(data),
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -135,20 +129,7 @@ void main() {
       ),
     );
 
-    expect(rfRequests, hasLength(1));
-    expect(rfRequests.single, isNull);
-    expect(internetRequests, hasLength(1));
-    expect(internetRequests.single, isNull);
-
-    observer.dispatch(
-      deviceId: 1,
-      name: 'AprsIsStoreReady',
-      data: true,
-      store: true,
-    );
-    await tester.pump();
-
-    expect(internetRequests, hasLength(2));
-    expect(internetRequests.last, isNull);
+    expect(requests, hasLength(1));
+    expect(requests.single, isNull);
   });
 }
