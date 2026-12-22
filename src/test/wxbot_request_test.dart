@@ -97,7 +97,7 @@ void main() {
       final now = DateTime.utc(2026, 12, 21, 12);
       final until = wxBotPendingUntil(now);
       expect(
-        DateTime.fromMillisecondsSinceEpoch(until),
+        DateTime.fromMillisecondsSinceEpoch(until, isUtc: true),
         now.add(const Duration(minutes: 5)),
       );
       expect(isWxBotRequestPending(until, now), isTrue);
