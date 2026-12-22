@@ -30,6 +30,10 @@ void main() {
     expect(html, contains("go('settings')"));
     expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
     expect(html, contains('touch-action:pan-x'));
+    expect(html, contains('overflow-x:auto;overflow-y:hidden'));
+    expect(html, contains('.bottomnav .inner{width:max-content;min-width:100%'));
+    expect(html, contains('pageNav.scrollLeft=touchScroll-delta'));
+    expect(html, contains('@media(min-width:1200px) and (pointer:fine)'));
     expect(html, contains("pageNav.addEventListener('touchstart'"));
     final bottomNavStart = html.indexOf('<div class="bottomnav">');
     final settingsIndex = html.indexOf('data-page="settings"', bottomNavStart);
