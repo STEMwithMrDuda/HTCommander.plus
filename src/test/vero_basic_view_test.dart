@@ -60,10 +60,6 @@ void main() {
     expect(html, contains("id:'aprs-radio-settings',name:'APRS radio settings'"));
     expect(html, contains('onclick="openDtmf()"'));
     expect(html, contains("window.openDtmf=function(){send('openDtmf');}"));
-    expect(
-      nativeView,
-      contains("requestName: 'RequestVoiceTransmitMode'"),
-    );
     expect(html, contains('window.veroApplyNativeState=function(s)'));
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('window.__veroFlushDiagnostics'));
@@ -114,6 +110,10 @@ void main() {
     expect(html, contains("send('setAprsDefaultFrequency')"));
     expect(html, contains("send('saveAprsDefaultFrequencySetting'"));
     final nativeView = await File('lib/widgets/vero_basic_view.dart').readAsString();
+    expect(
+      nativeView,
+      contains("requestName: 'RequestVoiceTransmitMode'"),
+    );
     final commsView = await File('lib/widgets/comms_tab.dart').readAsString();
     expect(commsView, contains("name: 'RequestVoiceTransmitMode'"));
     expect(commsView, contains("_setMode(_modeFromName(requested))"));
