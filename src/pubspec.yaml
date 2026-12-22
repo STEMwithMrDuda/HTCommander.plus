@@ -52,7 +52,9 @@ dependencies:
   # OS-native encrypted storage for secrets (RepeaterBook token): Keychain
   # (iOS/macOS), Keystore/EncryptedSharedPreferences (Android), DPAPI (Windows),
   # libsecret (Linux). Mirrors the C# ISecretStore approach.
-  flutter_secure_storage: ^10.3.1
+  # 11.x aligns its Windows backend on win32 6.x, required by file_picker 12.x.
+  # This project already migrated through secure-storage 10.x before upgrading.
+  flutter_secure_storage: ^11.2.0
   es_compression: ^2.0.13
   http: ^1.6.0
   # GBK/GB2312 codec: the radio stores channel and region names in GBK (code
@@ -73,7 +75,8 @@ dependencies:
   archive: ^4.0.9
   pasteboard: ^0.5.0
   desktop_updater: ^2.7.0
-  package_info_plus: ^9.0.1
+  # 10.x uses win32 6.x, compatible with file_picker 12.x.
+  package_info_plus: ^10.2.2
   grpc: ^5.1.0
   mqtt_client: ^10.9.0
   satellite_observer: ^1.0.1
