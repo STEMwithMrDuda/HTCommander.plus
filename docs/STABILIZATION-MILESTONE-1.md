@@ -267,3 +267,10 @@ The user reviewed the installed Plus build and requested the following product/U
 - Renamed the layout editor's default page display name from the stale Explore label to SSTV as well as its internal route identifier.
 - Reference research: VERO product specifications; ARRL US band plan for 146.520/446.000 calling frequencies; SSTV community references identify 145.500 MHz FM as a commonly used US 2 m SSTV calling frequency. Local band plans and current activity take precedence.
 - Latest code commit: `44835dc0264276995122e579e50a91fe850b42ba`. CI runs created for the preceding code commit `a6336ae8b3bd6e765cd7327f3e4cb69bd47e3967` do not verify this newer preset commit; trigger/confirm CI against the current head before calling it validated.
+
+
+### One-shot APRS position beacon — 2026-12-22
+- Added a separate `Send my saved position beacon now` action. It routes through the app-wide existing `SendSoftwareBeacon` event and `SoftwareBeaconHandler`, preserving the existing callsign, location source, radio/APRS-IS route, and failure reporting behavior. It does not create a second APRS encoder or bypass the configured beacon policy.
+- Added a distinct `Configure position beacon` action opening the existing software beacon configuration dialog, plus a separate radio beacon settings action. UI copy now explains that one-shot sending requires a configured software beacon.
+- Commits: `81539f6c6b8d4f6826546eec39bf651f82bf47eb`, `364960b0e958865d0d62d6b5b3685d75036ca919`, `65cc81b60abea51f145bf1fabe293369b0ea63ec`.
+- The Android/Flutter workflows currently running against `44835dc0264276995122e579e50a91fe850b42ba` predate these one-shot position changes. They cannot verify these newer changes. Trigger/confirm CI against the latest code commit once this batch is complete.
