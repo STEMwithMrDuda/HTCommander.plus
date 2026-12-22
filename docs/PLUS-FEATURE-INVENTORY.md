@@ -1182,3 +1182,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added the exact attribution required by `PLUS-LICENSE` to the About dialog: `Original HTCommander.plus Plus interface and contributions: Nick Duda, N9ASE`.
 - `BluetoothService.dispose()` now closes the browser `AudioContext` through `HostAudioPlayer.dispose()` and resets the enabled flag. This addresses the previously documented hosted-browser lifecycle leak.
 - **Validation pending:** CI plus a browser-hosted session teardown/recreate test. The attribution text should also be checked in the final packaged UI before distribution.
+
+
+### Embedded AllStar IAX secrets in persisted node snapshots (2026-12-22)
+
+- **Classification: Plus-specific credential persistence gap; P1 security/privacy remediation before distribution.** `AllStarNode.toMap()` includes the per-node IAX2 `Secret` field. The configured node list is persisted under device-0 `AllStarNodes`, and `AllStarManager` also persists `_currentNode!.toMap()` under device-0 `LastAllStarNode` when a call connects. Neither complex map/list key is in the simple-string `_secretKeys` set, so those copies can remain in SharedPreferences and its hourly plaintext backup even though `AllStarNodePassword` and the other simple credential keys are now secured.
+- **Remediation design required:** give each saved node a stable opaque credential key; migrate `Secret` out of node JSON into `SecretStore`; preserve legacy import of `Secret` from both `AllStarNodes` and `LastAllStarNode`; make node hydration asynchronous or provide an explicit async repository; scrub both persisted values and backup only after every secret is confirmed stored. Do not simply omit `Secret` from `toMap()` until all node list editors, active call snapshots, and account-mode behavior are migrated.
+- Not fixed yet; keep open and add migration/backup regression tests before marking the credential audit complete.
