@@ -144,15 +144,11 @@ class HostBridge {
   /// browser, or any web client could turn on the automation channel or read
   /// its token.
   static bool isSyncedSetting(String name) =>
-      // Station metadata is safe after sanitizeSyncedValue removes auth
-      // passwords. It is still host-owned, so _applyClientSetting rejects
-      // browser writes and returns the sanitized authoritative snapshot.
-      name == 'Stations' ||
-      (!name.startsWith('Selected') &&
-          !_satelliteTrackingValues.contains(name) &&
-          !isLocalOnlySetting(name) &&
-          !isSecretSetting(name) &&
-          !name.startsWith('AgentApi'));
+      !name.startsWith('Selected') &&
+      !_satelliteTrackingValues.contains(name) &&
+      !isLocalOnlySetting(name) &&
+      !isSecretSetting(name) &&
+      !name.startsWith('AgentApi');
 
   /// Removes structured credentials from values that are otherwise safe to
   /// share with hosted browsers. Station metadata is useful to the web UI, but
