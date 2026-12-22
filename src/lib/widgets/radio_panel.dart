@@ -2203,7 +2203,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Future<void> _removeAllStarNode(Map<String, Object?> node) async {
-    final AllStarNode removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
     // Retain the secure credential: the broker's preference write is
