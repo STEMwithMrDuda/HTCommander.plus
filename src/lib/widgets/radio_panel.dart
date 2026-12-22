@@ -19,6 +19,7 @@ import '../dialogs/digipeater_dialog.dart';
 import '../dialogs/echolink_channel_dialog.dart';
 import '../dialogs/allstar_node_dialog.dart' show showAllStarNodeDialog;
 import '../utils/channel_colors.dart';
+import '../utils/channel_power.dart';
 import '../utils/channel_share.dart';
 import '../utils/web_channel_import/web_channel_import.dart';
 import '../echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -78,6 +79,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Full channel objects (with tones, de-emphasis, power, etc.) keyed by
   // channelId, used as the payload when a channel is dragged out to be shared.
   Map<int, radio.RadioChannelInfo> _fullChannels = {};
+  // Full hidden VFO-slot channel records include the native TX-power flags.
+  Map<int, radio.RadioChannelInfo> _fullVfoChannels = {};
   String _friendlyName = '';
   bool _gpsEnabled = false;
   RadioPosition? _position;
@@ -670,6 +673,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _currentChannels = null;
     _vfoChannels = {};
     _fullChannels = {};
+    _fullVfoChannels = {};
     _friendlyName = '';
     _gpsEnabled = false;
     _position = null;
@@ -806,9 +810,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Channels',
       (json) => RadioChannelInfo.fromJson(json),
     );
-    _vfoChannels = parseVfoChannels(
-      _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
+    final rawVfoChannels = _broker.getValueDynamic(
+      widget.deviceId,
+      'VfoChannels',
     );
+    _vfoChannels = parseVfoChannels(rawVfoChannels);
+    _fullVfoChannels = _parseFullVfoChannels(rawVfoChannels);
     final fullList = _broker.getJsonListValue<radio.RadioChannelInfo>(
       widget.deviceId,
       'Channels',
@@ -1035,6 +1042,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           break;
         case 'VfoChannels':
           _vfoChannels = parseVfoChannels(data);
+          _fullVfoChannels = _parseFullVfoChannels(data);
           break;
         case 'FriendlyName':
           _friendlyName = data as String? ?? '';
@@ -1184,6 +1192,81 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final idx = _currentSettings!.channelB;
     if (idx < 0 || idx >= _currentChannels!.length) return null;
     return _currentChannels![idx];
+  }
+
+  Map<int, radio.RadioChannelInfo> _parseFullVfoChannels(Object? data) {
+    final channels = <int, radio.RadioChannelInfo>{};
+    if (data is! List) return channels;
+    for (final item in data) {
+      if (item is! Map) continue;
+      final channel = radio.RadioChannelInfo.fromJson(
+        Map<String, dynamic>.from(item),
+      );
+      channels[channel.channelId] = channel;
+    }
+    return channels;
+  }
+
+  /// Returns the full channel record assigned to VFO A or B, including
+  /// transmit-power flags omitted by the compact display model.
+  radio.RadioChannelInfo? _fullChannelForVfo(int vfoIndex) {
+    final settings = _currentSettings;
+    if (settings == null) return null;
+    final channelId = vfoIndex == 1 ? settings.channelA : settings.channelB;
+    return _fullChannels[channelId] ?? _fullVfoChannels[channelId];
+  }
+
+  void _cycleVfoPower(int vfoIndex) {
+    if (!_isConnected || (_lockState?.isLocked ?? false)) return;
+    final channel = _fullChannelForVfo(vfoIndex);
+    if (channel == null || channel.rxFreq <= 0 || channel.fixedTxPower) return;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: cycleChannelPower(channel),
+      store: false,
+    );
+  }
+
+  Widget _buildVfoPowerControl(int vfoIndex) {
+    if (!_isConnected ||
+        (vfoIndex == 2 && (_isFmBroadcast || _showFrequencyMode))) {
+      return const SizedBox.shrink();
+    }
+    final channel = _fullChannelForVfo(vfoIndex);
+    if (channel == null || channel.rxFreq <= 0) {
+      return const SizedBox.shrink();
+    }
+    final label = channelPowerLabel(channel);
+    final fixed = channel.fixedTxPower || (_lockState?.isLocked ?? false);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 5, right: 4),
+      child: Tooltip(
+        message: fixed ? 'TX power: $label (fixed)' : 'TX power: $label',
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(3),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(3),
+            onTap: fixed ? null : () => _cycleVfoPower(vfoIndex),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: fixed
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSurface,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// True when channel id [idx] is a keypad VFO ("any frequency") slot.
@@ -3339,6 +3422,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 style: TextStyle(color: _vfo1Color, fontSize: 10),
               ),
             ),
+            _buildVfoPowerControl(1),
             _buildVfo1Status(),
           ],
         ),
@@ -3443,6 +3527,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 style: TextStyle(color: _vfo2Color, fontSize: 10),
               ),
             ),
+            _buildVfoPowerControl(2),
             Text(
               _vfo2Status,
               style: TextStyle(color: _vfo2Color, fontSize: 10),
