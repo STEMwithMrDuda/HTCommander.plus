@@ -20,7 +20,7 @@ void main() {
       final packet = parse(':N0CALL   :Hello there{42', path: ['WIDE1-1', 'WIDE2-1']);
       final explanation = explainAprsMessage(packet, outgoing: false);
 
-      expect(explanation.first, contains('You received an APRS message from K1ABC'));
+      expect(explanation.first, contains('You received an APRS message from K1ABC-0'));
       expect(explanation.join(' '), contains('addressed to N0CALL'));
       expect(explanation.join(' '), contains('Message ID 42'));
       expect(explanation.join(' '), contains('received over RF'));
