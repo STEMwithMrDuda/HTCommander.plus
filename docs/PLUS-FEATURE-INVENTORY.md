@@ -1175,3 +1175,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - First upgrade attempt to `file_picker ^12.3.0` was blocked at dependency resolution: `windows_file_picker` 1.3 requires `win32 ^6.3`, while `package_info_plus 9.x` and `flutter_secure_storage 10.x`'s Windows implementation pinned `win32` 5.x.
 - **Fix committed:** align `package_info_plus` to 10.2.2 and `flutter_secure_storage` to 11.2.0, which use the compatible win32 6.x dependency line. The app had already moved through secure-storage 10.x; v11's documented removal of legacy cipher paths is therefore not skipping the required v10 migration. Android minSdk is explicitly 24, consistent with secure-storage 11 and Flutter 3.35+.
 - **Validation pending:** dependency resolution, analyzer, tests, Android build, and cross-platform builds. Verify Windows secure-store behavior and existing Android secret migration on upgrade.
+
+
+### Plus attribution and hosted audio disposal (2026-12-22)
+
+- Added the exact attribution required by `PLUS-LICENSE` to the About dialog: `Original HTCommander.plus Plus interface and contributions: Nick Duda, N9ASE`.
+- `BluetoothService.dispose()` now closes the browser `AudioContext` through `HostAudioPlayer.dispose()` and resets the enabled flag. This addresses the previously documented hosted-browser lifecycle leak.
+- **Validation pending:** CI plus a browser-hosted session teardown/recreate test. The attribution text should also be checked in the final packaged UI before distribution.
