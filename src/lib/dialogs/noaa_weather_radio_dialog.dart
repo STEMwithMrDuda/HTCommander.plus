@@ -248,7 +248,13 @@ class _NoaaWeatherRadioDialogState extends State<_NoaaWeatherRadioDialog> {
                   child: ListTile(
                     dense: true,
                     enabled: canControl,
-                    leading: CircleAvatar(radius: 16, child: Text('${i + 1}')),
+                    leading: CircleAvatar(
+                      radius: 18,
+                      child: Text(
+                        _noaaChannels[i].label,
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
+                      ),
+                    ),
                     title: Text(_noaaChannels[i].label),
                     subtitle: Text(_noaaChannels[i].frequency),
                     trailing: _active && _selectedChannel == i
