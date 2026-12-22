@@ -1317,3 +1317,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### About attribution audit correction (2026-12-22)
 
 - Rechecked the current About dialog while preparing the next distribution milestone. The required Plus attribution is already present in the visible scrollable credits list; the earlier open finding was stale and is now closed at source level. Package-level attribution and third-party notices still need release-artifact inspection.
+
+
+### Current CI correction — explicit APRS-IS test configuration (2026-12-22)
+
+- CI against source commit `3afd06962272a39c34541a351491b0a26331a5af` completed static analysis successfully, then found one failing test: `chat_retention_test.dart — narrow composer offers explicit internet-only without an RF radio`. The test configured a callsign but did not enable APRS-IS, so the new fail-closed availability predicate correctly disabled sending and the test's `sent.single` assertion had no event.
+- Corrected the test fixture to explicitly enable `AprsIsEnabled`; the production availability rule is unchanged. Updated source/test commit: `05f0396ee288d74979605df784f8803f3eac1ee2`.
+- Fresh validation is running against that exact SHA: Flutter CI run `51131004914` and Android Debug APK run `51131004878`. Results pending. The previous Android run `51129426133` was still building when the corrected test commit was pushed; its result will not be used to validate the newer SHA.
