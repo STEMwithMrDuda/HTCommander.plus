@@ -379,6 +379,7 @@ class DataBroker {
         final dir = await getApplicationSupportDirectory();
         final sep = Platform.pathSeparator;
         final backup = File('${dir.path}$sep$_prefsBackupFileName');
+        await _recoverOrCleanBackupRollback(backup);
         if (!await backup.exists()) return;
 
         final decoded = jsonDecode(await backup.readAsString());
@@ -420,6 +421,7 @@ class DataBroker {
         final dir = await getApplicationSupportDirectory();
         final sep = Platform.pathSeparator;
         final backup = File('${dir.path}$sep$_prefsBackupFileName');
+        await _recoverOrCleanBackupRollback(backup);
         if (!await backup.exists()) return;
 
         final decoded = jsonDecode(await backup.readAsString());
