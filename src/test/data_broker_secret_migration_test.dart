@@ -14,13 +14,8 @@ void main() {
   final secureValues = <String, String>{};
   Completer<void>? tombstoneWritten;
 
-  setUp(() async {
-    DataBroker.reset();
-    secureValues.clear();
-    tombstoneWritten = Completer<void>();
-    SharedPreferences.setMockInitialValues({
-      'databroker_AllStarPassword': 'old-plaintext-password',
-    });
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_secureStorageChannel, (call) async {
           final arguments = Map<Object?, Object?>.from(
@@ -48,18 +43,28 @@ void main() {
               return null;
           }
         });
+    await DataBroker.initialize();
   });
 
-  tearDown(() async {
+  setUp(() async {
+    DataBroker.reset();
+    secureValues.clear();
+    tombstoneWritten = Completer<void>();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await prefs.setString(
+      'databroker_AllStarPassword',
+      'old-plaintext-password',
+    );
+  });
+
+  tearDownAll(() async {
     DataBroker.reset();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_secureStorageChannel, null);
-    SharedPreferences.setMockInitialValues({});
   });
 
   test('deleting a credential writes a secure tombstone', () async {
-    await DataBroker.initialize();
-
     DataBroker.dispatch(
       deviceId: 0,
       name: 'AllStarPassword',
@@ -68,16 +73,23 @@ void main() {
     );
     await tombstoneWritten!.future.timeout(const Duration(seconds: 3));
 
+    final prefs = await SharedPreferences.getInstance();
+    for (var attempt = 0;
+        attempt < 20 && prefs.containsKey('databroker_AllStarPassword');
+        attempt++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
     expect(
       secureValues['htc_secret_AllStarPassword'],
       _deletedTombstone,
     );
+    expect(prefs.containsKey('databroker_AllStarPassword'), isFalse);
   });
 
   test('a secure deletion tombstone prevents legacy credential resurrection',
       () async {
     secureValues['htc_secret_AllStarPassword'] = _deletedTombstone;
-    await DataBroker.initialize();
 
     await DataBroker.loadSecrets();
 
