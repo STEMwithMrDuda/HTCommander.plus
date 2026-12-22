@@ -1511,7 +1511,7 @@ class BluetoothService {
     // Cancel Classic native handshakes that have not yet been published as
     // connected transports. Their helper futures will observe the disposed
     // transport and return without republishing it.
-    for (final transport in _connectingClassicTransports.values) {
+    for (final transport in _connectingClassicTransports.values.toList()) {
       try {
         await transport.disconnect();
       } catch (error) {
