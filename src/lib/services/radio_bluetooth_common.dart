@@ -531,7 +531,13 @@ Future<int?> _connectToRadioBleImpl(
       propagateFailure: propagateFailure,
     );
 
-    if (service._disposed || generation != service._lifecycleGeneration) {
+    // Explicit disconnect may have removed and disposed this transport while
+    // the native GATT handshake was still pending. Never create a Radio or
+    // publish state for a transport the service no longer owns.
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(service._connectedRadios[deviceId], transport) ||
+        service._disconnectingDeviceIds.contains(deviceId)) {
       return null;
     }
     if (!success) return null;
@@ -544,7 +550,10 @@ Future<int?> _connectToRadioBleImpl(
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
-    if (service._disposed || generation != service._lifecycleGeneration) {
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(service._connectedRadios[deviceId], transport) ||
+        service._disconnectingDeviceIds.contains(deviceId)) {
       return null;
     }
 

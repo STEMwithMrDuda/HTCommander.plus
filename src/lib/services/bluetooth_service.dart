@@ -1391,6 +1391,8 @@ class BluetoothService {
     if (fromTransport != null && fromTransport.isNotEmpty) return fromTransport;
     final classic = _classicConnections[deviceId];
     if (classic != null && classic.isNotEmpty) return classic;
+    final connectingBle = _connectingRadioAddresses[deviceId];
+    if (connectingBle != null && connectingBle.isNotEmpty) return connectingBle;
     final stored = DataBroker.getValue<String>(deviceId, 'MacAddress', '');
     if (stored != null && stored.isNotEmpty) return stored;
     return null;
