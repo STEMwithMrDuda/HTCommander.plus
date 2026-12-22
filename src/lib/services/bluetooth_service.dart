@@ -114,6 +114,7 @@ class BluetoothService {
   Future<int?>? _hostConnectFuture;
   int _hostSessionGeneration = 0;
   bool _disposed = false;
+  int _lifecycleGeneration = 0;
   Future<void>? _disposeFuture;
 
   // Hosted web build: device id of the single bridged radio, or -1. The radio is
@@ -250,10 +251,12 @@ class BluetoothService {
   /// Returns the device ID if successful, or null if failed
   Future<int?> connectToRadio(String macAddress, String friendlyName) async {
     if (_disposed) return null;
+    final int generation = _lifecycleGeneration;
     final int? deviceId = await _connectToRadioPlatform(
       macAddress,
       friendlyName,
     );
+    if (_disposed || generation != _lifecycleGeneration) return null;
     if (deviceId != null) {
       // Remember this radio so it can be auto-reconnected on the next launch.
       _rememberConnectedRadio(macAddress);
@@ -273,9 +276,13 @@ class BluetoothService {
       throw UnsupportedError('The BLE radio picker is for standalone web.');
     }
 
+    final int generation = _lifecycleGeneration;
     final selected = _webDiscoveredDevice(
       await _pickWebBluetoothDevice(timeout),
     );
+    if (_disposed || generation != _lifecycleGeneration) {
+      throw StateError('Bluetooth service was disposed during device selection');
+    }
     final friendlyName = friendlyNameFor(selected);
     final deviceId = await _connectToRadioBleImpl(
       this,
@@ -284,6 +291,9 @@ class BluetoothService {
       webFastMode: true,
       propagateFailure: true,
     );
+    if (_disposed || generation != _lifecycleGeneration) {
+      throw StateError('Bluetooth service was disposed during connection');
+    }
     if (deviceId == null) {
       throw StateError(
         'Bluetooth connection to "$friendlyName" did not complete.',
@@ -1363,6 +1373,7 @@ class BluetoothService {
     final existing = _disposeFuture;
     if (existing != null) return existing;
     _disposed = true;
+    _lifecycleGeneration++;
     // Invalidate any handshake that is still awaiting the host or radio.
     _hostSessionGeneration++;
     final future = _disposeInternal();

@@ -235,6 +235,8 @@ Future<int?> _connectToRadioClassicImpl(
   String macAddress,
   String friendlyName,
 ) async {
+  if (service._disposed) return null;
+  final int generation = service._lifecycleGeneration;
   final macUpper = macAddress.toUpperCase();
 
   for (final entry in service._classicConnections.entries) {
@@ -273,6 +275,12 @@ Future<int?> _connectToRadioClassicImpl(
 
     final success = await transport.connect(device);
 
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      service._classicConnections.remove(deviceId);
+      await transport.dispose();
+      return null;
+    }
+
     if (!success) {
       service._classicConnections.remove(deviceId);
       await transport.dispose();
@@ -296,6 +304,11 @@ Future<int?> _connectToRadioClassicImpl(
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      // The service teardown owns the transport and radio maps once the
+      // connection has been published into them.
+      return null;
+    }
 
     // A disconnect may have been observed while the handshake was pending.
     // Never publish a usable audio endpoint for a transport no longer owned.
@@ -356,6 +369,17 @@ Future<int?> _connectToRadioClassicImpl(
     service._publishConnectedRadios();
     return deviceId;
   } catch (e) {
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      // Before the transport is published, the service cannot see it during
+      // dispose; release that local partial connection here. Once published,
+      // the service teardown owns cleanup.
+      if (!identical(service._connectedRadios[deviceId], transport)) {
+        try {
+          await transport?.dispose();
+        } catch (_) {}
+      }
+      return null;
+    }
     service._broker.logError(
       '[BT-Classic] Classic connect flow threw for $macAddress: $e',
     );
@@ -396,6 +420,8 @@ Future<int?> _connectToRadioBleImpl(
   required bool webFastMode,
   bool propagateFailure = false,
 }) async {
+  if (service._disposed) return null;
+  final int generation = service._lifecycleGeneration;
   for (final entry in service._connectedRadios.entries) {
     if (entry.value.connectedDevice?.id.toUpperCase() ==
         macAddress.toUpperCase()) {
@@ -436,6 +462,9 @@ Future<int?> _connectToRadioBleImpl(
       propagateFailure: propagateFailure,
     );
 
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      return null;
+    }
     if (!success) return null;
 
     // Subscribe before the radio handshake: a disconnect during initial
@@ -446,6 +475,9 @@ Future<int?> _connectToRadioBleImpl(
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      return null;
+    }
 
     if (transport.state != TransportState.connected ||
         !identical(service._connectedRadios[deviceId], transport)) {
@@ -487,13 +519,19 @@ Future<int?> _connectToRadioBleImpl(
     connected = true;
     return deviceId;
   } catch (error) {
+    if (service._disposed || generation != service._lifecycleGeneration) {
+      return null;
+    }
     if (propagateFailure) rethrow;
     service._broker.logError(
       '[BLE] Could not connect to "$friendlyName": $error',
     );
     return null;
   } finally {
-    if (!connected && identical(service._connectedRadios[deviceId], transport)) {
+    if (!connected &&
+        !service._disposed &&
+        generation == service._lifecycleGeneration &&
+        identical(service._connectedRadios[deviceId], transport)) {
       service._connectedRadios.remove(deviceId);
       await service._transportSubs.remove(deviceId)?.cancel();
       service._radioInstances.remove(deviceId)?.dispose();
