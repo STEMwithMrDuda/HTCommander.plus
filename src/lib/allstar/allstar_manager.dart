@@ -394,6 +394,13 @@ class AllStarManager {
           return;
         }
         await _ensureClientOpen(client);
+        if (intent != _onlineIntentGeneration ||
+            !identical(_client, client)) {
+          // A newer offline request may have arrived while we waited for a
+          // previous close. Do not leave this stale online attempt reopened.
+          await _closeClientTransport(client);
+          return;
+        }
         // Persist the user's online preference only after the transport really
         // opened. Otherwise a failed connection causes a futile auto-reconnect
         // on every subsequent launch.
