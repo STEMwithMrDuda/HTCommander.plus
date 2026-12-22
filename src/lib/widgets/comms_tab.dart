@@ -204,6 +204,8 @@ class _CommsTabState extends State<CommsTab>
   /// True while the PTT button is held down and the microphone is streaming.
   bool _pttActive = false;
   bool _modernPttHeld = false;
+  bool _aprsTncTransmitActive = false;
+  int _pttHeldRadioDeviceId = -1;
 
   /// True while captured microphone audio should still be forwarded to the
   /// radio: for the whole duration a PTT press is held and for a short drain
@@ -305,6 +307,11 @@ class _CommsTabState extends State<CommsTab>
       deviceId: DataBroker.allDevices,
       name: 'VoiceTransmitStateChanged',
       callback: _onVoiceTransmitStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'AprsRadioTxState',
+      callback: _onAprsRadioTxStateChanged,
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
@@ -478,6 +485,7 @@ class _CommsTabState extends State<CommsTab>
 
     // Initialize from current broker values.
     _currentRadioDeviceId = _resolveCurrentRadioId();
+    _loadAprsTncTransmitState();
     _echoLinkInQso =
         _broker.getValue<String>(echoLinkDeviceId, 'State') == 'Connected';
     _echoLinkStationInfo =
@@ -669,6 +677,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       !_isTransmitting &&
       !_isRadioLocked &&
+      !_aprsTncTransmitActive &&
       !_isVfoAAprs &&
       !_isVfoANoaa;
 
@@ -1068,6 +1077,7 @@ class _CommsTabState extends State<CommsTab>
       _sstvAutoMuted = _readSstvAutoMuteState();
       _updateVfoAInfo();
     });
+    _loadAprsTncTransmitState();
     if (_currentMode == VoiceTransmitMode.ptt && !_pttModeSupported) {
       _setMode(VoiceTransmitMode.chat);
     } else {
@@ -2382,12 +2392,67 @@ class _CommsTabState extends State<CommsTab>
     if (!_isCurrentRadioConnected) return 'Connect a radio first.';
     if (!_audioEnabled) return 'Enable radio audio to use PTT.';
     if (_isRadioLocked) return 'The radio is busy with another feature.';
+    if (_aprsTncTransmitActive) {
+      return 'An APRS packet is transmitting. Wait for it to finish.';
+    }
     if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
     if (_pttActive) return 'Transmitting · release to stop.';
     if (_pttForwarding) return 'Finishing the previous transmission…';
     if (_isTransmitting) return 'Finish the current audio transmission first.';
     return 'Hold to talk.';
+  }
+
+  void _loadAprsTncTransmitState() {
+    final state =
+        _broker.getValueDynamic(_currentRadioDeviceId, 'AprsRadioTxState');
+    _aprsTncTransmitActive = state is Map && state['active'] == true;
+  }
+
+  void _onAprsRadioTxStateChanged(
+    int deviceId,
+    String name,
+    Object? data,
+  ) {
+    if (deviceId != _currentRadioDeviceId) return;
+    final active = data is Map && data['active'] == true;
+    if (_aprsTncTransmitActive == active) return;
+    _aprsTncTransmitActive = active;
+    _publishModernPttStatus();
+    if (mounted) setState(() {});
+  }
+
+  void _setVoiceTransmitHeld(bool held) {
+    if (held) {
+      final radioDeviceId = _currentRadioDeviceId;
+      if (radioDeviceId <= 0) return;
+      _pttHeldRadioDeviceId = radioDeviceId;
+      _broker.dispatch(
+        deviceId: radioDeviceId,
+        name: 'VoiceTransmitHeld',
+        data: <String, Object?>{
+          'source': widget.pttServiceOnly ? 'global-ptt' : 'comms-tab',
+          'hold': true,
+        },
+        store: false,
+      );
+      return;
+    }
+    final radioDeviceId = _pttHeldRadioDeviceId > 0
+        ? _pttHeldRadioDeviceId
+        : _currentRadioDeviceId;
+    if (radioDeviceId > 0) {
+      _broker.dispatch(
+        deviceId: radioDeviceId,
+        name: 'VoiceTransmitHeld',
+        data: <String, Object?>{
+          'source': widget.pttServiceOnly ? 'global-ptt' : 'comms-tab',
+          'hold': false,
+        },
+        store: false,
+      );
+    }
+    _pttHeldRadioDeviceId = -1;
   }
 
   void _abortModernPttIfUnavailable() {
@@ -2476,6 +2541,7 @@ class _CommsTabState extends State<CommsTab>
 
   /// Stops the warm microphone (e.g. when leaving PTT mode or disconnecting).
   Future<void> _stopPttMic() async {
+    _setVoiceTransmitHeld(false);
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
@@ -2510,6 +2576,7 @@ class _CommsTabState extends State<CommsTab>
     }
     _pttForwarding = true;
     setState(() => _pttActive = true);
+    _setVoiceTransmitHeld(true);
     _publishModernPttStatus();
   }
 
@@ -2532,6 +2599,7 @@ class _CommsTabState extends State<CommsTab>
       if (!_pttForwarding) return;
       _pttForwarding = false;
       _releasePttHold();
+      _setVoiceTransmitHeld(false);
       _publishModernPttStatus();
       if (widget.pttServiceOnly) unawaited(_stopPttMic());
     });
