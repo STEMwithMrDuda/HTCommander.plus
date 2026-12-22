@@ -312,7 +312,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
  <div class="radio-side">
    <div class="card">
    <h3>Radio controls</h3>
-   <div class="radio-ops"><button onclick="openComms()">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
+   <div class="radio-ops"><button onclick="send('openTab',{tab:'Comms'})">DTMF · Classic</button><button onclick="openAudioSettings()">More audio settings</button></div>
    <div class="row" style="margin-top:10px;align-items:center"><button class="primary grow" id="audioToggle" disabled onclick="toggleRadioAudio()">Enable radio audio</button><span class="tiny muted" id="audioStateValue">Off</span></div>
    <div class="tiny muted" id="audioStatus" style="margin-top:5px">Radio audio must be enabled before microphone PTT is available.</div>
    <div class="field" style="margin-top:10px"><label>Microphone gain <span id="micGainValue">1.0×</span></label><div class="range-row"><span>1×</span><input id="micGain" type="range" min="1" max="8" step="0.1" value="1" disabled oninput="$('micGainValue').textContent=Number(this.value).toFixed(1)+'×'" onchange="setMicGain(this.value)"><span>8×</span></div></div>
@@ -345,7 +345,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 <div class="card" id="aprsMessagesCard" style="margin-top:12px">
  <div class="section-head"><h2>Recent APRS messages</h2><span class="pill">Decoded messages</span></div>
  <div class="activity-list" id="aprsMessagesList"><div class="item muted">Incoming and outgoing messages will appear here when available.</div></div>
- <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="composeAprsMessage()">Compose APRS message</button><button onclick="openAprsTools()">Open APRS messaging and tools</button></div>
+ <div class="row wrap" style="margin-top:10px"><button class="primary" onclick="composeAprsMessage()">Compose APRS message</button><button onclick="send('openTab',{tab:'APRS'})">Open APRS messaging and tools</button></div>
  <div class="notice">Message composition, delivery options, acknowledgements, and advanced APRS controls use HTCommander's existing APRS interface. Plus does not simulate message delivery.</div>
 </div>
 <div class="card" id="aprsRadioSettingsCard" style="margin-top:12px">
