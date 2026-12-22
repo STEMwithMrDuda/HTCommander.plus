@@ -1238,7 +1238,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       name: 'WriteChannel',
       data: cycleChannelPower(
         channel,
-        supportsMediumPower: _radioDevInfo?.supportMediumPower ?? false,
+        supportsMediumPower: supportsMediumPower,
       ),
       store: false,
     );
@@ -1254,11 +1254,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (channel == null || channel.rxFreq <= 0) {
       return const SizedBox.shrink();
     }
-    final label = channelPowerLabel(channel);
+    final supportsMediumPower = _radioDevInfo?.supportMediumPower ?? false;
+    final label = channelPowerLabel(
+      channel,
+      supportsMediumPower: supportsMediumPower,
+    );
     final l10n = AppLocalizations.of(context);
-    final powerName = channel.txAtMaxPower
+    final powerName = label == 'H'
         ? l10n.chPowerHigh
-        : channel.txAtMedPower
+        : label == 'M'
         ? l10n.chPowerMedium
         : l10n.chPowerLow;
     final fixed = channel.fixedTxPower || (_lockState?.isLocked ?? false);
