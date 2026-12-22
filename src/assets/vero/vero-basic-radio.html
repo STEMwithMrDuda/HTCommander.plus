@@ -3,6 +3,27 @@
      Covered by the repository's PLUS-LICENSE. Underlying HTCommander code retains its own license. -->
 <html lang="en">
 <head>
+<script>
+(function(){
+  function report(kind, message){
+    try{
+      if(window.VeroBridge&&window.VeroBridge.postMessage){
+        window.VeroBridge.postMessage(JSON.stringify({
+          action:'webviewDiagnostic',kind:String(kind),message:String(message)
+        }));
+      }
+    }catch(_){}
+  }
+  window.addEventListener('error',function(e){
+    report('javascript-error',(e.message||'Unknown error')+
+      (e.filename?' at '+e.filename+':'+e.lineno+':'+e.colno:''));
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    report('unhandled-rejection',e.reason&&e.reason.stack?
+      e.reason.stack:String(e.reason||'Unknown rejection'));
+  });
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HTCommander Plus</title>
