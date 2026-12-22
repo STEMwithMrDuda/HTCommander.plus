@@ -280,3 +280,8 @@ The user reviewed the installed Plus build and requested the following product/U
 - Source review found that the starter preset buttons were rendered once at WebView startup while the radio was disconnected. Their disabled state therefore would not refresh when a radio connected. The native-state handler now re-renders starter presets whenever connection state changes, enabling Tune A/B and Save only while connected.
 - Commit: `581db19263adf57d29936b5edead69a27e6c2dd2`.
 - This fix is source-reviewed but still requires CI/device confirmation. It is not yet included in the in-progress CI runs for earlier commits.
+
+
+### Bridge validation tests — 2026-12-22
+- Extended `src/test/vero_bridge_message_test.dart` with coverage for positive whole-number frequency parsing (including rejection of fractional, non-finite, nonnumeric and nonpositive values) and explicit A/B selection behavior, including the requirement to enable dual-channel mode before selecting B.
+- Test commit: `429447e1d4ddd9015ea7ed13bb0a21a642da19cb`. Await CI on this exact commit before marking the tests passed.
