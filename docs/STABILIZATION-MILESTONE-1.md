@@ -159,3 +159,13 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - Code commit: `31e44858c65929c95854637f779d8eecfe46c23b`. CI run `50950465829` is pending; this change is not yet validated.
 - Remaining validation: add deterministic disconnect-during-handshake and handshake-exception tests; verify Classic failure cleanup and native Bluetooth behavior on hardware. The current test suite has no dedicated BluetoothService lifecycle test harness.
 - AllStar per-node IAX secrets remain a P1 migration item. The legacy secret exists in both `AllStarNodes` and `LastAllStarNode`; it must be moved atomically to secure storage and hydrated before UI publication or reconnect. Do not strip `Secret` from the shared node model until editors, active-call snapshots, and backup/recovery paths are migrated together.
+
+
+## Update — 2026-12-22 (Bluetooth teardown hardening)
+
+- Classic connection initialization now unwinds its registered transport, Radio, RadioAudio, disconnect watcher, and Classic-device registration when an exception occurs after the RFCOMM connection succeeds. This closes a stale-map/reconnect failure path in the catch branch.
+- Radio now retains its transport state/data stream subscriptions, handles stream errors/closure as disconnects, and cancels both subscriptions before disposal. Previously these listeners were untracked and could outlive the Radio instance.
+- RadioAudio now stops its session when its audio data or connection-event stream errors or closes, rather than logging an error while leaving its running flag true.
+- macOS Bluetooth Classic control/audio EventChannel errors and closure now emit per-address disconnect events and close per-device data streams, preventing stale connected state when the native event channel fails.
+- Commits: d066c7bb52e3ca25fba44c102fb03e92efd66ab7, ca7ba09a1c5c16e0b962b7d7c62dc1287c150331, 23985389339329e7b0d44f579dbaf78afea40c7a, 42f9418138daca5fa46deae9780339edf07e8f2f.
+- CI runs for earlier Bluetooth lifecycle commits were superseded/cancelled by subsequent pushes. The latest combined code still needs a completed analyzer + test run; no Android build result is claimed. Deterministic Bluetooth failure-injection tests and physical-device checks remain open.
