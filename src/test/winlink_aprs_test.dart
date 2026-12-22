@@ -65,7 +65,10 @@ void main() {
   );
 
   group('WLNK conversation', () {
-    setUp(DataBroker.reset);
+    setUp(() {
+      DataBroker.reset();
+      DataBroker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    });
     tearDown(DataBroker.reset);
 
     void setting(String name, Object data, {int device = 0}) =>
