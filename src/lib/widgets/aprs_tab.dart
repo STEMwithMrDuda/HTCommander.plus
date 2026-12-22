@@ -359,6 +359,13 @@ class _AprsTabState extends State<AprsTab>
     _broker.subscribe(deviceId: 1, name: 'RequestWxBotFromPlus', callback: (_, _, data) {
       if (data == true && mounted) _sendWeatherReport();
     });
+    // Plus shortcuts reuse the existing native beacon and software-position dialogs.
+    _broker.subscribe(deviceId: 1, name: 'RequestBeaconSettingsFromPlus', callback: (_, _, data) {
+      if (data == true && mounted) showEditBeaconSettingsDialog(context);
+    });
+    _broker.subscribe(deviceId: 1, name: 'RequestPositionFromPlus', callback: (_, _, data) {
+      if (data == true && mounted) showSoftwareBeaconDialog(context);
+    });
     // Automatic requests are an explicit Plus preference. They are sent RF-only
     // using the saved WXBOT location/time/report settings; APRS-IS is never used
     // as an implicit fallback for scheduled transmissions.
