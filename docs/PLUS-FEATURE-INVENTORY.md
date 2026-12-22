@@ -1142,3 +1142,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - **Classification: inherited hosted-web lifecycle leak; P2.** `BluetoothService` owns a `HostAudioPlayer` backed by the browser Web Audio `AudioContext`, which exposes an asynchronous `dispose()` that closes the context. `BluetoothService.dispose()` did not call it, so the browser audio context could outlive the service/session and retain native/browser resources.
 - **Fix planned:** await `_hostAudio.dispose()` during service shutdown and reset the host-audio-enabled state. Validate browser teardown and service recreation. No code change yet.
+
+
+### Vendored Flutter plugin license presence review (2026-12-22)
+
+- Inspected all eight packages under `src/third_party/` used by local dependency overrides: `audioplayers_darwin`, `audioplayers_windows`, `desktop_drop`, `firebase_messaging`, `flutter_pcm_sound`, `flutter_tts`, `geolocator_apple`, and `record_darwin`.
+- Each vendored package contains its own `LICENSE` file. The observed licenses are permissive: MIT, Apache-2.0, BSD-style Chromium/Firebase notices, and public-domain/Unlicense-style terms. No GPL/AGPL package was found among these eight local overrides.
+- This is a license-file presence check, not yet a complete distribution audit. Verify that release packaging retains these license files and reconcile the root `NOTICE`/third-party attribution inventory with every bundled dependency before release.
