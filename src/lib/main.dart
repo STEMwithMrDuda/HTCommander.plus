@@ -129,6 +129,7 @@ import 'widgets/meshcore_tab.dart';
 import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
 import 'widgets/map_tab.dart';
+import 'widgets/messages_tab.dart';
 import 'widgets/satellite_tab.dart';
 import 'widgets/mail_tab.dart';
 import 'widgets/terminal_tab.dart';
@@ -1369,6 +1370,7 @@ class _MainFormState extends State<MainForm>
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
+    _TabInfo('Messages', null, Icons.message_outlined),
     _TabInfo('SSTV', null, Icons.photo_camera_back),
     _TabInfo('MeshCore', null, Icons.hub),
     _TabInfo('Map', 'assets/images/tabs/map.png', Icons.public),
@@ -4894,6 +4896,8 @@ class _MainFormState extends State<MainForm>
         return const AudioTab();
       case 'APRS':
         return const AprsTab();
+      case 'Messages':
+        return const MessagesTab();
       case 'SSTV':
         return const SstvTab();
       case 'MeshCore':

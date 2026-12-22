@@ -440,6 +440,20 @@ class _AprsTabState extends State<AprsTab>
       name: 'AprsMessageStation',
       callback: _onMessageStationRequested,
     );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AprsMessageDraft',
+      callback: _onMessageDraftRequested,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _onMessageDraftRequested(
+          0,
+          'AprsMessageDraft',
+          _broker.getValueDynamic(0, 'AprsMessageDraft'),
+        );
+      }
+    });
 
     // Cloud push (HTCloudServer) asks us to open a sender's conversation when a
     // notification is tapped. The request may arrive before this tab is built
@@ -2278,6 +2292,35 @@ class _AprsTabState extends State<AprsTab>
   /// Handles a "Message this station" request from the Map tab. When the
   /// station is a known APRS contact it opens that conversation; otherwise it
   /// opens the combined "All Messages" feed and pre-fills the destination.
+  /// Receives a draft from the Messages dashboard and places it in the
+  /// existing APRS composer. The native composer still owns validation,
+  /// routing, acknowledgements and actual transmission.
+  void _onMessageDraftRequested(int deviceId, String name, dynamic data) {
+    if (!mounted || data is! Map) return;
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'AprsMessageDraft',
+      data: null,
+      store: true,
+    );
+    final text = data['text'];
+    final destination = data['destination'];
+    final policy = data['policy'];
+    setState(() {
+      _messageController.text = text is String ? text : '';
+      if (policy is String) {
+        _messageLinkPolicy = AprsLinkPolicy.values
+            .where((value) => value.name == policy)
+            .firstOrNull ?? AprsLinkPolicy.automatic;
+      }
+    });
+    if (destination is String && destination.trim().isNotEmpty) {
+      _setReceiver(destination.trim().toUpperCase());
+    }
+    _openAllMessages();
+    _messageFocusNode.requestFocus();
+  }
+
   void _onMessageStationRequested(int deviceId, String name, dynamic data) {
     if (data is! String || data.trim().isEmpty || !mounted) return;
     final callsign = data.trim().toUpperCase();
