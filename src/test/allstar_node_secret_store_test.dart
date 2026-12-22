@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/allstar/allstar_node.dart';
 import 'package:htcommander/allstar/allstar_node_secret_store.dart';
@@ -80,6 +82,35 @@ void main() {
         await reader.migrateAndHydrate(_node());
 
     expect(hydrated?.iaxSecret, 'persisted-secret');
+  });
+
+  test('migrates old display-name keys before a later node rename', () async {
+    final AllStarNode original = _node(name: 'Original label');
+    final String legacyName =
+        'AllStarNodeIaxSecret_${base64Url.encode(utf8.encode(original.key))}';
+    final Map<String, String> secrets = <String, String>{
+      legacyName: 'legacy-key-secret',
+    };
+    final store = AllStarNodeSecretStore(
+      readSecret: (name) async => secrets[name],
+      writeSecret: (name, value) async {
+        if (value == null || value.isEmpty) {
+          secrets.remove(name);
+        } else {
+          secrets[name] = value;
+        }
+        return true;
+      },
+    );
+
+    final AllStarNode? migrated = await store.migrateAndHydrate(original);
+    expect(migrated?.iaxSecret, 'legacy-key-secret');
+    expect(secrets.containsKey(legacyName), isFalse);
+
+    final AllStarNode? renamed = await store.migrateAndHydrate(
+      original.copyWith(name: 'New label', iaxSecret: ''),
+    );
+    expect(renamed?.iaxSecret, 'legacy-key-secret');
   });
 
   test('does not return a migrated node when secure write fails', () async {
