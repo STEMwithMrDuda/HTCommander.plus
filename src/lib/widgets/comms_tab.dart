@@ -569,6 +569,11 @@ class _CommsTabState extends State<CommsTab>
       callback: _onVfoAInfoChanged,
     );
     _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'Channels',
+      callback: _onVfoAInfoChanged,
+    );
+    _broker.subscribe(
       deviceId: echoLinkDeviceId,
       name: 'State',
       callback: _onEchoLinkStateChanged,
