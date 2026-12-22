@@ -253,7 +253,10 @@ Future<int?> _connectToRadioClassicImpl(
   }
 
   final deviceId = service._getNextDeviceId();
+  final connectionToken = Object();
+  service._connectingClassicTokens[deviceId] = connectionToken;
   BluetoothClassicTransport? transport;
+  var transportPublished = false;
 
   try {
     service._broker.dispatch(
@@ -282,9 +285,19 @@ Future<int?> _connectToRadioClassicImpl(
 
     final success = await transport.connect(device);
 
-    if (service._disposed || generation != service._lifecycleGeneration) {
-      service._classicConnections.remove(deviceId);
-      await transport.dispose();
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(
+          service._connectingClassicTokens[deviceId],
+          connectionToken,
+        )) {
+      if (identical(
+        service._connectingClassicTokens[deviceId],
+        connectionToken,
+      )) {
+        service._classicConnections.remove(deviceId);
+      }
+      if (!transportPublished) await transport.dispose();
       return null;
     }
 
@@ -302,6 +315,7 @@ Future<int?> _connectToRadioClassicImpl(
     }
 
     service._connectedRadios[deviceId] = transport;
+    transportPublished = true;
 
     // Subscribe before the radio handshake: a radio can power off or lose its
     // link while Radio.connect() is still waiting for its initial responses.
@@ -311,9 +325,13 @@ Future<int?> _connectToRadioClassicImpl(
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
-    if (service._disposed || generation != service._lifecycleGeneration) {
-      // The service teardown owns the transport and radio maps once the
-      // connection has been published into them.
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(
+          service._connectingClassicTokens[deviceId],
+          connectionToken,
+        )) {
+      // The disconnect or service teardown owns published resources.
       return null;
     }
 
@@ -376,11 +394,15 @@ Future<int?> _connectToRadioClassicImpl(
     service._publishConnectedRadios();
     return deviceId;
   } catch (e) {
-    if (service._disposed || generation != service._lifecycleGeneration) {
-      // Before the transport is published, the service cannot see it during
-      // dispose; release that local partial connection here. Once published,
-      // the service teardown owns cleanup.
-      if (!identical(service._connectedRadios[deviceId], transport)) {
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(
+          service._connectingClassicTokens[deviceId],
+          connectionToken,
+        )) {
+      // Before publication the helper owns the local transport. Afterwards,
+      // the disconnect or service teardown that invalidated the token owns it.
+      if (!transportPublished) {
         try {
           await transport?.dispose();
         } catch (_) {}
@@ -417,6 +439,13 @@ Future<int?> _connectToRadioClassicImpl(
     );
     service._publishConnectedRadios();
     return null;
+  } finally {
+    if (identical(
+      service._connectingClassicTokens[deviceId],
+      connectionToken,
+    )) {
+      service._connectingClassicTokens.remove(deviceId);
+    }
   }
 }
 

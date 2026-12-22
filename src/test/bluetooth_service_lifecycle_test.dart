@@ -10,8 +10,10 @@ void main() {
   test('late Classic connection is cleaned up after service disposal', () async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    final connectStarted = Completer<void>();
-    final allowConnect = Completer<void>();
+    final firstConnectStarted = Completer<void>();
+    final secondConnectStarted = Completer<void>();
+    final allowFirstConnect = Completer<void>();
+    final allowSecondConnect = Completer<void>();
     var connectCalls = 0;
     var disconnectCalls = 0;
 
@@ -30,8 +32,13 @@ void main() {
         switch (call.method) {
           case 'connect':
             connectCalls++;
-            if (!connectStarted.isCompleted) connectStarted.complete();
-            await allowConnect.future;
+            if (connectCalls == 1) {
+              firstConnectStarted.complete();
+              await allowFirstConnect.future;
+            } else if (connectCalls == 2) {
+              secondConnectStarted.complete();
+              await allowSecondConnect.future;
+            }
             return true;
           case 'disconnect':
             disconnectCalls++;
@@ -54,11 +61,11 @@ void main() {
       }
     });
 
-    final connection = service.connectToRadio(
+    final firstConnection = service.connectToRadio(
       'AA:BB:CC:DD:EE:FF',
       'Test radio',
     );
-    await connectStarted.future.timeout(const Duration(seconds: 3));
+    await firstConnectStarted.future.timeout(const Duration(seconds: 3));
     // A second tap for the same in-flight Classic connection must not start
     // another native handshake or return the reserved device ID as connected.
     expect(
@@ -67,16 +74,30 @@ void main() {
     );
     expect(connectCalls, 1);
 
-    await service.dispose();
-    allowConnect.complete();
-
-    expect(await connection, isNull);
+    // Explicit disconnect cancels a Classic handshake that has not yet been
+    // published into the service's transport map.
+    await service.disconnectRadio(100);
+    allowFirstConnect.complete();
+    expect(await firstConnection, isNull);
     expect(disconnectCalls, 1);
+
+    // Service disposal must also clean a second local transport whose native
+    // connect completes only after the service has already shut down.
+    final secondConnection = service.connectToRadio(
+      'AA:BB:CC:DD:EE:FF',
+      'Test radio',
+    );
+    await secondConnectStarted.future.timeout(const Duration(seconds: 3));
+    await service.dispose();
+    allowSecondConnect.complete();
+
+    expect(await secondConnection, isNull);
+    expect(disconnectCalls, 2);
     expect(
       await service.connectToRadio('AA:BB:CC:DD:EE:FF', 'Test radio'),
       isNull,
     );
-    // Teardown is idempotent even when the in-flight connect completes late.
+    // Teardown is idempotent even when an in-flight connect completes late.
     await service.dispose();
   });
 }

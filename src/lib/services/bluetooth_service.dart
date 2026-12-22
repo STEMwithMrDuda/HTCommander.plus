@@ -139,6 +139,12 @@ class BluetoothService {
   // For macOS Bluetooth Classic connections
   final Map<int, String> _classicConnections = {}; // deviceId -> macAddress
 
+  // Connection tokens prevent a late Classic handshake from reviving a
+  // connection that the user already cancelled.
+  final Map<int, Object> _connectingClassicTokens = {};
+  // Keep device IDs reserved while their old transport is being torn down.
+  final Set<int> _disconnectingDeviceIds = {};
+
   // BLE connection attempts reserve their address before the OS handshake.
   final Map<int, String> _connectingRadioAddresses = {};
 
@@ -248,6 +254,7 @@ class BluetoothService {
         _radioInstances.containsKey(deviceId) ||
         _radioAudioInstances.containsKey(deviceId) ||
         _connectingRadioAddresses.containsKey(deviceId) ||
+        _disconnectingDeviceIds.contains(deviceId) ||
         _hostRadioDeviceId == deviceId) {
       deviceId++;
     }
@@ -1039,58 +1046,65 @@ class BluetoothService {
 
   /// Disconnect a radio by device ID
   Future<void> disconnectRadio(int deviceId) async {
+    if (_disposed) return;
     // This is an explicit, user-initiated disconnect: forget the radio so it is
-    // not auto-reconnected on the next launch. (An unexpected disconnect - radio
-    // powered off / out of range - goes through _handleUnexpectedDisconnect and
-    // deliberately keeps the radio in the remembered list.)
+    // not auto-reconnected on the next launch. (An unexpected disconnect keeps
+    // the radio in the remembered list.)
     final String? mac = _macAddressForDevice(deviceId);
     if (mac != null) _forgetConnectedRadio(mac);
 
-    // Stop watching for an unsolicited transport disconnect; this is an
-    // explicit, user-initiated disconnect.
-    await _transportSubs.remove(deviceId)?.cancel();
+    // Invalidate a Classic handshake before its native connect call can finish.
+    _connectingClassicTokens.remove(deviceId);
+    if (!_disconnectingDeviceIds.add(deviceId)) return;
 
-    // Dispose of the audio instance if it exists (macOS Classic only)
-    final radioAudio = _radioAudioInstances.remove(deviceId);
-    if (radioAudio != null) {
-      await radioAudio.dispose();
-    }
+    try {
+      try {
+        await _transportSubs.remove(deviceId)?.cancel();
+      } catch (error) {
+        debugPrint('BluetoothService: disconnect watcher cleanup failed: $error');
+      }
+      if (_disposed) return;
 
-    // Dispose of the Radio instance if it exists
-    final radio = _radioInstances.remove(deviceId);
-    radio?.dispose();
+      final radioAudio = _radioAudioInstances.remove(deviceId);
+      if (radioAudio != null) {
+        try {
+          await radioAudio.dispose();
+        } catch (error) {
+          debugPrint('BluetoothService: radio audio cleanup failed: $error');
+        }
+      }
+      if (_disposed) return;
 
-    // Check for Classic connection (macOS)
-    if (_classicConnections.containsKey(deviceId)) {
-      _classicConnections.remove(deviceId);
-      // Transport handles the actual disconnection
+      final radio = _radioInstances.remove(deviceId);
+      radio?.dispose();
+
+      final bool wasClassic = _classicConnections.remove(deviceId) != null;
       final transport = _connectedRadios.remove(deviceId);
       if (transport != null) {
-        await transport.disconnect();
-        await transport.dispose();
+        try {
+          await transport.disconnect();
+        } catch (error) {
+          debugPrint('BluetoothService: transport disconnect failed: $error');
+        }
+        try {
+          await transport.dispose();
+        } catch (error) {
+          debugPrint('BluetoothService: transport disposal failed: $error');
+        }
       }
-      _broker.dispatch(
-        deviceId: deviceId,
-        name: 'State',
-        data: 'Disconnected',
-        store: true,
-      );
-      _publishConnectedRadios();
-      return;
-    }
 
-    // Check for BLE connection
-    final transport = _connectedRadios.remove(deviceId);
-    if (transport != null) {
-      await transport.disconnect();
-      await transport.dispose();
-      _broker.dispatch(
-        deviceId: deviceId,
-        name: 'State',
-        data: 'Disconnected',
-        store: true,
-      );
-      _publishConnectedRadios();
+      if (_disposed) return;
+      if (wasClassic || transport != null) {
+        _broker.dispatch(
+          deviceId: deviceId,
+          name: 'State',
+          data: 'Disconnected',
+          store: true,
+        );
+        _publishConnectedRadios();
+      }
+    } finally {
+      _disconnectingDeviceIds.remove(deviceId);
     }
   }
 
@@ -1116,44 +1130,69 @@ class BluetoothService {
   /// teardown in [disconnectRadio]. Safe to call when the device has already
   /// been cleaned up (e.g. by an explicit [disconnectRadio]).
   Future<void> _handleUnexpectedDisconnect(int deviceId) async {
-    if (_disposed) return;
-    // If the device is no longer tracked, cleanup already happened.
-    final isTracked =
-        _connectedRadios.containsKey(deviceId) ||
-        _classicConnections.containsKey(deviceId) ||
-        _radioInstances.containsKey(deviceId) ||
-        _radioAudioInstances.containsKey(deviceId);
-    if (!isTracked) {
-      await _transportSubs.remove(deviceId)?.cancel();
-      return;
+    if (_disposed || !_disconnectingDeviceIds.add(deviceId)) return;
+    try {
+      // If the device is no longer tracked, cleanup already happened.
+      final isTracked =
+          _connectedRadios.containsKey(deviceId) ||
+          _classicConnections.containsKey(deviceId) ||
+          _radioInstances.containsKey(deviceId) ||
+          _radioAudioInstances.containsKey(deviceId);
+      if (!isTracked) {
+        try {
+          await _transportSubs.remove(deviceId)?.cancel();
+        } catch (error) {
+          debugPrint('BluetoothService: stale watcher cleanup failed: $error');
+        }
+        return;
+      }
+
+      try {
+        await _transportSubs.remove(deviceId)?.cancel();
+      } catch (error) {
+        debugPrint('BluetoothService: disconnect watcher cleanup failed: $error');
+      }
+      if (_disposed) return;
+
+      final radioAudio = _radioAudioInstances.remove(deviceId);
+      if (radioAudio != null) {
+        try {
+          await radioAudio.dispose();
+        } catch (error) {
+          debugPrint('BluetoothService: radio audio cleanup failed: $error');
+        }
+      }
+      if (_disposed) return;
+
+      final radio = _radioInstances.remove(deviceId);
+      radio?.dispose();
+      _classicConnections.remove(deviceId);
+
+      final transport = _connectedRadios.remove(deviceId);
+      if (transport != null) {
+        try {
+          await transport.disconnect();
+        } catch (error) {
+          debugPrint('BluetoothService: transport disconnect failed: $error');
+        }
+        try {
+          await transport.dispose();
+        } catch (error) {
+          debugPrint('BluetoothService: transport disposal failed: $error');
+        }
+      }
+
+      if (_disposed) return;
+      _broker.dispatch(
+        deviceId: deviceId,
+        name: 'State',
+        data: 'Disconnected',
+        store: true,
+      );
+      _publishConnectedRadios();
+    } finally {
+      _disconnectingDeviceIds.remove(deviceId);
     }
-
-    await _transportSubs.remove(deviceId)?.cancel();
-    if (_disposed) return;
-
-    final radioAudio = _radioAudioInstances.remove(deviceId);
-    if (radioAudio != null) {
-      await radioAudio.dispose();
-    }
-
-    final radio = _radioInstances.remove(deviceId);
-    radio?.dispose();
-
-    _classicConnections.remove(deviceId);
-
-    final transport = _connectedRadios.remove(deviceId);
-    if (transport != null) {
-      await transport.disconnect();
-      await transport.dispose();
-    }
-
-    _broker.dispatch(
-      deviceId: deviceId,
-      name: 'State',
-      data: 'Disconnected',
-      store: true,
-    );
-    _publishConnectedRadios();
   }
 
   /// Disconnect a radio by MAC address
@@ -1460,7 +1499,9 @@ class BluetoothService {
 
     // Clear in-flight address reservations after transports are disposed.
     _classicConnections.clear();
+    _connectingClassicTokens.clear();
     _connectingRadioAddresses.clear();
+    _disconnectingDeviceIds.clear();
 
     // Close the browser AudioContext as part of hosted-session teardown.
     _hostAudioEnabled = false;
