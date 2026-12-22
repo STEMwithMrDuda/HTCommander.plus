@@ -923,7 +923,9 @@ class _CommsTabState extends State<CommsTab>
   void dispose() {
     if (widget.pttServiceOnly) {
       _modernPttHeld = false;
-      if (_pttActive || _pttForwarding) unawaited(_stopPttMic());
+      if (_micHandle != null || _pttActive || _pttForwarding) {
+        unawaited(_stopPttMic());
+      }
       _broker.dispose();
       super.dispose();
       return;
