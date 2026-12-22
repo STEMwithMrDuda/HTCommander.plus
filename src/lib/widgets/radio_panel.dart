@@ -1482,9 +1482,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return 'Scanning...';
     }
 
-    if (!_isDualChannel) return '';
-
     final idxB = _currentSettings?.channelB ?? -1;
+    // Keep the configured standby VFO B visible even when dual watch is off,
+    // but avoid showing a duplicate when A and B point to the same channel.
+    if (!_isDualChannel && idxB == (_currentSettings?.channelA ?? -1)) {
+      return '';
+    }
     if (_isVfoSlot(idxB)) return _vfoSlotLabel(idxB);
     final ch = _channelB;
     if (ch == null) return '';
