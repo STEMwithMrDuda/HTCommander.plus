@@ -1237,3 +1237,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Radio transport state/data subscriptions are retained, stream failures and closure transition the Radio to disconnected, and disposal cancels the subscriptions.
 - RadioAudio tears down after audio stream errors/closure; macOS Classic native EventChannel errors/closure emit disconnects and close per-address streams.
 - Validation pending: recent workflows were cancelled by newer pushes before test completion. The latest combined changes require a fresh completed CI run. Do not mark Bluetooth lifecycle remediation complete until analyzer/tests pass and targeted failure-injection tests are added.
+
+
+## 2026-12-22 — Transport lifecycle regression coverage
+
+- Added a deterministic Radio transport test covering data-stream failure handling and subscription cancellation during dispose. CI is pending; keep lifecycle status open until the full suite passes.
