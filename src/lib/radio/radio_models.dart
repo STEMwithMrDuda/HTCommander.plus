@@ -1142,6 +1142,24 @@ bool isVfoChannelId(int channelId, int channelCount) =>
 /// selecting it as channel A.
 const int kKeypadVfoChannelId = 252;
 
+/// Chooses a hidden VFO memory slot for channel B without overwriting VFO A.
+///
+/// Reuse B's existing VFO slot when possible. Otherwise use the second keypad
+/// slot (253), or the first keypad slot (252) when A already occupies 253.
+int? selectVfoBChannelSlot({
+  required int channelCount,
+  required int channelA,
+  required int channelB,
+}) {
+  if (isVfoChannelId(channelB, channelCount) && channelB != channelA) {
+    return channelB;
+  }
+  final candidate = channelA == kVfoChannelIdLimit - 1
+      ? kKeypadVfoChannelId
+      : kVfoChannelIdLimit - 1;
+  return isVfoChannelId(candidate, channelCount) ? candidate : null;
+}
+
 /// A tunable band reported by READ_FREQ_RANGE. [mod] is the band capability:
 /// 0 = FM RX, 1 = AM RX, 2 = FM TX/RX.
 class RadioFreqBand {
