@@ -1129,3 +1129,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - **Fix committed:** after a simple-string credential is confirmed in secure storage (or migrated successfully), `DataBroker.loadSecrets()` now scrubs that key from the desktop hourly `shared_preferences.backup.json` using a temporary file and preserves unrelated settings. This closes the stale-backup resurrection path for the keys in `_secretKeys`.
 - **Still open:** embedded IAX `Secret` fields inside `AllStarNodes` are not part of the simple-string allowlist and remain in legacy preferences/backup until the typed per-node secret migration is designed. Backup scrub failures are logged; test coverage for backup-file sanitization and recovery still needs to be added.
+
+
+### Bluetooth EventChannel/data-stream failure handling (2026-12-22)
+
+- **Classification: inherited upstream lifecycle gap; P2.** `BluetoothClassicMacOS` logs control/audio EventChannel errors but does not transition affected per-device streams or connection state. `BluetoothClassicTransport` logs RX stream errors without closing/disconnecting the transport, and `Radio.connect()` subscribes to transport state/data streams without `onError`/`onDone` handling. `RadioAudio` likewise logs audio data-stream errors while leaving `_running` true and the UI reporting audio active. A native event-channel failure can therefore leave stale connected/audio state with no useful RX data.
+- **Remediation direction:** distinguish recoverable per-device stream errors from fatal EventChannel termination; for fatal control-channel failure, close the affected data streams and emit a disconnected state. For audio-channel failure, mark audio stopped and notify the service/UI; do not automatically disconnect the control radio unless the native channel reports the control transport itself is broken. Add injected error/done tests for control and audio paths.
+- No code change yet; keep open pending a testable failure-propagation design. This is inherited from upstream, not introduced by Plus.
