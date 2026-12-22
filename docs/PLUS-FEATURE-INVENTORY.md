@@ -1223,3 +1223,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - AllStar credential migration must cover both `AllStarNodes` and `LastAllStarNode`; both currently serialize the same node secret through `AllStarNode.toMap()`. A migration that secures only the editable list would leave the auto-reconnect snapshot exposed.
 - The connection-watcher race is present in both Classic and BLE connect paths: the watcher is installed only after `await radio.connect(transport)`. Registering earlier must be paired with post-handshake ownership/state checks and deterministic unwind to avoid constructing audio for a connection already torn down.
+
+
+## 2026-12-22 — Bluetooth lifecycle and AllStar secret follow-up
+
+- **Bluetooth disconnect race — remediation in source, CI pending:** Classic and BLE disconnect watchers now attach before the radio initialization handshake; initialization verifies the transport is still connected and still owned by the service before proceeding. Dedicated deterministic race tests and physical-device validation remain open.
+- **AllStar per-node IAX secret — P1 open:** `AllStarNode.toMap()` serializes the shared IAX secret, and that map is persisted in both `AllStarNodes` and `LastAllStarNode`. A complete migration must securely store each node secret under a stable opaque key, migrate both legacy snapshots, hydrate before reconnect/UI use, and retain recoverable legacy data until every secure write succeeds. This needs coordinated changes to node editing, DataBroker persistence, backup scrubbing, and auto-reconnect; a partial serialization-only change would break calls or leave plaintext copies behind.
