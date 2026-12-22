@@ -51,7 +51,7 @@ void main() {
       final packet = parse(':N0CALL   :rej42');
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('rejection'));
+      expect(explanation, contains('rejected APRS message'));
       expect(explanation, contains('did not accept the message'));
     });
 
