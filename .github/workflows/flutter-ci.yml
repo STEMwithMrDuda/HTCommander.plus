@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/vero-basic-interface
+      - automation/autonomous-development
     paths:
       - 'src/**'
       - '.github/workflows/flutter-ci.yml'
