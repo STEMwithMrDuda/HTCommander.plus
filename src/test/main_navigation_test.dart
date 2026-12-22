@@ -35,6 +35,9 @@ void main() {
     await (await SharedPreferences.getInstance()).clear();
     await DataBroker.initialize();
     broker = DataBrokerClient();
+    // This suite exercises the Classic Flutter tab shell. New installs now
+    // default to Plus, whose WebView is covered separately by vero_basic_view_test.
+    broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'classic');
     broker.dispatch(deviceId: 0, name: 'TipsShowOnStart', data: false);
     broker.dispatch(deviceId: 0, name: 'CheckForUpdates', data: 0);
     broker.dispatch(deviceId: 0, name: 'SelectedTabName', data: 'Radio');
