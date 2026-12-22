@@ -2233,7 +2233,7 @@ class _CommsTabState extends State<CommsTab>
       !_isRadioLocked &&
       !_isVfoAAprs &&
       !_isVfoANoaa &&
-      (!_isTransmitting || _pttActive);
+      (!_isTransmitting || _pttActive || _pttForwarding);
 
   void _onModernPttStart(int deviceId, String name, Object? data) {
     if (data != true || !mounted) return;
@@ -2274,9 +2274,9 @@ class _CommsTabState extends State<CommsTab>
     if (_isRadioLocked) return 'The radio is busy with another feature.';
     if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
     if (_isVfoAAprs) return 'Load a voice channel into VFO A before transmitting.';
-    if (_isTransmitting && !_pttActive) return 'Finish the current audio transmission first.';
     if (_pttActive) return 'Transmitting · release to stop.';
     if (_pttForwarding) return 'Finishing the previous transmission…';
+    if (_isTransmitting) return 'Finish the current audio transmission first.';
     return 'Hold to talk.';
   }
 
