@@ -822,7 +822,7 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
     final defaultFileName = '$safeName.json';
     final needsBytes = kIsWeb || Platform.isAndroid || Platform.isIOS;
     try {
-      final outputPath = await FilePicker.saveFile(
+      final outputUri = await FilePicker.saveFile(
         dialogTitle: 'Save Region',
         fileName: defaultFileName,
         type: needsBytes ? FileType.any : FileType.custom,
@@ -831,9 +831,12 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
         // create the destination first, then write the content ourselves.
         bytes: needsBytes ? Uint8List.fromList(utf8.encode(content)) : Uint8List(0),
       );
-      if (outputPath == null) return;
+      if (outputUri == null) return;
       if (!needsBytes) {
-        await File(outputPath).writeAsString(content);
+        if (outputUri.scheme != 'file') {
+          throw FormatException('Expected a local file URI, got $outputUri');
+        }
+        await File(outputUri.toFilePath()).writeAsString(content);
       }
       messenger.showSnackBar(
         SnackBar(content: Text('Region saved to $defaultFileName')),
