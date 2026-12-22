@@ -2172,24 +2172,23 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final next = _allStarNodes
         .map((n) => _isSameAllStarNode(n, node) ? edited.toMap() : n)
         .toList();
-    final bool saved = await _persistAllStarNodes(next);
-    if (saved && edited.key != legacyNode.key) {
+    await _persistAllStarNodes(next);
+    if (edited.key != legacyNode.key) {
       await _allStarNodeSecrets.remove(legacyNode);
     }
   }
 
-  Future<void> _removeAllStarNode(Map<String, Object?> node) async {
+  void _removeAllStarNode(Map<String, Object?> node) {
     final AllStarNode removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
-    if (await _persistAllStarNodes(next)) {
-      await _allStarNodeSecrets.remove(removed);
-    }
+    unawaited(_allStarNodeSecrets.remove(removed));
+    unawaited(_persistAllStarNodes(next));
   }
 
   /// Secure every node credential before writing the sanitized list. If any
   /// secure write fails, keep the old persisted list untouched and explain why.
-  Future<bool> _persistAllStarNodes(List<Map<String, Object?>> nodes) async {
+  Future<void> _persistAllStarNodes(List<Map<String, Object?>> nodes) async {
     final List<Map<String, Object?>> sanitized = <Map<String, Object?>>[];
     for (final Map<String, Object?> map in nodes) {
       final AllStarNode node = AllStarNode.fromMap(map);
@@ -2203,7 +2202,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             ),
           ));
         }
-        return false;
+        return;
       }
       sanitized.add(secured.toMap(includeSecret: false));
     }
@@ -2213,7 +2212,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       data: sanitized,
       store: true,
     );
-    return true;
   }
 
   void _showAllStarNodeMenu(

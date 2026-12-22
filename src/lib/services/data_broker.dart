@@ -301,6 +301,62 @@ class DataBroker {
     }
   }
 
+  /// Removes embedded IAX secrets from the structured AllStar node records
+  /// in the hourly SharedPreferences backup after their secure-store migration
+  /// has succeeded. Other node metadata and unrelated settings are preserved.
+  static Future<void> scrubAllStarNodeSecretsFromBackup(
+    Set<String> settingNames,
+  ) async {
+    if (kIsWeb || settingNames.isEmpty) return;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final sep = Platform.pathSeparator;
+      final backup = File('${dir.path}$sep$_prefsBackupFileName');
+      if (!await backup.exists()) return;
+
+      final decoded = jsonDecode(await backup.readAsString());
+      if (decoded is! Map) return;
+      final sanitized = Map<String, dynamic>.from(decoded);
+      var changed = false;
+      for (final name in settingNames) {
+        final key = 'databroker_$name';
+        final raw = sanitized[key];
+        if (raw is! String || !raw.startsWith('~~JSON:')) continue;
+        final separator = raw.indexOf(':', 7);
+        if (separator < 0) continue;
+        final typeName = raw.substring(7, separator);
+        final Object? value = jsonDecode(raw.substring(separator + 1));
+        Object? scrubbed = value;
+        if (value is List) {
+          scrubbed = value.map((entry) {
+            if (entry is! Map) return entry;
+            final map = Map<String, dynamic>.from(entry);
+            map.remove('Secret');
+            map.remove('secret');
+            return map;
+          }).toList();
+        } else if (value is Map) {
+          final map = Map<String, dynamic>.from(value);
+          map.remove('Secret');
+          map.remove('secret');
+          scrubbed = map;
+        }
+        final encoded = '~~JSON:$typeName:${jsonEncode(scrubbed)}';
+        if (encoded != raw) {
+          sanitized[key] = encoded;
+          changed = true;
+        }
+      }
+      if (!changed) return;
+      final tmp = File('${dir.path}${sep}shared_preferences.backup.tmp');
+      await tmp.writeAsString(jsonEncode(sanitized), flush: true);
+      if (await backup.exists()) await backup.delete();
+      await tmp.rename(backup.path);
+    } catch (e) {
+      debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
+    }
+  }
+
   /// Recovers from a corrupt preferences store: quarantine the bad main file,
   /// try to restore the hourly backup copy, and only if that is missing or also
   /// corrupt fall back to a clean store (device-0 settings reset to defaults).

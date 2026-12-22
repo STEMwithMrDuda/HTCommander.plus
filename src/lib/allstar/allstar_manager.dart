@@ -36,6 +36,7 @@ import 'dart:typed_data';
 import '../echolink/pcm_resampler.dart';
 import '../radio/pcm_player.dart';
 import '../services/data_broker_client.dart';
+import '../services/data_broker.dart';
 import '../utils/pcm_sample_queue.dart';
 import 'allstar_client.dart';
 import 'allstar_node.dart';
@@ -185,6 +186,7 @@ class AllStarManager {
       do {
         _reconcileRequested = false;
         final List<AllStarNode> nodes = await _readNodes();
+        await _migrateLastNode();
         _publishNodeList(nodes);
 
         final bool shouldEnable = _wtToken() != null;
@@ -601,7 +603,35 @@ class AllStarManager {
         store: true,
       );
     }
+    if (!migrationFailed) {
+      await DataBroker.scrubAllStarNodeSecretsFromBackup({allStarNodesKey});
+    }
     return nodes;
+  }
+
+  /// Migrates the last-connected node independently of auto-reconnect so its
+  /// credential is protected even when the user chose to start offline.
+  Future<void> _migrateLastNode() async {
+    final Object? raw = _broker.getValueDynamic(0, lastAllStarNodeKey);
+    if (raw is! Map) return;
+    final AllStarNode legacyNode = AllStarNode.fromMap(raw);
+    final AllStarNode? node =
+        await _nodeSecrets.migrateAndHydrate(legacyNode);
+    if (node == null) {
+      _broker.logError(
+        '[AllStar] Could not secure the saved last-node credential; preserving its legacy copy',
+      );
+      return;
+    }
+    if (legacyNode.iaxSecret.isNotEmpty) {
+      _broker.dispatch(
+        deviceId: 0,
+        name: lastAllStarNodeKey,
+        data: node.toMap(includeSecret: false),
+        store: true,
+      );
+    }
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({lastAllStarNodeKey});
   }
 
   /// The stored AllStarLink portal (Web Transceiver) token, or null if none.
