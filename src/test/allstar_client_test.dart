@@ -37,10 +37,17 @@ class FakeIax2Network implements Iax2Network {
   StreamController<Iax2Datagram> _in =
       StreamController<Iax2Datagram>.broadcast();
   final List<Uint8List> sent = <Uint8List>[];
+  Completer<void>? openGate;
+  Completer<void>? closeGate;
+  int openCount = 0;
+  int closeCount = 0;
   bool opened = false;
 
   @override
   Future<void> open({int bindPort = 0}) async {
+    openCount++;
+    final gate = openGate;
+    if (gate != null) await gate.future;
     if (_in.isClosed) _in = StreamController<Iax2Datagram>.broadcast();
     opened = true;
   }
@@ -53,6 +60,9 @@ class FakeIax2Network implements Iax2Network {
 
   @override
   Future<void> close() async {
+    closeCount++;
+    final gate = closeGate;
+    if (gate != null) await gate.future;
     opened = false;
     if (!_in.isClosed) await _in.close();
   }
@@ -106,6 +116,51 @@ void main() {
 
   test('open moves to the online state', () async {
     await client.open();
+    expect(net.opened, isTrue);
+    expect(client.state, AllStarClientState.online);
+  });
+
+  test('concurrent open requests share one network open', () async {
+    final gate = Completer<void>();
+    net.openGate = gate;
+
+    final first = client.open();
+    final second = client.open();
+    expect(net.openCount, 1);
+
+    gate.complete();
+    await Future.wait([first, second]);
+    expect(client.state, AllStarClientState.online);
+    expect(net.opened, isTrue);
+  });
+
+  test('close waits for an in-flight open and leaves the client offline', () async {
+    final gate = Completer<void>();
+    net.openGate = gate;
+
+    final opening = client.open();
+    final closing = client.close();
+    gate.complete();
+    await Future.wait([opening, closing]);
+
+    expect(net.openCount, 1);
+    expect(net.closeCount, 1);
+    expect(net.opened, isFalse);
+    expect(client.state, AllStarClientState.offline);
+  });
+
+  test('open requested during close starts after teardown completes', () async {
+    await client.open();
+    final gate = Completer<void>();
+    net.closeGate = gate;
+
+    final closing = client.close();
+    final reopening = client.open();
+    gate.complete();
+    await Future.wait([closing, reopening]);
+
+    expect(net.openCount, 2);
+    expect(net.closeCount, 1);
     expect(net.opened, isTrue);
     expect(client.state, AllStarClientState.online);
   });

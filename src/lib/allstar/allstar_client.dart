@@ -77,6 +77,8 @@ class AllStarClient {
   final List<Iax2Call> _closingCalls = <Iax2Call>[];
   AllStarNode? _node;
   bool _opened = false;
+  Future<void>? _opening;
+  Future<void>? _closing;
   final Random _rand = Random();
 
   // Outbound PCM accumulated into whole 160-sample (20 ms) voice frames.
@@ -94,12 +96,26 @@ class AllStarClient {
   }
 
   /// Opens the UDP transport and moves to the online (ready) state.
-  Future<void> open() async {
-    if (_opened) return;
-    await network.open();
-    _rxSub = network.datagramsIn.listen(_onDatagram);
-    _opened = true;
-    _setState(AllStarClientState.online);
+  /// Concurrent opens share one operation; an open requested during close is
+  /// queued behind it so the datagram stream is never attached mid-teardown.
+  Future<void> open() {
+    if (_opened) return Future<void>.value();
+    final closing = _closing;
+    if (closing != null) return closing.then((_) => open());
+    final existing = _opening;
+    if (existing != null) return existing;
+
+    late final Future<void> opening;
+    opening = (() async {
+      await network.open();
+      _rxSub = network.datagramsIn.listen(_onDatagram);
+      _opened = true;
+      _setState(AllStarClientState.online);
+    })().whenComplete(() {
+      if (identical(_opening, opening)) _opening = null;
+    });
+    _opening = opening;
+    return opening;
   }
 
   /// Places an outbound IAX2 call to [node]. Any existing call is dropped first.
@@ -194,18 +210,38 @@ class AllStarClient {
   void sendText(String text) => _call?.sendText(text);
 
   /// Closes the transport and releases resources.
-  Future<void> close() async {
-    _endCall();
-    // Force any still-closing calls to finish immediately; we are going offline.
-    for (final Iax2Call c in _closingCalls) {
-      c.disconnect();
-    }
-    _closingCalls.clear();
-    await _rxSub?.cancel();
-    _rxSub = null;
-    _opened = false;
-    _setState(AllStarClientState.offline);
-    await network.close();
+  /// If open is still in progress, wait for it before tearing the transport
+  /// down; repeated close requests share the same cleanup operation.
+  Future<void> close() {
+    final existing = _closing;
+    if (existing != null) return existing;
+    final opening = _opening;
+
+    late final Future<void> closing;
+    closing = (() async {
+      if (opening != null) {
+        try {
+          await opening;
+        } catch (_) {
+          // A failed open can still have partially allocated network resources.
+        }
+      }
+      _endCall();
+      // Force any still-closing calls to finish immediately; we are going offline.
+      for (final Iax2Call c in _closingCalls) {
+        c.disconnect();
+      }
+      _closingCalls.clear();
+      await _rxSub?.cancel();
+      _rxSub = null;
+      _opened = false;
+      _setState(AllStarClientState.offline);
+      await network.close();
+    })().whenComplete(() {
+      if (identical(_closing, closing)) _closing = null;
+    });
+    _closing = closing;
+    return closing;
   }
 
   void _endCall() {

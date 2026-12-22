@@ -8,7 +8,7 @@ import 'package:htcommander/allstar/iax2_network_io.dart';
 void main() {
   test('reopens with a fresh datagram stream after close', () async {
     final DartIoIax2Network network = DartIoIax2Network();
-    final Stream<Object?> firstStream = network.datagramsIn;
+    final firstStream = network.datagramsIn;
     try {
       await network.open();
       await network.close();
