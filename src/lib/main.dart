@@ -1680,7 +1680,7 @@ class _MainFormState extends State<MainForm>
 
   /// Load settings from DataBroker (device 0).
   void _loadSettingsFromBroker() {
-    _veroBasicMode = ['modern', 'basic'].contains(DataBroker.getValue<String>(0, 'InterfaceMode', 'classic'));
+    _veroBasicMode = ['modern', 'basic'].contains(DataBroker.getValue<String>(0, 'InterfaceMode', 'modern'));
     _callSign = DataBroker.getValue<String>(0, 'CallSign', '') ?? '';
     _stationId = DataBroker.getValue<int>(0, 'StationId', 0) ?? 0;
     _allowTransmit =
