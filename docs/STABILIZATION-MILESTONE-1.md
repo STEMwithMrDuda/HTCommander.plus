@@ -313,7 +313,7 @@ The user reviewed the installed Plus build and requested the following product/U
 
 ### Global bridge dispatch correction — 2026-12-22
 - A static audit of every HTML `onclick` handler found that the native bridge's `send` function was scoped inside a JavaScript IIFE while many inline handlers called `send(...)` from the page's global scope. That made those inline controls unable to resolve the function. The bridge now exposes the same validated sender as `window.send`, preserving the existing message validation and native action dispatch.
-- Also completed an audit of every `send('action')` string in the Plus HTML against the Flutter bridge handler; all 34 action names have corresponding native handling.
+- Also completed an audit of every `send('action')` string in the Plus HTML against the Flutter bridge handler; all 35 action names have corresponding native handling.
 - Commit: `8d588b156990be881762a3791ef277ff2f6847c7`. This is the latest source commit and needs CI/device validation.
 
 
