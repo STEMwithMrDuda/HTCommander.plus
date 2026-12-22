@@ -255,6 +255,7 @@ Future<int?> _connectToRadioClassicImpl(
   final deviceId = service._getNextDeviceId();
   final connectionToken = Object();
   service._connectingClassicTokens[deviceId] = connectionToken;
+  service._classicConnections[deviceId] = macAddress;
   BluetoothClassicTransport? transport;
   var transportPublished = false;
 
@@ -273,7 +274,14 @@ Future<int?> _connectToRadioClassicImpl(
       store: true,
     );
 
-    service._classicConnections[deviceId] = macAddress;
+    if (service._disposed ||
+        generation != service._lifecycleGeneration ||
+        !identical(
+          service._connectingClassicTokens[deviceId],
+          connectionToken,
+        )) {
+      return null;
+    }
     service._publishConnectedRadios();
 
     transport = BluetoothClassicTransport();
