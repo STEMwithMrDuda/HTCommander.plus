@@ -1209,3 +1209,17 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Latest validation run `50944381465` passed analysis but two widget tests failed because their legacy MethodChannel test doubles do not implement the new federated `pickFile()` / `saveFile()` platform-interface methods. The production Android/desktop platform implementations provide those methods; the test harness was still using the older channel contract.
 - **Fix committed:** the compatibility adapter now routes single selection through the still-supported `pickFiles(allowMultiple: false)` method, matching the existing mocked platform path. Added a `@visibleForTesting` save callback so the backup export test can inject a deterministic saved file without relying on native plugin registration. The file-transfer widget test continues using its existing method-channel picker mock.
 - **Validation pending:** rerun full test suite and Android debug APK build. Do not mark the plugin migration complete until both pass.
+
+
+### File picker adapter test seam (2026-12-22)
+
+- The failure in CI run `50946149361` was specifically due to two old MethodChannel mocks: the federated `file_picker 12.x` implementation routes through its platform interface, so those mocks never intercepted selection. This was a test harness mismatch, not evidence that production picker selection itself failed.
+- Added `FilePicker.pickFilesOverride` and `PlatformFile.forTesting` to the compatibility adapter. This keeps widget tests deterministic and independent of plugin registration while preserving the real platform-interface path whenever no override is installed.
+- Updated the file-transfer 64 KiB boundary test and the radio-backup restore compatibility test to inject in-memory files through the adapter. The backup export test already uses the adapter's save override.
+- CI run `50948996947` is the first full validation of this correction, targeting commit `5fce8d34807ee5e6187f2c785695da19f1359f96`. At documentation time it was still running; no pass is claimed.
+- Keep the adapter migration open until analyzer, full tests, Android debug APK compilation, and artifact upload pass. Cross-platform picker behavior still requires platform smoke tests.
+
+### Additional audit precision (2026-12-22)
+
+- AllStar credential migration must cover both `AllStarNodes` and `LastAllStarNode`; both currently serialize the same node secret through `AllStarNode.toMap()`. A migration that secures only the editable list would leave the auto-reconnect snapshot exposed.
+- The connection-watcher race is present in both Classic and BLE connect paths: the watcher is installed only after `await radio.connect(transport)`. Registering earlier must be paired with post-handshake ownership/state checks and deterministic unwind to avoid constructing audio for a connection already torn down.
