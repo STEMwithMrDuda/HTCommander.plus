@@ -2095,11 +2095,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           const Text('The Plus interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: _loadPage,
-            child: const Text('Retry Plus interface'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
             onPressed: widget.onClassic,
             child: const Text('Open Classic interface'),
           ),
