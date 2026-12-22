@@ -167,6 +167,8 @@ class Radio implements FirmwareRadio {
 
   final DataBrokerClient _broker;
   RadioTransport? _transport;
+  StreamSubscription<TransportState>? _transportStateSub;
+  StreamSubscription<Uint8List>? _transportDataSub;
   TncDataFragment? _frameAccumulator;
   RadioState _state = RadioState.disconnected;
   bool _gpsEnabled = false;
@@ -1752,9 +1754,24 @@ class Radio implements FirmwareRadio {
     _updateState(RadioState.connecting);
     _debug('Attempting to connect to radio MAC: $macAddress');
 
-    // Listen to transport events
-    _transport!.stateStream.listen(_onTransportStateChanged);
-    _transport!.dataStream.listen(_onDataReceived);
+    // Retain both subscriptions so disposal can detach the radio from a
+    // transport that is being torn down or replaced.
+    _transportStateSub = _transport!.stateStream.listen(
+      _onTransportStateChanged,
+      onError: (Object error, StackTrace stackTrace) {
+        _broker.logError('[Radio $deviceId] Transport state stream error: $error');
+        _handleDisconnect('Transport state stream failed');
+      },
+      onDone: () => _handleDisconnect('Transport state stream closed'),
+    );
+    _transportDataSub = _transport!.dataStream.listen(
+      _onDataReceived,
+      onError: (Object error, StackTrace stackTrace) {
+        _broker.logError('[Radio $deviceId] Transport data stream error: $error');
+        _handleDisconnect('Transport data stream failed');
+      },
+      onDone: () => _handleDisconnect('Transport data stream closed'),
+    );
 
     // If the transport is already connected, trigger connected handling
     if (_transport!.state == TransportState.connected) {
@@ -4588,6 +4605,13 @@ class Radio implements FirmwareRadio {
   }
 
   void dispose() {
+    // Stop callbacks before _handleDisconnect() asks the transport to close;
+    // otherwise a final state/data event can re-enter a partially disposed
+    // Radio instance.
+    unawaited(_transportStateSub?.cancel() ?? Future<void>.value());
+    unawaited(_transportDataSub?.cancel() ?? Future<void>.value());
+    _transportStateSub = null;
+    _transportDataSub = null;
     _handleDisconnect('Disposing radio');
     _vmEventController.close();
     _broker.dispose();
