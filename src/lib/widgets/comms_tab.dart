@@ -1070,6 +1070,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _updatePttMic();
     }
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -1080,6 +1081,7 @@ class _CommsTabState extends State<CommsTab>
         Map<String, dynamic>.from(data),
       );
     });
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -1336,6 +1338,7 @@ class _CommsTabState extends State<CommsTab>
             prevAudioRelay != _audioRelayEnabled)) {
       setState(() {});
     }
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -1452,6 +1455,7 @@ class _CommsTabState extends State<CommsTab>
     final int v = data is int ? data : int.tryParse('$data') ?? 1;
     setState(() => _allowTransmit = v != 0);
     _updatePttMic();
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -2380,6 +2384,22 @@ class _CommsTabState extends State<CommsTab>
     if (_pttForwarding) return 'Finishing the previous transmission…';
     if (_isTransmitting) return 'Finish the current audio transmission first.';
     return 'Hold to talk.';
+  }
+
+  void _abortModernPttIfUnavailable() {
+    if (!widget.pttServiceOnly) return;
+    final blocked = !_allowTransmit ||
+        !_audioEnabled ||
+        !_isCurrentRadioConnected ||
+        _isRadioLocked ||
+        _isVfoAAprs ||
+        _isVfoANoaa;
+    if (!blocked || !(_modernPttHeld || _pttActive || _pttForwarding)) {
+      return;
+    }
+    _modernPttHeld = false;
+    unawaited(_stopPttMic());
+    _publishModernPttStatus();
   }
 
   void _publishModernPttStatus() {
