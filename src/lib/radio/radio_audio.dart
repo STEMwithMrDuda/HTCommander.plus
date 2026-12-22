@@ -51,6 +51,9 @@ class RadioAudio {
 
   bool _running = false;
   bool _connecting = false;
+  bool _audioRequested = false;
+  int _startGeneration = 0;
+  Future<void> _startQueue = Future<void>.value();
   Future<void>? _stopFuture;
   bool _recording = false;
   // Transmit permission is global and fail-closed. The audio bridge is the
@@ -594,22 +597,93 @@ class RadioAudio {
   // ---------------------------------------------------------------------------
 
   /// Connect to the radio's audio RFCOMM channel and begin receiving audio.
-  Future<void> start() async {
-    // A disconnect callback and service disposal can both request stop(). Do
-    // not begin a new audio session until the previous teardown has finished.
+  /// Starts one serialized audio attempt. A stop followed quickly by a new
+  /// start queues the replacement behind the cancelled attempt, preventing an
+  /// old asynchronous setup/connect from tearing down the newer session.
+  Future<void> start() {
+    if (_audioRequested) return _startQueue;
+    _audioRequested = true;
+    final int generation = ++_startGeneration;
+    final Future<void> previous = _startQueue;
+    final Completer<void> finished = Completer<void>();
+    _startQueue = finished.future;
+
+    return () async {
+      try {
+        await previous;
+        await _startInternal(generation);
+      } finally {
+        if (!finished.isCompleted) finished.complete();
+      }
+    }();
+  }
+
+  bool _isStartCurrent(int generation) =>
+      _audioRequested && generation == _startGeneration;
+
+  /// Cleans resources created by a start attempt invalidated by stop() or a
+  /// newer start request. The start queue ensures no replacement attempt owns
+  /// these resources until this cleanup has finished.
+  Future<bool> _abortStartIfStale(int generation) async {
+    if (_isStartCurrent(generation)) return false;
     final stopping = _stopFuture;
-    if (stopping != null) await stopping;
-    if (_running || _connecting) return;
-    _connecting = true;
+    if (stopping != null) {
+      try {
+        await stopping;
+      } catch (_) {}
+    }
 
     try {
+      await _audioDataSub?.cancel();
+    } catch (_) {}
+    _audioDataSub = null;
+    try {
+      await _audioConnSub?.cancel();
+    } catch (_) {}
+    _audioConnSub = null;
+    _sendToEngine(<String, Object?>{'cmd': 'stopAudio'});
+
+    // A stop may have disabled native playback while an earlier enable call
+    // was still in flight. Always send a final disable after that call returns.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      try {
+        await _configureNativePlayback(enabled: false);
+      } catch (error) {
+        _debug('Native playback cancellation error: $error');
+      }
+    }
+    _nativeRxPlayback = false;
+    try {
+      await BluetoothClassicMacOS.instance
+          .disconnectAudio(macAddress)
+          .timeout(const Duration(seconds: 7));
+    } catch (_) {}
+    await _releasePcmSound();
+    _running = false;
+    _connecting = false;
+    _dispatchAudioStateChanged(false);
+    return true;
+  }
+
+  Future<void> _startInternal(int generation) async {
+    try {
+      final stopping = _stopFuture;
+      if (stopping != null) await stopping;
+      if (!_isStartCurrent(generation) || _running || _connecting) return;
+      _connecting = true;
+
       // Open the audio playback device (root isolate) and spawn the audio
       // engine before we start pumping bytes into it.
       await _initPcmSound();
+      if (await _abortStartIfStale(generation)) return;
       await _ensureEngine();
+      if (await _abortStartIfStale(generation)) return;
       _nativeRxPlayback =
           !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
-      if (_nativeRxPlayback) await _configureNativePlayback(enabled: true);
+      if (_nativeRxPlayback) {
+        await _configureNativePlayback(enabled: true);
+      }
+      if (await _abortStartIfStale(generation)) return;
 
       // Listen for audio-channel connection events so we can react to drops.
       _audioConnSub = BluetoothClassicMacOS.instance.audioConnectionEvents
@@ -636,27 +710,8 @@ class RadioAudio {
         ok = await BluetoothClassicMacOS.instance
             .connectAudio(macAddress)
             .timeout(audioConnectTimeout);
-        if (!_connecting) {
-          if (ok) {
-            try {
-              await BluetoothClassicMacOS.instance
-                  .disconnectAudio(macAddress)
-                  .timeout(const Duration(seconds: 7));
-            } catch (_) {}
-          }
-          await _audioConnSub?.cancel();
-          _audioConnSub = null;
-          return;
-        }
+        if (await _abortStartIfStale(generation)) return;
         if (ok) break;
-
-        // Audio was disabled (stop() called) while we were connecting; abort
-        // quietly without disturbing the radio connection.
-        if (!_connecting) {
-          await _audioConnSub?.cancel();
-          _audioConnSub = null;
-          return;
-        }
 
         _debug(
           'Failed to open audio RFCOMM channel '
@@ -665,25 +720,19 @@ class RadioAudio {
 
         if (attempt < maxAudioAttempts) {
           await Future<void>.delayed(const Duration(milliseconds: 700));
-          if (!_connecting) {
-            await _audioConnSub?.cancel();
-            _audioConnSub = null;
-            return;
-          }
+          if (await _abortStartIfStale(generation)) return;
         }
       }
 
       if (!ok) {
+        _audioRequested = false;
         _connecting = false;
         await _audioConnSub?.cancel();
         _audioConnSub = null;
         _dispatchAudioStateChanged(false);
 
         // A powered-off radio keeps its control (GATT) channel up but rejects
-        // the audio RFCOMM channel. Instead of tearing down the whole
-        // connection, stay connected and defer audio until the radio reports it
-        // has powered back on, so the user can turn it on from the radio
-        // panel's power button.
+        // the audio RFCOMM channel. Defer audio until it reports power on.
         if (radio.htStatus?.isPowerOn == false) {
           _audioPendingPowerOn = true;
           _debug(
@@ -693,12 +742,9 @@ class RadioAudio {
           return;
         }
 
-        // The control channel is up but audio is unusable, leaving the radio in
-        // a half-connected state. Do a proper, full disconnect so it does not
-        // linger unusable; the BluetoothService transport watcher then tears
-        // down all connection state (maps, radio and audio) cleanly.
         _debug(
-          'Audio RFCOMM connection failed $maxAudioAttempts times; disconnecting the radio to avoid a partial connection.',
+          'Audio RFCOMM connection failed $maxAudioAttempts times; '
+          'disconnecting the radio to avoid a partial connection.',
         );
         radio.disconnect('Audio RFCOMM channel failed to open');
         return;
@@ -731,6 +777,8 @@ class RadioAudio {
       _dispatchAudioStateChanged(true);
     } catch (e) {
       _debug('Audio start error: $e');
+      if (await _abortStartIfStale(generation)) return;
+      _audioRequested = false;
       _running = false;
       _connecting = false;
       try {
@@ -738,21 +786,36 @@ class RadioAudio {
             .disconnectAudio(macAddress)
             .timeout(const Duration(seconds: 7));
       } catch (_) {}
-      await _audioConnSub?.cancel();
+      try {
+        await _audioConnSub?.cancel();
+      } catch (_) {}
       _audioConnSub = null;
-      if (_nativeRxPlayback) {
-        _syncNativePlayback();
-        _nativeRxPlayback = false;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        try {
+          await _configureNativePlayback(enabled: false);
+        } catch (_) {}
       }
+      _nativeRxPlayback = false;
+      await _releasePcmSound();
       _dispatchAudioStateChanged(false);
     }
   }
 
   /// Stop receiving audio and release the audio RFCOMM channel.
   Future<void> stop() {
+    _audioRequested = false;
+    _audioPendingPowerOn = false;
+    ++_startGeneration;
     final existing = _stopFuture;
     if (existing != null) return existing;
-    if (!_running && !_connecting) return Future<void>.value();
+    if (!_running &&
+        !_connecting &&
+        !_pcmSoundReady &&
+        !_nativeRxPlayback &&
+        _audioDataSub == null &&
+        _audioConnSub == null) {
+      return Future<void>.value();
+    }
 
     late final Future<void> stopping;
     stopping = _stopInternal().whenComplete(() {
@@ -800,6 +863,10 @@ class RadioAudio {
   /// Dispose all resources.
   Future<void> dispose() async {
     await stop();
+    // A start can still be unwinding an async setup call after stop() has
+    // completed. Wait for its generation-guarded cleanup before disposing the
+    // engine and broker it may still reference.
+    await _startQueue;
     _recording = false;
     // Tell the engine to release its resources and exit, then tear down the
     // isolate plumbing.

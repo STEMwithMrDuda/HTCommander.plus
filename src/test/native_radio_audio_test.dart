@@ -22,6 +22,87 @@ class _ListeningRadio extends Radio {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('stop during PCM setup cannot resurrect the audio session', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final setupStarted = Completer<void>();
+    final allowSetup = Completer<void>();
+    final released = Completer<void>();
+    var connectAttempts = 0;
+
+    for (final name in [
+      'com.htcommander/bluetooth_classic_data',
+      'com.htcommander/bluetooth_classic_audio',
+      'com.htcommander/pcm_player_feed',
+    ]) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(name),
+        (_) async => null,
+      );
+    }
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.htcommander/bluetooth_classic'),
+      (call) async {
+        switch (call.method) {
+          case 'disconnectAudio':
+            return true;
+          case 'connectAudio':
+            connectAttempts++;
+            return true;
+          case 'configureNativeAudioPlayback':
+            return true;
+          case 'getNativeAudioPlaybackStats':
+            return <String, Object>{'droppedSamples': 0, 'decodeErrors': 0};
+          default:
+            throw StateError('Unexpected Bluetooth method ${call.method}');
+        }
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.htcommander/pcm_player'),
+      (call) async {
+        switch (call.method) {
+          case 'setup':
+            if (!setupStarted.isCompleted) setupStarted.complete();
+            await allowSetup.future;
+            return true;
+          case 'release':
+            if (!released.isCompleted) released.complete();
+            return null;
+          default:
+            return true;
+        }
+      },
+    );
+
+    final radio = _ListeningRadio();
+    final broker = DataBrokerClient();
+    final audio = RadioAudio(
+      radio: radio,
+      deviceId: radio.deviceId,
+      macAddress: radio.macAddress,
+    );
+    addTearDown(() async {
+      await audio.dispose();
+      radio.dispose();
+      broker.dispose();
+      DataBroker.clearDevice(radio.deviceId);
+      PcmPlayer.playbackTap = null;
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    final starting = audio.start();
+    await setupStarted.future.timeout(const Duration(seconds: 5));
+    await audio.stop();
+    allowSetup.complete();
+    await starting.timeout(const Duration(seconds: 10));
+
+    await released.future.timeout(const Duration(seconds: 5));
+    expect(audio.isAudioEnabled, isFalse);
+    expect(connectAttempts, 0);
+  });
+
   test(
     'Windows native RX mirrors PCM without feeding the speaker twice',
     () async {
