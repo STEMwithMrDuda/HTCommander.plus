@@ -962,12 +962,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### Follow-up lock-surface review — adjacent radio controls (2026-12-21)
 
 - The WriteChannel bypass has been guarded, but a first-pass scan of the other event handlers found adjacent operations that deserve explicit policy review before calling lock enforcement complete:
-  - FM broadcast mode/frequency/seek events do not check _lockState.
-  - SetBssSettings does not check _lockState.
-  - SetRadioPower is not lock-gated; this may be intentional so the operator can always power down, and should not be blocked without a clear product rule.
+  - FM broadcast mode/frequency/seek and SetBssSettings were subsequently guarded while a radio operation lock is active, with a regression test covering rejection and post-unlock operation. This is an inherited upstream lock-bypass defect fixed in Plus; validation remains pending.
+  - SetRadioPower remains intentionally available during a lock so the operator can always power the radio down; power-off safety should take precedence over the operation lock.
   - SendRawCommand deliberately forwards raw framed commands and can bypass high-level lock checks. It is used by the hosted web/diagnostic bridge, so any restriction must preserve legitimate firmware and diagnostic workflows.
 - VFO switching itself is already guarded inside switchVfo / selectVfo; the event handler delegates to those methods. ChannelChangeVfoA/B, SetRegionName, and SetAprsPath also already have lock checks.
-- **Status:** unresolved review items, not confirmed defects. Determine whether FM/BSS changes can disrupt an active APRS/Winlink/satellite lock, identify all raw-command producers, and add narrowly scoped policy/tests only where behavior is demonstrably unsafe.
+- **Status:** FM/BSS lock enforcement implemented with tests; validation pending. Raw-command forwarding remains an unresolved policy review because it supports hosted/diagnostic workflows. Audit every raw-command producer and constrain only unsafe high-level entry points without breaking legitimate firmware and diagnostics.
 
 
 ### Credential inventory update — EchoLink password source identified (2026-12-21)
@@ -1019,3 +1018,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - The failed full-suite run exposed a test-fixture mismatch caused by the intentional fail-closed `AllowTransmit` default: several widget tests expected an active message composer without explicitly granting transmit permission. APRS composer visibility is correctly gated by that permission. Updated the APRS/Comms widget test setup in `chat_retention_test.dart`, `message_composer_layout_test.dart`, `winlink_aprs_test.dart`, and the OTA conversation group to opt in explicitly; tests that exercise the disabled state still set permission to 0.
 - The existing APRS-on-B queue test used status frames ending in `B5EB` / `85EB`, which decode as channel A (14), despite asserting channel B (15). Corrected the B-receive and B-idle fixtures to the established B-channel frames `B4FB` / `84FB`, consistent with `radio_dual_watch_test.dart`. This was a test-fixture defect, not a radio runtime regression.
 - The first failed run had 30 test failures, including unrelated widget tests and the bad B-channel fixture. Static analysis passed. A new full CI run is in progress for the explicit-permission test setup and corrected frame fixtures; do not close any validation gate until it finishes.
+
+
+### Radio lock-surface follow-up — FM and BSS controls (2026-12-22)
+
+- Added lock checks to FM broadcast mode, frequency, seek-up, seek-down, and BSS settings broker handlers. These are configuration/control mutations that can interrupt or alter the radio operation protected by an APRS/Winlink/satellite lock.
+- Added regression coverage verifying all five operations produce no transport writes while locked and that FM mode plus BSS writes work again after unlock. `SetRadioPower` remains intentionally exempt so the operator can always power down; status queries remain allowed.
+- This is an inherited upstream defect fixed in Plus. Keep validation pending until CI completes.
