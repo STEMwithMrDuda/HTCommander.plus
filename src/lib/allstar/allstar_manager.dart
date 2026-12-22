@@ -512,6 +512,7 @@ class AllStarManager {
         // account revocation, or a newer online intent. Do not reopen or place
         // a call after that newer user/system decision has won.
         if (intent != _onlineIntentGeneration ||
+            connectIntent != _connectIntentGeneration ||
             !identical(_client, client)) {
           return;
         }
