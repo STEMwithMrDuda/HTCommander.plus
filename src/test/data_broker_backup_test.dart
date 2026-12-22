@@ -1,0 +1,104 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:htcommander/services/data_broker.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+  late Directory supportDirectory;
+
+  setUp(() async {
+    supportDirectory = await Directory.systemTemp.createTemp(
+      'htcommander-data-broker-backup-',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProvider, (call) async {
+          if (call.method == 'getApplicationSupportDirectory') {
+            return supportDirectory.path;
+          }
+          throw MissingPluginException('Unexpected path provider call: ${call.method}');
+        });
+  });
+
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProvider, null);
+    if (await supportDirectory.exists()) {
+      await supportDirectory.delete(recursive: true);
+    }
+  });
+
+  File get backup => File(
+    '${supportDirectory.path}${Platform.pathSeparator}shared_preferences.backup.json',
+  );
+
+  test('scrubs AllStar secrets while preserving node metadata and other settings', () async {
+    final nodeList = [
+      {
+        'Name': 'Local node',
+        'Host': 'radio.example.net',
+        'NodeNumber': '12345',
+        'Secret': 'private-iax-secret',
+        'secret': 'legacy-lowercase-secret',
+      },
+      'legacy non-map entry',
+    ];
+    const unrelated = '~~JSON:String:"keep-this-value"';
+    await backup.writeAsString(
+      jsonEncode({
+        'databroker_AllStarNodes':
+            '~~JSON:List<Map<String,dynamic>>:${jsonEncode(nodeList)}',
+        'databroker_Unrelated': unrelated,
+      }),
+    );
+
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
+
+    final result = jsonDecode(await backup.readAsString()) as Map;
+    final encodedNodes = result['databroker_AllStarNodes'] as String;
+    final nodes = jsonDecode(
+      encodedNodes.substring(encodedNodes.indexOf(':', 7) + 1),
+    ) as List;
+    expect(nodes, [
+      {
+        'Name': 'Local node',
+        'Host': 'radio.example.net',
+        'NodeNumber': '12345',
+      },
+      'legacy non-map entry',
+    ]);
+    expect(result['databroker_Unrelated'], unrelated);
+    expect(await backup.exists(), isTrue);
+  });
+
+  test('removes stale rollback copies without restoring old plaintext secrets', () async {
+    await backup.writeAsString(
+      jsonEncode({
+        'databroker_AllStarNodes':
+            '~~JSON:List<Map<String,dynamic>>:[{"Name":"Safe node"}]',
+      }),
+    );
+    final rollback = File('${backup.path}.previous');
+    await rollback.writeAsString(
+      jsonEncode({
+        'databroker_AllStarNodes':
+            '~~JSON:List<Map<String,dynamic>>:[{"Name":"Old node","Secret":"plaintext"}]',
+      }),
+    );
+
+    // No node mutation is needed: backup recovery must still retire the stale
+    // rollback copy using the current, valid backup contents.
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
+
+    expect(await rollback.exists(), isFalse);
+    final result = jsonDecode(await backup.readAsString()) as Map;
+    expect(
+      result['databroker_AllStarNodes'],
+      '~~JSON:List<Map<String,dynamic>>:[{"Name":"Safe node"}]',
+    );
+  });
+}
