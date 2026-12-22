@@ -70,6 +70,10 @@ class AllStarNodeSecretStore {
     final SecretStoreReadResult result = await _read(name);
     if (!result.succeeded) return null;
     if (result.value != null && result.value!.isNotEmpty) {
+      // A previous V1-key deletion may have failed after the V2 credential
+      // was safely written. Retry cleanup whenever the authoritative V2 value
+      // is read so obsolete encrypted copies do not persist indefinitely.
+      await _removeLegacyCredential(node);
       return node.copyWith(iaxSecret: result.value!);
     }
 

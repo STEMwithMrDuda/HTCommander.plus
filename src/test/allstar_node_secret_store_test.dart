@@ -152,6 +152,35 @@ void main() {
     expect(values.length, 1);
   });
 
+  test('retries legacy secure-key cleanup after V2 credential is present', () async {
+    final legacyName =
+        'AllStarNodeIaxSecret_${base64Url.encode(utf8.encode('Test repeater|radio.example.net|12345'))}';
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    await store.save(node());
+    values[legacyName] = 'obsolete-legacy-secret';
+    final sanitized = AllStarNode.fromMap(node(secret: '').toMap());
+    final hydrated = await store.migrateAndHydrate(sanitized);
+
+    expect(hydrated?.iaxSecret, 'test-secret');
+    expect(values.containsKey(legacyName), isFalse);
+    expect(values.length, 1);
+  });
+
   test('display-name changes retain the same secure credential identity', () async {
     final values = <String, String>{};
     final store = AllStarNodeSecretStore(
