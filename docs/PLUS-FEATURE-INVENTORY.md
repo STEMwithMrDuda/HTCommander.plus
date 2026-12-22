@@ -1302,3 +1302,5 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - **EMAIL-2 routing correction:** the Plus email composer now explicitly selects Internet/APRS-IS delivery instead of Automatic. Automatic can resolve to RF + Internet when a radio is connected, but EMAIL-2 is an APRS-IS gateway service; sending that command over RF is not the intended transport. Added a bundled-HTML regression assertion. Source/test commits: `a5b65c446a9b9fcee03f7dcb502f5e92cac6bddf` and `327d168505695f45a585c811872b5c773ba29af6`. CI for this later change is pending.
+
+- Added explicit regression checks that PTT still stops on both pointer cancellation and lost pointer capture. Latest source/test commit: `bc60f4e03553c9924e29b11ec1a697e4fb6b18f9`. The earlier CI pair for `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f` was cancelled by subsequent pushes before completion; the later source/test commits have not yet produced a completed run. Keep validation open.
