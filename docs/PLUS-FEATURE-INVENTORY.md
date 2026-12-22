@@ -1025,3 +1025,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added lock checks to FM broadcast mode, frequency, seek-up, seek-down, and BSS settings broker handlers. These are configuration/control mutations that can interrupt or alter the radio operation protected by an APRS/Winlink/satellite lock.
 - Added regression coverage verifying all five operations produce no transport writes while locked and that FM mode plus BSS writes work again after unlock. `SetRadioPower` remains intentionally exempt so the operator can always power down; status queries remain allowed.
 - This is an inherited upstream defect fixed in Plus. Keep validation pending until CI completes.
+
+
+### Raw GATT bridge safety enforcement (2026-12-22)
+
+- **Severity: High / P1; inherited upstream/common integration gap.** The hosted WebSocket bridge accepts authenticated raw GATT command frames and dispatches them as `SendRawCommand`. The host handler already blocked raw `HT_SEND_DATA` when `AllowTransmit` was disabled, but the central `Radio` raw-command handler previously forwarded every valid frame without independently checking permission or the active operation lock. This meant other broker producers could bypass the host-side TX gate, and raw write commands could bypass channel/configuration locks.
+- Added defense in depth in `Radio`: raw `HT_SEND_DATA` is rejected unless the shared fail-closed transmit permission is enabled; while a radio lock is active, only an explicit allowlist of basic read-only commands may pass. Mutating, unknown, and extended commands are rejected during the lock. Read-only status and configuration queries remain available.
+- Added regression coverage for raw data transmission denied/allowed by permission, status reads allowed during a lock, and raw settings writes blocked during a lock.
+- **Validation pending:** verify the allowlist against actual web bridge traffic and the radio firmware's command behavior, then require CI and hosted-WebSocket regression tests. This guard intentionally favors fail-closed behavior for unknown commands during an active lock.
