@@ -271,6 +271,11 @@ class BluetoothService {
       friendlyName,
     );
     if (_disposed || generation != _lifecycleGeneration) return null;
+    if (deviceId != null &&
+        (!_connectedRadios.containsKey(deviceId) ||
+            _disconnectingDeviceIds.contains(deviceId))) {
+      return null;
+    }
     if (deviceId != null) {
       // Remember this radio so it can be auto-reconnected on the next launch.
       _rememberConnectedRadio(macAddress);
@@ -308,7 +313,9 @@ class BluetoothService {
     if (_disposed || generation != _lifecycleGeneration) {
       throw StateError('Bluetooth service was disposed during connection');
     }
-    if (deviceId == null) {
+    if (deviceId == null ||
+        !_connectedRadios.containsKey(deviceId) ||
+        _disconnectingDeviceIds.contains(deviceId)) {
       throw StateError(
         'Bluetooth connection to "$friendlyName" did not complete.',
       );

@@ -243,7 +243,8 @@ Future<int?> _connectToRadioClassicImpl(
     if (entry.value.toUpperCase() == macUpper) {
       final existing = service._connectedRadios[entry.key];
       if (existing?.state == TransportState.connected &&
-          service._radioInstances.containsKey(entry.key)) {
+          service._radioInstances.containsKey(entry.key) &&
+          !service._connectingClassicTokens.containsKey(entry.key)) {
         return entry.key;
       }
       // Do not report a device ID for an attempt that is still connecting or
@@ -467,13 +468,13 @@ Future<int?> _connectToRadioBleImpl(
   if (service._disposed) return null;
   final int generation = service._lifecycleGeneration;
   final macUpper = macAddress.toUpperCase();
+  for (final entry in service._connectingRadioAddresses.entries) {
+    if (entry.value.toUpperCase() == macUpper) return null;
+  }
   for (final entry in service._connectedRadios.entries) {
     if (entry.value.connectedDevice?.id.toUpperCase() == macUpper) {
       return entry.key;
     }
-  }
-  for (final entry in service._connectingRadioAddresses.entries) {
-    if (entry.value.toUpperCase() == macUpper) return null;
   }
 
   final deviceId = service._getNextDeviceId();
