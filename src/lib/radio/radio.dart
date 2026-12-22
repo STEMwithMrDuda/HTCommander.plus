@@ -3461,10 +3461,12 @@ class Radio implements FirmwareRadio {
     final group = (data[0] << 8) | data[1];
     final command = (data[2] << 8) | data[3];
     if (group == RadioCommandGroup.basic.value &&
-        command == RadioBasicCommand.htSendData.value &&
+        (command == RadioBasicCommand.htSendData.value ||
+            command == RadioBasicCommand.doProgFunc.value) &&
         !_allowTransmit) {
       _broker.logInfo(
-        '[Radio $deviceId] Rejected raw HT_SEND_DATA: transmit permission is disabled',
+        '[Radio $deviceId] Rejected raw transmit-capable command: '
+        'transmit permission is disabled',
       );
       return;
     }
