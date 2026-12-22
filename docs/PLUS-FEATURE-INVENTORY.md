@@ -1030,7 +1030,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### Raw GATT bridge safety enforcement (2026-12-22)
 
 - **Severity: High / P1; inherited upstream/common integration gap.** The hosted WebSocket bridge accepts authenticated raw GATT command frames and dispatches them as `SendRawCommand`. The host handler already blocked raw `HT_SEND_DATA` when `AllowTransmit` was disabled, but the central `Radio` raw-command handler previously forwarded every valid frame without independently checking permission or the active operation lock. This meant other broker producers could bypass the host-side TX gate, and raw write commands could bypass channel/configuration locks.
-- Added defense in depth in `Radio`: raw `HT_SEND_DATA` is rejected unless the shared fail-closed transmit permission is enabled; while a radio lock is active, only an explicit allowlist of basic read-only commands may pass. Mutating, unknown, and extended commands are rejected during the lock. Read-only status and configuration queries remain available.
+- Added defense in depth in `Radio`: raw `HT_SEND_DATA` and `DO_PROG_FUNC` (which can trigger a programmable PTT action) are rejected unless the shared fail-closed transmit permission is enabled; while a radio lock is active, only an explicit allowlist of basic read-only commands may pass. Mutating, unknown, and extended commands are rejected during the lock. Read-only status and configuration queries remain available.
 - Added regression coverage for raw data transmission denied/allowed by permission, status reads allowed during a lock, and raw settings writes blocked during a lock.
 - **Validation pending:** verify the allowlist against actual web bridge traffic and the radio firmware's command behavior, then require CI and hosted-WebSocket regression tests. This guard intentionally favors fail-closed behavior for unknown commands during an active lock.
 
@@ -1041,3 +1041,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Hosted web mode continues forwarding device-0 secret settings to the desktop host; this change affects standalone web/other unsupported secure-store use.
 - Existing legacy plaintext values already present in browser preferences are not automatically deleted by this change. A user-visible migration/cleanup policy remains open; do not claim old browser copies are erased.
 - **Validation pending:** add a web-targeted test proving secrets are not read or written through SharedPreferences, and verify hosted-web forwarding still works.
+
+
+### Raw programmable-function PTT follow-up (2026-12-22)
+
+- Extended the central raw-command transmit gate to include `DO_PROG_FUNC` in addition to `HT_SEND_DATA`. `DO_PROG_FUNC` can invoke the radio's programmable main-PTT action, so guarding only data packets would leave a voice-PTT transmit bypass.
+- Added a regression assertion that raw `DO_PROG_FUNC` is rejected while transmit permission is disabled. CI validation pending.
