@@ -15,6 +15,10 @@ void main() {
     expect(html, contains('<section class="page active" id="page-home">'));
     expect(html, contains('<section class="page" id="page-radio">'));
     expect(html, contains('window.veroApplyNativeState=function(s)'));
+    expect(html, contains('window.__veroPendingDiagnostics'));
+    expect(html, contains('window.__veroFlushDiagnostics'));
+    expect(html, contains("action:'webviewDiagnostic'"));
+    expect(html, contains("window.addEventListener('unhandledrejection'"));
     expect(html, contains("data-page=\"radio\""));
   });
 
