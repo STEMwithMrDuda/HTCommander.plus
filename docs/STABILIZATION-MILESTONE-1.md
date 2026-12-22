@@ -333,3 +333,11 @@ The user reviewed the installed Plus build and requested the following product/U
 - The composer explains that this is an interactive APRS-IS gateway service, not direct SMTP or an automatic email client. Service availability and third-party traffic rules apply. Official protocol/service reference: https://www.aprs-is.net/email.aspx
 - Commits: `350b35b4e94d27964033685833fb1f15bcadb606`, `5e745870c8e560c739dd1b39353666d48e56199d`, `69d673152cc3a2ec83b071f0a70df7445045da09`.
 - Latest source commit for this batch is `69d673152cc3a2ec83b071f0a70df7445045da09`; verify CI against this exact SHA.
+
+
+### Consolidated verification checkpoint — 2026-12-22 11:17 CST
+- Current feature branch includes all changes through source commit `69d673152cc3a2ec83b071f0a70df7445045da09`; the latest branch HEAD at the time of this note is a documentation-only follow-up.
+- Latest source changes in this batch: guided EMAIL-2 APRS email composer, native Winlink Mail launcher, global WebView bridge sender exposure, APRS compose handoff callback, SSTV naming/Comms handoff corrections, and radio-memory save guard.
+- Static review verified the HTML bridge action names against Flutter handlers and reviewed the email composer handoff against the existing APRS Messenger parser. This is source inspection, not a substitute for device testing.
+- Flutter CI run [51119644361](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51119644361) and Android debug APK run [51119644446](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51119644446) both target source SHA `69d673152cc3a2ec83b071f0a70df7445045da09`. Both were still in progress at the time of this checkpoint; do not mark the source as CI-verified or distribute an APK until the Android workflow completes successfully.
+- Older per-change entries above are historical notes; their statements that a particular commit was the "latest" are superseded by this checkpoint.
