@@ -73,6 +73,9 @@ class AllStarManager {
   Future<void>? _clientOpenFuture;
   Future<void>? _clientCloseFuture;
   int _onlineIntentGeneration = 0;
+  // Separately invalidates node-selection work when the user disconnects or
+  // starts another connection while secure credential hydration is pending.
+  int _connectIntentGeneration = 0;
   bool _reconciling = false;
   bool _reconcileRequested = false;
 
@@ -298,6 +301,7 @@ class AllStarManager {
 
   Future<void> _maybeAutoReconnect() async {
     final int intent = _onlineIntentGeneration;
+    final int connectIntent = _connectIntentGeneration;
     final bool wasOnline =
         _broker.getValue<bool>(0, allStarWasOnlineKey, false) ?? false;
     if (!wasOnline) return;
@@ -306,6 +310,7 @@ class AllStarManager {
     try {
       await _ensureClientOpen(client);
       if (intent != _onlineIntentGeneration ||
+          connectIntent != _connectIntentGeneration ||
           !identical(_client, client) ||
           !_opened) {
         return;
@@ -330,6 +335,7 @@ class AllStarManager {
           );
         }
         if (intent != _onlineIntentGeneration ||
+            connectIntent != _connectIntentGeneration ||
             !identical(_client, client) ||
             !_opened) {
           return;
@@ -348,6 +354,7 @@ class AllStarManager {
 
   Future<void> _closeClient() async {
     _onlineIntentGeneration++;
+    _connectIntentGeneration++;
     final AllStarClient? client = _client;
     _client = null;
     _opened = false;
@@ -390,6 +397,7 @@ class AllStarManager {
         // Authorization or a newer online/offline command may arrive while
         // portal authentication is in flight.
         if (intent != _onlineIntentGeneration ||
+            connectIntent != _connectIntentGeneration ||
             !identical(_client, client)) {
           return;
         }
@@ -457,6 +465,7 @@ class AllStarManager {
 
   void _onGoOffline(int deviceId, String name, Object? data) {
     _onlineIntentGeneration++;
+    _connectIntentGeneration++;
     final AllStarClient? client = _client;
     if (client == null) return;
     _broker.dispatch(
@@ -484,6 +493,7 @@ class AllStarManager {
     final AllStarClient? client = _client;
     if (client == null || data is! Map) return;
     final int intent = _onlineIntentGeneration;
+    final int connectIntent = ++_connectIntentGeneration;
     final AllStarNode requestedNode = AllStarNode.fromMap(data);
     if (requestedNode.effectiveHost.isEmpty || requestedNode.nodeNumber.isEmpty) {
       _broker.logError('[AllStar] Cannot connect: node missing host/number');
@@ -508,6 +518,7 @@ class AllStarManager {
         }
         await _ensureClientOpen(client);
         if (intent != _onlineIntentGeneration ||
+            connectIntent != _connectIntentGeneration ||
             !identical(_client, client) ||
             !_opened) {
           return;
@@ -525,6 +536,7 @@ class AllStarManager {
   }
 
   void _onDisconnect(int deviceId, String name, Object? data) {
+    _connectIntentGeneration++;
     _client?.disconnect();
   }
 
