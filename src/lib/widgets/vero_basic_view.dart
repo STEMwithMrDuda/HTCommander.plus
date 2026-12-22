@@ -114,7 +114,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         })
         ..setNavigationDelegate(NavigationDelegate(
           onPageFinished: (_) {
-            _pageReady = true;
+            if (mounted) {
+              setState(() => _pageReady = true);
+            } else {
+              _pageReady = true;
+            }
             _publishState();
             // Verify that Android actually mounted the bundled document. A
             // successful navigation callback alone does not prove that the
@@ -170,10 +174,21 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   Future<void> _loadPage() async {
+    if (mounted) {
+      setState(() {
+        _pageReady = false;
+        _error = null;
+      });
+    }
     try {
       await _controller?.loadFlutterAsset('assets/vero/vero-basic-radio.html');
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) {
+        setState(() {
+          _pageReady = false;
+          _error = e.toString();
+        });
+      }
     }
   }
 
@@ -2074,7 +2089,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           const SizedBox(height: 12),
           const Text('The Plus interface is currently supported on Android, iOS and macOS. Use Classic on this platform.', textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: widget.onClassic, child: const Text('Open Classic interface')),
+          OutlinedButton(
+            onPressed: _loadPage,
+            child: const Text('Retry Plus interface'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: widget.onClassic,
+            child: const Text('Open Classic interface'),
+          ),
         ]),
       ));
     }
@@ -2108,6 +2131,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         // paths can allocate the platform surface but fail to paint it when
         // stacked with offstage Flutter children, producing a blank Plus page.
         child: Column(children: [
+          if (!_pageReady) const LinearProgressIndicator(minHeight: 2),
           Expanded(child: _buildWebViewWidget()),
           // Keep the existing APRS decoder/message tracker alive while Plus
           // is visible. It publishes decoded live activity for the Plus screen,
