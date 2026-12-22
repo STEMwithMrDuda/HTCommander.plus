@@ -232,8 +232,13 @@ class AllStarClient {
         c.disconnect();
       }
       _closingCalls.clear();
-      await _rxSub?.cancel();
-      _rxSub = null;
+      try {
+        await _rxSub?.cancel();
+      } catch (error) {
+        _onDiagnostic?.call('AllStar receive subscription cleanup failed: $error');
+      } finally {
+        _rxSub = null;
+      }
       _opened = false;
       _setState(AllStarClientState.offline);
       await network.close();
