@@ -1529,9 +1529,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return '';
     }
 
-    if (!_isDualChannel) return '';
-
     final idxB = _currentSettings?.channelB ?? -1;
+    if (!_isDualChannel && idxB == (_currentSettings?.channelA ?? -1)) {
+      return '';
+    }
     if (_isVfoSlot(idxB)) return _vfoSlotCaption(idxB);
     final ch = _channelB;
     if (ch == null) return '';
@@ -3553,9 +3554,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo2Freq,
-                style: TextStyle(color: _vfo2Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _isVfo2Active && !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                        vfoIndex: 2,
+                      )
+                    : null,
+                child: Text(
+                  _vfo2Freq,
+                  style: TextStyle(color: _vfo2Color, fontSize: 10),
+                ),
               ),
             ),
             _buildVfoPowerControl(2),
