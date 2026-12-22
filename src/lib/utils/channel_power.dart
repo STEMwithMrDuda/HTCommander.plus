@@ -15,8 +15,17 @@ String channelPowerLabel(RadioChannelInfo channel) {
 /// Advances High → Medium → Low → High using the channel's native power flags.
 ///
 /// Channels with fixed transmit power are returned unchanged.
-RadioChannelInfo cycleChannelPower(RadioChannelInfo channel) {
+RadioChannelInfo cycleChannelPower(
+  RadioChannelInfo channel, {
+  bool supportsMediumPower = true,
+}) {
   if (channel.fixedTxPower) return channel;
+  if (!supportsMediumPower) {
+    return channel.copyWith(
+      txAtMaxPower: !channel.txAtMaxPower,
+      txAtMedPower: false,
+    );
+  }
   if (channel.txAtMaxPower) {
     return channel.copyWith(txAtMaxPower: false, txAtMedPower: true);
   }
