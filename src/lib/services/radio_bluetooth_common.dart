@@ -318,6 +318,9 @@ Future<int?> _connectToRadioClassicImpl(
     }
 
     if (!success) {
+      // Transfer ownership out of the service map before awaiting native
+      // teardown so a concurrent user disconnect cannot race this cleanup.
+      service._connectingClassicTransports.remove(deviceId);
       service._classicConnections.remove(deviceId);
       await transport.dispose();
       service._broker.dispatch(
@@ -434,23 +437,27 @@ Future<int?> _connectToRadioClassicImpl(
       '[BT-Classic] Classic connect flow threw for $macAddress: $e',
     );
 
-    // A failure after RFCOMM connects (including a disconnect during the
-    // radio handshake) must unwind every service-owned resource. Previously
-    // this catch returned null while leaving the radio/transport maps populated,
-    // which made the next connection attempt return a stale device ID.
+    // Detach every resource synchronously before the first await. This makes
+    // cleanup ownership unambiguous if a user disconnect arrives while native
+    // teardown is still pending.
     final radioAudio = service._radioAudioInstances.remove(deviceId);
+    final radio = service._radioInstances.remove(deviceId);
+    final watcher = service._transportSubs.remove(deviceId);
+    final connectedTransport = service._connectedRadios.remove(deviceId);
+    service._connectingClassicTransports.remove(deviceId);
+    service._classicConnections.remove(deviceId);
+
     if (radioAudio != null) {
       await radioAudio.dispose();
     }
-    service._radioInstances.remove(deviceId)?.dispose();
-    await service._transportSubs.remove(deviceId)?.cancel();
-    service._connectedRadios.remove(deviceId);
-    service._classicConnections.remove(deviceId);
-    if (transport != null) {
+    radio?.dispose();
+    await watcher?.cancel();
+    final failedTransport = connectedTransport ?? transport;
+    if (failedTransport != null) {
       try {
-        await transport.disconnect();
+        await failedTransport.disconnect();
       } catch (_) {}
-      await transport.dispose();
+      await failedTransport.dispose();
     }
     service._broker.dispatch(
       deviceId: deviceId,
