@@ -12,6 +12,7 @@ import '../radio/ax25_address.dart';
 import '../radio/ax25_packet.dart';
 import '../radio/radio.dart';
 import '../radio/tnc_data_fragment.dart';
+import '../radio/transmit_permission.dart';
 import '../utils/modem_setting.dart';
 import '../services/data_broker.dart';
 import '../services/data_broker_client.dart';
