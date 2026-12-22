@@ -1947,7 +1947,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       return;
     }
     final channel = channels[settings.channelB];
-    if (channel.name != 'APRS') {
+    if (channel.name.trim().toUpperCase() != 'APRS') {
       _showMessage('Channel B is not assigned to APRS. Load the APRS channel into B first.');
       return;
     }

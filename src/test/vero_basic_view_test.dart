@@ -38,6 +38,10 @@ void main() {
     final nativeView = await File('lib/widgets/vero_basic_view.dart').readAsString();
     expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
     expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
+    expect(
+      nativeView,
+      contains("channel.name.trim().toUpperCase() != 'APRS'"),
+    );
   });
 
   testWidgets('Plus requests cached APRS history without a connected radio', (

@@ -103,4 +103,13 @@ void main() {
       '~~JSON:List<Map<String,dynamic>>:[{"Name":"Safe node"}]',
     );
   });
+
+  test('retains a malformed backup when it cannot be safely scrubbed', () async {
+    const malformed = '{"databroker_AllStarNodes":';
+    await backupFile().writeAsString(malformed);
+
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({'AllStarNodes'});
+
+    expect(await backupFile().readAsString(), malformed);
+  });
 }

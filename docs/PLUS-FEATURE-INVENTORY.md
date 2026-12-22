@@ -4,7 +4,8 @@
 **Purpose:** This is the canonical running record of the Plus interface's agreed product direction, requested features, implementation status, and safety/compatibility constraints. Update this file whenever a feature is agreed, materially changed, implemented, deferred, or explicitly rejected.
 
 **Last updated:** 2026-12-22  
-**Development branch:** `feature/vero-basic-interface`  
+**Active development branch:** `automation/autonomous-development`  
+**Preserved starting branch:** `feature/vero-basic-interface`  
 **Scope:** HTCommander.plus only. APRSdroid modernization is a separate project.
 
 ## Status key
@@ -740,7 +741,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### 4.11 APRS-on-B frequency editing implementation (2026-12-21)
 - **Implemented (source-level):** APRS B frequency keypad entry and tuning-step controls dispatch a dedicated Plus bridge action only while the actual B memory slot is named `APRS`.
-- **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/fixed-frequency/locked cases, and writes both RX and TX frequency on that APRS channel. It does not call the general-purpose `VfoTune` free-tune path or replace the APRS memory with a hidden VFO slot.
+- **Implemented (source-level):** The native handler resolves `Settings.channelB` to the channel-list record, rejects non-APRS/locked cases, and writes both RX and TX frequency on that APRS channel. It does not block editing because the channel's `fixedFreq` metadata bit is set. It does not call the general-purpose `VfoTune` free-tune path or replace the APRS memory with a hidden VFO slot.
 - **Implemented (source-level):** The displayed frequency remains radio-state driven; the radio's existing successful `WRITE_RF_CH` acknowledgement triggers a `READ_RF_CH` refresh before the new channel record is published.
 - **Implemented (source-level):** `Radio` publishes a channel-write result correlated with the requested RX/TX values. Plus reports rejected writes, prevents duplicate pending edits, and times out if no acknowledgement arrives; unrelated writes to the same channel do not falsely confirm a frequency change.
 - **Implemented (source-level):** Frequency input is checked against the radio's reported FM TX/RX capability ranges (`FreqRanges`, capability mode 2). This is hardware capability validation only, not a legal amateur-band restriction. Missing capability data fails closed.
@@ -1221,14 +1222,14 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 ### Additional audit precision (2026-12-22)
 
-- AllStar credential migration must cover both `AllStarNodes` and `LastAllStarNode`; both currently serialize the same node secret through `AllStarNode.toMap()`. A migration that secures only the editable list would leave the auto-reconnect snapshot exposed.
-- The connection-watcher race is present in both Classic and BLE connect paths: the watcher is installed only after `await radio.connect(transport)`. Registering earlier must be paired with post-handshake ownership/state checks and deterministic unwind to avoid constructing audio for a connection already torn down.
+- AllStar credential migration covers both `AllStarNodes` and `LastAllStarNode`. `AllStarNode.toMap()` now omits the IAX secret by default; manager reads hydrate secrets from secure storage before connection and publishes only sanitized metadata.
+- The connection-watcher race is addressed in both Classic and BLE paths: watchers attach before the radio initialization handshake, and post-handshake checks verify that the transport is still connected and service-owned. Explicit disconnect also invalidates in-flight Classic/BLE setup. Broader failure-injection and physical-device validation remain open.
 
 
 ## 2026-12-22 — Bluetooth lifecycle and AllStar secret follow-up
 
 - **Bluetooth disconnect race — remediation in source, CI pending:** Classic and BLE disconnect watchers now attach before the radio initialization handshake; initialization verifies the transport is still connected and still owned by the service before proceeding. Dedicated deterministic race tests and physical-device validation remain open.
-- **AllStar per-node IAX secret — P1 open:** `AllStarNode.toMap()` serializes the shared IAX secret, and that map is persisted in both `AllStarNodes` and `LastAllStarNode`. A complete migration must securely store each node secret under a stable opaque key, migrate both legacy snapshots, hydrate before reconnect/UI use, and retain recoverable legacy data until every secure write succeeds. This needs coordinated changes to node editing, DataBroker persistence, backup scrubbing, and auto-reconnect; a partial serialization-only change would break calls or leave plaintext copies behind.
+- **AllStar per-node IAX secret — implemented at source level, CI pending:** Each node secret is stored under an opaque V3 identity hash; legacy V1/V2 and embedded secrets migrate into secure storage, tombstones prevent deleted credentials from being resurrected, and auto-reconnect/manual connect hydrate secrets before use. Node-list and last-node metadata omit secrets. DataBroker backup scrubbing removes legacy embedded secrets while retaining the original backup if a safe replacement cannot be completed. Focused secure-store and backup-scrub tests are present; do not mark the migration verified until CI completes against the latest commit.
 
 
 ## 2026-12-22 — Bluetooth failure-state cleanup
