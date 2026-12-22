@@ -21,7 +21,6 @@ void main() {
       }
     });
   });
-}
 
   group('aprsInternetTransmitAvailable', () {
     test('requires APRS-IS, transmit permission and a callsign', () {
@@ -68,3 +67,4 @@ void main() {
       );
     });
   });
+}
