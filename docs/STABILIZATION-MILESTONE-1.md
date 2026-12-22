@@ -116,3 +116,12 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 - Expanded the lock audit beyond WriteChannel: VFO switching, A/B channel switching, region rename, and APRS path writes already have lock checks. FM broadcast controls and BSS settings remain policy-review candidates; raw-command forwarding needs special care because it supports hosted/diagnostic workflows. These are documented as unresolved review items, not confirmed defects.
 - Identified EchoLinkPassword as another persisted credential that must move to secure storage. The simple-string secret candidates are now EchoLinkPassword, WinlinkPassword, AllStarWtToken, AllStarPassword, and AllStarNodePassword. The AllStarNodes embedded per-node IAX secret remains a separate typed migration.
 - Reproducible dependency resolution remains open. CI currently runs flutter pub get but does not retain the generated lockfile, and Android APK builds are opt-in manual workflow dispatches rather than part of every test run.
+
+
+## Update — 2026-12-22 (CI triage and lock hardening)
+
+- The previous full test run's widget failures were traced to the new fail-closed transmit default: tests that expected a composer had not explicitly enabled transmission. Updated those widget-test fixtures to opt in. The APRS-on-B test also had an incorrect status-frame fixture (it asserted channel 15 while supplying an A-channel frame); corrected it to the established B-channel status bytes.
+- A subsequent analyzer run caught two missing `data: null` arguments in the new FM seek regression test. Corrected them before the next validation attempt.
+- Extended lock enforcement to FM mode/frequency/seek and BSS settings. Added a central raw-GATT guard: only an explicit read-only command allowlist is accepted while a radio lock is active; raw `HT_SEND_DATA` and `DO_PROG_FUNC` are rejected unless transmit permission is enabled. Added tests for these paths.
+- Expanded secure storage coverage to EchoLink, EchoLink proxy, Winlink, and AllStar string credentials. Standalone web sessions no longer read or write allowlisted secrets through plaintext SharedPreferences; they remain in memory only. Legacy browser copies are not automatically erased, and typed `AllStarNodes` IAX secrets still need a separate migration.
+- Latest code/test validation is queued for commit `c8af51c4e5a6b3355d005af4a951e9711600f0fe` (workflow run 50932501950). Do not treat the changes as validated until analysis, the full test suite, and the Android build gate are complete.
