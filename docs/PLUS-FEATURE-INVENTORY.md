@@ -1047,3 +1047,8 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Extended the central raw-command transmit gate to include `DO_PROG_FUNC` in addition to `HT_SEND_DATA`. `DO_PROG_FUNC` can invoke the radio's programmable main-PTT action, so guarding only data packets would leave a voice-PTT transmit bypass.
 - Added a regression assertion that raw `DO_PROG_FUNC` is rejected while transmit permission is disabled. CI validation pending.
+
+
+### WXBOT test timezone determinism (2026-12-22)
+
+- The prior full-suite run also found one independent test-only timezone mismatch: the WXBOT pending-deadline test compared a UTC `DateTime` with a local-time `DateTime` created from epoch milliseconds. Updated the fixture to construct the expected timestamp with `isUtc: true`, making the assertion deterministic across runner timezones. No runtime behavior change.
