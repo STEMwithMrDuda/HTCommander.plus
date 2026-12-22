@@ -6,9 +6,12 @@ Licensed under the Apache License, Version 2.0
 import '../radio/radio_models.dart';
 
 /// Returns the radio's configured channel transmit-power level.
-String channelPowerLabel(RadioChannelInfo channel) {
+String channelPowerLabel(
+  RadioChannelInfo channel, {
+  bool supportsMediumPower = true,
+}) {
   if (channel.txAtMaxPower) return 'H';
-  if (channel.txAtMedPower) return 'M';
+  if (channel.txAtMedPower && supportsMediumPower) return 'M';
   return 'L';
 }
 
