@@ -718,7 +718,7 @@ class Radio implements FirmwareRadio {
   }
 
   void _onFmRadioSetModeEvent(int devId, String name, dynamic data) {
-    if (devId != deviceId) return;
+    if (devId != deviceId || _lockState?.isLocked == true) return;
     if (data is bool) {
       setFmRadioMode(data);
     } else if (data is int) {
@@ -727,19 +727,19 @@ class Radio implements FirmwareRadio {
   }
 
   void _onFmRadioSetFrequencyEvent(int devId, String name, dynamic data) {
-    if (devId != deviceId) return;
+    if (devId != deviceId || _lockState?.isLocked == true) return;
     if (data is int) {
       setFmRadioFrequency(data);
     }
   }
 
   void _onFmRadioSeekUpEvent(int devId, String name, dynamic data) {
-    if (devId != deviceId) return;
+    if (devId != deviceId || _lockState?.isLocked == true) return;
     fmRadioSeekUp();
   }
 
   void _onFmRadioSeekDownEvent(int devId, String name, dynamic data) {
-    if (devId != deviceId) return;
+    if (devId != deviceId || _lockState?.isLocked == true) return;
     fmRadioSeekDown();
   }
 
@@ -1113,7 +1113,7 @@ class Radio implements FirmwareRadio {
   }
 
   void _onSetBssSettingsEvent(int devId, String name, dynamic data) {
-    if (devId != deviceId) return;
+    if (devId != deviceId || _lockState?.isLocked == true) return;
     if (data is RadioBssSettings) {
       setBssSettings(data);
     }
