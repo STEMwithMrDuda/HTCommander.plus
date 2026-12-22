@@ -1077,4 +1077,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Follow-up settings/handler scan identified two more simple-string credentials: `AprsFiApiKey` (APRS.fi integration) and `homeAssistantPassword` (Home Assistant integration). Both have been added to the secure-store allowlist.
 - The current simple-string credential inventory now includes RepeaterBook, Agent API, mail server, EchoLink local/proxy, Winlink, AllStar portal/node, hosted web server, APRS.fi, and Home Assistant credentials.
-- Structured credentials remain outside the string allowlist: AllStar per-node `iaxSecret` values embedded in `AllStarNodes`, and MeshCore channel `secret` values embedded in channel records. These require typed secure-record storage/migration and compatibility tests.
+- Structured credentials remain outside the string allowlist: AllStar per-node `iaxSecret` values embedded in the persisted `AllStarNodes` record require typed secure-record storage/migration and compatibility tests. MeshCore channel secrets are held by the connected manager and are returned only through the explicit channel-details operation; the manager's persisted snapshot stores channel index/name/key/kind, not the secret. Keep that non-persistence property intact and verify it with a regression test if snapshot serialization changes.
+
+
+### MeshCore channel secret persistence verification (2026-12-22)
+
+- Inspected `MeshCoreManager` snapshot load/save and channel publishing. Persisted `MeshCoreChannels` snapshots contain only index, name, key, and kind; they do not contain the channel `secret`. The secret is returned only by an explicit `MeshCoreChannelDetails` request. Removed MeshCore from the outstanding persisted-secret migration list; keep the current non-persistence behavior as a security invariant.
