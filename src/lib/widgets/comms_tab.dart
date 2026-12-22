@@ -2351,6 +2351,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       _pttModeSupported &&
       !_isRadioLocked &&
+      !_aprsTncTransmitActive &&
       !_isVfoAAprs &&
       !_isVfoANoaa &&
       (!_isTransmitting || _pttActive || _pttForwarding);
