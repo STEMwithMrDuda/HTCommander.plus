@@ -147,3 +147,6 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 
 - **Latest validation run (`50946149361`):** dependency resolution and Flutter/Dart static analysis pass with the `file_picker 12.3.0` compatibility adapter and the updated Windows dependency line. The full Flutter test suite is currently running after correcting two test-double compatibility failures from the previous run. Android debug APK build is gated on the suite completing successfully.
+
+
+- **Validation update (2026-12-22):** run `50946149361` confirmed the two remaining test failures were caused by stale MethodChannel mocks for file selection; the 12.x federated picker calls the platform interface instead. The compatibility adapter now exposes an in-memory selection override for tests, and both the 64 KiB file-transfer test and radio-backup restore test use that seam. Latest validation run `50948996947` targets commit `5fce8d34807ee5e6187f2c785695da19f1359f96`; it is in progress. Do not mark picker migration or Android build complete until analysis, full tests, and APK artifact upload succeed.
