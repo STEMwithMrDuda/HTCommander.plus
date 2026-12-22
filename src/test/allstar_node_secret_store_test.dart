@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/allstar/allstar_node.dart';
 import 'package:htcommander/allstar/allstar_node_secret_store.dart';
@@ -100,6 +102,85 @@ void main() {
       AllStarNode.fromMap(node(secret: '').toMap()),
     );
     expect(hydrated, isNull);
+  });
+
+  test('migrates credentials from the original secure-store key', () async {
+    final legacyName = 'AllStarNodeIaxSecret_${base64Url.encode(utf8.encode('Test repeater|radio.example.net|12345'))}';
+    final values = <String, String>{legacyName: 'legacy-secure-secret'};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    final hydrated = await store.migrateAndHydrate(node(secret: ''));
+    expect(hydrated?.iaxSecret, 'legacy-secure-secret');
+    expect(values.values, contains('legacy-secure-secret'));
+    expect(values.containsKey(legacyName), isFalse);
+    expect(values.length, 1);
+  });
+
+  test('display-name changes retain the same secure credential identity', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    await store.save(node());
+    final renamed = await store.migrateAndHydrate(
+      node(secret: '').copyWith(name: 'Renamed repeater'),
+    );
+    expect(renamed?.iaxSecret, 'test-secret');
+    expect(values.length, 1);
+  });
+
+  test('connection identities that differ by port or username do not collide', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key],
+      ),
+      write: (key, value) async {
+        if (value == null || value.isEmpty) {
+          values.remove(key);
+        } else {
+          values[key] = value;
+        }
+        return true;
+      },
+    );
+
+    await store.save(node());
+    final differentPort = await store.migrateAndHydrate(
+      node(secret: '').copyWith(port: 4570),
+    );
+    final differentUser = await store.migrateAndHydrate(
+      node(secret: '').copyWith(iaxUser: 'other-client'),
+    );
+    expect(differentPort?.iaxSecret, isEmpty);
+    expect(differentUser?.iaxSecret, isEmpty);
+    expect(values.length, 1);
   });
 
   test('account authentication does not read or write an IAX secret', () async {
