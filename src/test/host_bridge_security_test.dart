@@ -7,6 +7,15 @@ void main() {
     expect(HostBridge.isSyncedSetting('webServerPassword'), isFalse);
   });
 
+  test('APRS-IS passcode is classified as a host-only credential', () {
+    expect(HostBridge.isSecretSetting('AprsIsPasscode'), isTrue);
+    expect(HostBridge.isSyncedSetting('AprsIsPasscode'), isFalse);
+    expect(
+      HostBridge.configuredCredentials({'AprsIsPasscode': '123456'}),
+      ['AprsIsPasscode'],
+    );
+  });
+
   test('saved AllStar node records with embedded IAX secrets never sync', () {
     expect(HostBridge.isSecretSetting('AllStarNodes'), isTrue);
     expect(HostBridge.isSyncedSetting('AllStarNodes'), isFalse);
