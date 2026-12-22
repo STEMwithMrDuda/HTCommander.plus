@@ -7,6 +7,51 @@ import 'package:htcommander/services/data_broker_client.dart';
 import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
+  test('Plus WebView trusts only the bundled local HTML asset', () {
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///android_asset/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isTrue,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///android_asset/flutter_assets/assets/vero/other.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///tmp/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file://attacker.invalid/android_asset/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'file:///private/var/Containers/Runner.app/Frameworks/App.framework/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.iOS,
+      ),
+      isTrue,
+    );
+    expect(
+      isBundledVeroAssetUrl(
+        'https://attacker.invalid/flutter_assets/assets/vero/vero-basic-radio.html',
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+  });
+
   test('bundled Plus HTML contains the initial screen and native bridge', () async {
     final html = await rootBundle.loadString(
       'assets/vero/vero-basic-radio.html',
