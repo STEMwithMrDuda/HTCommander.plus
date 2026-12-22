@@ -610,6 +610,7 @@ Future<int?> _connectToRadioBleImpl(
     if (!connected &&
         !service._disposed &&
         generation == service._lifecycleGeneration &&
+        !service._disconnectingDeviceIds.contains(deviceId) &&
         identical(service._connectedRadios[deviceId], transport)) {
       service._connectedRadios.remove(deviceId);
       await service._transportSubs.remove(deviceId)?.cancel();
