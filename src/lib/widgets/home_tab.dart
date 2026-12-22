@@ -216,7 +216,7 @@ class _HomeTabState extends State<HomeTab>
     final station = packet.sourceCallsignWithId.trim();
     final timestamp = packet.timeStamp ?? packet.packet?.time ?? DateTime.now();
     if (weather != null && weather.hasData && station.isNotEmpty) {
-      final key = station.toUpperCase();
+      final key = aprsPeerKey(station);
       final previous = _weatherReports[key];
       final previousTime = previous?['time'] is String
           ? DateTime.tryParse(previous!['time'] as String)
