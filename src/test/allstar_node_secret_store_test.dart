@@ -104,6 +104,29 @@ void main() {
     expect(hydrated, isNull);
   });
 
+  test('connection identity ignores display name but includes auth fields', () {
+    final original = node();
+    expect(
+      original.hasSameConnectionIdentity(
+        original.copyWith(name: 'Renamed repeater'),
+      ),
+      isTrue,
+    );
+    expect(original.hasSameConnectionIdentity(original.copyWith(port: 4570)), isFalse);
+    expect(
+      original.hasSameConnectionIdentity(
+        original.copyWith(iaxUser: 'different-user'),
+      ),
+      isFalse,
+    );
+    expect(
+      original.hasSameConnectionIdentity(
+        original.copyWith(authMode: AllStarAuthMode.account),
+      ),
+      isFalse,
+    );
+  });
+
   test('migrates credentials from the original secure-store key', () async {
     final legacyName = 'AllStarNodeIaxSecret_${base64Url.encode(utf8.encode('Test repeater|radio.example.net|12345'))}';
     final values = <String, String>{legacyName: 'legacy-secure-secret'};

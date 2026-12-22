@@ -227,4 +227,14 @@ class AllStarNode {
 
   /// A stable key used to identify this node (name + host + node number).
   String get key => '$name|$host|$nodeNumber';
+
+  /// Whether [other] refers to the same endpoint and authentication identity.
+  /// The friendly name is intentionally excluded so renaming a saved node does
+  /// not change which secure credential belongs to it.
+  bool hasSameConnectionIdentity(AllStarNode other) =>
+      host == other.host &&
+      port == other.port &&
+      iaxUser == other.iaxUser &&
+      nodeNumber == other.nodeNumber &&
+      authMode == other.authMode;
 }

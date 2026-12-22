@@ -1724,9 +1724,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   bool _isSameAllStarNode(Map<String, Object?>? a, Map<String, Object?>? b) {
     if (a == null || b == null) return false;
-    return (a['NodeNumber']?.toString() ?? '') ==
-            (b['NodeNumber']?.toString() ?? '') &&
-        (a['Host']?.toString() ?? '') == (b['Host']?.toString() ?? '');
+    return AllStarNode.fromMap(a).hasSameConnectionIdentity(
+      AllStarNode.fromMap(b),
+    );
   }
 
   void _connectAllStarNode(Map<String, Object?> node) {
@@ -2194,7 +2194,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (!saved) {
       // Roll back the secure value so the still-persisted node remains usable.
       await _allStarNodeSecrets.save(existing);
-      if (edited.key != existing.key) await _allStarNodeSecrets.remove(edited);
+      if (!edited.hasSameConnectionIdentity(existing)) {
+        await _allStarNodeSecrets.remove(edited);
+      }
       return;
     }
     // Keep the previous secure entry. DataBroker dispatch persistence is
