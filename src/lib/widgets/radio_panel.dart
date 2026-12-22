@@ -1230,6 +1230,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   Widget _buildVfoPowerControl(int vfoIndex) {
     if (!_isConnected ||
+        (_lockState?.isLocked ?? false) ||
         (vfoIndex == 2 && (_isFmBroadcast || _showFrequencyMode))) {
       return const SizedBox.shrink();
     }
