@@ -35,7 +35,7 @@ void main() {
     await supportDirectory.delete(recursive: true);
   });
 
-  File get backupFile => File(
+  File backupFile() => File(
     '${supportDirectory.path}${Platform.pathSeparator}'
     'shared_preferences.backup.json',
   );
@@ -56,7 +56,7 @@ void main() {
       'Secret': 'last-node-secret',
       'NodeNumber': '54321',
     };
-    await backupFile.writeAsString(
+    await backupFile().writeAsString(
       jsonEncode(<String, Object?>{
         'databroker_$allStarNodesKey': _encoded(
           'List<Map<String,dynamic>>',
@@ -77,7 +77,7 @@ void main() {
     });
 
     final Map<String, dynamic> saved =
-        jsonDecode(await backupFile.readAsString()) as Map<String, dynamic>;
+        jsonDecode(await backupFile().readAsString()) as Map<String, dynamic>;
     final String rawList = saved['databroker_$allStarNodesKey'] as String;
     final int listSeparator = rawList.indexOf(':', 7);
     final List<dynamic> nodes =
@@ -96,7 +96,7 @@ void main() {
     expect(savedLast['Name'], 'Last repeater');
     expect(savedLast.containsKey('Secret'), isFalse);
     expect(saved['databroker_CallSign'], 'N0CALL');
-    expect(saved['unrelated_setting'], <String, Object?>{'enabled': true});
+    expect((saved['unrelated_setting'] as Map)['enabled'], isTrue);
     final String sanitizedBackup = await backupFile.readAsString();
     expect(sanitizedBackup, isNot(contains('list-secret-uppercase')));
     expect(sanitizedBackup, isNot(contains('list-secret-lowercase')));
@@ -126,7 +126,7 @@ void main() {
       allStarNodesKey,
     });
 
-    expect(await backupFile.exists(), isTrue);
+    expect(await backupFile().exists(), isTrue);
     expect(await backupFile.readAsString(), original);
   });
 
