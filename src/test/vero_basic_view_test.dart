@@ -76,5 +76,9 @@ void main() {
 
     expect(requests, hasLength(1));
     expect(requests.single, isNull);
+    // Unsupported platforms have no WebView controller to retry; offer only
+    // the working Classic fallback instead of a dead-end retry action.
+    expect(find.text('Retry Plus interface'), findsNothing);
+    expect(find.text('Open Classic interface'), findsOneWidget);
   });
 }
