@@ -58,17 +58,21 @@ class _SstvTabState extends State<SstvTab>
 
   Future<void> _loadGallery() async {
     if (kIsWeb) {
-      if (mounted) setState(() {
-        _loading = false;
-        _error = 'SSTV image storage is not available in the web version.';
-        _images = const [];
-      });
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'SSTV image storage is not available in the web version.';
+          _images = const [];
+        });
+      }
       return;
     }
-    if (mounted) setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final support = await getApplicationSupportDirectory();
       final directory = Directory('${support.path}${Platform.pathSeparator}SSTV');
