@@ -215,7 +215,9 @@ class DataBroker {
   /// where rename refuses to overwrite (notably Windows), retain the original
   /// under a rollback name until the staged file is in place. If that move
   /// fails, restore the original before propagating the error.
-  static Future<void> _replaceBackupFile(File staged, File destination) {
+  static Future<void> _withBackupMutation(
+    Future<void> Function() action,
+  ) {
     final Future<void> previous = _backupMutation;
     final Completer<void> finished = Completer<void>();
     _backupMutation = finished.future;
@@ -223,46 +225,66 @@ class DataBroker {
     return () async {
       try {
         await previous;
-        try {
-          await staged.rename(destination.path);
-          return;
-        } catch (_) {
-          // Fall back to a rollback-assisted replacement on platforms that
-          // cannot rename over an existing destination.
-        }
-
-        final File rollback = File('${destination.path}.previous');
-        if (await rollback.exists()) await rollback.delete();
-        final bool hadOriginal = await destination.exists();
-        if (hadOriginal) await destination.rename(rollback.path);
-
-        try {
-          await staged.rename(destination.path);
-        } catch (error, stackTrace) {
-          if (hadOriginal && await rollback.exists()) {
-            try {
-              await rollback.rename(destination.path);
-            } catch (restoreError) {
-              debugPrint(
-                'DataBroker: failed to restore previous backup after replacement error: $restoreError',
-              );
-            }
-          }
-          Error.throwWithStackTrace(error, stackTrace);
-        }
-
-        if (hadOriginal && await rollback.exists()) {
-          try {
-            await rollback.delete();
-          } catch (e) {
-            // The new backup is valid; a stale rollback file is harmless.
-            debugPrint('DataBroker: failed to remove old backup copy: $e');
-          }
-        }
+        await action();
       } finally {
         finished.complete();
       }
     }();
+  }
+
+  /// Replaces a backup without deleting its last good copy first.
+  ///
+  /// POSIX rename atomically replaces an existing destination. On platforms
+  /// where rename refuses to overwrite (notably Windows), retain the original
+  /// under a rollback name until the staged file is in place. If that move
+  /// fails, restore the original before propagating the error.
+  static Future<void> _replaceBackupFile(File staged, File destination) async {
+    try {
+      await staged.rename(destination.path);
+      return;
+    } catch (_) {
+      // Fall back to a rollback-assisted replacement on platforms that cannot
+      // rename over an existing destination.
+    }
+
+    final File rollback = File('${destination.path}.previous');
+    final bool destinationExists = await destination.exists();
+    if (await rollback.exists()) {
+      if (destinationExists) {
+        // The destination is the current good copy; this rollback is stale.
+        await rollback.delete();
+      } else {
+        // Recover a previous copy left behind if the process stopped midway
+        // through an earlier replacement.
+        await rollback.rename(destination.path);
+      }
+    }
+
+    final bool hadOriginal = await destination.exists();
+    if (hadOriginal) await destination.rename(rollback.path);
+    try {
+      await staged.rename(destination.path);
+    } catch (error, stackTrace) {
+      if (hadOriginal && await rollback.exists()) {
+        try {
+          await rollback.rename(destination.path);
+        } catch (restoreError) {
+          debugPrint(
+            'DataBroker: failed to restore previous backup after replacement error: $restoreError',
+          );
+        }
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+
+    if (hadOriginal && await rollback.exists()) {
+      try {
+        await rollback.delete();
+      } catch (e) {
+        // The new backup is valid; a stale rollback file is harmless.
+        debugPrint('DataBroker: failed to remove old backup copy: $e');
+      }
+    }
   }
 
   /// When the last successful preferences backup was written (host only).
@@ -352,7 +374,8 @@ class DataBroker {
     Set<String> secretNames,
   ) async {
     if (kIsWeb || secretNames.isEmpty) return;
-    try {
+    await _withBackupMutation(() async {
+      try {
       final dir = await getApplicationSupportDirectory();
       final sep = Platform.pathSeparator;
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
@@ -376,7 +399,8 @@ class DataBroker {
       await _replaceBackupFile(tmp, backup);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
-    }
+      }
+    });
   }
 
   /// Removes embedded IAX secrets from the structured AllStar node records
@@ -386,7 +410,8 @@ class DataBroker {
     Set<String> settingNames,
   ) async {
     if (kIsWeb || settingNames.isEmpty) return;
-    try {
+    await _withBackupMutation(() async {
+      try {
       final dir = await getApplicationSupportDirectory();
       final sep = Platform.pathSeparator;
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
@@ -431,7 +456,8 @@ class DataBroker {
       await _replaceBackupFile(tmp, backup);
     } catch (e) {
       debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
-    }
+      }
+    });
   }
 
   /// Recovers from a corrupt preferences store: quarantine the bad main file,
@@ -519,38 +545,40 @@ class DataBroker {
   /// half-written or corrupt store.
   Future<void> _maybeBackupPreferences() async {
     if (kIsWeb) return;
-    final now = DateTime.now();
-    final last = _lastPrefsBackup;
-    if (last != null && now.difference(last) < _prefsBackupInterval) return;
-    // Reserve the slot up front so bursts of writes trigger only one backup.
-    _lastPrefsBackup = now;
-    var succeeded = false;
-    try {
-      final dir = await getApplicationSupportDirectory();
-      final sep = Platform.pathSeparator;
-      final main = File('${dir.path}$sep$_prefsFileName');
-      if (!await main.exists()) return;
-      final content = await main.readAsString();
-      // Never overwrite a good backup with a corrupt/partly-written main file.
+    await _withBackupMutation(() async {
+      final now = DateTime.now();
+      final last = _lastPrefsBackup;
+      if (last != null && now.difference(last) < _prefsBackupInterval) return;
+      // Reserve the slot up front so bursts of writes trigger only one backup.
+      _lastPrefsBackup = now;
+      var succeeded = false;
       try {
-        jsonDecode(content);
-      } on FormatException {
-        return;
+        final dir = await getApplicationSupportDirectory();
+        final sep = Platform.pathSeparator;
+        final main = File('${dir.path}$sep$_prefsFileName');
+        if (!await main.exists()) return;
+        final content = await main.readAsString();
+        // Never overwrite a good backup with a corrupt/partly-written main file.
+        try {
+          jsonDecode(content);
+        } on FormatException {
+          return;
+        }
+        // Stage a complete copy, then replace without discarding the last good backup.
+        final tmp = _newBackupTempFile(dir.path);
+        await tmp.writeAsString(content, flush: true);
+        final backup = File('${dir.path}$sep$_prefsBackupFileName');
+        await _replaceBackupFile(tmp, backup);
+        succeeded = true;
+      } catch (e) {
+        debugPrint('DataBroker: failed to back up preferences: $e');
+      } finally {
+        // A failed/missing/corrupt source must not suppress retries for an hour.
+        if (!succeeded && identical(_lastPrefsBackup, now)) {
+          _lastPrefsBackup = last;
+        }
       }
-      // Stage a complete copy, then replace without discarding the last good backup.
-      final tmp = _newBackupTempFile(dir.path);
-      await tmp.writeAsString(content, flush: true);
-      final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      await _replaceBackupFile(tmp, backup);
-      succeeded = true;
-    } catch (e) {
-      debugPrint('DataBroker: failed to back up preferences: $e');
-    } finally {
-      // A failed/missing/corrupt source must not suppress retries for an hour.
-      if (!succeeded && identical(_lastPrefsBackup, now)) {
-        _lastPrefsBackup = last;
-      }
-    }
+    });
   }
 
   /// Checks if the broker has been initialized.
