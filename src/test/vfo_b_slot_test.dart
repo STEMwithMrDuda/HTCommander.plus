@@ -47,6 +47,18 @@ void main() {
       );
     });
 
+    test('returns null when every hidden VFO slot is already known', () {
+      expect(
+        selectVfoBChannelSlot(
+          channelCount: 252,
+          channelA: 1,
+          channelB: 2,
+          knownVfoSlots: [252, 253],
+        ),
+        isNull,
+      );
+    });
+
     test('returns null when the radio has no hidden VFO slots', () {
       expect(
         selectVfoBChannelSlot(channelCount: 254, channelA: 1, channelB: 2),
