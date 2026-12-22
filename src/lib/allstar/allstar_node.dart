@@ -190,12 +190,14 @@ class AllStarNode {
     );
   }
 
-  Map<String, Object?> toMap() => <String, Object?>{
+  /// Serializes node metadata. Set [includeSecret] only for an explicitly
+  /// transient legacy handoff; persisted and published maps must omit it.
+  Map<String, Object?> toMap({bool includeSecret = true}) => <String, Object?>{
         'Name': name,
         'Host': host,
         'Port': port,
         'User': iaxUser,
-        'Secret': iaxSecret,
+        if (includeSecret) 'Secret': iaxSecret,
         'NodeNumber': nodeNumber,
         'AuthMode': authMode == AllStarAuthMode.account ? 'account' : 'node',
       };

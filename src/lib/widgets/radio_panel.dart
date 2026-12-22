@@ -24,6 +24,7 @@ import '../echolink/echolink_client.dart' show echoLinkDeviceId;
 import '../echolink/echolink_station.dart';
 import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart';
+import '../allstar/allstar_node_secret_store.dart';
 import '../satellite/satellite_models.dart' show SatelliteTrackParams;
 
 /// Radio panel control widget - displays radio image, VFO frequencies, and status
@@ -50,6 +51,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   // DataBroker client for subscriptions
   final DataBrokerClient _broker = DataBrokerClient();
+  final AllStarNodeSecretStore _allStarNodeSecrets = AllStarNodeSecretStore();
 
   // Per-channel tile keys, used to hit-test which slot a web page URL was
   // dropped onto so its channel can be imported into that slot.
@@ -2147,34 +2149,67 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final AllStarNode? node = await showAllStarNodeDialog(context);
     if (node == null || !mounted) return;
     final next = <Map<String, Object?>>[..._allStarNodes, node.toMap()];
-    _persistAllStarNodes(next);
+    await _persistAllStarNodes(next);
   }
 
   Future<void> _editAllStarNode(Map<String, Object?> node) async {
+    final AllStarNode legacyNode = AllStarNode.fromMap(node);
+    final AllStarNode? existing =
+        await _allStarNodeSecrets.migrateAndHydrate(legacyNode);
+    if (existing == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not securely load this node credential.'),
+        ));
+      }
+      return;
+    }
     final AllStarNode? edited = await showAllStarNodeDialog(
       context,
-      existing: AllStarNode.fromMap(node),
+      existing: existing,
     );
     if (edited == null || !mounted) return;
     final next = _allStarNodes
         .map((n) => _isSameAllStarNode(n, node) ? edited.toMap() : n)
         .toList();
-    _persistAllStarNodes(next);
+    await _persistAllStarNodes(next);
+    if (edited.key != legacyNode.key) {
+      await _allStarNodeSecrets.remove(legacyNode);
+    }
   }
 
   void _removeAllStarNode(Map<String, Object?> node) {
+    final AllStarNode removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
-    _persistAllStarNodes(next);
+    unawaited(_allStarNodeSecrets.remove(removed));
+    unawaited(_persistAllStarNodes(next));
   }
 
-  /// Writes the channel list to device 0 (persisted). The AllStarManager watches
-  /// this key and republishes it as the device-202 `NodeList` the panel shows.
-  void _persistAllStarNodes(List<Map<String, Object?>> nodes) {
+  /// Secure every node credential before writing the sanitized list. If any
+  /// secure write fails, keep the old persisted list untouched and explain why.
+  Future<void> _persistAllStarNodes(List<Map<String, Object?>> nodes) async {
+    final List<Map<String, Object?>> sanitized = <Map<String, Object?>>[];
+    for (final Map<String, Object?> map in nodes) {
+      final AllStarNode node = AllStarNode.fromMap(map);
+      final AllStarNode? secured =
+          await _allStarNodeSecrets.migrateAndHydrate(node);
+      if (secured == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+              'Node credentials could not be saved securely. The existing node list was left unchanged.',
+            ),
+          ));
+        }
+        return;
+      }
+      sanitized.add(secured.toMap(includeSecret: false));
+    }
     _broker.dispatch(
       deviceId: 0,
       name: allStarNodesKey,
-      data: nodes,
+      data: sanitized,
       store: true,
     );
   }

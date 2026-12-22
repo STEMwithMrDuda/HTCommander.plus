@@ -39,6 +39,7 @@ import '../services/data_broker_client.dart';
 import '../utils/pcm_sample_queue.dart';
 import 'allstar_client.dart';
 import 'allstar_node.dart';
+import 'allstar_node_secret_store.dart';
 import 'allstar_portal_service.dart';
 import 'iax2_network_io.dart';
 
@@ -62,6 +63,7 @@ class AllStarManager {
   static const double _rxSilenceLevel = 0.02;
 
   final DataBrokerClient _broker = DataBrokerClient();
+  final AllStarNodeSecretStore _nodeSecrets = AllStarNodeSecretStore();
 
   AllStarClient? _client;
   bool _initialized = false;
@@ -182,7 +184,7 @@ class AllStarManager {
     try {
       do {
         _reconcileRequested = false;
-        final List<AllStarNode> nodes = _readNodes();
+        final List<AllStarNode> nodes = await _readNodes();
         _publishNodeList(nodes);
 
         final bool shouldEnable = _wtToken() != null;
@@ -238,8 +240,25 @@ class AllStarManager {
       _opened = true;
       final Object? last = _broker.getValueDynamic(0, lastAllStarNodeKey);
       if (last is Map) {
+        final AllStarNode legacyNode = AllStarNode.fromMap(last);
+        final AllStarNode? node =
+            await _nodeSecrets.migrateAndHydrate(legacyNode);
+        if (node == null) {
+          _broker.logError(
+            '[AllStar] Saved node credential could not be secured; keeping the legacy copy and skipping auto-reconnect',
+          );
+          return;
+        }
+        if (legacyNode.iaxSecret.isNotEmpty) {
+          _broker.dispatch(
+            deviceId: 0,
+            name: lastAllStarNodeKey,
+            data: node.toMap(includeSecret: false),
+            store: true,
+          );
+        }
         client.connectTo(
-          AllStarNode.fromMap(last),
+          node,
           wtToken: _wtToken(),
           callSign: _callSign(),
           callerNumber: _myNodeNumber(),
@@ -377,13 +396,21 @@ class AllStarManager {
   void _onConnect(int deviceId, String name, Object? data) {
     final AllStarClient? client = _client;
     if (client == null || data is! Map) return;
-    final AllStarNode node = AllStarNode.fromMap(data);
-    if (node.effectiveHost.isEmpty || node.nodeNumber.isEmpty) {
+    final AllStarNode requestedNode = AllStarNode.fromMap(data);
+    if (requestedNode.effectiveHost.isEmpty || requestedNode.nodeNumber.isEmpty) {
       _broker.logError('[AllStar] Cannot connect: node missing host/number');
       return;
     }
     unawaited(() async {
       try {
+        final AllStarNode? node =
+            await _nodeSecrets.migrateAndHydrate(requestedNode);
+        if (node == null) {
+          _broker.logError(
+            '[AllStar] Node credential could not be secured; keeping the legacy copy and refusing the connection',
+          );
+          return;
+        }
         if (!_opened) {
           await client.open();
           _opened = true;
@@ -422,7 +449,7 @@ class AllStarManager {
       _broker.dispatch(
         deviceId: 0,
         name: lastAllStarNodeKey,
-        data: _currentNode!.toMap(),
+        data: _currentNode!.toMap(includeSecret: false),
         store: true,
       );
     }
@@ -515,7 +542,7 @@ class AllStarManager {
     _broker.dispatch(
       deviceId: allStarDeviceId,
       name: 'ConnectedNode',
-      data: node?.toMap(),
+      data: node?.toMap(includeSecret: false),
       store: true,
     );
   }
@@ -524,7 +551,7 @@ class AllStarManager {
     _broker.dispatch(
       deviceId: allStarDeviceId,
       name: 'NodeList',
-      data: nodes.map((AllStarNode n) => n.toMap()).toList(),
+      data: nodes.map((AllStarNode n) => n.toMap(includeSecret: false)).toList(),
       store: true,
     );
   }
@@ -538,12 +565,41 @@ class AllStarManager {
     );
   }
 
-  List<AllStarNode> _readNodes() {
+  Future<List<AllStarNode>> _readNodes() async {
     final Object? raw = _broker.getValueDynamic(0, allStarNodesKey);
     if (raw is! List) return <AllStarNode>[];
     final List<AllStarNode> nodes = <AllStarNode>[];
-    for (final Object? e in raw) {
-      if (e is Map) nodes.add(AllStarNode.fromMap(e));
+    final List<Map<String, Object?>> sanitized = <Map<String, Object?>>[];
+    var changed = false;
+    var migrationFailed = false;
+    for (final Object? entry in raw) {
+      if (entry is! Map) continue;
+      final Map<String, Object?> map = Map<String, Object?>.from(entry);
+      final AllStarNode legacyNode = AllStarNode.fromMap(map);
+      final AllStarNode? hydrated =
+          await _nodeSecrets.migrateAndHydrate(legacyNode);
+      if (hydrated == null) {
+        // Preserve the recoverable legacy credential if secure storage fails.
+        nodes.add(legacyNode);
+        sanitized.add(map);
+        migrationFailed = true;
+      } else {
+        nodes.add(hydrated);
+        sanitized.add(hydrated.toMap(includeSecret: false));
+        if (map.containsKey('Secret') || map.containsKey('secret')) {
+          changed = true;
+        }
+      }
+    }
+    // Scrub plaintext only after every credential in the list has been safely
+    // migrated. A partial migration must leave the complete legacy list intact.
+    if (changed && !migrationFailed) {
+      _broker.dispatch(
+        deviceId: 0,
+        name: allStarNodesKey,
+        data: sanitized,
+        store: true,
+      );
     }
     return nodes;
   }
