@@ -51,6 +51,7 @@ class RadioAudio {
 
   bool _running = false;
   bool _connecting = false;
+  Future<void>? _stopFuture;
   bool _recording = false;
   // Transmit permission is global and fail-closed. The audio bridge is the
   // shared ingress for UI, software-modem, AllStar and Morse PCM producers.
@@ -594,6 +595,10 @@ class RadioAudio {
 
   /// Connect to the radio's audio RFCOMM channel and begin receiving audio.
   Future<void> start() async {
+    // A disconnect callback and service disposal can both request stop(). Do
+    // not begin a new audio session until the previous teardown has finished.
+    final stopping = _stopFuture;
+    if (stopping != null) await stopping;
     if (_running || _connecting) return;
     _connecting = true;
 
@@ -744,8 +749,20 @@ class RadioAudio {
   }
 
   /// Stop receiving audio and release the audio RFCOMM channel.
-  Future<void> stop() async {
-    if (!_running && !_connecting) return;
+  Future<void> stop() {
+    final existing = _stopFuture;
+    if (existing != null) return existing;
+    if (!_running && !_connecting) return Future<void>.value();
+
+    late final Future<void> stopping;
+    stopping = _stopInternal().whenComplete(() {
+      if (identical(_stopFuture, stopping)) _stopFuture = null;
+    });
+    _stopFuture = stopping;
+    return stopping;
+  }
+
+  Future<void> _stopInternal() async {
     _running = false;
     _connecting = false;
     if (_nativeRxPlayback) {
