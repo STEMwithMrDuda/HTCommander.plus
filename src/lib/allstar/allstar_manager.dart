@@ -397,7 +397,6 @@ class AllStarManager {
         // Authorization or a newer online/offline command may arrive while
         // portal authentication is in flight.
         if (intent != _onlineIntentGeneration ||
-            connectIntent != _connectIntentGeneration ||
             !identical(_client, client)) {
           return;
         }
