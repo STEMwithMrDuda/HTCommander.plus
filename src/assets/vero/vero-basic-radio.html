@@ -565,7 +565,7 @@ function continueAprsMessage(){const callsign=$('quickAprsTo').value.trim().toUp
 
 function composeAprsEmail(){
  showModal(`<div class="modalhead"><h2>Send email via APRS</h2><button class="small" onclick="closeModal()">✕</button></div>
- <p class="notice">This uses the EMAIL-2 APRS-IS gateway. Enter the email address first, followed by a short message. The combined text must fit the APRS 67-character message limit. Review delivery status in Messenger; sending is interactive and requires a working APRS-IS connection.</p>
+ <p class="notice">This uses the EMAIL-2 APRS-IS gateway. Enter the email address first, followed by a short message. The combined text must fit the APRS 67-byte message limit. Review delivery status in Messenger; sending is interactive and requires a working APRS-IS connection.</p>
  <div class="field"><label for="quickEmailAddress">Recipient email address</label><input id="quickEmailAddress" type="email" maxlength="64" placeholder="name@example.com"></div>
  <div class="field" style="margin-top:10px"><label for="quickEmailBody">Email message</label><textarea id="quickEmailBody" rows="3" maxlength="66" placeholder="Your short message"></textarea></div>
  <div class="tiny muted" id="quickEmailLength">0 / 67 bytes</div>
