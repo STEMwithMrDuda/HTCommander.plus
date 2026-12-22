@@ -1718,7 +1718,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             txMod: radio.RadioModulationType.fm,
             bandwidth: radio.RadioBandwidthType.narrow,
           );
-          await showRadioChannelDialog(
+          unawaited(showRadioChannelDialog(
             context,
             deviceId: widget.deviceId,
             channelId: emptySlot,
@@ -1726,7 +1726,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
               widget.deviceId, 'Name', '',
             ),
             proposedChannel: proposed,
-          );
+          ));
           break;
         case 'selectVfo':
           final settings = _broker.getJsonValue<RadioSettings>(
