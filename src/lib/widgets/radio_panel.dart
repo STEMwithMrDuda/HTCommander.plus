@@ -3557,7 +3557,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: _isVfo2Active && !_isScanning
+                onTap: _selectedVfo == 2 && !_isScanning
                     ? () => showVfoFrequencyDialog(
                         context,
                         deviceId: widget.deviceId,
