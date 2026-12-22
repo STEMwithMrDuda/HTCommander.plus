@@ -453,7 +453,6 @@ Future<int?> _connectToRadioClassicImpl(
     final watcher = service._transportSubs.remove(deviceId);
     final connectedTransport = service._connectedRadios.remove(deviceId);
     service._connectingClassicTransports.remove(deviceId);
-    service._classicConnections.remove(deviceId);
 
     if (radioAudio != null) {
       try {
