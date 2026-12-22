@@ -260,3 +260,10 @@ The user reviewed the installed Plus build and requested the following product/U
 - Commits: `77eb60aec34df43ba5aae8e389e8b06b3c2450f6`, `32c5b0fc6d437ef0af69494c160c4833d24deacb`, `d3f91c061015081b7748be488ae5273690fa5733`, `a6336ae8b3bd6e765cd7327f3e4cb69bd47e3967`.
 - Verified by source inspection that `RequestSstvSendFromPlus` is consumed by the existing Comms tab and checks the native SSTV send-availability guard before opening the picker. APRS beacon/position requests are consumed by the APRS tab and call the existing native dialogs.
 - CI must be checked against the current branch head after these commits. No APK/device test is claimed by this source review.
+
+
+### Starter preset and APRS/SSTV verification notes — 2026-12-22
+- Added a third US starter preset, 145.500 MHz 2 m FM SSTV calling, with a note to check local activity. This is a commonly used US convention, not a universal worldwide allocation. The VERO VR-N7500 product specification lists VHF 136–174 MHz and UHF 400–470 MHz, covering the three initial presets; still validate the connected radio's actual firmware/range settings before allowing tuning/transmission.
+- Renamed the layout editor's default page display name from the stale Explore label to SSTV as well as its internal route identifier.
+- Reference research: VERO product specifications; ARRL US band plan for 146.520/446.000 calling frequencies; SSTV community references identify 145.500 MHz FM as a commonly used US 2 m SSTV calling frequency. Local band plans and current activity take precedence.
+- Latest code commit: `44835dc0264276995122e579e50a91fe850b42ba`. CI runs created for the preceding code commit `a6336ae8b3bd6e765cd7327f3e4cb69bd47e3967` do not verify this newer preset commit; trigger/confirm CI against the current head before calling it validated.
