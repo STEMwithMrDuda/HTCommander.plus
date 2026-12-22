@@ -54,12 +54,14 @@ class _FileTransferDialogState extends State<FileTransferDialog> {
 
   Future<void> _choose() async {
     try {
-      final result=await FilePicker.pickFiles();
-      if (!mounted || result==null) return;
-      final file=result.files.single;
+      final file = await FilePicker.pickFile();
+      if (!mounted || file == null) return;
+      final fileSize = await file.length();
       setState(() {
-        _file=file.size<=pacsatMaxSendOriginal ? file : null;
-        _error=file.size>pacsatMaxSendOriginal ? AppLocalizations.of(context).fileTransferTooLarge : null;
+        _file = fileSize <= pacsatMaxSendOriginal ? file : null;
+        _error = fileSize > pacsatMaxSendOriginal
+            ? AppLocalizations.of(context).fileTransferTooLarge
+            : null;
       });
     } on PlatformException catch(e) {
       if (mounted) setState(()=>_error=e.message ?? e.code);
