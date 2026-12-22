@@ -15,6 +15,7 @@ import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
 import '../radio/ax25_packet.dart';
 import '../radio/radio.dart';
+import '../radio/noaa_mode.dart';
 import '../radio/utils.dart';
 import '../services/data_broker_client.dart';
 import 'software_beacon_config.dart';
@@ -400,19 +401,10 @@ class SoftwareBeaconHandler {
     return -1;
   }
 
-  bool _isNoaaReceiveMode(int radioDeviceId) {
-    final settings = _broker.getValueDynamic(radioDeviceId, 'Settings');
-    if (settings is Map) {
-      final channelA = settings['channelA'] ?? settings['ChannelA'];
-      if (channelA is num && channelA >= 254) return true;
-    }
-    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus');
-    if (status is Map) {
-      final channel = status['currChId'] ?? status['CurrChId'];
-      if (channel is num && channel >= 254) return true;
-    }
-    return false;
-  }
+  bool _isNoaaReceiveMode(int radioDeviceId) => isNoaaReceiveMode(
+    settings: _broker.getValueDynamic(radioDeviceId, 'Settings'),
+    htStatus: _broker.getValueDynamic(radioDeviceId, 'HtStatus'),
+  );
 
   List<int> _connectedRadioIds() {
     final ids = <int>[];

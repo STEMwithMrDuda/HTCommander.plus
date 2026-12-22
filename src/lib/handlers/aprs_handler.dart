@@ -18,6 +18,7 @@ import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
 import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
+import '../radio/noaa_mode.dart';
 import '../radio/ax25_packet.dart';
 import '../radio/radio.dart';
 import '../radio/tnc_data_fragment.dart';
@@ -256,19 +257,10 @@ class AprsHandler {
   /// NOAA is a receive-only tuner mode. Do not let an RF APRS outbox
   /// operation retune or transmit through a radio while its VFO A is in
   /// reserved weather mode (254 and above).
-  bool _isNoaaReceiveMode(int radioDeviceId) {
-    final settings = _broker.getValueDynamic(radioDeviceId, 'Settings');
-    if (settings is Map) {
-      final channelA = settings['channelA'] ?? settings['ChannelA'];
-      if (channelA is num && channelA >= 254) return true;
-    }
-    final status = _broker.getValueDynamic(radioDeviceId, 'HtStatus');
-    if (status is Map) {
-      final channel = status['currChId'] ?? status['CurrChId'];
-      if (channel is num && channel >= 254) return true;
-    }
-    return false;
-  }
+  bool _isNoaaReceiveMode(int radioDeviceId) => isNoaaReceiveMode(
+    settings: _broker.getValueDynamic(radioDeviceId, 'Settings'),
+    htStatus: _broker.getValueDynamic(radioDeviceId, 'HtStatus'),
+  );
 
   /// Whether [radioDeviceId] is locked in APRSSat mode (tracking an APRS
   /// satellite via VFO A), in which case all its traffic is treated as APRS.
