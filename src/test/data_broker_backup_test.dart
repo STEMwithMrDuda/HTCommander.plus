@@ -17,7 +17,7 @@ void main() {
     );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathProvider, (call) async {
-          if (call.method == 'getApplicationSupportPath') {
+          if (call.method == 'getApplicationSupportDirectory') {
             return supportDirectory.path;
           }
           throw MissingPluginException(
