@@ -83,8 +83,11 @@ class DataBroker {
   /// Secrets may only be loaded from persistent storage when an OS-native
   /// secure store is available. Web sessions can still use in-memory values,
   /// but must not read legacy plaintext browser preferences.
+  // Secret keys must never fall back to plaintext SharedPreferences,
+  // even when secure storage is supported but temporarily unreadable. They are
+  // loaded only by loadSecrets() after a successful secure-store read/migration.
   static bool _canLoadPersistedValue(String name) =>
-      !_secretKeys.contains(name) || SecretStore.isSupported;
+      !_secretKeys.contains(name);
 
   /// Singleton instance
   static final DataBroker _instance = DataBroker._internal();

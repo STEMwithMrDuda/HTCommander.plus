@@ -12,6 +12,7 @@ const _deletedTombstone = '__HTCOMMANDER_SECRET_DELETED_7D3F6A1B__';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final secureValues = <String, String>{};
+  final failedReads = <String>{};
   Completer<void>? tombstoneWritten;
 
   setUpAll(() async {
@@ -24,6 +25,11 @@ void main() {
           final key = arguments['key'] as String;
           switch (call.method) {
             case 'read':
+              if (failedReads.contains(key)) {
+                throw PlatformException(
+                  code: 'secure-storage-unavailable',
+                );
+              }
               return secureValues[key];
             case 'write':
               secureValues[key] = arguments['value'] as String;
@@ -49,6 +55,7 @@ void main() {
   setUp(() async {
     DataBroker.reset();
     secureValues.clear();
+    failedReads.clear();
     tombstoneWritten = Completer<void>();
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -85,6 +92,21 @@ void main() {
       _deletedTombstone,
     );
     expect(prefs.containsKey('databroker_AllStarPassword'), isFalse);
+  });
+
+  test('secure read failure never falls back to plaintext preferences',
+      () async {
+    failedReads.add('htc_secret_AllStarPassword');
+
+    await DataBroker.loadSecrets();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('databroker_AllStarPassword'),
+        'old-plaintext-password');
+    expect(
+      DataBroker.getValue<String>(0, 'AllStarPassword', 'missing'),
+      'missing',
+    );
   });
 
   test('a secure deletion tombstone prevents legacy credential resurrection',
