@@ -376,29 +376,31 @@ class DataBroker {
     if (kIsWeb || secretNames.isEmpty) return;
     await _withBackupMutation(() async {
       try {
-      final dir = await getApplicationSupportDirectory();
-      final sep = Platform.pathSeparator;
-      final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      if (!await backup.exists()) return;
+        final dir = await getApplicationSupportDirectory();
+        final sep = Platform.pathSeparator;
+        final backup = File('${dir.path}$sep$_prefsBackupFileName');
+        if (!await backup.exists()) return;
 
-      final decoded = jsonDecode(await backup.readAsString());
-      if (decoded is! Map) return;
-      final sanitized = Map<String, dynamic>.from(decoded);
-      var changed = false;
-      for (final name in secretNames) {
-        final key = 'databroker_$name';
-        if (sanitized.containsKey(key)) {
-          sanitized.remove(key);
-          changed = true;
+        final decoded = jsonDecode(await backup.readAsString());
+        if (decoded is! Map) return;
+        final sanitized = Map<String, dynamic>.from(decoded);
+        var changed = false;
+        for (final name in secretNames) {
+          final key = 'databroker_$name';
+          if (sanitized.containsKey(key)) {
+            sanitized.remove(key);
+            changed = true;
+          }
         }
-      }
-      if (!changed) return;
+        if (!changed) return;
 
-      final tmp = _newBackupTempFile(dir.path);
-      await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      await _replaceBackupFile(tmp, backup);
-    } catch (e) {
-      debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
+        final tmp = _newBackupTempFile(dir.path);
+        await tmp.writeAsString(jsonEncode(sanitized), flush: true);
+        await _replaceBackupFile(tmp, backup);
+      } catch (e) {
+        debugPrint(
+          'DataBroker: failed to scrub migrated secrets from backup: $e',
+        );
       }
     });
   }
@@ -412,50 +414,53 @@ class DataBroker {
     if (kIsWeb || settingNames.isEmpty) return;
     await _withBackupMutation(() async {
       try {
-      final dir = await getApplicationSupportDirectory();
-      final sep = Platform.pathSeparator;
-      final backup = File('${dir.path}$sep$_prefsBackupFileName');
-      if (!await backup.exists()) return;
+        final dir = await getApplicationSupportDirectory();
+        final sep = Platform.pathSeparator;
+        final backup = File('${dir.path}$sep$_prefsBackupFileName');
+        if (!await backup.exists()) return;
 
-      final decoded = jsonDecode(await backup.readAsString());
-      if (decoded is! Map) return;
-      final sanitized = Map<String, dynamic>.from(decoded);
-      var changed = false;
-      for (final name in settingNames) {
-        final key = 'databroker_$name';
-        final raw = sanitized[key];
-        if (raw is! String || !raw.startsWith('~~JSON:')) continue;
-        final separator = raw.indexOf(':', 7);
-        if (separator < 0) continue;
-        final typeName = raw.substring(7, separator);
-        final Object? value = jsonDecode(raw.substring(separator + 1));
-        Object? scrubbed = value;
-        if (value is List) {
-          scrubbed = value.map((entry) {
-            if (entry is! Map) return entry;
-            final map = Map<String, dynamic>.from(entry);
+        final decoded = jsonDecode(await backup.readAsString());
+        if (decoded is! Map) return;
+        final sanitized = Map<String, dynamic>.from(decoded);
+        var changed = false;
+        for (final name in settingNames) {
+          final key = 'databroker_$name';
+          final raw = sanitized[key];
+          if (raw is! String || !raw.startsWith('~~JSON:')) continue;
+          final separator = raw.indexOf(':', 7);
+          if (separator < 0) continue;
+          final typeName = raw.substring(7, separator);
+          final Object? value = jsonDecode(raw.substring(separator + 1));
+          Object? scrubbed = value;
+          if (value is List) {
+            scrubbed = value.map((entry) {
+              if (entry is! Map) return entry;
+              final map = Map<String, dynamic>.from(entry);
+              map.remove('Secret');
+              map.remove('secret');
+              return map;
+            }).toList();
+          } else if (value is Map) {
+            final map = Map<String, dynamic>.from(value);
             map.remove('Secret');
             map.remove('secret');
-            return map;
-          }).toList();
-        } else if (value is Map) {
-          final map = Map<String, dynamic>.from(value);
-          map.remove('Secret');
-          map.remove('secret');
-          scrubbed = map;
+            scrubbed = map;
+          }
+          final encoded = '~~JSON:$typeName:${jsonEncode(scrubbed)}';
+          if (encoded != raw) {
+            sanitized[key] = encoded;
+            changed = true;
+          }
         }
-        final encoded = '~~JSON:$typeName:${jsonEncode(scrubbed)}';
-        if (encoded != raw) {
-          sanitized[key] = encoded;
-          changed = true;
-        }
-      }
-      if (!changed) return;
-      final tmp = _newBackupTempFile(dir.path);
-      await tmp.writeAsString(jsonEncode(sanitized), flush: true);
-      await _replaceBackupFile(tmp, backup);
-    } catch (e) {
-      debugPrint('DataBroker: failed to scrub AllStar node secrets from backup: $e');
+        if (!changed) return;
+
+        final tmp = _newBackupTempFile(dir.path);
+        await tmp.writeAsString(jsonEncode(sanitized), flush: true);
+        await _replaceBackupFile(tmp, backup);
+      } catch (e) {
+        debugPrint(
+          'DataBroker: failed to scrub AllStar node secrets from backup: $e',
+        );
       }
     });
   }
