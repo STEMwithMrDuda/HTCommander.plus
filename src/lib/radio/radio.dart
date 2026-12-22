@@ -1564,6 +1564,20 @@ class Radio implements FirmwareRadio {
       );
       return;
     }
+    if (!_allowTransmit) {
+      _debugGpsReason(
+        'transmitDisabled',
+        'Serial GPS: dropping fix - transmit permission is disabled',
+      );
+      return;
+    }
+    if (_lockState?.isLocked == true) {
+      _debugGpsReason(
+        'radioLocked',
+        'Serial GPS: dropping fix - radio operation is locked',
+      );
+      return;
+    }
 
     // Only forward the serial GPS position when the user has enabled sharing.
     // The setting is persisted as an int (0/1), so read it as an int rather
@@ -2470,6 +2484,13 @@ class Radio implements FirmwareRadio {
   }
 
   void setPosition(RadioPosition pos) {
+    if (!_allowTransmit || _lockState?.isLocked == true) {
+      _broker.logInfo(
+        '[Radio $deviceId] Rejected GPS position update: '
+        'transmit permission disabled or radio locked',
+      );
+      return;
+    }
     _sendCommand(
       RadioCommandGroup.basic,
       RadioBasicCommand.setPosition,
@@ -3462,7 +3483,8 @@ class Radio implements FirmwareRadio {
     final command = (data[2] << 8) | data[3];
     if (group == RadioCommandGroup.basic.value &&
         (command == RadioBasicCommand.htSendData.value ||
-            command == RadioBasicCommand.doProgFunc.value) &&
+            command == RadioBasicCommand.doProgFunc.value ||
+            command == RadioBasicCommand.setPosition.value) &&
         !_allowTransmit) {
       _broker.logInfo(
         '[Radio $deviceId] Rejected raw transmit-capable command: '
