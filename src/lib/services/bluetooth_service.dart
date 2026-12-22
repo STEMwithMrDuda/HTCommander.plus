@@ -1362,6 +1362,14 @@ class BluetoothService {
     // Clear Classic connections (transports already disposed above)
     _classicConnections.clear();
 
+    // Close the browser AudioContext as part of hosted-session teardown.
+    _hostAudioEnabled = false;
+    try {
+      await _hostAudio.dispose();
+    } catch (e) {
+      debugPrint('BluetoothService: failed to dispose host audio: $e');
+    }
+
     _broker.dispose();
   }
 }
