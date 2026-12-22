@@ -2170,9 +2170,10 @@ class Radio implements FirmwareRadio {
 
   /// Selects VFO [vfoIndex] (1 = A, 2 = B) in dual-channel mode by writing the
   /// settings `doubleChannel` field directly, so the requested VFO is always
-  /// the one selected (unlike [switchVfo], which only toggles). No-op when the
-  /// radio is locked, when settings are unknown, when not in dual-channel mode,
-  /// or when that VFO is already selected.
+  /// the one selected (unlike [switchVfo], which only toggles). Rewrites the
+  /// selection even when already selected so an explicit tap can reclaim focus
+  /// from dual-watch's temporary receive activity. No-op when locked, settings
+  /// are unknown, or dual-channel mode is off.
   void selectVfo(int vfoIndex) {
     if (_lockState?.isLocked == true) return;
     if (settings == null) return;
