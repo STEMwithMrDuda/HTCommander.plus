@@ -1099,6 +1099,7 @@ class BluetoothService {
   /// teardown in [disconnectRadio]. Safe to call when the device has already
   /// been cleaned up (e.g. by an explicit [disconnectRadio]).
   Future<void> _handleUnexpectedDisconnect(int deviceId) async {
+    if (_disposed) return;
     // If the device is no longer tracked, cleanup already happened.
     final isTracked =
         _connectedRadios.containsKey(deviceId) ||
@@ -1111,6 +1112,7 @@ class BluetoothService {
     }
 
     await _transportSubs.remove(deviceId)?.cancel();
+    if (_disposed) return;
 
     final radioAudio = _radioAudioInstances.remove(deviceId);
     if (radioAudio != null) {
@@ -1198,11 +1200,12 @@ class BluetoothService {
     Duration timeout = const Duration(seconds: 90),
     void Function(String message)? log,
   }) async {
+    if (_disposed) return null;
     await disconnectRadioByMac(macAddress);
     await Future<void>.delayed(rebootDelay);
 
     final deadline = DateTime.now().add(timeout);
-    while (DateTime.now().isBefore(deadline)) {
+    while (!_disposed && DateTime.now().isBefore(deadline)) {
       int? newId;
       try {
         newId = await connectToRadio(macAddress, friendlyName);
