@@ -177,6 +177,9 @@ void main() {
 
     final first = client.close();
     final second = client.close();
+    // Subscription cancellation is asynchronous; let close reach the network
+    // teardown before checking that both callers share its single invocation.
+    await pump();
     expect(net.closeCount, 1);
 
     gate.complete();
