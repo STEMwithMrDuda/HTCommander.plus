@@ -25,6 +25,7 @@ import '../radio/tnc_data_fragment.dart';
 import '../services/data_broker.dart';
 import '../services/data_broker_client.dart';
 import '../services/host_bridge.dart';
+import '../services/station_auth_password_store.dart';
 import '../services/notification_service.dart';
 import '../services/notification_router.dart';
 import '../services/aprs_outbox_store.dart';
@@ -192,7 +193,14 @@ class AprsHandler {
   }
 
   void _loadStations(Object? data) {
-    _auth.loadStations(data);
+    final secretJson = DataBroker.getValue<String>(
+          0,
+          StationAuthPasswordStore.settingName,
+          '',
+        ) ??
+        '';
+    final secrets = StationAuthPasswordStore.decode(secretJson);
+    _auth.loadStations(StationAuthPasswordStore.hydrate(data, secrets));
     if (!HostBridge.isHosted) {
       _broker.dispatch(deviceId: 1, name: 'AprsAuthenticatedDestinations',
         data: _auth.stations.where((s) => s.isAprs && s.authPassword.isNotEmpty)

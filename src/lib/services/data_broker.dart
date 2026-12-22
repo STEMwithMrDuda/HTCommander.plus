@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data_broker_client.dart';
 import 'host_bridge.dart';
 import 'secret_store.dart';
+import 'station_auth_password_store.dart';
 
 /// Callback type for data broker subscriptions.
 /// Parameters: deviceId, name, data
@@ -78,6 +79,7 @@ class DataBroker {
     'webServerPassword',
     'AprsFiApiKey',
     'AprsIsPasscode',
+    StationAuthPasswordStore.settingName,
     'homeAssistantPassword',
   };
 
@@ -346,8 +348,14 @@ class DataBroker {
   /// existed) into the secret store. Call once right after [initialize] and
   /// before settings are first read. No-op on platforms without a secret store.
   static Future<void> loadSecrets() async {
-    if (!SecretStore.isSupported) return;
     final broker = _instance;
+    if (!SecretStore.isSupported) {
+      await _migrateStationAuthPasswords(
+        broker,
+        secureStoreSupported: false,
+      );
+      return;
+    }
     final secretsToScrubFromBackup = <String>{};
     for (final name in _secretKeys) {
       try {
@@ -422,10 +430,120 @@ class DataBroker {
         debugPrint('DataBroker: loadSecrets($name) failed: $e');
       }
     }
+    await _migrateStationAuthPasswords(
+      broker,
+      secureStoreSupported: true,
+    );
     // The hourly desktop backup is a raw copy of SharedPreferences. Remove
     // successfully migrated secrets there too, otherwise a later recovery can
     // silently restore their old plaintext values.
     await _scrubMigratedSecretsFromBackup(secretsToScrubFromBackup);
+  }
+
+  /// Migrates legacy nested Stations.AuthPassword fields into a secure map.
+  /// On web, passwords are moved to session memory and only sanitized metadata
+  /// is retained in browser preferences.
+  static Future<void> _migrateStationAuthPasswords(
+    DataBroker broker, {
+    required bool secureStoreSupported,
+  }) async {
+    final prefs = broker._prefs;
+    if (prefs == null) return;
+
+    final storedStations = prefs.getString('databroker_Stations');
+    Object? rawStations;
+    if (storedStations != null && storedStations.startsWith('~~JSON:')) {
+      final separator = storedStations.indexOf(':', 7);
+      if (separator < 0) return;
+      try {
+        rawStations = jsonDecode(storedStations.substring(separator + 1));
+      } on FormatException {
+        debugPrint('DataBroker: Stations preference is malformed; retaining it');
+        return;
+      }
+    }
+
+    SecretStoreReadResult readResult = const SecretStoreReadResult(
+      succeeded: true,
+    );
+    if (secureStoreSupported) {
+      readResult = await SecretStore.instance.readWithStatus(
+        StationAuthPasswordStore.settingName,
+      );
+    }
+    if (!readResult.succeeded) {
+      debugPrint(
+        'DataBroker: secure read for station passwords failed; retaining legacy data',
+      );
+      return;
+    }
+
+    final deleted = readResult.value == _deletedSecretTombstone;
+    final existing = deleted
+        ? <String, String>{}
+        : StationAuthPasswordStore.decode(readResult.value);
+    final legacy = StationAuthPasswordStore.extractPasswords(rawStations);
+
+    // Standalone web builds historically persisted this secret map as a normal
+    // string. Read it once into memory, then remove that browser-storage copy.
+    if (!secureStoreSupported) {
+      final legacyMap = prefs.getString(
+        'databroker_${StationAuthPasswordStore.settingName}',
+      );
+      if (legacyMap != null) {
+        existing.addAll(StationAuthPasswordStore.decode(legacyMap));
+        await prefs.remove(
+          'databroker_${StationAuthPasswordStore.settingName}',
+        );
+      }
+    }
+
+    if (secureStoreSupported && legacy.isEmpty && existing.isEmpty && !deleted) {
+      return;
+    }
+    if (!secureStoreSupported && legacy.isEmpty && existing.isEmpty) return;
+
+    final next = <String, String>{...legacy, ...existing};
+    if (deleted) next.clear();
+    if (secureStoreSupported && legacy.isNotEmpty && !deleted) {
+      final written = await SecretStore.instance.write(
+        StationAuthPasswordStore.settingName,
+        jsonEncode(next),
+      );
+      if (!written) {
+        debugPrint(
+          'DataBroker: keeping embedded station passwords until secure migration succeeds',
+        );
+        return;
+      }
+    }
+
+    broker._applyLocal(
+      0,
+      StationAuthPasswordStore.settingName,
+      jsonEncode(next),
+      true,
+      persist: false,
+    );
+
+    if (legacy.isNotEmpty || deleted) {
+      try {
+        await DataBroker.persistJsonSetting(
+          'Stations',
+          StationAuthPasswordStore.sanitize(rawStations),
+        );
+      } catch (e) {
+        debugPrint(
+          'DataBroker: failed to persist sanitized Stations metadata: $e',
+        );
+        return;
+      }
+    }
+
+    if (secureStoreSupported &&
+        (legacy.isNotEmpty || existing.isNotEmpty || deleted)) {
+      await scrubAllStarNodeSecretsFromBackup({'Stations'});
+    }
   }
 
   /// Removes migrated plaintext secret entries from the desktop preferences
@@ -469,9 +587,9 @@ class DataBroker {
     });
   }
 
-  /// Removes embedded IAX secrets from the structured AllStar node records
-  /// in the hourly SharedPreferences backup after their secure-store migration
-  /// has succeeded. Other node metadata and unrelated settings are preserved.
+  /// Removes embedded AllStar and station credentials from structured records
+  /// in the hourly SharedPreferences backup after secure-store migration.
+  /// Other metadata and unrelated settings are preserved.
   static Future<void> scrubAllStarNodeSecretsFromBackup(
     Set<String> settingNames,
   ) async {
@@ -501,14 +619,24 @@ class DataBroker {
             scrubbed = value.map((entry) {
               if (entry is! Map) return entry;
               final map = Map<String, dynamic>.from(entry);
-              map.remove('Secret');
-              map.remove('secret');
+              map.removeWhere(
+                (key, value) => const {
+                  'secret',
+                  'authpassword',
+                  'password',
+                }.contains(key.toString().toLowerCase()),
+              );
               return map;
             }).toList();
           } else if (value is Map) {
             final map = Map<String, dynamic>.from(value);
-            map.remove('Secret');
-            map.remove('secret');
+            map.removeWhere(
+              (key, value) => const {
+                'secret',
+                'authpassword',
+                'password',
+              }.contains(key.toString().toLowerCase()),
+            );
             scrubbed = map;
           }
           final encoded = '~~JSON:$typeName:${jsonEncode(scrubbed)}';
@@ -676,6 +804,30 @@ class DataBroker {
     broker._applyLocal(0, name, value, true, persist: false);
     if (isHost) broker._forwardToChildren(0, name, value, true);
     unawaited(broker._maybeBackupPreferences());
+  }
+
+  /// Writes a device-0 secret to secure storage before publishing it.
+  /// On web, it updates memory only; it never falls back to browser storage.
+  /// Secret values are intentionally not forwarded to detached windows.
+  static Future<bool> persistSecretSetting(String name, String value) async {
+    if (!_secretKeys.contains(name)) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'Not a registered secret setting',
+      );
+    }
+    if (isClient || device0RemoteMode) {
+      throw StateError('Only the local settings host can persist this secret');
+    }
+    final broker = _instance;
+    if (!SecretStore.isSupported) {
+      broker._applyLocal(0, name, value, true, persist: false);
+      return true;
+    }
+    if (!await SecretStore.instance.write(name, value)) return false;
+    broker._applyLocal(0, name, value, true, persist: false);
+    return true;
   }
 
   /// Persists a JSON-serializable device-0 setting and publishes it only

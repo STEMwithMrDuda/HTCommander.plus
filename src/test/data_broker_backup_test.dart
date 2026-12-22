@@ -96,6 +96,24 @@ void main() {
     expect(await backupFile().exists(), isTrue);
   });
 
+  test('scrubs station AuthPassword fields from structured backups', () async {
+    await backupFile().writeAsString(
+      jsonEncode({
+        'databroker_Stations':
+            '~~JSON:List<dynamic>:[{"Callsign":"N0CALL","AuthPassword":"private","Name":"Station"}]',
+      }),
+    );
+
+    await DataBroker.scrubAllStarNodeSecretsFromBackup({'Stations'});
+
+    final result = jsonDecode(await backupFile().readAsString()) as Map;
+    final encoded = result['databroker_Stations'] as String;
+    final stations = jsonDecode(
+      encoded.substring(encoded.indexOf(':', 7) + 1),
+    ) as List;
+    expect(stations.single, {'Callsign': 'N0CALL', 'Name': 'Station'});
+  });
+
   test('removes stale rollback copies without restoring old plaintext secrets', () async {
     await backupFile().writeAsString(
       jsonEncode({

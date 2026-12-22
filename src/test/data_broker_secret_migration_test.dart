@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:htcommander/services/data_broker.dart';
+import 'package:htcommander/services/station_auth_password_store.dart';
 
 const _secureStorageChannel =
     MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
@@ -108,6 +109,56 @@ void main() {
     expect(
       DataBroker.getValue<String>(0, 'AprsIsPasscode', ''),
       'legacy-aprs-passcode',
+    );
+  });
+
+  test('migrates embedded station passwords before scrubbing metadata', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final legacyStations = [
+      {
+        'Callsign': 'N0CALL',
+        'StationType': 1,
+        'TerminalProtocol': 0,
+        'AuthPassword': 'legacy-station-password',
+        'Name': 'APRS station',
+      },
+    ];
+    await prefs.setString(
+      'databroker_Stations',
+      '~~JSON:List<dynamic>:${jsonEncode(legacyStations)}',
+    );
+
+    await DataBroker.loadSecrets();
+
+    final secretJson =
+        secureValues['htc_secret_${StationAuthPasswordStore.settingName}'];
+    expect(secretJson, isNotNull);
+    expect(
+      StationAuthPasswordStore.decode(secretJson).values,
+      contains('legacy-station-password'),
+    );
+    final storedStations = prefs.getString('databroker_Stations');
+    expect(storedStations, isNot(contains('legacy-station-password')));
+    final separator = storedStations!.indexOf(':', 7);
+    final sanitized = jsonDecode(storedStations.substring(separator + 1)) as List;
+    expect((sanitized.single as Map).containsKey('AuthPassword'), isFalse);
+  });
+
+  test('a failed station-password secure read preserves embedded legacy data',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'databroker_Stations',
+      '~~JSON:List<dynamic>:[{"Callsign":"N0CALL","StationType":1,"AuthPassword":"legacy"}]',
+    );
+    failedReads.add('htc_secret_${StationAuthPasswordStore.settingName}');
+
+    await DataBroker.loadSecrets();
+
+    expect(prefs.getString('databroker_Stations'), contains('legacy'));
+    expect(
+      secureValues['htc_secret_${StationAuthPasswordStore.settingName}'],
+      isNull,
     );
   });
 

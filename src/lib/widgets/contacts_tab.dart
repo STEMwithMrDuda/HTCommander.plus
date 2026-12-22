@@ -11,6 +11,9 @@ import '../l10n/app_localizations.dart';
 import '../services/window_service.dart';
 import '../services/host_bridge.dart';
 import '../services/data_broker_client.dart';
+import '../services/data_broker.dart';
+import '../services/secret_store.dart';
+import '../services/station_auth_password_store.dart';
 import '../models/station_info.dart';
 import '../dialogs/add_station_dialog.dart';
 import '../meshcore/meshcore_protocol.dart' show meshCoreFingerprint;
@@ -103,17 +106,16 @@ class _ContactsTabState extends State<ContactsTab>
   /// [_onStationsChanged], so any instances sharing a broker stay in sync.
   List<StationInfo> _getStations() {
     final raw = _broker.getValueDynamic(_settingsDeviceId, 'Stations', null);
-    final list = <StationInfo>[];
-    if (raw is List) {
-      for (final item in raw) {
-        if (item is Map<String, dynamic>) {
-          list.add(StationInfo.fromJson(item));
-        } else if (item is Map) {
-          list.add(StationInfo.fromJson(Map<String, dynamic>.from(item)));
-        }
-      }
-    }
-    return list;
+    final secretJson = _broker.getValue<String>(
+          _settingsDeviceId,
+          StationAuthPasswordStore.settingName,
+          '',
+        ) ??
+        '';
+    final secrets = StationAuthPasswordStore.decode(secretJson);
+    return StationAuthPasswordStore.hydrate(raw, secrets)
+        .map(StationInfo.fromJson)
+        .toList(growable: true);
   }
 
   void _loadStations() {
@@ -121,13 +123,61 @@ class _ContactsTabState extends State<ContactsTab>
     _applySort();
   }
 
-  void _saveStations(List<StationInfo> stations) {
-    if (HostBridge.isHosted) return;
-    _broker.dispatch(
-      deviceId: _settingsDeviceId,
-      name: 'Stations',
-      data: stations.map((s) => s.toJson()).toList(),
-    );
+  Future<bool> _saveStations(List<StationInfo> stations) async {
+    if (HostBridge.isHosted || DataBroker.isClient) return false;
+    final rawStations = stations.map((station) => station.toJson()).toList();
+    final nextSecrets = jsonEncode(StationAuthPasswordStore.collect(stations));
+    final previousSecrets = _broker.getValue<String>(
+          _settingsDeviceId,
+          StationAuthPasswordStore.settingName,
+          '{}',
+        ) ??
+        '{}';
+
+    if (!await DataBroker.persistSecretSetting(
+      StationAuthPasswordStore.settingName,
+      nextSecrets,
+    )) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Station passwords could not be saved securely.'),
+          ),
+        );
+      }
+      return false;
+    }
+
+    try {
+      await DataBroker.persistJsonSetting(
+        'Stations',
+        StationAuthPasswordStore.sanitize(rawStations),
+      );
+      await DataBroker.scrubAllStarNodeSecretsFromBackup({'Stations'});
+      if (!SecretStore.isSupported &&
+          StationAuthPasswordStore.decode(nextSecrets).isNotEmpty &&
+          mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Station passwords are kept only for this browser session.',
+            ),
+          ),
+        );
+      }
+      return true;
+    } catch (error) {
+      await DataBroker.persistSecretSetting(
+        StationAuthPasswordStore.settingName,
+        previousSecrets,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Station list could not be saved: $error')),
+        );
+      }
+      return false;
+    }
   }
 
   String _getStationTypeName(StationType type) {
@@ -193,7 +243,7 @@ class _ContactsTabState extends State<ContactsTab>
       : contact.callsignNoZero;
 
   Future<void> _onAdd() async {
-    if (HostBridge.isHosted) return;
+    if (HostBridge.isHosted || DataBroker.isClient) return;
     final station = await showStationDialog(context);
     if (station == null || !mounted) return;
     final stations = _getStations();
@@ -212,11 +262,11 @@ class _ContactsTabState extends State<ContactsTab>
     }
     stations.add(station);
     // The UI updates via the 'Stations' subscription in _onStationsChanged.
-    _saveStations(stations);
+    await _saveStations(stations);
   }
 
   void _onRemove() {
-    if (HostBridge.isHosted) return;
+    if (HostBridge.isHosted || DataBroker.isClient) return;
     if (_selectedIndices.isEmpty) return;
 
     // Capture the selected stations from the currently displayed list so we can
@@ -243,7 +293,7 @@ class _ContactsTabState extends State<ContactsTab>
           ),
         ],
       ),
-    ).then((confirmed) {
+    ).then((confirmed) async {
       if (confirmed != true) return;
       final stations = _getStations();
       for (final station in selectedStations) {
@@ -254,12 +304,12 @@ class _ContactsTabState extends State<ContactsTab>
         );
       }
       // The UI updates via the 'Stations' subscription in _onStationsChanged.
-      _saveStations(stations);
+      await _saveStations(stations);
     });
   }
 
   Future<void> _onEdit() async {
-    if (HostBridge.isHosted) return;
+    if (HostBridge.isHosted || DataBroker.isClient) return;
     if (_selectedIndices.length != 1) return;
     final index = _selectedIndices.first;
     if (index < 0 || index >= _contacts.length) return;
@@ -277,7 +327,7 @@ class _ContactsTabState extends State<ContactsTab>
     );
     stations.add(updated);
     // The UI updates via the 'Stations' subscription in _onStationsChanged.
-    _saveStations(stations);
+    if (!await _saveStations(stations)) return;
     // Notify listeners (e.g. active station lock) of the update.
     _broker.dispatch(
       deviceId: _settingsDeviceId,
@@ -355,7 +405,7 @@ class _ContactsTabState extends State<ContactsTab>
   /// Imports stations from a plain-text address book file, merging them with
   /// the existing list (mirrors the C# `importStationsToolStripMenuItem_Click`).
   Future<void> _onImport() async {
-    if (HostBridge.isHosted) return;
+    if (HostBridge.isHosted || DataBroker.isClient) return;
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
 
@@ -418,7 +468,7 @@ class _ContactsTabState extends State<ContactsTab>
     }
     stations.addAll(imported);
     // The UI updates via the 'Stations' subscription in _onStationsChanged.
-    _saveStations(stations);
+    await _saveStations(stations);
 
     messenger?.showSnackBar(
       SnackBar(
@@ -450,14 +500,14 @@ class _ContactsTabState extends State<ContactsTab>
           value: 'edit',
           height: menuItemHeight,
           padding: menuItemPadding,
-          enabled: !HostBridge.isHosted && hasSingleSelection,
+          enabled: !HostBridge.isHosted && !DataBroker.isClient && hasSingleSelection,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonEdit)]),
         ),
         PopupMenuItem<String>(
           value: 'remove',
           height: menuItemHeight,
           padding: menuItemPadding,
-          enabled: !HostBridge.isHosted && hasSelection,
+          enabled: !HostBridge.isHosted && !DataBroker.isClient && hasSelection,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonRemove)]),
         ),
         const PopupMenuDivider(height: 8),
@@ -470,7 +520,7 @@ class _ContactsTabState extends State<ContactsTab>
         PopupMenuItem<String>(
           value: 'import',
           height: menuItemHeight,
-          enabled: !HostBridge.isHosted,
+          enabled: !HostBridge.isHosted && !DataBroker.isClient,
           padding: menuItemPadding,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonImportEllipsis)]),
         ),
@@ -978,7 +1028,7 @@ class _ContactsTabState extends State<ContactsTab>
               SizedBox(
                 height: 34,
                 child: ElevatedButton(
-                  onPressed: HostBridge.isHosted ? null : _onAdd,
+                  onPressed: HostBridge.isHosted || DataBroker.isClient ? null : _onAdd,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
@@ -991,7 +1041,7 @@ class _ContactsTabState extends State<ContactsTab>
                 SizedBox(
                   height: 34,
                   child: ElevatedButton(
-                    onPressed: !HostBridge.isHosted && hasSelection
+                    onPressed: !HostBridge.isHosted && !DataBroker.isClient && hasSelection
                         ? _onRemove
                         : null,
                     style: ElevatedButton.styleFrom(
@@ -1007,7 +1057,7 @@ class _ContactsTabState extends State<ContactsTab>
                 SizedBox(
                   height: 34,
                   child: ElevatedButton(
-                    onPressed: !HostBridge.isHosted && hasSingleSelection
+                    onPressed: !HostBridge.isHosted && !DataBroker.isClient && hasSingleSelection
                         ? _onEdit
                         : null,
                     style: ElevatedButton.styleFrom(
