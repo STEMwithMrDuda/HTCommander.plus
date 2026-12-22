@@ -83,12 +83,12 @@ class _BbsFilesDialogState extends State<BbsFilesDialog> {
 
   Future<void> _addFiles() async {
     final l10n = AppLocalizations.of(context);
-    final files = await FilePicker.pickFiles(
+    final result = await FilePicker.pickFiles(
       allowMultiple: true,
       withData: true,
     );
-    if (files.isEmpty) return;
-    for (final file in files) {
+    if (result == null) return;
+    for (final file in result.files) {
       var bytes = file.bytes;
       if (bytes == null && !kIsWeb && file.path != null) {
         try {
