@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../models/radio_models.dart';
 import '../aprs/aprs_packet.dart';
@@ -66,6 +67,24 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       (defaultTargetPlatform == TargetPlatform.android ||
        defaultTargetPlatform == TargetPlatform.iOS ||
        defaultTargetPlatform == TargetPlatform.macOS);
+
+  /// Android's default Texture Layer Hybrid Composition can fail to paint a
+  /// WebView on some device/OS combinations. Plus is a full-screen primary
+  /// surface, so prefer regular Hybrid Composition on Android: it avoids the
+  /// SurfaceTexture rendering limitation at the cost of some compositing work.
+  Widget _buildWebView() {
+    final controller = _controller!;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return WebViewWidget.fromPlatformCreationParams(
+        params: AndroidWebViewWidgetCreationParams(
+          controller: controller.platform,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(controller: controller);
+  }
+
   bool _pageReady = false;
   String? _error;
 
@@ -2061,7 +2080,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         // paths can allocate the platform surface but fail to paint it when
         // stacked with offstage Flutter children, producing a blank Plus page.
         child: Column(children: [
-          Expanded(child: WebViewWidget(controller: _controller!)),
+          Expanded(child: _buildWebView()),
           // Keep the existing APRS decoder/message tracker alive while Plus
           // is visible. It publishes decoded live activity for the Plus screen,
           // avoiding a second APRS parser or a stale Classic-only feed.
