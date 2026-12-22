@@ -1088,15 +1088,19 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
 <script>
 (function(){
  const KEY='htcPlusLayoutV1';
- const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'explore',name:'Explore'},{id:'settings',name:'Settings'}];
+  const defaults=[{id:'home',name:'Home'},{id:'weather',name:'Weather'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'messages',name:'Messages'},{id:'explore',name:'Explore'},{id:'settings',name:'Settings'}];
  const widgets=[
   {id:'home-weather',name:'Live local APRS weather',page:'home',selector:'#homeWeatherCard'},
   {id:'home-map',name:'Nearby APRS map shortcut',page:'home',selector:'#homeMapCard'},
   {id:'home-activity',name:'Nearby radio activity',page:'home',selector:'#homeActivityCard'},
   {id:'home-messages',name:'Recent messages snapshot',page:'home',selector:'#homeMessagesCard'},
+  {id:'home-contacts',name:'APRS contacts',page:'home',selector:'#homeContactsCard'},
+  {id:'weather-noaa',name:'NOAA Weather Radio',page:'weather',selector:'#page-weather > .card'},
+  {id:'aprs-map',name:'APRS station map',page:'aprs',selector:'#aprsMapCard'},
   {id:'aprs-activity',name:'Live APRS packet activity',page:'aprs',selector:'#aprsActivityCard'},
   {id:'aprs-messages',name:'Recent decoded APRS messages',page:'aprs',selector:'#aprsMessagesCard'},
   {id:'aprs-weather',name:'Weather reports heard over APRS',page:'aprs',selector:'#aprsWeatherCard'},
+  {id:'aprs-radio-settings',name:'APRS radio settings',page:'aprs',selector:'#aprsRadioSettingsCard'},
   {id:'radio-console',name:'Dual VFO and radio controls',page:'radio',selector:'#page-radio > .radio-layout'},
   {id:'channel-library',name:'Channel library',page:'channels',selector:'#page-channels > .card:nth-of-type(1)'},
   {id:'repeater-tools',name:'RepeaterBook shortcut',page:'channels',selector:'#page-channels > .card:nth-of-type(2)'},

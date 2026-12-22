@@ -51,6 +51,13 @@ void main() {
 
     expect(html, contains('<section class="page active" id="page-home">'));
     expect(html, contains('<section class="page" id="page-radio">'));
+    expect(html, contains('<section class="page" id="page-weather">'));
+    expect(html, contains('<section class="page" id="page-messages">'));
+    expect(html, contains("{id:'weather',name:'Weather'}"));
+    expect(html, contains("{id:'messages',name:'Messages'}"));
+    expect(html, contains("id:'home-contacts',name:'APRS contacts'"));
+    expect(html, contains("id:'aprs-map',name:'APRS station map'"));
+    expect(html, contains("id:'aprs-radio-settings',name:'APRS radio settings'"));
     expect(html, contains('window.veroApplyNativeState=function(s)'));
     expect(html, contains('window.__veroPendingDiagnostics'));
     expect(html, contains('window.__veroFlushDiagnostics'));
