@@ -154,7 +154,9 @@ class _RecordingPlaybackDialogState extends State<RecordingPlaybackDialog> {
         fileName: baseName,
         type: extension.isNotEmpty ? FileType.custom : FileType.any,
         allowedExtensions: extension.isNotEmpty ? [extension] : null,
-        bytes: sourceBytes,
+        // file_picker 12 requires bytes on every platform. Desktop creates
+        // the destination first; the source file is copied into it below.
+        bytes: sourceBytes ?? Uint8List(0),
       );
     } catch (e) {
       if (mounted) {
