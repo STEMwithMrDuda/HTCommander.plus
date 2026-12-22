@@ -901,7 +901,9 @@ class Radio implements FirmwareRadio {
       );
       return false;
     }
-    final channelCount = channels?.length ?? info?.channelCount;
+    final channelCount = (channels?.isNotEmpty ?? false)
+        ? channels!.length
+        : info?.channelCount;
     if (channelCount == null || channelCount <= 0) return false;
     final slot = selectVfoBChannelSlot(
       channelCount: channelCount,
