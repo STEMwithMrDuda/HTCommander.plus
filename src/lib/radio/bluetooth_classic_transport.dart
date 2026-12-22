@@ -27,6 +27,8 @@ class BluetoothClassicTransport implements RadioTransport {
   String? _connectingAddress;
   StreamSubscription<Uint8List>? _dataSubscription;
   StreamSubscription<BluetoothClassicEvent>? _connectionSubscription;
+  Future<void>? _dataCancelFuture;
+  int _connectionGeneration = 0;
 
   @override
   TransportState get state => _state;
@@ -60,15 +62,22 @@ class BluetoothClassicTransport implements RadioTransport {
               .toUpperCase()
               .replaceAll('-', ':');
 
-          if (connectedAddress == eventAddress) {
+          final connectingAddress = _connectingAddress
+              ?.toUpperCase()
+              .replaceAll('-', ':');
+          if (connectedAddress == eventAddress ||
+              connectingAddress == eventAddress) {
             if (event.type == BluetoothClassicEventType.disconnected) {
               _logInfo(
                 'Native disconnect matched active transport $eventAddress',
               );
+              _connectionGeneration++;
               _updateState(TransportState.disconnected);
               _connectedDevice = null;
-              _dataSubscription?.cancel();
-              _dataSubscription = null;
+              if (connectingAddress == eventAddress) {
+                _connectingAddress = null;
+              }
+              unawaited(_cancelDataSubscription());
             }
           }
         });
@@ -104,14 +113,42 @@ class BluetoothClassicTransport implements RadioTransport {
     // No-op for Bluetooth Classic - we don't do active scanning
   }
 
+  /// Cancels the active RX subscription once. New connects wait for this
+  /// future so a late cancellation cannot detach a replacement connection.
+  Future<void> _cancelDataSubscription() {
+    final pending = _dataCancelFuture;
+    if (pending != null) return pending;
+    final subscription = _dataSubscription;
+    _dataSubscription = null;
+    if (subscription == null) return Future<void>.value();
+
+    late final Future<void> cancellation;
+    cancellation = (() async {
+      try {
+        await subscription.cancel();
+      } catch (error) {
+        _logError('Classic RX subscription cleanup failed: $error');
+      }
+    })().whenComplete(() {
+      if (identical(_dataCancelFuture, cancellation)) {
+        _dataCancelFuture = null;
+      }
+    });
+    _dataCancelFuture = cancellation;
+    return cancellation;
+  }
+
   @override
   Future<bool> connect(DiscoveredDevice device) async {
-    if (_state == TransportState.connected ||
-        _state == TransportState.connecting) {
+    if (_state != TransportState.disconnected) {
       _logInfo('Connect ignored for ${device.id}; state=${_state.name}');
       return false;
     }
+    final pendingCancel = _dataCancelFuture;
+    if (pendingCancel != null) await pendingCancel;
+    if (_state != TransportState.disconnected) return false;
 
+    final int generation = ++_connectionGeneration;
     _updateState(TransportState.connecting);
     _connectingAddress = device.id;
 
@@ -119,11 +156,10 @@ class BluetoothClassicTransport implements RadioTransport {
       final success = await BluetoothClassicMacOS.instance
           .connect(device.id)
           .timeout(_connectTimeout);
-      if (_connectingAddress != device.id ||
+      if (generation != _connectionGeneration ||
+          _connectingAddress != device.id ||
           _state != TransportState.connecting) {
-        if (success) {
-          unawaited(BluetoothClassicMacOS.instance.disconnect(device.id));
-        }
+        // A disconnect or native disconnect event already owns cleanup.
         return false;
       }
 
@@ -150,13 +186,13 @@ class BluetoothClassicTransport implements RadioTransport {
         return false;
       }
     } catch (e) {
+      if (generation != _connectionGeneration) return false;
       _logError('Classic connect threw for ${device.id}: $e');
       // A failure can occur after the native socket connected (for example,
       // while opening the RX stream). Clear Dart state and explicitly close
       // the native socket; dispose() cannot infer its address after finally
       // clears _connectingAddress.
-      await _dataSubscription?.cancel();
-      _dataSubscription = null;
+      await _cancelDataSubscription();
       _connectedDevice = null;
       try {
         await BluetoothClassicMacOS.instance
@@ -170,17 +206,23 @@ class BluetoothClassicTransport implements RadioTransport {
       _updateState(TransportState.disconnected);
       return false;
     } finally {
-      if (_connectingAddress == device.id) _connectingAddress = null;
+      if (generation == _connectionGeneration &&
+          _connectingAddress == device.id) {
+        _connectingAddress = null;
+      }
     }
   }
 
   @override
   Future<void> disconnect() async {
     final deviceId = _connectedDevice?.id ?? _connectingAddress;
-    if (deviceId == null) return;
+    if (deviceId == null) {
+      await _cancelDataSubscription();
+      return;
+    }
 
+    final int generation = ++_connectionGeneration;
     _logInfo('Disconnecting device $deviceId');
-
     _updateState(TransportState.disconnecting);
 
     try {
@@ -191,11 +233,12 @@ class BluetoothClassicTransport implements RadioTransport {
       _logError('Error disconnecting device $deviceId: $e');
     }
 
-    _dataSubscription?.cancel();
-    _dataSubscription = null;
-    _connectedDevice = null;
-    _connectingAddress = null;
-    _updateState(TransportState.disconnected);
+    await _cancelDataSubscription();
+    if (generation == _connectionGeneration) {
+      _connectedDevice = null;
+      _connectingAddress = null;
+      _updateState(TransportState.disconnected);
+    }
   }
 
   @override
@@ -241,7 +284,9 @@ class BluetoothClassicTransport implements RadioTransport {
   @override
   Future<void> dispose() async {
     await disconnect();
-    _connectionSubscription?.cancel();
+    await _cancelDataSubscription();
+    await _connectionSubscription?.cancel();
+    _connectionSubscription = null;
     _broker.dispose();
     await _stateController.close();
     await _dataController.close();
