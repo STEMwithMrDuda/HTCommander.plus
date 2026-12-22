@@ -1641,6 +1641,16 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       if (action == 'sendPosition') {
+        // Reuse the app-wide software beacon handler for a one-shot position.
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 0,
+          requestName: 'SendSoftwareBeacon',
+          requestData: true,
+        );
+        return;
+      }
+      if (action == 'configurePositionBeacon') {
         _openClassicTab(
           'APRS',
           requestDeviceId: 1,
