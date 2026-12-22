@@ -77,6 +77,7 @@ class DataBroker {
     'AllStarNodePassword',
     'webServerPassword',
     'AprsFiApiKey',
+    'AprsIsPasscode',
     'homeAssistantPassword',
   };
 
