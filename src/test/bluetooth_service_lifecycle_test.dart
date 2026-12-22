@@ -7,7 +7,7 @@ import 'package:htcommander/services/bluetooth_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('late Classic connection is cleaned up after service disposal', () async {
+  test('late Classic connects are cleaned up after disconnect and disposal', () async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final firstConnectStarted = Completer<void>();
