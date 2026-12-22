@@ -243,9 +243,10 @@ Future<int?> _connectToRadioClassicImpl(
     }
   }
 
-  try {
-    final deviceId = service._getNextDeviceId();
+  final deviceId = service._getNextDeviceId();
+  BluetoothClassicTransport? transport;
 
+  try {
     service._broker.dispatch(
       deviceId: deviceId,
       name: 'State',
@@ -263,7 +264,7 @@ Future<int?> _connectToRadioClassicImpl(
     service._classicConnections[deviceId] = macAddress;
     service._publishConnectedRadios();
 
-    final transport = BluetoothClassicTransport();
+    transport = BluetoothClassicTransport();
     final device = DiscoveredDevice(
       id: macAddress,
       name: friendlyName.isNotEmpty ? friendlyName : macAddress,
@@ -358,6 +359,32 @@ Future<int?> _connectToRadioClassicImpl(
     service._broker.logError(
       '[BT-Classic] Classic connect flow threw for $macAddress: $e',
     );
+
+    // A failure after RFCOMM connects (including a disconnect during the
+    // radio handshake) must unwind every service-owned resource. Previously
+    // this catch returned null while leaving the radio/transport maps populated,
+    // which made the next connection attempt return a stale device ID.
+    final radioAudio = service._radioAudioInstances.remove(deviceId);
+    if (radioAudio != null) {
+      await radioAudio.dispose();
+    }
+    service._radioInstances.remove(deviceId)?.dispose();
+    await service._transportSubs.remove(deviceId)?.cancel();
+    service._connectedRadios.remove(deviceId);
+    service._classicConnections.remove(deviceId);
+    if (transport != null) {
+      try {
+        await transport.disconnect();
+      } catch (_) {}
+      await transport.dispose();
+    }
+    service._broker.dispatch(
+      deviceId: deviceId,
+      name: 'State',
+      data: 'UnableToConnect',
+      store: true,
+    );
+    service._publishConnectedRadios();
     return null;
   }
 }
