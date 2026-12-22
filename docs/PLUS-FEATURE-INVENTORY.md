@@ -1282,3 +1282,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - **Backup mutation concurrency:** scalar-secret scrubbing, structured AllStar scrubbing, and hourly backup rotation now share a serialized backup-file lock. This prevents concurrent startup/UI/periodic operations from racing over the same temporary and previous files. A regression test runs two AllStar scrubs concurrently and verifies both credentials are removed while unrelated settings survive.
+
+
+### WAV reader hardening (2026-12-22)
+
+- Hardened the inherited HamLib WAV reader without changing its public read result: RIFF and chunk extents are checked, odd-chunk padding is honored, fmt/data ordering is handled, and PCM format/channel/sample-rate/bit-depth/byte-rate/block-align metadata is validated before decoding.
+- Added 64 MiB input and 16 Mi-frame output limits, retained PCM8/PCM16 support and multichannel-to-mono down-mixing, and added malformed-file, compatibility, conversion and size-limit regression tests.
+- This is source-level hardening; analyzer, test-suite and Android build verification must complete against the commit containing this change.

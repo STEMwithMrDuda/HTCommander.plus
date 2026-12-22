@@ -86,133 +86,180 @@ class WavFile {
   /// Read audio samples from a WAV file.
   ///
   /// Returns a record of the decoded samples and the file parameters.
+  static const int _maxFileBytes = 64 * 1024 * 1024;
+  static const int _maxDecodedFrames = 16 * 1024 * 1024;
+
+  /// Read PCM WAV audio and down-mix it to mono.
+  ///
+  /// RIFF chunk boundaries and PCM format metadata are validated before any
+  /// sample buffer is allocated. The file and decoded-frame limits keep
+  /// malformed or unexpectedly large recordings from exhausting memory.
   static (Int16List samples, WavParams parameters) read(String filename) {
-    final Uint8List bytes = File(filename).readAsBytesSync();
-    final ByteData bd = ByteData.view(bytes.buffer, bytes.offsetInBytes);
-    int pos = 0;
-
-    String readTag() {
-      final String s = String.fromCharCodes(bytes, pos, pos + 4);
-      pos += 4;
-      return s;
+    final File file = File(filename);
+    final int fileLength = file.lengthSync();
+    if (fileLength > _maxFileBytes) {
+      throw UnsupportedError('WAV file exceeds the 64 MiB safety limit');
+    }
+    if (fileLength < 12) {
+      throw const FormatException('Not a valid WAV file (truncated RIFF header)');
     }
 
-    int readInt32() {
-      final int v = bd.getInt32(pos, Endian.little);
-      pos += 4;
-      return v;
+    final Uint8List bytes = file.readAsBytesSync();
+    if (bytes.length > _maxFileBytes) {
+      throw UnsupportedError('WAV file exceeds the 64 MiB safety limit');
+    }
+    final ByteData data = ByteData.sublistView(bytes);
+
+    void requireRange(int offset, int length, String field) {
+      if (offset < 0 ||
+          length < 0 ||
+          offset > bytes.length - length) {
+        throw FormatException('Truncated WAV file while reading ' + field);
+      }
     }
 
-    int readInt16() {
-      final int v = bd.getInt16(pos, Endian.little);
-      pos += 2;
-      return v;
+    String readTag(int offset) {
+      requireRange(offset, 4, 'chunk identifier');
+      return String.fromCharCodes(bytes, offset, offset + 4);
     }
 
-    // Read RIFF header
-    final String riff = readTag();
-    if (riff != 'RIFF') {
+    int readUint16(int offset) {
+      requireRange(offset, 2, '16-bit field');
+      return data.getUint16(offset, Endian.little);
+    }
+
+    int readUint32(int offset) {
+      requireRange(offset, 4, '32-bit field');
+      return data.getUint32(offset, Endian.little);
+    }
+
+    if (readTag(0) != 'RIFF') {
       throw const FormatException('Not a valid WAV file (missing RIFF header)');
     }
-
-    readInt32(); // fileSize
-    final String wave = readTag();
-    if (wave != 'WAVE') {
+    final int riffSize = readUint32(4);
+    final int riffEnd = 8 + riffSize;
+    if (riffSize < 4 || riffEnd > bytes.length || riffEnd < 12) {
+      throw const FormatException('Invalid or truncated RIFF size');
+    }
+    if (readTag(8) != 'WAVE') {
       throw const FormatException('Not a valid WAV file (missing WAVE header)');
     }
 
-    // Find the fmt sub-chunk. Some recorders (e.g. USB audio capture) insert a
-    // JUNK padding chunk between WAVE and fmt, so scan past any non-fmt chunks.
-    String fmt = readTag();
-    int fmtSize = readInt32();
-    while (fmt != 'fmt ' && pos < bytes.length) {
-      pos += fmtSize + (fmtSize & 1); // chunks are word-aligned
-      fmt = readTag();
-      fmtSize = readInt32();
+    WavParams? parameters;
+    int? dataOffset;
+    int? dataSize;
+    int position = 12;
+
+    // Walk the declared RIFF extent, honoring every chunk length and its
+    // required word-alignment byte. Some recorders put JUNK/LIST chunks before
+    // fmt or data, and data is allowed to appear before fmt.
+    while (position < riffEnd) {
+      requireRange(position, 8, 'chunk header');
+      final String chunkId = readTag(position);
+      final int chunkSize = readUint32(position + 4);
+      final int chunkStart = position + 8;
+      final int chunkEnd = chunkStart + chunkSize;
+      if (chunkEnd > riffEnd) {
+        throw FormatException('Chunk ' + chunkId + ' extends beyond the RIFF boundary');
+      }
+
+      if (chunkId == 'fmt ' && parameters == null) {
+        if (chunkSize < 16) {
+          throw const FormatException('WAV fmt chunk is shorter than 16 bytes');
+        }
+        final int audioFormat = readUint16(chunkStart);
+        if (audioFormat != 1) {
+          throw UnsupportedError('Only integer PCM WAV format is supported');
+        }
+
+        final int channels = readUint16(chunkStart + 2);
+        final int sampleRate = readUint32(chunkStart + 4);
+        final int byteRate = readUint32(chunkStart + 8);
+        final int blockAlign = readUint16(chunkStart + 12);
+        final int bitsPerSample = readUint16(chunkStart + 14);
+
+        if (channels < 1 || channels > 8) {
+          throw const FormatException('WAV channel count must be between 1 and 8');
+        }
+        if (sampleRate < 1000 || sampleRate > 384000) {
+          throw const FormatException('WAV sample rate is outside the supported range');
+        }
+        if (bitsPerSample != 8 && bitsPerSample != 16) {
+          throw UnsupportedError(
+            'Bits per sample ' + bitsPerSample.toString() + ' not supported',
+          );
+        }
+
+        final int bytesPerSample = bitsPerSample ~/ 8;
+        final int expectedBlockAlign = channels * bytesPerSample;
+        if (blockAlign != expectedBlockAlign) {
+          throw const FormatException('Invalid WAV block alignment');
+        }
+        if (byteRate != sampleRate * blockAlign) {
+          throw const FormatException('Invalid WAV byte rate');
+        }
+
+        parameters = WavParams()
+          ..numChannels = channels
+          ..sampleRate = sampleRate
+          ..bitsPerSample = bitsPerSample;
+      } else if (chunkId == 'data' && dataOffset == null) {
+        dataOffset = chunkStart;
+        dataSize = chunkSize;
+      }
+
+      position = chunkEnd + (chunkSize & 1);
+      if (position > riffEnd) {
+        throw FormatException('Missing alignment byte after ' + chunkId + ' chunk');
+      }
     }
-    if (fmt != 'fmt ') {
+
+    final WavParams? parsedParameters = parameters;
+    final int? parsedDataOffset = dataOffset;
+    final int? parsedDataSize = dataSize;
+    if (parsedParameters == null) {
       throw const FormatException('Not a valid WAV file (missing fmt header)');
     }
-
-    final int audioFormat = readInt16();
-    if (audioFormat != 1) {
-      throw UnsupportedError('Only PCM format is supported');
-    }
-
-    final WavParams parameters = WavParams()
-      ..numChannels = readInt16()
-      ..sampleRate = readInt32();
-
-    readInt32(); // byteRate
-    readInt16(); // blockAlign
-    parameters.bitsPerSample = readInt16();
-
-    // Skip any extra format bytes
-    if (fmtSize > 16) {
-      pos += fmtSize - 16;
-    }
-
-    // Find data sub-chunk (there might be other chunks)
-    String chunkId;
-    int chunkSize;
-    do {
-      chunkId = readTag();
-      chunkSize = readInt32();
-
-      if (chunkId != 'data') {
-        // Skip this chunk (word-aligned)
-        pos += chunkSize + (chunkSize & 1);
-      }
-    } while (chunkId != 'data' && pos < bytes.length);
-
-    if (chunkId != 'data') {
+    if (parsedDataOffset == null || parsedDataSize == null) {
       throw const FormatException('No data chunk found in WAV file');
     }
 
-    // Read sample data as interleaved frames.
-    final int bytesPerSample = parameters.bitsPerSample ~/ 8;
-    final int totalSamples = chunkSize ~/ bytesPerSample;
-
-    final Int16List interleaved = Int16List(totalSamples);
-    if (parameters.bitsPerSample == 16) {
-      for (int i = 0; i < totalSamples; i++) {
-        interleaved[i] = readInt16();
-      }
-    } else if (parameters.bitsPerSample == 8) {
-      for (int i = 0; i < totalSamples; i++) {
-        // Convert 8-bit unsigned to 16-bit signed
-        final int b = bytes[pos++];
-        interleaved[i] = (b - 128) * 256;
-      }
-    } else {
-      throw UnsupportedError(
-        'Bits per sample ${parameters.bitsPerSample} not supported',
-      );
+    final int bytesPerSample = parsedParameters.bitsPerSample ~/ 8;
+    final int blockAlign = parsedParameters.numChannels * bytesPerSample;
+    if (parsedDataSize % blockAlign != 0) {
+      throw const FormatException('WAV data size is not a whole number of sample frames');
+    }
+    final int frames = parsedDataSize ~/ blockAlign;
+    if (frames > _maxDecodedFrames) {
+      throw UnsupportedError('WAV recording exceeds the decoded-frame safety limit');
     }
 
-    // Down-mix multi-channel audio to mono so the demodulators (which expect a
-    // single stream) see one sample per frame at the file's sample rate.
-    final int channels = parameters.numChannels < 1 ? 1 : parameters.numChannels;
-    if (channels == 1) {
-      return (interleaved, parameters);
-    }
-
-    final int frames = totalSamples ~/ channels;
     final Int16List samples = Int16List(frames);
-    for (int f = 0; f < frames; f++) {
+    for (int frame = 0; frame < frames; frame++) {
+      final int frameOffset = parsedDataOffset + frame * blockAlign;
       int sum = 0;
-      final int base = f * channels;
-      for (int c = 0; c < channels; c++) {
-        sum += interleaved[base + c];
+      for (int channel = 0; channel < parsedParameters.numChannels; channel++) {
+        final int sampleOffset = frameOffset + channel * bytesPerSample;
+        final int sample;
+        if (parsedParameters.bitsPerSample == 16) {
+          sample = data.getInt16(sampleOffset, Endian.little);
+        } else {
+          // WAV PCM8 is unsigned; convert its midpoint to signed PCM16.
+          sample = (bytes[sampleOffset] - 128) * 256;
+        }
+        sum += sample;
       }
-      samples[f] = (sum ~/ channels).clamp(-32768, 32767);
+      samples[frame] = sum ~/ parsedParameters.numChannels;
     }
 
-    return (samples, parameters);
+    return (samples, parsedParameters);
   }
 
   /// Get duration of a WAV file in seconds.
   static double getDuration(Int16List samples, int sampleRate) {
+    if (sampleRate <= 0) {
+      throw ArgumentError.value(sampleRate, 'sampleRate');
+    }
     return samples.length / sampleRate;
   }
 }
