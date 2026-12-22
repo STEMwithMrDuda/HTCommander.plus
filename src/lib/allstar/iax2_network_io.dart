@@ -76,7 +76,12 @@ class DartIoIax2Network implements Iax2Network {
 
   @override
   Future<void> open({int bindPort = 0}) async {
-    if (_sockets.isNotEmpty) return;
+    if (_sockets.isNotEmpty) {
+      if (_subs.length == _sockets.length) return;
+      // A prior partial open failed while installing listeners. Clear those
+      // sockets before trying to establish a complete receive path again.
+      await _closeSocketResources(closeStream: false);
+    }
     // close() ends the previous broadcast stream. AllStar supports going
     // offline and online again in one app session, so create a fresh stream
     // before binding sockets on a subsequent open.
@@ -110,10 +115,48 @@ class DartIoIax2Network implements Iax2Network {
         'Could not bind an IPv4 or IPv6 UDP socket (IPv4: $ipv4Error; IPv6: $ipv6Error)',
       );
     }
+    try {
+      for (final RawDatagramSocket socket in _sockets.values) {
+        _subs[socket] = socket.listen(
+          (RawSocketEvent event) => _onEvent(socket, event),
+        );
+      }
+    } catch (error, stackTrace) {
+      await _closeSocketResources(closeStream: false);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
+  Future<void> _closeSocketResources({required bool closeStream}) async {
+    _generation++;
+    for (final StreamSubscription<RawSocketEvent> sub in _subs.values) {
+      try {
+        await sub.cancel();
+      } catch (error) {
+        try {
+          onDiagnostic?.call('Error cancelling UDP listener: $error');
+        } catch (_) {}
+      }
+    }
+    _subs.clear();
     for (final RawDatagramSocket socket in _sockets.values) {
-      _subs[socket] = socket.listen(
-        (RawSocketEvent event) => _onEvent(socket, event),
-      );
+      try {
+        socket.close();
+      } catch (error) {
+        try {
+          onDiagnostic?.call('Error closing UDP socket: $error');
+        } catch (_) {}
+      }
+    }
+    _sockets.clear();
+    if (closeStream && !_in.isClosed) {
+      try {
+        await _in.close();
+      } catch (error) {
+        try {
+          onDiagnostic?.call('Error closing UDP receive stream: $error');
+        } catch (_) {}
+      }
     }
   }
 
@@ -260,22 +303,13 @@ class DartIoIax2Network implements Iax2Network {
 
   @override
   Future<void> close() async {
-    _generation++;
-    for (final StreamSubscription<RawSocketEvent> sub in _subs.values) {
-      await sub.cancel();
-    }
-    _subs.clear();
-    for (final RawDatagramSocket socket in _sockets.values) {
-      socket.close();
-    }
-    _sockets.clear();
+    await _closeSocketResources(closeStream: true);
     _lookupsInFlight.clear();
     _lookupRetryAt.clear();
     _pendingDnsDatagrams.clear();
     _pendingDnsSends.clear();
     _lastRouteByEndpoint.clear();
     _reportedUnavailableEndpoints.clear();
-    if (!_in.isClosed) await _in.close();
   }
 }
 
