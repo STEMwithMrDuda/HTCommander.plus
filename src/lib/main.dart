@@ -4500,13 +4500,6 @@ class _MainFormState extends State<MainForm>
     );
   }
 
-  // True when the currently selected tab is the (compact-only) Radio tab.
-  bool get _isRadioTabSelected {
-    final index = _tabController.index;
-    if (index < 0 || index >= _currentTabs.length) return false;
-    return _currentTabs[index].label == 'Radio';
-  }
-
   Widget _buildRadioStatusBar() {
     return RadioStatusBar(
       deviceId: _currentRadioDeviceId,
