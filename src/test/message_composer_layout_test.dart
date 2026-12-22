@@ -11,7 +11,10 @@ import 'package:htcommander/widgets/tab_visibility.dart';
 import 'package:htcommander/widgets/terminal_tab.dart';
 
 void main() {
-  setUp(DataBroker.reset);
+  setUp(() {
+    DataBroker.reset();
+    DataBroker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+  });
   tearDown(DataBroker.reset);
 
   for (final (name, tab) in [
