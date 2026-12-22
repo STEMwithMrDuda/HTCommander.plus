@@ -72,6 +72,7 @@ class AllStarManager {
   bool _opened = false;
   Future<void>? _clientOpenFuture;
   Future<void>? _clientCloseFuture;
+  int _onlineIntentGeneration = 0;
   bool _reconciling = false;
   bool _reconcileRequested = false;
 
@@ -296,6 +297,7 @@ class AllStarManager {
   }
 
   Future<void> _maybeAutoReconnect() async {
+    final int intent = _onlineIntentGeneration;
     final bool wasOnline =
         _broker.getValue<bool>(0, allStarWasOnlineKey, false) ?? false;
     if (!wasOnline) return;
@@ -303,6 +305,11 @@ class AllStarManager {
     if (client == null) return;
     try {
       await _ensureClientOpen(client);
+      if (intent != _onlineIntentGeneration ||
+          !identical(_client, client) ||
+          !_opened) {
+        return;
+      }
       final Object? last = _broker.getValueDynamic(0, lastAllStarNodeKey);
       if (last is Map) {
         final AllStarNode legacyNode = AllStarNode.fromMap(last);
@@ -322,6 +329,11 @@ class AllStarManager {
             store: true,
           );
         }
+        if (intent != _onlineIntentGeneration ||
+            !identical(_client, client) ||
+            !_opened) {
+          return;
+        }
         client.connectTo(
           node,
           wtToken: _wtToken(),
@@ -335,6 +347,7 @@ class AllStarManager {
   }
 
   Future<void> _closeClient() async {
+    _onlineIntentGeneration++;
     final AllStarClient? client = _client;
     _client = null;
     _opened = false;
@@ -368,13 +381,18 @@ class AllStarManager {
   void _onGoOnline(int deviceId, String name, Object? data) {
     final AllStarClient? client = _client;
     if (client == null) return;
+    final int intent = ++_onlineIntentGeneration;
     unawaited(() async {
       try {
         // Authenticate against the portal to obtain a fresh Web Transceiver
         // token before opening the transport (tokens are short-lived).
         await _refreshToken();
-        // Authorization can change while portal authentication is in flight.
-        if (!identical(_client, client)) return;
+        // Authorization or a newer online/offline command may arrive while
+        // portal authentication is in flight.
+        if (intent != _onlineIntentGeneration ||
+            !identical(_client, client)) {
+          return;
+        }
         await _ensureClientOpen(client);
         // Persist the user's online preference only after the transport really
         // opened. Otherwise a failed connection causes a futile auto-reconnect
@@ -431,6 +449,7 @@ class AllStarManager {
   }
 
   void _onGoOffline(int deviceId, String name, Object? data) {
+    _onlineIntentGeneration++;
     final AllStarClient? client = _client;
     if (client == null) return;
     _broker.dispatch(
