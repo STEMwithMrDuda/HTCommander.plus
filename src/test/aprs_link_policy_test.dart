@@ -22,3 +22,49 @@ void main() {
     });
   });
 }
+
+  group('aprsInternetTransmitAvailable', () {
+    test('requires APRS-IS, transmit permission and a callsign', () {
+      expect(
+        aprsInternetTransmitAvailable(
+          enabled: true,
+          allowTransmit: true,
+          callsign: 'N9ASE',
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects disabled APRS-IS', () {
+      expect(
+        aprsInternetTransmitAvailable(
+          enabled: false,
+          allowTransmit: true,
+          callsign: 'N9ASE',
+        ),
+        isFalse,
+      );
+    });
+
+    test('rejects when transmit permission is disabled', () {
+      expect(
+        aprsInternetTransmitAvailable(
+          enabled: true,
+          allowTransmit: false,
+          callsign: 'N9ASE',
+        ),
+        isFalse,
+      );
+    });
+
+    test('rejects a missing callsign', () {
+      expect(
+        aprsInternetTransmitAvailable(
+          enabled: true,
+          allowTransmit: true,
+          callsign: '  ',
+        ),
+        isFalse,
+      );
+    });
+  });
