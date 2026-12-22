@@ -163,14 +163,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           onPageFinished: (url) {
             if (!isBundledVeroAssetUrl(url)) {
               _pageReady = false;
-              unawaited(
-                _controller?.removeJavaScriptChannel('VeroBridge') ??
-                    Future<void>.value(),
-              );
-              if (mounted) {
-                setState(() {
-                  _error = 'Blocked an untrusted page inside the Plus WebView.';
-                });
+              // Some WebView implementations report their initial empty
+              // about:blank document before the bundled asset is loaded.
+              if (url != 'about:blank') {
+                unawaited(
+                  _controller?.removeJavaScriptChannel('VeroBridge') ??
+                      Future<void>.value(),
+                );
+                if (mounted) {
+                  setState(() {
+                    _error = 'Blocked an untrusted page inside the Plus WebView.';
+                  });
+                }
               }
               return;
             }
