@@ -91,6 +91,10 @@ class HTAboutDialog extends StatelessWidget {
                                   'https://ylianst.github.io/HTCommanderSite/',
                                 ),
                                 _buildAttribution(
+                                  'Original HTCommander.plus Plus interface and contributions: Nick Duda, N9ASE',
+                                  'https://github.com/STEMwithMrDuda/HTCommander.plus',
+                                ),
+                                _buildAttribution(
                                   'Based on BenLink by Kyle Husmann, KC3SLD',
                                   'https://github.com/khusmann/benlink',
                                 ),
