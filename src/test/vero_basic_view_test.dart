@@ -80,6 +80,7 @@ void main() {
     expect(html, contains("fmt(hz/1000000)"));
     expect(html, contains('fmt(s.aprsDefaultFrequency)'));
     expect(html, contains('data-page="settings"'));
+    expect(html, contains("window.openComms=function(){send('openDtmf');}"));
     expect(html, contains("go('settings')"));
     expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
     expect(html, contains('touch-action:pan-x'));
