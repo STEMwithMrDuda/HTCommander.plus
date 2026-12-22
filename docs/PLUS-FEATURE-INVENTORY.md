@@ -1012,3 +1012,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Confirmed the EchoLink proxy password is separately persisted and must be protected; it was missing from the first credential inventory and has now been included.
 - `AllStarNodes` still contains per-node IAX secrets inside structured serialized node records. It is intentionally not added to the string allowlist; a typed secure-record migration is required to protect those secrets without breaking node metadata or legacy migration.
 - **Validation pending:** full Flutter tests currently fail in unrelated existing widget tests and one existing radio-status fixture. Static analysis passed. Add dedicated migration/read/write/failure tests for the newly allowlisted keys before closing this finding.
+
+
+### CI failure triage — fail-closed transmit defaults and APRS-on-B fixture (2026-12-22)
+
+- The failed full-suite run exposed a test-fixture mismatch caused by the intentional fail-closed `AllowTransmit` default: several widget tests expected an active message composer without explicitly granting transmit permission. APRS composer visibility is correctly gated by that permission. Updated the APRS/Comms widget test setup in `chat_retention_test.dart`, `message_composer_layout_test.dart`, `winlink_aprs_test.dart`, and the OTA conversation group to opt in explicitly; tests that exercise the disabled state still set permission to 0.
+- The existing APRS-on-B queue test used status frames ending in `B5EB` / `85EB`, which decode as channel A (14), despite asserting channel B (15). Corrected the B-receive and B-idle fixtures to the established B-channel frames `B4FB` / `84FB`, consistent with `radio_dual_watch_test.dart`. This was a test-fixture defect, not a radio runtime regression.
+- The first failed run had 30 test failures, including unrelated widget tests and the bad B-channel fixture. Static analysis passed. A new full CI run is in progress for the explicit-permission test setup and corrected frame fixtures; do not close any validation gate until it finishes.
