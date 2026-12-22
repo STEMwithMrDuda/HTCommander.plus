@@ -393,6 +393,7 @@ class RadioSettings {
     bool? scan,
     int? squelchLevel,
     int? wxMode,
+    int? noaaCh,
     bool? autoRelayEn,
     int? autoShareLocCh,
   }) {
@@ -420,6 +421,15 @@ class RadioSettings {
     if (autoShareLocCh != null) {
       data[5] = (data[5] & 0xE0) | (autoShareLocCh & 0x1F);
       data[11] = (data[11] & 0xF8) | ((autoShareLocCh >> 5) & 0x07);
+    }
+    // NOAA channel occupies bits 5-2 of raw settings byte 15. Preserve
+    // weather mode in bits 7-6 and the VFO A power setting in bits 1-0.
+    if (noaaCh != null) {
+      RangeError.checkValueInInterval(noaaCh, 0, 15, 'noaaCh');
+      if (data.length <= 10) {
+        throw StateError('Settings block is too short to change NOAA channel');
+      }
+      data[10] = (data[10] & 0xC3) | ((noaaCh & 0x0F) << 2);
     }
     // Weather mode (0=off, 1=monitor, 2=alert) is the top 2 bits of raw byte
     // 15, i.e. index 10 of the header-stripped write buffer.

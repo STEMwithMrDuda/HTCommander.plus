@@ -13,6 +13,7 @@ import '../radio/radio_models.dart' as radio;
 import '../dialogs/radio_channel_dialog.dart';
 import '../dialogs/gps_details_dialog.dart';
 import '../dialogs/fm_radio_dialog.dart';
+import '../dialogs/noaa_weather_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../dialogs/digipeater_dialog.dart';
 import '../dialogs/echolink_channel_dialog.dart';
@@ -183,6 +184,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
     _broker.subscribe(
       deviceId: 0,
+      name: 'OpenNoaaWeatherDialog',
+      callback: (_, _, data) {
+        if (data == true && mounted && widget.deviceId > 0) {
+          showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+        }
+      },
+    );
+    _broker.subscribe(
+      deviceId: 0,
       name: 'ShowChannelFrequency',
       callback: _onShowChannelFrequencyChanged,
     );
@@ -242,6 +252,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         deviceId: 0,
         name: 'ShowAllChannels',
         callback: _onShowAllChannelsChanged,
+      );
+      _broker.subscribe(
+        deviceId: 0,
+        name: 'OpenNoaaWeatherDialog',
+        callback: (_, _, data) {
+          if (data == true && mounted && widget.deviceId > 0) {
+            showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+          }
+        },
       );
       _broker.subscribe(
         deviceId: 0,

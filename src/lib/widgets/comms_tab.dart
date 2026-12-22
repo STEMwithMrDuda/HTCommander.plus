@@ -154,6 +154,7 @@ class _CommsTabState extends State<CommsTab>
   /// because software-modem audio is always sent on VFO A and would go out on
   /// the APRS channel. Driven by the radio's 'Settings' (channelA) + 'Channels'.
   bool _isVfoAAprs = false;
+  bool _isVfoANoaa = false;
 
   /// The VFO A channel id of the current radio, or -1 when unknown. Used to
   /// open the channel editor from the de-emphasis warning banner.
@@ -550,7 +551,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs;
+      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -626,7 +627,7 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _transmitSstv(SstvSendResult result) async {
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
-    if (_isVfoAAprs) {
+    if (_isVfoAAprs || _isVfoANoaa) {
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
       );
@@ -1140,6 +1141,7 @@ class _CommsTabState extends State<CommsTab>
     final deviceId = _currentRadioDeviceId;
     _vfoAChannelId = -1;
     bool isAprs = false;
+    bool isNoaa = false;
     bool deemphasis = false;
     bool audioRelay = false;
     if (deviceId > 0) {
@@ -1148,6 +1150,7 @@ class _CommsTabState extends State<CommsTab>
       if (settings is Map && settings['channelA'] is int) {
         final int channelA = settings['channelA'] as int;
         _vfoAChannelId = channelA;
+        isNoaa = channelA == 254;
         final channels = DataBroker.getValueDynamic(deviceId, 'Channels');
         if (channels is List) {
           for (final channel in channels) {
@@ -1162,6 +1165,7 @@ class _CommsTabState extends State<CommsTab>
       }
     }
     _isVfoAAprs = isAprs;
+    _isVfoANoaa = isNoaa;
     _vfoADeemphasis = deemphasis;
     _audioRelayEnabled = audioRelay;
   }
@@ -1172,12 +1176,14 @@ class _CommsTabState extends State<CommsTab>
   void _onVfoAInfoChanged(int deviceId, String name, Object? data) {
     if (deviceId != _currentRadioDeviceId) return;
     final bool prevAprs = _isVfoAAprs;
+    final bool prevNoaa = _isVfoANoaa;
     final bool prevDeemphasis = _vfoADeemphasis;
     final int prevChannelId = _vfoAChannelId;
     final bool prevAudioRelay = _audioRelayEnabled;
     _updateVfoAInfo();
     if (mounted &&
         (prevAprs != _isVfoAAprs ||
+            prevNoaa != _isVfoANoaa ||
             prevDeemphasis != _vfoADeemphasis ||
             prevChannelId != _vfoAChannelId ||
             prevAudioRelay != _audioRelayEnabled)) {
@@ -2154,7 +2160,7 @@ class _CommsTabState extends State<CommsTab>
   bool get _canSend {
     if (_isTransmitting) return false;
     if (_isRadioLocked) return false;
-    if (_isVfoAAprs) return false;
+    if (_isVfoAAprs || _isVfoANoaa) return false;
     if (_currentMode == VoiceTransmitMode.chat) {
       return _isCurrentRadioConnected;
     }

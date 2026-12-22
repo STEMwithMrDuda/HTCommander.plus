@@ -368,6 +368,41 @@ class _HomeTabState extends State<HomeTab>
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.cell_tower, color: theme.colorScheme.primary, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('NOAA Weather Radio', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Listen to local weather broadcasts through a compatible connected radio.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: () {
+                    _broker.dispatch(deviceId: 0, name: 'MainSelectTab', data: 'Radio', store: false);
+                    _broker.dispatch(deviceId: 0, name: 'OpenNoaaWeatherDialog', data: true, store: false);
+                  },
+                  child: const Text('Listen'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
