@@ -123,6 +123,7 @@ import 'widgets/comms_tab.dart';
 import 'widgets/compact_tab_bar.dart';
 import 'widgets/audio_tab.dart';
 import 'widgets/aprs_tab.dart';
+import 'widgets/home_tab.dart';
 import 'widgets/meshcore_tab.dart';
 import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
@@ -855,13 +856,66 @@ Widget _wrapWithResponsiveDialogTheme(BuildContext context, Widget? child) {
 
 /// Builds the application [ThemeData] for the given [brightness]. Shared by
 /// every `MaterialApp` so the light and dark themes stay consistent.
-ThemeData _buildAppTheme(Brightness brightness) {
+ThemeData _buildAppTheme(Brightness brightness, String presetTag) {
+  final accent =
+      ThemeController.presetAccents[presetTag] ??
+      ThemeController.presetAccents[ThemeController.modernTag]!;
+  final baseScheme = ColorScheme.fromSeed(
+    seedColor: accent,
+    brightness: brightness,
+  );
+  final background = ThemeController.presetBackgrounds[presetTag] ??
+      ThemeController.presetBackgrounds[ThemeController.modernTag]!;
+  final surface = ThemeController.presetSurfaces[presetTag] ??
+      ThemeController.presetSurfaces[ThemeController.modernTag]!;
+  final raisedSurface = ThemeController.presetRaisedSurfaces[presetTag] ??
+      ThemeController.presetRaisedSurfaces[ThemeController.modernTag]!;
+  final accentSecondary =
+      ThemeController.presetAccentSecondaries[presetTag] ??
+      ThemeController.presetAccentSecondaries[ThemeController.modernTag]!;
+  final foreground = ThemeController.presetForegrounds[presetTag] ??
+      ThemeController.presetForegrounds[ThemeController.modernTag]!;
+  final mutedForeground =
+      ThemeController.presetMutedForegrounds[presetTag] ??
+      ThemeController.presetMutedForegrounds[ThemeController.modernTag]!;
+  final outline = ThemeController.presetOutlines[presetTag] ??
+      ThemeController.presetOutlines[ThemeController.modernTag]!;
+  final success = ThemeController.presetSuccessColors[presetTag] ??
+      ThemeController.presetSuccessColors[ThemeController.modernTag]!;
+  final scheme = brightness == Brightness.dark
+      ? baseScheme.copyWith(
+          primary: accent,
+          secondary: accentSecondary,
+          tertiary: success,
+          error: ThemeController.presetErrorColors[presetTag] ??
+              ThemeController.presetErrorColors[ThemeController.modernTag]!,
+          onPrimary: const Color(0xFF071B18),
+          onSecondary: const Color(0xFF071B18),
+          onTertiary: const Color(0xFF071B18),
+          surface: surface,
+          surfaceContainerLowest: background,
+          surfaceContainerLow: surface,
+          surfaceContainer: surface,
+          surfaceContainerHigh: raisedSurface,
+          surfaceContainerHighest: raisedSurface,
+          onSurface: foreground,
+          onSurfaceVariant: mutedForeground,
+          outline: outline,
+          outlineVariant: outline,
+        )
+      : baseScheme;
   return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
-      brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor:
+        brightness == Brightness.dark ? background : null,
+    cardTheme: CardThemeData(
+      color: brightness == Brightness.dark ? surface : null,
     ),
+    fontFamily: presetTag == ThemeController.timeCircuitsTag
+        ? 'monospace'
+        : null,
     useMaterial3: true,
+    visualDensity: VisualDensity.standard,
   );
 }
 
@@ -890,6 +944,9 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
     final windowType = widget.argument['window'] as String? ?? '';
 
     switch (windowType) {
+      case 'home':
+        tabTitle = 'Home';
+        tabContent = const HomeTab();
       case 'comms':
         tabTitle = 'Communications';
         tabContent = const CommsTab();
@@ -995,7 +1052,10 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
         return ValueListenableBuilder<ThemeMode>(
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
-            return MaterialApp(
+            return ValueListenableBuilder<String>(
+              valueListenable: ThemeController.instance.themePreset,
+              builder: (context, themePreset, _) {
+                return MaterialApp(
               title: 'Handi-Talkie Commander - $tabTitle',
               debugShowCheckedModeBanner: false,
               locale: locale,
@@ -1005,10 +1065,12 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
                   LocaleController.localeListResolutionCallback,
               builder: (context, child) =>
                   _wrapWithResponsiveDialogTheme(context, child),
-              theme: _buildAppTheme(Brightness.light),
-              darkTheme: _buildAppTheme(Brightness.dark),
+              theme: _buildAppTheme(Brightness.light, themePreset),
+              darkTheme: _buildAppTheme(Brightness.dark, themePreset),
               themeMode: themeMode,
-              home: Scaffold(body: tabContent),
+                  home: Scaffold(body: tabContent),
+                );
+              },
             );
           },
         );
@@ -1033,7 +1095,10 @@ class HTCommanderApp extends StatelessWidget {
         return ValueListenableBuilder<ThemeMode>(
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
-            return MaterialApp(
+            return ValueListenableBuilder<String>(
+              valueListenable: ThemeController.instance.themePreset,
+              builder: (context, themePreset, _) {
+                return MaterialApp(
               onGenerateTitle: (context) =>
                   AppLocalizations.of(context).appTitle,
               debugShowCheckedModeBanner: false,
@@ -1045,10 +1110,12 @@ class HTCommanderApp extends StatelessWidget {
               navigatorObservers: [_unfocusOnPushObserver],
               builder: (context, child) =>
                   _wrapWithResponsiveDialogTheme(context, child),
-              theme: _buildAppTheme(Brightness.light),
-              darkTheme: _buildAppTheme(Brightness.dark),
+              theme: _buildAppTheme(Brightness.light, themePreset),
+              darkTheme: _buildAppTheme(Brightness.dark, themePreset),
               themeMode: themeMode,
-              home: const MainForm(),
+                  home: const MainForm(),
+                );
+              },
             );
           },
         );
@@ -1296,6 +1363,7 @@ class _MainFormState extends State<MainForm>
   }
 
   static const List<_TabInfo> _defaultTabs = [
+    _TabInfo('Home', null, Icons.home_outlined),
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
@@ -1318,10 +1386,16 @@ class _MainFormState extends State<MainForm>
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
 
-  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) => {
-    ...labels.map((label) => _tabsByLabel[label]).nonNulls,
-    ..._defaultTabs,
-  }.toList();
+  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) {
+    final savedOrder = labels.toList();
+    return {
+      // Introduce Home at the front for existing installations without
+      // disturbing a user's explicitly saved order when Home is already there.
+      if (!savedOrder.contains('Home')) _tabsByLabel['Home']!,
+      ...savedOrder.map((label) => _tabsByLabel[label]).nonNulls,
+      ..._defaultTabs,
+    }.toList();
+  }
 
   // Tabs that are only useful when the application is allowed to transmit.
   // These are hidden entirely when the "AllowTransmit" setting is disabled.
@@ -1365,6 +1439,20 @@ class _MainFormState extends State<MainForm>
 
     // Load settings from DataBroker
     _loadSettingsFromBroker();
+
+    // Requests from the Home dashboard can route the user to an existing
+    // native feature tab without duplicating that feature's control logic.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'MainSelectTab',
+      callback: (_, _, data) {
+        if (data is! String) return;
+        final index = _currentTabs.indexWhere((tab) => tab.label == data);
+        if (index >= 0) _selectTab(index);
+      },
+    );
+
+
 
     // Subscribe to settings changes
     _broker.subscribeMultiple(
@@ -4791,6 +4879,8 @@ class _MainFormState extends State<MainForm>
   Widget _buildTabContent(_TabInfo tab) {
     // Return the appropriate widget based on tab label
     switch (tab.label) {
+      case 'Home':
+        return const HomeTab();
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,

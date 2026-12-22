@@ -45,6 +45,7 @@ import '../aprs/aprs_packet.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
+import '../aprs/wxbot_request.dart';
 import '../models/radio_models.dart';
 import '../models/station_info.dart';
 import '../radio/radio_models.dart' as radio;
@@ -192,6 +193,8 @@ class _AprsTabState extends State<AprsTab>
   bool _historyLoading = false;
   String? _historyError;
   Timer? _historyTimeout;
+  Timer? _wxBotPendingTimer;
+  bool _wxBotRequestPending = false;
 
   // The APRS tab shows a Signal-style conversation list by default. Selecting
   // "All Messages" opens the combined APRS feed ([_viewAllMessages]); selecting
@@ -325,6 +328,45 @@ class _AprsTabState extends State<AprsTab>
     });
     _broker.subscribe(deviceId: 1, name: 'AprsAuthenticatedDestinations',
       callback: (_, _, _) { if (mounted) setState(() {}); });
+
+    // Home uses this lightweight command to open the existing, fully-native
+    // WXBOT request dialog and APRS send path. No parallel APRS transmitter.
+    _broker.subscribe(
+      deviceId: _aprsDeviceId,
+      name: 'RequestWxBotFromHome',
+      callback: (_, _, data) {
+        if (data == true && mounted) _sendWeatherReport();
+      },
+    );
+
+    // Home's scheduled forecast requests are retained until this lazily-built
+    // APRS page is ready to send through the established native pipeline.
+    _broker.subscribe(
+      deviceId: _aprsDeviceId,
+      name: 'SendAutomaticWxBotFromHome',
+      callback: (_, _, data) => _handleAutomaticWxBotRequest(data),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _handleAutomaticWxBotRequest(
+          _broker.getValueDynamic(_aprsDeviceId, 'SendAutomaticWxBotFromHome'),
+        );
+      }
+    });
+
+    // Home requests are retained because the APRS page is lazily built.
+    _broker.subscribe(
+      deviceId: _aprsDeviceId,
+      name: 'RequestWxBotFromHome',
+      callback: (_, _, data) => _handleHomeWxBotRequest(data),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _handleHomeWxBotRequest(
+          _broker.getValueDynamic(_aprsDeviceId, 'RequestWxBotFromHome'),
+        );
+      }
+    });
 
     // Subscribe to live APRS events.
     _broker.subscribe(
@@ -525,6 +567,7 @@ class _AprsTabState extends State<AprsTab>
   void dispose() {
     _historyTimeout?.cancel();
     _pendingComposeTimer?.cancel();
+    _wxBotPendingTimer?.cancel();
     _broker.dispose();
     _messageController.dispose();
     _destinationController.dispose();
@@ -1043,6 +1086,15 @@ class _AprsTabState extends State<AprsTab>
     final args = data;
     final isSender = !args.ax25Packet.incoming;
     _addAprsPacket(args.aprsPacket, isSender);
+    if (isMatchingWxBotRfReply(
+      incoming: !isSender,
+      fromAprsIs: args.aprsPacket.fromAprsIs,
+      source: args.aprsPacket.sourceCallsignWithId,
+      addressee: args.aprsPacket.messageData.addressee,
+      localCallsign: _callsign,
+    )) {
+      _setWxBotRequestPending(false);
+    }
   }
 
   ChatAuthState _mapAuth(AuthState s) {
@@ -1765,14 +1817,95 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
+  void _handleAutomaticWxBotRequest(Object? data) {
+    if (data != true || !mounted) return;
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'SendAutomaticWxBotFromHome',
+      data: false,
+      store: true,
+    );
+    _sendAutomaticWxBotRequest();
+  }
+
+  void _setWxBotRequestPending(bool pending) {
+    _wxBotPendingTimer?.cancel();
+    _wxBotRequestPending = pending;
+    if (pending) {
+      _wxBotPendingTimer = Timer(wxBotReplyTimeout, () {
+        _setWxBotRequestPending(false);
+      });
+    }
+  }
+
+  void _sendAutomaticWxBotRequest() {
+    final autoSettings = _broker.getValueDynamic(0, 'PlusWxBotAuto');
+    final enabled = autoSettings is Map && autoSettings['enabled'] == true;
+    final location =
+        (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
+    final radioDeviceId = _getPreferredAprsRadioDeviceId();
+    if (!canSendAutomaticWxBotRequest(
+      enabled: enabled,
+      pending: _wxBotRequestPending,
+      location: location,
+      radioDeviceId: radioDeviceId,
+      allowTransmit: _allowTransmit,
+      radioLocked: _isRadioLockedForOtherUsage,
+    )) {
+      return;
+    }
+    final request = buildWxBotRequestMessage(
+      location: location,
+      timeIndex: _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0,
+      reportIndex: _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0,
+    );
+    if (request == null) return;
+    _setWxBotRequestPending(true);
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'SendAprsMessage',
+      data: AprsSendMessageData(
+        destination: 'WXBOT',
+        message: request,
+        radioDeviceId: radioDeviceId,
+        route: _getSelectedRoute(),
+        policy: AprsLinkPolicy.rfOnly,
+      ),
+      store: false,
+    );
+  }
+
+  void _handleHomeWxBotRequest(Object? data) {
+    if (data != true || !mounted) return;
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'RequestWxBotFromHome',
+      data: false,
+      store: true,
+    );
+    _sendWeatherReport();
+  }
+
   /// Opens the weather dialog and, on confirmation, sends a weather request to
   /// the "WXBOT" APRS gateway (mirrors the C# `weatherReportToolStripMenuItem_Click`).
   Future<void> _sendWeatherReport() async {
+    if (_wxBotRequestPending) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A WXBOT RF request is already waiting for a reply.'),
+        ),
+      );
+      return;
+    }
     final weatherMessage = await showAprsWeatherDialog(context);
-    if (weatherMessage == null || !mounted) return;
+    if (weatherMessage == null || !mounted || _wxBotRequestPending) return;
 
     final radioDeviceId = _radioForMessage();
     if (radioDeviceId == null) return;
+    final policy = _messageLinkPolicy;
+    if (radioDeviceId > 0 && policy != AprsLinkPolicy.internetOnly) {
+      _setWxBotRequestPending(true);
+    }
 
     _broker.dispatch(
       deviceId: _aprsDeviceId,
@@ -1782,7 +1915,7 @@ class _AprsTabState extends State<AprsTab>
         message: weatherMessage,
         radioDeviceId: radioDeviceId,
         route: _getSelectedRoute(),
-        policy: _messageLinkPolicy,
+        policy: policy,
       ),
       store: false,
     );
@@ -1807,7 +1940,16 @@ class _AprsTabState extends State<AprsTab>
   /// `AprsDetailsForm.SetMessage` logic.
   List<AprsDetailItem> _buildDetailItems(_AprsEntry e) {
     final items = <AprsDetailItem>[];
+    items.add(
+      AprsDetailItem(
+        'Plain-language interpretation',
+        _interpretAprsPacket(e.aprsPacket, outgoing: e.sender),
+      ),
+    );
     items.add(AprsDetailItem('Time', e.time.toString()));
+    if (e.aprsPacket.rawPacket.isNotEmpty) {
+      items.add(AprsDetailItem('Original APRS packet', e.aprsPacket.rawPacket));
+    }
 
     var i = 1;
     for (final addr in e.packet.addresses) {
@@ -1839,7 +1981,7 @@ class _AprsTabState extends State<AprsTab>
         items.add(AprsDetailItem('SeqId', md.seqId));
       }
       if (md.msgText.isNotEmpty) {
-        items.add(AprsDetailItem('MsgText', md.msgText));
+        items.add(AprsDetailItem('Original message text', md.msgText));
       }
     }
 
@@ -1951,6 +2093,65 @@ class _AprsTabState extends State<AprsTab>
     return items;
   }
 
+  /// Explains the packet's purpose without replacing or rewriting its
+  /// original APRS text and decoded fields.
+  String _interpretAprsPacket(AprsPacket aprs, {required bool outgoing}) {
+    final source = outgoing ? 'Your station' : aprs.sourceCallsignWithId;
+    final transport = outgoing
+        ? ''
+        : aprs.fromAprsIs
+        ? ' It arrived through the APRS-IS Internet service.'
+        : ' It was received over RF.';
+    switch (aprs.dataType) {
+      case PacketDataType.message:
+        final message = aprs.messageData;
+        if (message.msgType == MessageType.mtAck) {
+          return '$source acknowledged APRS message ${message.seqId}.';
+        }
+        if (message.msgType == MessageType.mtRej) {
+          return '$source rejected APRS message ${message.seqId}.';
+        }
+        if (message.bulletin != null) {
+          return '$source published an APRS ${message.bulletin!.kind.name} for ${message.addressee}.';
+        }
+        final destination = message.addressee.isEmpty
+            ? 'an APRS recipient'
+            : message.addressee;
+        final body = message.msgText.trim();
+        return outgoing
+            ? 'You sent an APRS message to $destination: $body$transport'
+            : '$source sent an APRS message to $destination: $body$transport';
+      case PacketDataType.position:
+      case PacketDataType.positionMsg:
+      case PacketDataType.positionTime:
+      case PacketDataType.positionTimeMsg:
+        final position = aprs.position;
+        if (position.isValid()) {
+          final lat = position.coordinateSet.latitude.value.toStringAsFixed(4);
+          final lon = position.coordinateSet.longitude.value.toStringAsFixed(4);
+          return '$source reported its position at $lat, $lon.$transport';
+        }
+        return '$source sent an APRS position report, but it did not contain a usable coordinate.$transport';
+      case PacketDataType.weatherReport:
+        final weather = aprs.weather;
+        return weather != null && weather.hasData
+            ? '$source sent a weather observation: ${weather.toReadableString()}$transport'
+            : '$source sent an APRS weather report.$transport';
+      case PacketDataType.status:
+        final status = aprs.comment.isNotEmpty
+            ? aprs.comment
+            : aprs.informationField;
+        return status.isEmpty
+            ? '$source sent a station status update.$transport'
+            : '$source sent this station status: $status$transport';
+      case PacketDataType.telemetry:
+        return '$source sent telemetry readings from its connected equipment.$transport';
+      default:
+        final label = _dataTypeLabel(aprs.dataType).toLowerCase();
+        final detail = aprs.comment.isNotEmpty ? ' ${aprs.comment}' : '';
+        return '$source sent an APRS $label packet.$detail$transport';
+    }
+  }
   /// Returns a human-readable label for an APRS [PacketDataType].
   String _dataTypeLabel(PacketDataType type) {
     final name = type.name;

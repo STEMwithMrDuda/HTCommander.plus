@@ -1394,6 +1394,41 @@ class _SettingsDialogState extends State<SettingsDialog>
             ),
           ),
           const SizedBox(height: 16),
+          // Plus visual theme presets. Brightness remains controlled by
+          // the existing System / Light / Dark selector above.
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: _sectionDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Visual theme', style: _sectionTitleStyle()),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: ThemeController.instance.themePreset.value,
+                  decoration: _inputDecoration(),
+                  items: ThemeController.presetLabels.entries
+                      .map(
+                        (entry) => DropdownMenuItem<String>(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    ThemeController.instance.setThemePreset(value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Choose the visual style used throughout HTCommander.',
+                  style: _hintStyle(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           // Optional features
           Container(
             padding: const EdgeInsets.all(16),
