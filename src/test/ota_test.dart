@@ -481,7 +481,10 @@ void main() {
   });
 
   group('OTA conversation', () {
-    setUp(DataBroker.reset);
+    setUp(() {
+      DataBroker.reset();
+      DataBroker.dispatch(deviceId: 0, name: 'AllowTransmit', data: 1);
+    });
     tearDown(DataBroker.reset);
 
     Widget app() => MaterialApp(
