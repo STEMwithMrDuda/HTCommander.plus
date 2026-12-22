@@ -30,6 +30,8 @@ class CommsMessageDetails {
   final double? latitude;
   final double? longitude;
   final String text;
+  /// Plain-language explanation of protocol metadata, when available.
+  final List<String> explanation;
   final String? originalText;
   final String? filename;
   final String? imagePath;
@@ -59,6 +61,7 @@ class CommsMessageDetails {
     this.latitude,
     this.longitude,
     this.text = '',
+    this.explanation = const [],
     this.originalText,
     this.filename,
     this.imagePath,
@@ -130,6 +133,12 @@ class MessageDetailsDialog extends StatelessWidget {
       ),
     );
     items.add(MessageDetailItem(l10n.msgdFieldTime, _formatTime(d.time)));
+    if (d.explanation.isNotEmpty) {
+      items.add(MessageDetailItem('What this means', '', isSection: true));
+      for (final line in d.explanation) {
+        items.add(MessageDetailItem('Explanation', line));
+      }
+    }
     if (d.channel.isNotEmpty) {
       items.add(MessageDetailItem(l10n.packetsColChannel, d.channel));
     }
