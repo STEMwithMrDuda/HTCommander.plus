@@ -7,60 +7,105 @@ import 'aprs_packet.dart';
 import 'message_data.dart';
 import 'packet_data_type.dart';
 
-/// Turns parsed APRS message metadata into a short, plain-language explanation.
+/// Turns parsed APRS packet metadata into a short, plain-language explanation.
 ///
 /// This describes only information present in the packet. A listed digipeater
 /// path is not proof that every listed station retransmitted the frame.
 List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
   final details = <String>[];
-  final source = packet.sourceCallsignWithId.trim();
+  final source = outgoing ? 'Your station' : packet.sourceCallsignWithId;
   final destination = packet.messageData.addressee.trim();
-  final type = packet.messageData.msgType;
+  final transport = packet.fromAprsIs
+      ? (outgoing
+            ? 'This copy was sent through APRS-IS, the Internet-connected APRS network.'
+            : 'This copy arrived through APRS-IS, the Internet-connected APRS network, rather than directly over your radio.')
+      : (outgoing
+            ? 'This copy was transmitted over RF (radio).'
+            : 'This copy was received over RF (radio).');
 
-  if (type == MessageType.mtAck) {
-    final id = packet.messageData.seqId.trim();
-    details.add(
-      'This is an acknowledgment from $source${id.isEmpty ? '' : ' for message $id'}. '
-      'It confirms the receiving station acknowledged the APRS message; it does not prove a person read it.',
-    );
-  } else if (type == MessageType.mtRej) {
-    final id = packet.messageData.seqId.trim();
-    details.add(
-      'This is a rejection from $source${id.isEmpty ? '' : ' for message $id'}. '
-      'The receiving station did not accept the message.',
-    );
-  } else {
-    final direction = outgoing ? 'You sent' : 'You received';
-    final kind = switch (type) {
-      MessageType.mtBulletin => ' an APRS bulletin',
-      MessageType.mtAnnouncement => ' an APRS announcement',
-      MessageType.mtNWS => ' a National Weather Service message',
-      MessageType.mtAutoAnswer => ' an automatic reply',
-      _ => ' an APRS message',
-    };
-    final route = outgoing ? 'to' : 'from';
-    final peer = outgoing ? destination : source;
-    details.add('$direction$kind $route $peer.');
-    if (destination.isNotEmpty) {
-      details.add('The packet is addressed to $destination.');
-    }
-    final id = packet.messageData.seqId.trim();
-    if (id.isNotEmpty) {
+  switch (packet.dataType) {
+    case PacketDataType.message:
+      final message = packet.messageData;
+      if (message.msgType == MessageType.mtAck) {
+        final id = message.seqId.trim();
+        details.add(
+          '$source acknowledged APRS message ${id.isEmpty ? '(ID unavailable)' : id}. '
+          'An acknowledgment confirms the receiving station accepted the message at the protocol level; it does not prove a person read it.',
+        );
+      } else if (message.msgType == MessageType.mtRej) {
+        final id = message.seqId.trim();
+        details.add(
+          '$source rejected APRS message ${id.isEmpty ? '(ID unavailable)' : id}. '
+          'The receiving station did not accept the message.',
+        );
+      } else if (message.bulletin != null) {
+        details.add(
+          '$source published an APRS ${message.bulletin!.kind.name} for ${message.addressee}.',
+        );
+      } else {
+        final recipient = destination.isEmpty ? 'an APRS recipient' : destination;
+        final body = message.msgText.trim();
+        details.add(outgoing
+            ? 'You sent an APRS message to $recipient${body.isEmpty ? '.' : ': $body'}'
+            : '$source sent an APRS message to $recipient${body.isEmpty ? '.' : ': $body'}');
+        if (message.msgType == MessageType.mtNWS) {
+          details.add('This is a National Weather Service message.');
+        } else if (message.msgType == MessageType.mtAutoAnswer) {
+          details.add('This is an automatic reply.');
+        }
+        if (destination.isNotEmpty) {
+          details.add('The packet is addressed to $destination.');
+        }
+        final id = message.seqId.trim();
+        if (id.isNotEmpty) {
+          details.add(
+            'Message ID $id lets APRS stations match delivery acknowledgments to this message.',
+          );
+        }
+      }
+      break;
+    case PacketDataType.position:
+    case PacketDataType.positionMsg:
+    case PacketDataType.positionTime:
+    case PacketDataType.positionTimeMsg:
+      final position = packet.position;
+      if (position.isValid()) {
+        final lat = position.coordinateSet.latitude.value.toStringAsFixed(4);
+        final lon = position.coordinateSet.longitude.value.toStringAsFixed(4);
+        details.add('$source reported its position at $lat, $lon.');
+      } else {
+        details.add(
+          '$source sent an APRS position report, but it did not contain a usable coordinate.',
+        );
+      }
+      break;
+    case PacketDataType.weatherReport:
+      final weather = packet.weather;
+      details.add(weather != null && weather.hasData
+          ? '$source sent a weather observation: ${weather.toReadableString()}'
+          : '$source sent an APRS weather report.');
+      break;
+    case PacketDataType.status:
+      final status = packet.comment.isNotEmpty
+          ? packet.comment
+          : packet.informationField;
+      details.add(status.isEmpty
+          ? '$source sent a station status update.'
+          : '$source sent this station status: $status');
+      break;
+    case PacketDataType.telemetry:
       details.add(
-        'Message ID $id lets APRS stations match delivery acknowledgments to this message.',
+        '$source sent telemetry readings from its connected equipment.',
       );
-    }
+      break;
+    default:
+      final label = _dataTypeLabel(packet.dataType).toLowerCase();
+      final detail = packet.comment.isNotEmpty ? ' ${packet.comment}' : '';
+      details.add('$source sent an APRS $label packet.$detail');
+      break;
   }
 
-  if (packet.fromAprsIs) {
-    details.add(outgoing
-        ? 'This copy was sent through APRS-IS, the Internet-connected APRS network.'
-        : 'This copy arrived through APRS-IS, the Internet-connected APRS network, rather than directly over your radio.');
-  } else {
-    details.add(outgoing
-        ? 'This copy was transmitted over RF (radio).'
-        : 'This copy was received over RF (radio).');
-  }
+  details.add(transport);
 
   final addresses = packet.packet?.addresses ?? const [];
   final path = addresses.length > 2
@@ -82,4 +127,23 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
   }
 
   return details;
+}
+
+String _dataTypeLabel(PacketDataType type) {
+  final name = type.name;
+  final buffer = StringBuffer();
+  for (var i = 0; i < name.length; i++) {
+    final character = name[i];
+    if (i == 0) {
+      buffer.write(character.toUpperCase());
+    } else if (character == character.toUpperCase() &&
+        character != character.toLowerCase()) {
+      buffer
+        ..write(' ')
+        ..write(character);
+    } else {
+      buffer.write(character);
+    }
+  }
+  return buffer.toString();
 }
