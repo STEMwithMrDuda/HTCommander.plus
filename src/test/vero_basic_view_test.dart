@@ -9,23 +9,29 @@ import 'package:htcommander/widgets/vero_basic_view.dart';
 
 void main() {
   test('Plus power writes resolve memory and keypad VFO channel records', () {
-    final memory = radio.RadioChannelInfo(channelId: 3, name: 'Local');
+    final memories = List.generate(
+      4,
+      (index) => radio.RadioChannelInfo(
+        channelId: index,
+        name: 'Memory $index',
+      ),
+    );
     final vfoA = radio.RadioChannelInfo(channelId: 252, name: 'VFO A');
     final vfoB = radio.RadioChannelInfo(channelId: 253, name: 'VFO B');
     expect(
       resolveVeroPowerChannel(
         channelIndex: 3,
         channelCount: 32,
-        channels: [memory],
+        channels: memories,
         vfoChannels: [vfoA, vfoB],
-      ),
-      isNull,
+      )?.channelId,
+      3,
     );
     expect(
       resolveVeroPowerChannel(
         channelIndex: 0,
         channelCount: 32,
-        channels: [memory],
+        channels: memories,
         vfoChannels: [vfoA, vfoB],
       )?.channelId,
       3,
@@ -34,7 +40,7 @@ void main() {
       resolveVeroPowerChannel(
         channelIndex: 252,
         channelCount: 32,
-        channels: [memory],
+        channels: memories,
         vfoChannels: [vfoA, vfoB],
       )?.channelId,
       252,
@@ -43,7 +49,7 @@ void main() {
       resolveVeroPowerChannel(
         channelIndex: 253,
         channelCount: 32,
-        channels: [memory],
+        channels: memories,
         vfoChannels: [vfoA],
       ),
       isNull,
