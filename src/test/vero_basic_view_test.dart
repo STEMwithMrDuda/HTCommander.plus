@@ -50,6 +50,12 @@ void main() {
       nativeView,
       contains("'powerB': b == null || isVfoSlot(channelBIndex)"),
     );
+    expect(nativeView, contains('_confirmNoaaSettingsReadback();'));
+    expect(
+      nativeView,
+      contains('Your saved normal-channel restore data was retained.'),
+    );
+    expect(nativeView, contains('..remove(radioKey)'));
     expect(nativeView, contains("child: const Text('Retry Plus interface')"));
     expect(
       nativeView,

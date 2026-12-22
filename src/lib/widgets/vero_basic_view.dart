@@ -95,6 +95,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   int? _pendingAprsBFrequencyHz;
   bool _aprsBWriteAcknowledged = false;
   Timer? _aprsBWriteTimer;
+  Timer? _noaaWriteTimer;
+  String? _pendingNoaaRadioKey;
+  Map<String, int>? _pendingNoaaExpected;
+  bool _pendingNoaaLeaving = false;
   int? _aprsModeAutoCheckedDeviceId;
   int? _aprsModeExpectedBIndex;
 
@@ -146,6 +150,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       _pendingAprsBChannelId = null;
       _pendingAprsBFrequencyHz = null;
       _aprsBWriteAcknowledged = false;
+      _noaaWriteTimer?.cancel();
+      _noaaWriteTimer = null;
+      _pendingNoaaRadioKey = null;
+      _pendingNoaaExpected = null;
+      _pendingNoaaLeaving = false;
       _followTimer?.cancel();
       _followTimer = null;
       if (_followActiveVfo != null &&
@@ -301,6 +310,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             _aprsBWriteAcknowledged = false;
           }
           if (name == 'ChannelWriteResult') _handleChannelWriteResult(data);
+          if (name == 'Settings') _confirmNoaaSettingsReadback();
           if (name == 'Channels') _confirmAprsBReadback();
           if (name == 'Settings' || name == 'Channels' || name == 'State') {
             _maybeAutoEnableAprsB();
@@ -1494,7 +1504,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             ? Map<String, Object?>.from(rawRestore)
             : <String, Object?>{};
         try {
+          if (_pendingNoaaExpected != null) {
+            _showMessage('Wait for the radio to confirm the previous NOAA setting change.');
+            return;
+          }
           late final Uint8List bytes;
+          late final Map<String, int> expected;
           if (action == 'selectNoaaChannel') {
             // Save the user's normal A-channel selection once. The radio's
             // reserved channel ID 254 enters its native NOAA tuner; it is not
@@ -1513,11 +1528,17 @@ class _VeroBasicViewState extends State<VeroBasicView> {
                 store: true,
               );
             }
+            expected = <String, int>{
+              'channelA': 254,
+              'doubleChannel': 1,
+              'noaaCh': channel!,
+              'wxMode': 1,
+            };
             bytes = settings.toByteArrayWith(
-              channelA: 254,
-              doubleChannel: 1,
-              noaaCh: channel!,
-              wxMode: 1,
+              channelA: expected['channelA'],
+              doubleChannel: expected['doubleChannel'],
+              noaaCh: expected['noaaCh'],
+              wxMode: expected['wxMode'],
             );
           } else {
             final saved = restoreMap[radioKey];
@@ -1534,30 +1555,48 @@ class _VeroBasicViewState extends State<VeroBasicView> {
               _showMessage('Saved radio channel state is incomplete; choose a normal channel manually.');
               return;
             }
+            expected = <String, int>{
+              'channelA': previousA,
+              'doubleChannel': previousDual,
+              'wxMode': previousMode,
+              'noaaCh': previousNoaa,
+            };
             bytes = settings.toByteArrayWith(
               channelA: previousA,
               doubleChannel: previousDual,
               noaaCh: previousNoaa,
               wxMode: previousMode,
             );
-            restoreMap.remove(radioKey);
-            _broker.dispatch(
-              deviceId: 0,
-              name: 'PlusNoaaRestoreByRadio',
-              data: restoreMap,
-              store: true,
-            );
           }
+          _pendingNoaaRadioKey = radioKey;
+          _pendingNoaaExpected = expected;
+          _pendingNoaaLeaving = action == 'leaveNoaaWeather';
+          _noaaWriteTimer?.cancel();
+          _noaaWriteTimer = Timer(const Duration(seconds: 12), () {
+            if (_pendingNoaaRadioKey != radioKey ||
+                !identical(_pendingNoaaExpected, expected)) return;
+            _pendingNoaaRadioKey = null;
+            _pendingNoaaExpected = null;
+            _pendingNoaaLeaving = false;
+            _noaaWriteTimer = null;
+            _showMessage(
+              'The radio did not confirm the NOAA setting change. '
+              'Your saved normal-channel restore data was retained.',
+            );
+          });
           _broker.dispatch(
             deviceId: widget.deviceId,
             name: 'WriteSettings',
             data: bytes,
             store: false,
           );
-          _showMessage(action == 'leaveNoaaWeather'
-              ? 'Restored your previous VFO A channel.'
-              : 'NOAA Weather Radio set to channel ${channel! + 1}. Receive-only monitoring enabled.');
+          _showMessage('NOAA setting change requested; waiting for radio confirmation.');
         } catch (error) {
+          _noaaWriteTimer?.cancel();
+          _noaaWriteTimer = null;
+          _pendingNoaaRadioKey = null;
+          _pendingNoaaExpected = null;
+          _pendingNoaaLeaving = false;
           _showMessage('NOAA Weather Radio setting could not be prepared: $error');
         }
         return;
@@ -2009,6 +2048,11 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     }
     _aprsBWriteTimer?.cancel();
     _aprsBWriteTimer = null;
+    _noaaWriteTimer?.cancel();
+    _noaaWriteTimer = null;
+    _pendingNoaaRadioKey = null;
+    _pendingNoaaExpected = null;
+    _pendingNoaaLeaving = false;
     _pendingAprsBChannelId = null;
     _pendingAprsBFrequencyHz = null;
     _aprsBWriteAcknowledged = false;
@@ -2041,6 +2085,47 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _pendingAprsBFrequencyHz = null;
     _aprsBWriteAcknowledged = false;
     _showMessage('APRS frequency confirmed by the radio.');
+  }
+
+  void _confirmNoaaSettingsReadback() {
+    final radioKey = _pendingNoaaRadioKey;
+    final expected = _pendingNoaaExpected;
+    if (radioKey == null || expected == null) return;
+    final settings = _broker.getJsonValue<RadioSettings>(
+      widget.deviceId,
+      'Settings',
+      RadioSettings.fromJson,
+    );
+    if (settings == null ||
+        settings.channelA != expected['channelA'] ||
+        settings.doubleChannel != expected['doubleChannel'] ||
+        settings.wxMode != expected['wxMode'] ||
+        settings.noaaCh != expected['noaaCh']) {
+      return;
+    }
+
+    final leaving = _pendingNoaaLeaving;
+    _noaaWriteTimer?.cancel();
+    _noaaWriteTimer = null;
+    _pendingNoaaRadioKey = null;
+    _pendingNoaaExpected = null;
+    _pendingNoaaLeaving = false;
+    if (leaving) {
+      final rawRestore = _broker.getValueDynamic(0, 'PlusNoaaRestoreByRadio');
+      if (rawRestore is Map) {
+        final restoreMap = Map<String, Object?>.from(rawRestore)
+          ..remove(radioKey);
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'PlusNoaaRestoreByRadio',
+          data: restoreMap,
+          store: true,
+        );
+      }
+      _showMessage('Previous VFO A channel and dual-watch settings confirmed.');
+    } else {
+      _showMessage('NOAA Weather Radio setting confirmed by the radio.');
+    }
   }
 
   void _showMessage(String message) {
