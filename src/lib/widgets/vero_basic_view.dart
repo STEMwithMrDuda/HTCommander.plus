@@ -1966,7 +1966,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'WriteChannel',
-      data: channel.copyWith(rxFreq: frequencyHz, txFreq: frequencyHz),
+      data: channel.copyWith(
+        rxFreq: frequencyHz,
+        txFreq: frequencyHz,
+        // The user explicitly chose to retune this APRS channel. Clear the
+        // radio's fixed-frequency marker so it remains editable afterward.
+        fixedFreq: false,
+      ),
       store: false,
     );
     _aprsBWriteTimer?.cancel();

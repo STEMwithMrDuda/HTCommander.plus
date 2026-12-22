@@ -148,7 +148,7 @@ This is a major agreed feature. The following requirements supersede any assumpt
 - **Implemented (source-level):** The default APRS frequency is configurable in the APRS page's APRS radio settings and is also saved when configuring an APRS channel. The initial regional default is selected from the device locale (US default 144.390 MHz).
 - User may choose another frequency for a private/local APRS arrangement (for example, two stations communicating off the standard APRS frequency).
 - Do not impose application-level legality restrictions or hard-code the standard frequency as the only permitted value. The user is responsible for their amateur-radio operating choices.
-- The Plus editor does not treat the channel's `fixedFreq` metadata bit as an application-level lock; the radio's write acknowledgement and channel readback remain authoritative.
+- The Plus editor does not treat the channel's `fixedFreq` metadata bit as an application-level lock. When the user retunes APRS Channel B, it clears that marker in the written channel record so the channel remains editable; the radio's write acknowledgement and channel readback remain authoritative.
 - The app must still validate that the radio can accept the requested frequency and report failures honestly.
 - Keep the configured APRS frequency distinct from a confirmed live radio frequency. Never claim a tune succeeded until confirmed.
 

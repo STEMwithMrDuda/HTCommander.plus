@@ -40,6 +40,7 @@ void main() {
     expect(html, contains("send('saveAprsDefaultFrequencySetting'"));
     final nativeView = await File('lib/widgets/vero_basic_view.dart').readAsString();
     expect(nativeView, isNot(contains('if (channel.fixedFreq)')));
+    expect(nativeView, contains('fixedFreq: false'));
     expect(nativeView, contains('isAprsFrequencyWithinRadioCapability'));
     expect(
       nativeView,
