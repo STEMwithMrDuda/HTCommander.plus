@@ -5,15 +5,40 @@
 <head>
 <script>
 (function(){
+  // The native JavaScript channel may not be attached yet when an early
+  // inline script fails. Queue diagnostics until Flutter flushes them after
+  // the document finishes loading, so startup errors are not silently lost.
+  var pending = window.__veroPendingDiagnostics = [];
   function report(kind, message){
+    var item = {kind:String(kind),message:String(message)};
     try{
       if(window.VeroBridge&&window.VeroBridge.postMessage){
         window.VeroBridge.postMessage(JSON.stringify({
-          action:'webviewDiagnostic',kind:String(kind),message:String(message)
+          action:'webviewDiagnostic',kind:item.kind,message:item.message
         }));
+      }else{
+        pending.push(item);
+        if(pending.length>30) pending.shift();
       }
-    }catch(_){}
+    }catch(_){
+      pending.push(item);
+      if(pending.length>30) pending.shift();
+    }
   }
+  window.__veroFlushDiagnostics = function(){
+    if(!window.VeroBridge||!window.VeroBridge.postMessage) return;
+    while(pending.length){
+      var item=pending.shift();
+      try{
+        window.VeroBridge.postMessage(JSON.stringify({
+          action:'webviewDiagnostic',kind:item.kind,message:item.message
+        }));
+      }catch(_){
+        pending.unshift(item);
+        break;
+      }
+    }
+  };
   window.addEventListener('error',function(e){
     report('javascript-error',(e.message||'Unknown error')+
       (e.filename?' at '+e.filename+':'+e.lineno+':'+e.colno:''));
