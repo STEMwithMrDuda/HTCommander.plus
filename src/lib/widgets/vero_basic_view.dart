@@ -52,7 +52,7 @@ bool isBundledVeroAssetUrl(
   if (uri == null || uri.scheme != 'file' || uri.host.isNotEmpty) {
     return false;
   }
-  final String path = uri.path.replaceAll(r'\\', '/');
+  final String path = uri.path;
   const String suffix = '/flutter_assets/assets/vero/vero-basic-radio.html';
   switch (platform ?? defaultTargetPlatform) {
     case TargetPlatform.android:
@@ -163,7 +163,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           onPageFinished: (url) {
             if (!isBundledVeroAssetUrl(url)) {
               _pageReady = false;
-              _controller?.removeJavaScriptChannel('VeroBridge');
+              unawaited(
+                _controller?.removeJavaScriptChannel('VeroBridge') ??
+                    Future<void>.value(),
+              );
               if (mounted) {
                 setState(() {
                   _error = 'Blocked an untrusted page inside the Plus WebView.';
