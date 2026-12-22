@@ -61,6 +61,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   String? _currentState;
   RadioHtStatus? _currentHtStatus;
   RadioSettings? _currentSettings;
+  RadioDevInfo? _radioDevInfo;
   RadioFmRadioStatus? _fmRadioStatus;
   // Preferred FM broadcast stations (freq in Hz + name), persisted on device 0
   // under 'FmRadioStations' by the FM Radio dialog. Used to label VFO B with the
@@ -667,6 +668,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _currentState = null;
     _currentHtStatus = null;
     _currentSettings = null;
+    _radioDevInfo = null;
     _fmRadioStatus = null;
     _freqModeFreqHz = 0;
     _freqModeActive = false;
@@ -746,6 +748,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       deviceId: widget.deviceId,
       names: [
         'State',
+        'Info',
         'HtStatus',
         'Settings',
         'FmRadioStatus',
@@ -785,6 +788,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (widget.deviceId <= 0) return;
 
     _currentState = _broker.getValue<String>(widget.deviceId, 'State');
+    _radioDevInfo = _broker.getJsonValue<RadioDevInfo>(
+      widget.deviceId,
+      'Info',
+      (json) => RadioDevInfo.fromJson(json),
+    );
     _currentHtStatus = _broker.getJsonValue<RadioHtStatus>(
       widget.deviceId,
       'HtStatus',
@@ -1005,6 +1013,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         case 'State':
           _currentState = data as String?;
           break;
+        case 'Info':
+          _radioDevInfo = data is Map<String, dynamic>
+              ? RadioDevInfo.fromJson(data)
+              : null;
+          break;
         case 'HtStatus':
           if (data is Map<String, dynamic>) {
             _currentHtStatus = RadioHtStatus.fromJson(data);
@@ -1223,7 +1236,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'WriteChannel',
-      data: cycleChannelPower(channel),
+      data: cycleChannelPower(
+        channel,
+        supportsMediumPower: _radioDevInfo?.supportMediumPower ?? true,
+      ),
       store: false,
     );
   }
