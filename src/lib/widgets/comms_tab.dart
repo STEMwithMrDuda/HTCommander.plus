@@ -563,6 +563,11 @@ class _CommsTabState extends State<CommsTab>
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
+      name: 'AprsRadioTxState',
+      callback: _onAprsRadioTxStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
       name: 'AudioState',
       callback: _onAudioStateChanged,
     );
@@ -608,6 +613,7 @@ class _CommsTabState extends State<CommsTab>
     );
 
     _currentRadioDeviceId = _resolveCurrentRadioId();
+    _loadAprsTncTransmitState();
     _echoLinkInQso =
         _broker.getValue<String>(echoLinkDeviceId, 'State') == 'Connected';
     _allStarInCall =
