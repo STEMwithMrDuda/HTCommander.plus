@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 import 'package:htcommander/dialogs/tips_dialog.dart';
 import 'package:htcommander/l10n/app_localizations.dart';
 import 'package:htcommander/main.dart';
@@ -147,12 +148,13 @@ void main() {
     const picker = MethodChannel('miguelruivo.flutter.plugins.filepicker');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    FilePicker.saveFileOverride = (fileName, bytes) async {
+      expect(fileName, 'radio_backup.json');
+      savedFile = utf8.decode(bytes);
+      return fileName;
+    };
+    addTearDown(() => FilePicker.saveFileOverride = null);
     messenger.setMockMethodCallHandler(picker, (call) async {
-      if (call.method == 'save') {
-        expect(call.arguments['fileName'], 'radio_backup.json');
-        savedFile = utf8.decode(call.arguments['bytes'] as Uint8List);
-        return 'radio_backup.json';
-      }
       expect(call.method, 'any');
       final bytes = Uint8List.fromList(utf8.encode(file));
       return [
