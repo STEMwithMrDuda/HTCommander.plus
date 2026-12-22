@@ -2199,17 +2199,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       }
       return;
     }
-    // Keep the previous secure entry. DataBroker dispatch persistence is
-    // asynchronous, so deleting it here could strand the still-persisted old
-    // node if the preference write fails. Orphaned secure entries are harmless.
+    // The sanitized node list is now durably persisted, so the previous
+    // credential can be removed when the connection identity changed.
+    if (!edited.hasSameConnectionIdentity(existing)) {
+      await _allStarNodeSecrets.remove(existing);
+    }
   }
 
   Future<void> _removeAllStarNode(Map<String, Object?> node) async {
+    final removed = AllStarNode.fromMap(node);
     final next =
         _allStarNodes.where((n) => !_isSameAllStarNode(n, node)).toList();
-    // Retain the secure credential: the broker's preference write is
-    // fire-and-forget, and deleting first could break a node if it fails.
-    await _persistAllStarNodes(next);
+    if (await _persistAllStarNodes(next)) {
+      await _allStarNodeSecrets.remove(removed);
+    }
   }
 
   /// Secure every node credential before writing the sanitized list. If any
@@ -2232,13 +2235,17 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       }
       sanitized.add(secured.toMap(includeSecret: false));
     }
-    _broker.dispatch(
-      deviceId: 0,
-      name: allStarNodesKey,
-      data: sanitized,
-      store: true,
-    );
-    return true;
+    try {
+      await DataBroker.persistJsonSetting(allStarNodesKey, sanitized);
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not durably save the AllStar node list: $error'),
+        ));
+      }
+      return false;
+    }
   }
 
   void _showAllStarNodeMenu(

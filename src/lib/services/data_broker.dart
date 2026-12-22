@@ -576,6 +576,29 @@ class DataBroker {
     unawaited(broker._maybeBackupPreferences());
   }
 
+  /// Persists a JSON-serializable device-0 setting and publishes it only
+  /// after SharedPreferences confirms the write. Use this for metadata whose
+  /// secure credentials must not be deleted until the metadata is durable.
+  static Future<void> persistJsonSetting(String name, Object value) async {
+    final broker = _instance;
+    if (isClient || device0RemoteMode) {
+      throw StateError('Only the settings host can persist this setting');
+    }
+    await initialize();
+    final prefs = broker._prefs;
+    if (prefs == null) {
+      throw StateError('Persistent settings are unavailable');
+    }
+    final serialized =
+        '~~JSON:${_getSerializableTypeName(value.runtimeType)}:${jsonEncode(value)}';
+    if (!await prefs.setString('databroker_$name', serialized)) {
+      throw StateError('Unable to persist setting $name');
+    }
+    broker._applyLocal(0, name, value, true, persist: false);
+    if (isHost) broker._forwardToChildren(0, name, value, true);
+    unawaited(broker._maybeBackupPreferences());
+  }
+
   /// Dispatches data to the broker, optionally storing it and notifying subscribers.
   ///
   /// [deviceId] - The device ID (use 0 for values that should persist).

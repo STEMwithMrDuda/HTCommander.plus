@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/services/data_broker.dart';
 import 'package:htcommander/services/data_broker_client.dart';
@@ -84,6 +85,22 @@ void main() {
     }
     DataBroker.reset();
     await DataBroker.becomeHost();
+  });
+
+  test('JSON settings publish only after persistent storage accepts them', () async {
+    SharedPreferences.setMockInitialValues({});
+    const name = 'AllStarNodes';
+    final value = <Map<String, Object?>>[
+      {'Name': 'Local node', 'Host': 'radio.example.net'},
+    ];
+
+    await DataBroker.persistJsonSetting(name, value);
+
+    expect(DataBroker.getValueDynamic(0, name), value);
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getString('databroker_$name');
+    expect(stored, startsWith('~~JSON:'));
+    expect(jsonDecode(stored!.substring(stored.indexOf(':', 7) + 1)), value);
   });
 
   test('indexed subscriptions retain wildcard and registration order', () {
