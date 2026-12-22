@@ -13,13 +13,13 @@ import '../services/bluetooth_service.dart';
 import '../services/data_broker_client.dart';
 
 const List<({String frequency, String label})> _noaaChannels = [
-  (frequency: '162.400 MHz', label: 'Channel 1'),
-  (frequency: '162.425 MHz', label: 'Channel 2'),
-  (frequency: '162.450 MHz', label: 'Channel 3'),
-  (frequency: '162.475 MHz', label: 'Channel 4'),
-  (frequency: '162.500 MHz', label: 'Channel 5'),
-  (frequency: '162.525 MHz', label: 'Channel 6'),
-  (frequency: '162.550 MHz', label: 'Channel 7'),
+  (frequency: '162.400 MHz', label: 'WX2'),
+  (frequency: '162.425 MHz', label: 'WX4'),
+  (frequency: '162.450 MHz', label: 'WX5'),
+  (frequency: '162.475 MHz', label: 'WX3'),
+  (frequency: '162.500 MHz', label: 'WX6'),
+  (frequency: '162.525 MHz', label: 'WX7'),
+  (frequency: '162.550 MHz', label: 'WX1'),
 ];
 const String _restoreKey = 'PlusNoaaRestoreByRadio';
 
@@ -227,7 +227,7 @@ class _NoaaWeatherRadioDialogState extends State<_NoaaWeatherRadioDialog> {
                     : _locked
                     ? 'The radio is busy with another operation.'
                     : _active
-                    ? 'Receive-only monitoring is active. Selected channel: ${_selectedChannel + 1}.'
+                    ? 'Receive-only monitoring is active. Selected: ${_selectedChannel >= 0 && _selectedChannel < _noaaChannels.length ? _noaaChannels[_selectedChannel].label : 'unknown channel'}.'
                     : 'Select one of the seven standard NOAA broadcast channels.',
                 style: theme.textTheme.bodyMedium,
               ),

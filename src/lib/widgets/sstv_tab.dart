@@ -76,7 +76,7 @@ class _SstvTabState extends State<SstvTab>
       final entries = <_SstvGalleryImage>[];
       if (history is List) {
         for (final raw in history) {
-          if (raw is! Map || raw['encoding'] != 'Picture') continue;
+          if (raw is! Map || raw['encoding'] != 'Picture' || raw['isReceived'] == false) continue;
           final filename = raw['filename'];
           if (filename is! String || filename.isEmpty) continue;
           // Do not accept path components from radio history as file paths.
