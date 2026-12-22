@@ -838,9 +838,17 @@ class RadioAudio {
       _nativeRxPlayback = false;
     }
 
-    await _audioDataSub?.cancel();
+    try {
+      await _audioDataSub?.cancel();
+    } catch (error) {
+      _debug('Audio data subscription cleanup error: $error');
+    }
     _audioDataSub = null;
-    await _audioConnSub?.cancel();
+    try {
+      await _audioConnSub?.cancel();
+    } catch (error) {
+      _debug('Audio connection subscription cleanup error: $error');
+    }
     _audioConnSub = null;
 
     // Abort any in-progress transmission and end any open audio run in the

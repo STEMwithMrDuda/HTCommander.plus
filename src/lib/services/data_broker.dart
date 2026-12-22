@@ -562,6 +562,7 @@ class DataBroker {
       final dir = await getApplicationSupportDirectory();
       final sep = Platform.pathSeparator;
       final backup = File('${dir.path}$sep$_prefsBackupFileName');
+      await _recoverOrCleanBackupRollback(backup);
       if (!await backup.exists()) return false;
       final content = await backup.readAsString();
       // Only restore a backup that is itself valid JSON.
