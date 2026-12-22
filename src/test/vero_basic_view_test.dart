@@ -34,7 +34,7 @@ void main() {
         channels: memories,
         vfoChannels: [vfoA, vfoB],
       )?.channelId,
-      3,
+      0,
     );
     expect(
       resolveVeroPowerChannel(
