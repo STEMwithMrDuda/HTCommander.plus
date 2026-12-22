@@ -286,6 +286,7 @@ Future<int?> _connectToRadioClassicImpl(
     service._publishConnectedRadios();
 
     transport = BluetoothClassicTransport();
+    service._connectingClassicTransports[deviceId] = transport;
     final device = DiscoveredDevice(
       id: macAddress,
       name: friendlyName.isNotEmpty ? friendlyName : macAddress,
@@ -323,6 +324,7 @@ Future<int?> _connectToRadioClassicImpl(
       return null;
     }
 
+    service._connectingClassicTransports.remove(deviceId);
     service._connectedRadios[deviceId] = transport;
     transportPublished = true;
 
@@ -454,6 +456,12 @@ Future<int?> _connectToRadioClassicImpl(
       connectionToken,
     )) {
       service._connectingClassicTokens.remove(deviceId);
+    }
+    if (identical(
+      service._connectingClassicTransports[deviceId],
+      transport,
+    )) {
+      service._connectingClassicTransports.remove(deviceId);
     }
   }
 }

@@ -142,6 +142,9 @@ class BluetoothService {
   // Connection tokens prevent a late Classic handshake from reviving a
   // connection that the user already cancelled.
   final Map<int, Object> _connectingClassicTokens = {};
+  // Classic transports are tracked before their asynchronous native connect
+  // finishes so explicit disconnect and service disposal can cancel them.
+  final Map<int, BluetoothClassicTransport> _connectingClassicTransports = {};
   // Keep device IDs reserved while their old transport is being torn down.
   final Set<int> _disconnectingDeviceIds = {};
 
@@ -254,6 +257,7 @@ class BluetoothService {
         _radioInstances.containsKey(deviceId) ||
         _radioAudioInstances.containsKey(deviceId) ||
         _connectingRadioAddresses.containsKey(deviceId) ||
+        _connectingClassicTransports.containsKey(deviceId) ||
         _disconnectingDeviceIds.contains(deviceId) ||
         _hostRadioDeviceId == deviceId) {
       deviceId++;
@@ -1065,6 +1069,21 @@ class BluetoothService {
     if (!_disconnectingDeviceIds.add(deviceId)) return;
 
     try {
+      final connectingTransport = _connectingClassicTransports.remove(
+        deviceId,
+      );
+      if (connectingTransport != null) {
+        try {
+          await connectingTransport.disconnect();
+        } catch (error) {
+          debugPrint('BluetoothService: connecting Classic disconnect failed: $error');
+        }
+        try {
+          await connectingTransport.dispose();
+        } catch (error) {
+          debugPrint('BluetoothService: connecting Classic dispose failed: $error');
+        }
+      }
       try {
         await _transportSubs.remove(deviceId)?.cancel();
       } catch (error) {
@@ -1489,6 +1508,23 @@ class BluetoothService {
     _hostRadioDeviceId = -1;
     DataBroker.onDevice0Write = null;
 
+    // Cancel Classic native handshakes that have not yet been published as
+    // connected transports. Their helper futures will observe the disposed
+    // transport and return without republishing it.
+    for (final transport in _connectingClassicTransports.values) {
+      try {
+        await transport.disconnect();
+      } catch (error) {
+        debugPrint('BluetoothService: connecting Classic disconnect failed: $error');
+      }
+      try {
+        await transport.dispose();
+      } catch (error) {
+        debugPrint('BluetoothService: connecting Classic dispose failed: $error');
+      }
+    }
+    _connectingClassicTransports.clear();
+
     // Dispose remaining BLE / Classic transports. One native teardown
     // failure must not prevent cleanup of the other connected radios.
     for (final transport in _connectedRadios.values) {
@@ -1508,6 +1544,7 @@ class BluetoothService {
     // Clear in-flight address reservations after transports are disposed.
     _classicConnections.clear();
     _connectingClassicTokens.clear();
+    _connectingClassicTransports.clear();
     _connectingRadioAddresses.clear();
     _disconnectingDeviceIds.clear();
 
