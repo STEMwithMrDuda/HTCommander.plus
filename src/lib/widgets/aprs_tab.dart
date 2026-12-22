@@ -42,6 +42,7 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_message_explainer.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
@@ -2999,6 +3000,7 @@ class _AprsTabState extends State<AprsTab>
         latitude: e.latitude,
         longitude: e.longitude,
         text: e.messageText.trim(),
+        explanation: explainAprsMessage(e.aprsPacket, outgoing: e.sender),
       ),
     );
   }
