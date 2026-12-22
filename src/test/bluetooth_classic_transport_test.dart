@@ -10,6 +10,15 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     var connectCalls = 0;
+    for (final channel in [
+      'com.htcommander/bluetooth_classic_data',
+      'com.htcommander/bluetooth_classic_audio',
+    ]) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(channel),
+        (_) async => null,
+      );
+    }
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.htcommander/bluetooth_classic'),
       (call) async {
@@ -35,6 +44,14 @@ void main() {
       await transport.dispose();
       messenger.setMockMethodCallHandler(
         const MethodChannel('com.htcommander/bluetooth_classic'),
+        null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('com.htcommander/bluetooth_classic_data'),
+        null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('com.htcommander/bluetooth_classic_audio'),
         null,
       );
     });
