@@ -1053,6 +1053,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _updatePttMic();
     }
+    _abortModernPttIfUnavailable();
     _publishModernPttStatus();
   }
 
@@ -1414,6 +1415,7 @@ class _CommsTabState extends State<CommsTab>
     if (data is bool) {
       setState(() => _audioEnabled = data);
       _updatePttMic();
+      _abortModernPttIfUnavailable();
       _publishModernPttStatus();
     }
   }
