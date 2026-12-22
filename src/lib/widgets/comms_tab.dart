@@ -2543,7 +2543,6 @@ class _CommsTabState extends State<CommsTab>
 
   /// Stops the warm microphone (e.g. when leaving PTT mode or disconnecting).
   Future<void> _stopPttMic() async {
-    _setVoiceTransmitHeld(false);
     // The hardware is going away, so no drain is possible: finalize any
     // in-progress (or still-draining) transmission immediately.
     _pttDrainTimer?.cancel();
@@ -2553,6 +2552,7 @@ class _CommsTabState extends State<CommsTab>
       _pttForwarding = false;
       _releasePttHold();
     }
+    _setVoiceTransmitHeld(false);
     await _micHandle?.cancel();
     _micHandle = null;
   }
