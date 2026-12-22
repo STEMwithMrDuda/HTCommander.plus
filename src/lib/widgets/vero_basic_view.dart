@@ -422,14 +422,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       name: 'AprsStoreReady',
       callback: (_, __, ___) => _requestWeatherHistory(),
     );
-    // APRS-IS history is loaded independently from RF packet history.
-    _broker.subscribe(
-      deviceId: 1,
-      name: 'AprsIsStoreReady',
-      callback: (_, __, ___) => _requestAprsIsHistory(),
-    );
     _requestWeatherHistory();
-    _requestAprsIsHistory();
     _broker.subscribe(
       deviceId: 1,
       name: 'ConnectedRadios',
@@ -567,15 +560,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     _broker.dispatch(
       deviceId: 1,
       name: 'RequestAprsPackets',
-      data: null,
-      store: false,
-    );
-  }
-
-  void _requestAprsIsHistory() {
-    _broker.dispatch(
-      deviceId: 1,
-      name: 'RequestAprsIsPackets',
       data: null,
       store: false,
     );
