@@ -309,3 +309,9 @@ The user reviewed the installed Plus build and requested the following product/U
 - Final interaction audit found the Plus APRS compose modal was checking for `window.veroOpenAprsDraft`, but the native bridge had not defined it. The modal therefore always stopped with an unavailable message instead of opening Messenger.
 - Added the missing WebView callback. It forwards the recipient, message draft, and selected delivery policy through the existing validated `messageContact` bridge action, which opens the APRS tab and pre-fills the native Messenger. This makes both ordinary APRS message composition and the gateway-message shortcut functional without simulating transmission.
 - Commit: `a39a9356da6868a30ff26186397b020736da6785`. CI should be checked against this source commit.
+
+
+### Global bridge dispatch correction — 2026-12-22
+- A static audit of every HTML `onclick` handler found that the native bridge's `send` function was scoped inside a JavaScript IIFE while many inline handlers called `send(...)` from the page's global scope. That made those inline controls unable to resolve the function. The bridge now exposes the same validated sender as `window.send`, preserving the existing message validation and native action dispatch.
+- Also completed an audit of every `send('action')` string in the Plus HTML against the Flutter bridge handler; all 34 action names have corresponding native handling.
+- Commit: `8d588b156990be881762a3791ef277ff2f6847c7`. This is the latest source commit and needs CI/device validation.
