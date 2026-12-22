@@ -565,7 +565,7 @@ function composeAprsEmail(){
 }
 function continueAprsEmail(){
  const address=$('quickEmailAddress').value.trim(),body=$('quickEmailBody').value.trim(),draft=address+' '+body;
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address)){toast('Enter a valid email address.');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){toast('Enter a valid email address.');return;}
  if(!body){toast('Enter a short email message.');return;}
  if(draft.length>67){toast('The email address and message must fit within 67 characters.');return;}
  if(!window.veroOpenAprsDraft){toast('APRS Messenger is not available.');return;}
