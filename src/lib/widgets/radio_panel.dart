@@ -143,10 +143,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // opposite SET_HT_ON_OFF command.
   bool _powerOn = true;
 
-  // Display panel background color (same as C# app)
-  static const Color _displayBgColor = Color(0xFF565658);
-  static const Color _activeVfoColor = Color(0xFFDDD300); // Yellow when active
-  static const Color _inactiveColor = Color(0xFFD3D3D3); // LightGray
+  // Keep the native VFO display consistent with the selected Plus/Classic
+  // palette rather than hard-coding the old C# gray-and-yellow colors.
+  Color get _displayBgColor => Theme.of(context).colorScheme.surfaceContainerHighest;
+  Color get _activeVfoColor => Theme.of(context).colorScheme.primary;
+  Color get _inactiveColor => Theme.of(context).colorScheme.onSurfaceVariant;
 
   // --- Radio faceplate geometry. Keep the established LCD/control positions
   // while replacing the decorative product photo with a native surface. ------
