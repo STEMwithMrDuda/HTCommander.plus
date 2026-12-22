@@ -113,6 +113,37 @@ void main() {
     expect(vfoReads(), reads);
   });
 
+  test('WriteChannel can update power and Talk Around on a keypad VFO', () async {
+    final original = RadioChannelInfo(
+      channelId: 252,
+      name: 'VFO A',
+      rxFreq: 146520000,
+      txFreq: 146520000,
+      txAtMaxPower: false,
+      talkAround: false,
+    );
+    radio.vfoChannels[252] = original;
+
+    broker.dispatch(
+      deviceId: radio.deviceId,
+      name: 'WriteChannel',
+      data: original.copyWith(txAtMaxPower: true, talkAround: true),
+      store: false,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final frame = transport.sent.singleWhere(
+      (value) => value.startsWith('FF01') && value.contains('0002000E'),
+    );
+    final payload = RadioUtils.hexStringToByteArray(frame)!.sublist(8);
+    final written = RadioChannelInfo.fromBytes(
+      Uint8List.fromList([0, 0, 0, 0, 0, ...payload]),
+    );
+    expect(written.channelId, 252);
+    expect(written.txAtMaxPower, isTrue);
+    expect(written.talkAround, isTrue);
+  });
+
   test('a READ_RF_CH reply for the VFO slot is stored', () async {
     final channel = RadioChannelInfo(
       channelId: 252,

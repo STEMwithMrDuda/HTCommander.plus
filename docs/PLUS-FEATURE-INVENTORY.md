@@ -1394,3 +1394,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Extended Plus power changes to resolve both ordinary memory channels and the radio's hidden keypad VFO channel records (A/B IDs outside the normal channel table).
 - This reuses HTCommander's existing `WriteChannel` and VFO readback flow; the power control is no longer unavailable merely because a user is free-tuning a VFO.
 - Added resolver tests for regular memories, both VFO slots, and an unloaded VFO record. Hardware confirmation remains pending.
+
+
+- Follow-up radio-level regression test dispatches `WriteChannel` for keypad VFO slot 252 and verifies the serialized frame carries both the updated power flag and Talk Around flag. This confirms the existing native write/read protocol path accepts VFO channel IDs; it does not replace physical-radio testing.
