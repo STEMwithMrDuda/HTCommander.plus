@@ -1233,6 +1233,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (!_isConnected || (_lockState?.isLocked ?? false)) return;
     final channel = _fullChannelForVfo(vfoIndex);
     if (channel == null || channel.rxFreq <= 0 || channel.fixedTxPower) return;
+    final supportsMediumPower = _radioDevInfo?.supportMediumPower ?? false;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'WriteChannel',
