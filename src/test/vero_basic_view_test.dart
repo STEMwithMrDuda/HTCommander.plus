@@ -25,6 +25,9 @@ void main() {
     // APRS Channel B remains directly editable, with a user-configurable
     // regional default that is only offered while APRS is assigned to B.
     expect(html, contains('id="freqEntryB"'));
+    expect(html, contains('function fmt(n){const value=Number(n)'));
+    expect(html, contains("value.toFixed(5)"));
+    expect(html, contains("field.value=fmt(s.aprsDefaultFrequency)"));
     expect(html, contains('aria-label="VFO B frequency in MHz"'));
     expect(html, contains('id="aprsDefaultB"'));
     expect(html, contains('Set to default frequency'));
