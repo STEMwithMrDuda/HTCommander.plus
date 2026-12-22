@@ -148,8 +148,8 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     _channelB = settings is Map ? (settings['channelB'] as int? ?? -1) : -1;
   }
 
-  /// True while the radio's channel A is a keypad VFO slot.
-  int get _currentChannelId => vfoIndex == 2 ? _channelB : _channelA;
+  /// True while the selected VFO is assigned to a hidden frequency slot.
+  int get _currentChannelId => widget.vfoIndex == 2 ? _channelB : _channelA;
 
   bool get _active =>
       _vfoChannels.containsKey(_currentChannelId) ||
@@ -158,10 +158,10 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   ui.RadioChannelInfo? get _vfoChannel =>
       _active ? _vfoChannels[_currentChannelId] : null;
 
-  /// Seeds the editor from the VFO slot, else from the current channel A.
+  /// Seeds the editor from the selected VFO slot or assigned channel.
   void _initFields() {
     ui.RadioChannelInfo? source = _vfoChannel;
-    if (source == null && _channelA >= 0) {
+    if (source == null && _currentChannelId >= 0) {
       for (final c in _channels) {
         if (c.channelId == _currentChannelId) source = c;
       }
@@ -222,7 +222,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
         'freqHz': freqHz,
         'am': _am,
         'wide': _wide,
-        'vfoIndex': vfoIndex,
+        'widget.vfoIndex': widget.vfoIndex,
       },
       store: false,
     );
@@ -241,7 +241,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   void _exit() {
     _broker.dispatch(
       deviceId: widget.deviceId,
-      name: vfoIndex == 2 ? 'VfoBExit' : 'VfoExit',
+      name: widget.vfoIndex == 2 ? 'VfoBExit' : 'VfoExit',
       data: null,
       store: false,
     );
@@ -378,7 +378,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     final l10n = AppLocalizations.of(context);
 
     return HTDialog(
-      title: vfoIndex == 2 || _active
+      title: widget.vfoIndex == 2 || _active
           ? l10n.vfoDialogTitle
           : l10n.vfoDialogChannelMode,
       maxWidth: 460,
