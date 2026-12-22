@@ -2341,7 +2341,9 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
-    } else if (_isVfoAAprs || _isVfoANoaa) {
+    } else if (_isVfoANoaa) {
+      message = 'Voice transmission is disabled while NOAA Weather Radio is active.';
+    } else if (_isVfoAAprs) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (!MicrophoneCapture.isSupported) {
       message = l10n.commsMicNotSupported;
