@@ -1259,3 +1259,5 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Hosted-browser settings now receive APRS station metadata with `AuthPassword`/`password` fields stripped. The `Stations` setting is host-owned, so a browser cannot overwrite the desktop station list or erase its local credentials. Regression coverage checks both camel-case and legacy password fields.
 - `AprsIsPasscode` is now included in the secure string-setting migration allowlist. A focused test verifies migration out of plaintext SharedPreferences.
 - **Remaining P1 security work:** station-level `AuthPassword` values are still part of the structured `Stations` preference at rest and in local backups. The host-bridge leak is closed, but these per-station secrets need their own typed secure-store migration and backup scrubbing before the security audit is complete.
+
+- Hosted Contacts is read-only: Add/Edit/Remove/Import actions are disabled in the browser because the host owns the authoritative station list. Export remains available for sanitized station metadata.

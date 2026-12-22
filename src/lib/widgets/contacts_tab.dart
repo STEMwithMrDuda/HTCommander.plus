@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'tab_visibility.dart';
 import '../l10n/app_localizations.dart';
 import '../services/window_service.dart';
+import '../services/host_bridge.dart';
 import '../services/data_broker_client.dart';
 import '../models/station_info.dart';
 import '../dialogs/add_station_dialog.dart';
@@ -191,6 +192,7 @@ class _ContactsTabState extends State<ContactsTab>
       : contact.callsignNoZero;
 
   Future<void> _onAdd() async {
+    if (HostBridge.isHosted) return;
     final station = await showStationDialog(context);
     if (station == null || !mounted) return;
     final stations = _getStations();
@@ -213,6 +215,7 @@ class _ContactsTabState extends State<ContactsTab>
   }
 
   void _onRemove() {
+    if (HostBridge.isHosted) return;
     if (_selectedIndices.isEmpty) return;
 
     // Capture the selected stations from the currently displayed list so we can
@@ -255,6 +258,7 @@ class _ContactsTabState extends State<ContactsTab>
   }
 
   Future<void> _onEdit() async {
+    if (HostBridge.isHosted) return;
     if (_selectedIndices.length != 1) return;
     final index = _selectedIndices.first;
     if (index < 0 || index >= _contacts.length) return;
@@ -350,6 +354,7 @@ class _ContactsTabState extends State<ContactsTab>
   /// Imports stations from a plain-text address book file, merging them with
   /// the existing list (mirrors the C# `importStationsToolStripMenuItem_Click`).
   Future<void> _onImport() async {
+    if (HostBridge.isHosted) return;
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
 
@@ -444,14 +449,14 @@ class _ContactsTabState extends State<ContactsTab>
           value: 'edit',
           height: menuItemHeight,
           padding: menuItemPadding,
-          enabled: hasSingleSelection,
+          enabled: !HostBridge.isHosted && hasSingleSelection,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonEdit)]),
         ),
         PopupMenuItem<String>(
           value: 'remove',
           height: menuItemHeight,
           padding: menuItemPadding,
-          enabled: hasSelection,
+          enabled: !HostBridge.isHosted && hasSelection,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonRemove)]),
         ),
         const PopupMenuDivider(height: 8),
@@ -464,6 +469,7 @@ class _ContactsTabState extends State<ContactsTab>
         PopupMenuItem<String>(
           value: 'import',
           height: menuItemHeight,
+          enabled: !HostBridge.isHosted,
           padding: menuItemPadding,
           child: Row(children: [const SizedBox(width: 20), Text(l10n.commonImportEllipsis)]),
         ),
@@ -971,7 +977,7 @@ class _ContactsTabState extends State<ContactsTab>
               SizedBox(
                 height: 34,
                 child: ElevatedButton(
-                  onPressed: _onAdd,
+                  onPressed: HostBridge.isHosted ? null : _onAdd,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
@@ -984,7 +990,9 @@ class _ContactsTabState extends State<ContactsTab>
                 SizedBox(
                   height: 34,
                   child: ElevatedButton(
-                    onPressed: hasSelection ? _onRemove : null,
+                    onPressed: !HostBridge.isHosted && hasSelection
+                        ? _onRemove
+                        : null,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
@@ -998,7 +1006,9 @@ class _ContactsTabState extends State<ContactsTab>
                 SizedBox(
                   height: 34,
                   child: ElevatedButton(
-                    onPressed: hasSingleSelection ? _onEdit : null,
+                    onPressed: !HostBridge.isHosted && hasSingleSelection
+                        ? _onEdit
+                        : null,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
