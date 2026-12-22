@@ -793,8 +793,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
 
     final channelAIndex = settings?.channelA ?? -1;
     final channelBIndex = settings?.channelB ?? -1;
-    final aIsMemoryChannel = channelAIndex >= 0 && channelAIndex < channels.length;
-    final bIsMemoryChannel = channelBIndex >= 0 && channelBIndex < channels.length;
+    final aIsMemoryChannel = !isVfoSlot(channelAIndex) &&
+        channelAIndex >= 0 && channelAIndex < channels.length;
+    final bIsMemoryChannel = !isVfoSlot(channelBIndex) &&
+        channelBIndex >= 0 && channelBIndex < channels.length;
     final a = settings == null
         ? null
         : (isVfoSlot(channelAIndex)
@@ -2071,7 +2073,13 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           if (settings == null || channels == null) return;
           final vfoB = data['vfo'] == 'B';
           final channelIndex = vfoB ? settings.channelB : settings.channelA;
-          if (channelIndex < 0 || channelIndex >= channels.length) {
+          final vfoChannels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'VfoChannels', radio.RadioChannelInfo.fromJson,
+          ) ?? const <radio.RadioChannelInfo>[];
+          if (channelIndex < 0 ||
+              channelIndex >= channels.length ||
+              radio.isVfoChannelId(channelIndex, channels.length) ||
+              vfoChannels.any((candidate) => candidate.channelId == channelIndex)) {
             _showMessage('Talk-around is available for loaded memory channels only.');
             return;
           }
