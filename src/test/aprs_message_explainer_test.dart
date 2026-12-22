@@ -28,6 +28,16 @@ void main() {
       expect(explanation.join(' '), contains('does not confirm which stations actually relayed'));
     });
 
+    test('explains position reports with readable coordinates', () {
+      final packet = parse('!4903.50N/07201.75W>');
+      final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
+
+      expect(
+        explanation,
+        contains('K1ABC-0 reported its position at 49.0583, -72.0292'),
+      );
+    });
+
     test('distinguishes APRS-IS copies from radio reception', () {
       final packet = parse(':N0CALL   :Hello');
       packet.fromAprsIs = true;
