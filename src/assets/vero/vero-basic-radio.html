@@ -907,6 +907,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   }
   window.requestWxBot=function(){send('requestWxBot');};
   window.sendSstvImage=function(){send('sendSstvImage');};
+  window.veroOpenAprsDraft=function(callsign,draft,policy){send('messageContact',{callsign,draft,policy});};
   // Local, timed weather-station exclusions. Ignoring affects weather summaries
   // only; APRS activity and map packets remain visible and inspectable.
   const WEATHER_IGNORE_KEY='veroWeatherIgnoredStations';
