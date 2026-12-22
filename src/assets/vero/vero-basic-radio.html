@@ -220,6 +220,24 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
   .bottomnav .ptt-btn{width:40px;min-width:40px;height:40px;min-height:40px}
   main{padding-left:6px;padding-right:6px;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 }
+/* Compact navigation with a real PTT slot: the transmit control no longer floats over page buttons. */
+.bottomnav{min-height:44px;padding:1px 4px calc(1px + env(safe-area-inset-bottom))}
+.bottomnav .inner{height:40px;gap:2px;padding:0 4px;justify-content:space-between;align-items:center}
+.bottomnav button{min-width:0;flex:1 1 0;padding:1px 0;font-size:10px;line-height:1.05;gap:2px}
+.bottomnav .ico{font-size:21px;line-height:1}
+.bottomnav .ptt-slot{flex:0 0 44px;width:44px;height:40px;display:grid;place-items:center}
+.bottomnav .ptt-btn{position:static;transform:none;z-index:1;flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:11px;line-height:1;background:#d83f38;color:#fff;border:2px solid #ffaaa3;box-shadow:0 2px 8px #0008;white-space:normal}
+.bottomnav .ptt-btn.pressed{background:#f0443b;box-shadow:0 0 0 3px #f0443b55}
+.bottomnav .classic-nav{flex:0 0 48px;min-width:48px}
+@media(max-width:420px){
+ .bottomnav .inner{padding-left:3px;padding-right:3px;gap:1px}
+ .bottomnav button{font-size:9px}
+ .bottomnav .ico{font-size:20px}
+ .bottomnav .ptt-slot{flex-basis:42px;width:42px}
+ .bottomnav .ptt-btn{width:38px;min-width:38px;height:38px;min-height:38px}
+ .bottomnav .classic-nav{flex-basis:45px;min-width:45px}
+ main{padding-left:6px;padding-right:6px;padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+}
 @media(min-width:900px){.bottomnav{display:none!important}}
 </style>
 </head>
@@ -444,9 +462,11 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <button data-page="radio" onclick="go('radio')"><span class="ico">◉</span>Radio</button>
 <button data-page="channels" onclick="go('channels')"><span class="ico">▤</span>Channels</button>
 <button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
+<div class="ptt-slot" id="pttSlot" aria-label="Push to talk"></div>
 <button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
 <button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
 <button data-page="sstv" onclick="go('sstv')"><span class="ico">▧</span>SSTV</button>
+<button class="classic-nav" onclick="send('classic')" aria-label="Switch to Classic interface"><span class="ico">⇄</span>Classic</button>
 </div></div>
 
 <div class="modalback" id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
@@ -454,7 +474,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <script>
 const $=id=>document.getElementById(id);
 // Keep the same safety-wired PTT element (and its native state updates) in the persistent app bar.
-const persistentPtt=$('pttButton');if(persistentPtt){persistentPtt.textContent='PTT';persistentPtt.setAttribute('aria-label','Hold to transmit');$('bottomNavInner')?.append(persistentPtt)}
+const persistentPtt=$('pttButton');if(persistentPtt){persistentPtt.textContent='PTT';persistentPtt.setAttribute('aria-label','Hold to transmit');$('pttSlot')?.append(persistentPtt)}
 let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let inbox=[];
