@@ -739,6 +739,7 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
       files = await FilePicker.pickFiles(
         dialogTitle: 'Load Region',
         type: FileType.any,
+        allowMultiple: false,
         withData: true,
       );
     } catch (e) {
