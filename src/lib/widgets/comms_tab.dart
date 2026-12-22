@@ -58,7 +58,11 @@ enum VoiceTransmitMode { chat, speak, morse, dtmf, ptt, morseKey, none }
 
 /// Voice tab - audio communication controls
 class CommsTab extends StatefulWidget {
-  const CommsTab({super.key});
+  const CommsTab({super.key, this.pttServiceOnly = false});
+
+  /// Mount a lightweight, invisible instance to own global PTT events even
+  /// before the user opens the Comms tab.
+  final bool pttServiceOnly;
 
   @override
   State<CommsTab> createState() => _CommsTabState();
@@ -242,19 +246,21 @@ class _CommsTabState extends State<CommsTab>
   /// PTT can use the normal radio audio channel or an internet-link connection.
   /// EchoLink and AllStarLink accept microphone PCM directly, including on iOS.
   bool get _pttModeSupported =>
-      MicrophoneCapture.isSupported &&
+      SharedMicrophone.isSupported &&
       (_audioChannelSupported || _isEchoLink || _isAllStar);
 
   @override
   void initState() {
     super.initState();
+    if (widget.pttServiceOnly) {
+      _initPttServiceOnly();
+      return;
+    }
     _broker.subscribe(
       deviceId: 1,
       name: 'FileTransfers',
       callback: _onFileTransfers,
     );
-    _broker.subscribe(deviceId: 0, name: 'ModernPttStart', callback: _onModernPttStart);
-    _broker.subscribe(deviceId: 0, name: 'ModernPttStop', callback: _onModernPttStop);
     _broker.subscribe(
       deviceId: 1,
       name: 'FileTransferError',
@@ -523,6 +529,88 @@ class _CommsTabState extends State<CommsTab>
 
     // If the restored mode is PTT and a radio is ready, warm up the microphone.
     _updatePttMic();
+    _publishModernPttStatus();
+  }
+
+  /// Minimal always-mounted PTT owner. It shares the exact microphone and
+  /// transmit implementation with the Comms tab but does not load chat history,
+  /// file transfers, SSTV galleries, or any visible UI.
+  void _initPttServiceOnly() {
+    _broker.subscribe(deviceId: 0, name: 'ModernPttStart', callback: _onModernPttStart);
+    _broker.subscribe(deviceId: 0, name: 'ModernPttStop', callback: _onModernPttStop);
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'ConnectedRadios',
+      callback: _onConnectedRadiosChanged,
+    );
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'SelectedRadioDeviceId',
+      callback: _onSelectedRadioChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'VoiceTransmitStateChanged',
+      callback: _onVoiceTransmitStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'AudioState',
+      callback: _onAudioStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'LockState',
+      callback: _onLockStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: DataBroker.allDevices,
+      name: 'Settings',
+      callback: _onVfoAInfoChanged,
+    );
+    _broker.subscribe(
+      deviceId: echoLinkDeviceId,
+      name: 'State',
+      callback: _onEchoLinkStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: allStarDeviceId,
+      name: 'State',
+      callback: _onAllStarStateChanged,
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AllowTransmit',
+      callback: _onAllowTransmitChanged,
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'MicrophoneGain',
+      callback: _onMicGainChanged,
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'InputAudioDevice',
+      callback: _onInputDeviceChanged,
+    );
+
+    _currentRadioDeviceId = _resolveCurrentRadioId();
+    _echoLinkInQso =
+        _broker.getValue<String>(echoLinkDeviceId, 'State') == 'Connected';
+    _allStarInCall =
+        _broker.getValue<String>(allStarDeviceId, 'State') == 'Connected';
+    _allowTransmit =
+        (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) != 0;
+    _micGain = (_broker.getValue<double>(0, 'MicrophoneGain', 1.0) ?? 1.0)
+        .clamp(1.0, 8.0);
+    _inputDeviceId = _broker.getValue<String>(0, 'InputAudioDevice', '') ?? '';
+    _audioEnabled = _readAudioState();
+    _currentMode = VoiceTransmitMode.chat;
+    _updateVfoAInfo();
+    _seedLockStates();
+    _isTransmitting =
+        _broker.getValue<bool>(_currentRadioDeviceId, 'VoiceTransmitState', false) ??
+            false;
     _publishModernPttStatus();
   }
 
@@ -833,6 +921,13 @@ class _CommsTabState extends State<CommsTab>
 
   @override
   void dispose() {
+    if (widget.pttServiceOnly) {
+      _modernPttHeld = false;
+      if (_pttActive || _pttForwarding) unawaited(_stopPttMic());
+      _broker.dispose();
+      super.dispose();
+      return;
+    }
     _historyTimeout?.cancel();
     _modernPttHeld = false;
     if (_pttActive || _pttForwarding) unawaited(_stopPttMic());
@@ -2248,14 +2343,14 @@ class _CommsTabState extends State<CommsTab>
       _publishModernPttStatus();
       return;
     }
-    if (_currentMode != VoiceTransmitMode.ptt) {
-      _setMode(VoiceTransmitMode.ptt);
-    }
     while (_pttStarting && mounted && _modernPttHeld) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     if (!mounted || !_modernPttHeld) return;
     await _startPtt(requireModernHold: true);
+    if (widget.pttServiceOnly && !_modernPttHeld && !_pttActive) {
+      await _stopPttMic();
+    }
     _publishModernPttStatus();
   }
 
@@ -2281,6 +2376,7 @@ class _CommsTabState extends State<CommsTab>
   }
 
   void _publishModernPttStatus() {
+    if (!widget.pttServiceOnly) return;
     _broker.dispatch(
       deviceId: 1,
       name: 'ModernPttStatus',
@@ -2405,6 +2501,7 @@ class _CommsTabState extends State<CommsTab>
       if (!_pttForwarding) return;
       _pttForwarding = false;
       _releasePttHold();
+      if (widget.pttServiceOnly) unawaited(_stopPttMic());
     });
   }
 
@@ -3616,6 +3713,7 @@ class _CommsTabState extends State<CommsTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (widget.pttServiceOnly) return const SizedBox.shrink();
     final showComposer =
         _allowTransmit &&
         _currentMode != VoiceTransmitMode.ptt &&
