@@ -384,6 +384,9 @@ class AprsHandler {
         continue;
       }
       if (_isNoaaReceiveMode(id)) continue;
+      if (_broker.getValue<bool>(id, 'VoiceTransmitHeldState', false) == true) {
+        continue;
+      }
       final lock = _broker.getValueDynamic(id, 'LockState', null);
       if (lock is Map && (lock['isLocked'] ?? lock['IsLocked']) == true &&
           !const ['Digipeater', 'APRSSat'].contains(lock['usage'] ?? lock['Usage'])) {

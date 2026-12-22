@@ -388,7 +388,9 @@ class SoftwareBeaconHandler {
     // NOAA weather monitoring is receive-only. Do not retune the selected
     // connected radio or silently fall back to another radio while it is
     // actively monitoring weather; the beacon may still be echoed to APRS-IS.
-    if (connected.contains(preferred) && _isNoaaReceiveMode(preferred)) {
+    if (connected.contains(preferred) &&
+        (_isNoaaReceiveMode(preferred) ||
+            _broker.getValue<bool>(preferred, 'VoiceTransmitHeldState', false) == true)) {
       return -1;
     }
     if (connected.contains(preferred) && _getAprsChannelId(preferred) >= 0) {
