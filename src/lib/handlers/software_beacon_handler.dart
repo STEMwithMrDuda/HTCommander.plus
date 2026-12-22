@@ -384,11 +384,13 @@ class SoftwareBeaconHandler {
     final preferred = _config.radioDeviceId;
     // A non-positive id means the user chose "Internet only": never use RF.
     if (preferred <= 0) return -1;
-    // NOAA weather monitoring is receive-only. Do not retune the selected
-    // radio or silently fall back to another radio while its weather receiver
-    // is active; the beacon may still be echoed to APRS-IS below.
-    if (_isNoaaReceiveMode(preferred)) return -1;
     final connected = _connectedRadioIds();
+    // NOAA weather monitoring is receive-only. Do not retune the selected
+    // connected radio or silently fall back to another radio while it is
+    // actively monitoring weather; the beacon may still be echoed to APRS-IS.
+    if (connected.contains(preferred) && _isNoaaReceiveMode(preferred)) {
+      return -1;
+    }
     if (connected.contains(preferred) && _getAprsChannelId(preferred) >= 0) {
       return preferred;
     }
