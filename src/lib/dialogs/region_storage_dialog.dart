@@ -734,9 +734,9 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
 
   Future<void> _loadRegionFromFile(bool fromStorage, int index) async {
     final messenger = ScaffoldMessenger.of(context);
-    List<PlatformFile> files;
+    FilePickerResult? result;
     try {
-      files = await FilePicker.pickFiles(
+      result = await FilePicker.pickFiles(
         dialogTitle: 'Load Region',
         type: FileType.any,
         allowMultiple: false,
@@ -748,9 +748,9 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
       );
       return;
     }
-    if (files.isEmpty) return;
+    if (result == null || result.files.isEmpty) return;
 
-    final file = files.single;
+    final file = result.files.single;
     String? content;
     try {
       if (file.bytes != null) {
@@ -822,21 +822,16 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
     final defaultFileName = '$safeName.json';
     final needsBytes = kIsWeb || Platform.isAndroid || Platform.isIOS;
     try {
-      final outputUri = await FilePicker.saveFile(
+      final outputPath = await FilePicker.saveFile(
         dialogTitle: 'Save Region',
         fileName: defaultFileName,
         type: needsBytes ? FileType.any : FileType.custom,
         allowedExtensions: needsBytes ? null : const ['json'],
-        // file_picker 12 requires bytes on every platform. On desktop we
-        // create the destination first, then write the content ourselves.
-        bytes: needsBytes ? Uint8List.fromList(utf8.encode(content)) : Uint8List(0),
+        bytes: needsBytes ? Uint8List.fromList(utf8.encode(content)) : null,
       );
-      if (outputUri == null) return;
+      if (outputPath == null) return;
       if (!needsBytes) {
-        if (outputUri.scheme != 'file') {
-          throw FormatException('Expected a local file URI, got $outputUri');
-        }
-        await File(outputUri.toFilePath()).writeAsString(content);
+        await File(outputPath).writeAsString(content);
       }
       messenger.showSnackBar(
         SnackBar(content: Text('Region saved to $defaultFileName')),
