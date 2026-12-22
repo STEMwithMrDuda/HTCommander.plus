@@ -67,7 +67,6 @@ import 'aprsis/aprsis_manager_stub.dart'
     if (dart.library.io) 'aprsis/aprsis_manager.dart';
 // APRS cloud push (Firebase Cloud Messaging) relies on dart:io + native
 // Firebase; use a no-op stub on web so it is never compiled for the browser.
-import 'services/tab_handoff.dart';
 import 'services/aprs_cloud_service_stub.dart'
     if (dart.library.io) 'services/aprs_cloud_service.dart';
 // AllStarLink relies on dart:io UDP sockets + native audio; use a no-op stub on
@@ -87,6 +86,7 @@ import 'radio/software_modem_stub.dart'
 import 'audio_rx/audio_rx_manager_stub.dart'
     if (dart.library.io) 'audio_rx/audio_rx_manager.dart';
 import 'services/bluetooth_service.dart';
+import 'services/tab_handoff.dart';
 import 'callsign/callsign_country.dart';
 import 'services/callsign_lookup_service.dart';
 import 'services/winlink_gateway_service.dart';
