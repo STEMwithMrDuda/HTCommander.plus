@@ -287,13 +287,21 @@ Future<int?> _connectToRadioClassicImpl(
 
     service._connectedRadios[deviceId] = transport;
 
+    // Subscribe before the radio handshake: a radio can power off or lose its
+    // link while Radio.connect() is still waiting for its initial responses.
+    service._watchTransportDisconnect(deviceId, transport);
+
     final radio = Radio(deviceId: deviceId, macAddress: macAddress);
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
 
-    // Clean up if the radio disconnects on its own (e.g. powered off).
-    service._watchTransportDisconnect(deviceId, transport);
+    // A disconnect may have been observed while the handshake was pending.
+    // Never publish a usable audio endpoint for a transport no longer owned.
+    if (transport.state != TransportState.connected ||
+        !identical(service._connectedRadios[deviceId], transport)) {
+      throw StateError('Radio disconnected during initialization');
+    }
 
     final radioAudio = RadioAudio(
       radio: radio,
@@ -403,13 +411,19 @@ Future<int?> _connectToRadioBleImpl(
 
     if (!success) return null;
 
+    // Subscribe before the radio handshake: a disconnect during initial
+    // status/channel discovery must not leave a stale connected-radio entry.
+    service._watchTransportDisconnect(deviceId, transport);
+
     final radio = Radio(deviceId: deviceId, macAddress: macAddress);
     radio.updateFriendlyName(friendlyName);
     service._radioInstances[deviceId] = radio;
     await radio.connect(transport);
 
-    // Clean up if the radio disconnects on its own (e.g. powered off).
-    service._watchTransportDisconnect(deviceId, transport);
+    if (transport.state != TransportState.connected ||
+        !identical(service._connectedRadios[deviceId], transport)) {
+      throw StateError('Radio disconnected during initialization');
+    }
 
     // Restore the user's GPS-enabled preference (device 0). Radios without
     // GPS support silently ignore the enable command.
