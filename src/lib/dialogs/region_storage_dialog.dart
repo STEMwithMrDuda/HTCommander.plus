@@ -747,9 +747,9 @@ class _RegionStorageDialogState extends State<_RegionStorageDialog> {
       );
       return;
     }
-    if (result == null || result.files.isEmpty) return;
+    if (files.isEmpty) return;
 
-    final file = result.files.single;
+    final file = files.single;
     String? content;
     try {
       if (file.bytes != null) {
