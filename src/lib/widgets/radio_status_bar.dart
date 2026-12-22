@@ -60,6 +60,11 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
   // a paired radio-pipeline Audio Receive Device replaying this radio's audio.
   double _audioPathRxLevel = 0;
   bool _audioPathActive = false;
+  bool _pttAvailable = false;
+  bool _pttActive = false;
+  bool _pttDraining = false;
+  String _pttReason = 'Connect a radio first.';
+  bool _pttPointerHeld = false;
 
   // Display colors (match the Radio status tab / C# app).
   static const Color _displayBgColor = Color(0xFF565658);
@@ -89,6 +94,7 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
 
   @override
   void dispose() {
+    _stopPttPointer();
     _broker.dispose();
     super.dispose();
   }
@@ -111,9 +117,19 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
     _echoLinkTransmitting = false;
     _audioPathRxLevel = 0;
     _audioPathActive = false;
+    _pttAvailable = false;
+    _pttActive = false;
+    _pttDraining = false;
+    _pttReason = 'Connect a radio first.';
   }
 
   void _subscribeToDevice() {
+    _broker.subscribe(
+      deviceId: 1,
+      name: 'ModernPttStatus',
+      callback: _onModernPttStatus,
+    );
+    _loadModernPttStatus();
     if (widget.deviceId <= 0) return;
 
     // EchoLink (device 200) is an internet-only radio with its own streams.
@@ -160,7 +176,113 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
     _loadInitialState();
   }
 
+  void _loadModernPttStatus() {
+    final data = _broker.getValueDynamic(1, 'ModernPttStatus');
+    if (data is! Map) return;
+    _pttAvailable = data['available'] == true;
+    _pttActive = data['active'] == true;
+    _pttDraining = data['draining'] == true;
+    _pttReason = data['reason']?.toString() ?? 'PTT is unavailable.';
+  }
+
+  void _onModernPttStatus(int deviceId, String name, Object? data) {
+    if (data is! Map || !mounted) return;
+    setState(() {
+      _pttAvailable = data['available'] == true;
+      _pttActive = data['active'] == true;
+      _pttDraining = data['draining'] == true;
+      _pttReason = data['reason']?.toString() ?? 'PTT is unavailable.';
+    });
+  }
+
+  void _startPttPointer() {
+    if (_pttPointerHeld) return;
+    if (!_pttAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_pttReason)),
+      );
+      return;
+    }
+    _pttPointerHeld = true;
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'ModernPttStart',
+      data: true,
+      store: true,
+    );
+  }
+
+  void _stopPttPointer() {
+    if (!_pttPointerHeld) return;
+    _pttPointerHeld = false;
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'ModernPttStop',
+      data: true,
+      store: true,
+    );
+  }
+
+  Widget _buildPttButton() {
+    final theme = Theme.of(context);
+    final active = _pttActive;
+    final enabled = _pttAvailable || active;
+    final background = active
+        ? theme.colorScheme.error
+        : enabled
+            ? theme.colorScheme.primary
+            : theme.colorScheme.surfaceContainerHigh;
+    final foreground = enabled
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: _pttReason,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _startPttPointer(),
+        onTapUp: (_) => _stopPttPointer(),
+        onTapCancel: _stopPttPointer,
+        child: Semantics(
+          button: true,
+          label: 'Hold to talk',
+          enabled: enabled,
+          child: Container(
+            width: 56,
+            height: 30,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: active ? theme.colorScheme.error : theme.colorScheme.outline,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  active ? Icons.mic : Icons.mic_none,
+                  size: 16,
+                  color: foreground,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  active ? 'TX' : 'PTT',
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _loadInitialState() {
+    _loadModernPttStatus();
     if (widget.deviceId <= 0) return;
 
     if (widget.deviceId == echoLinkDeviceId) {
@@ -787,6 +909,8 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
         _buildAreaDivider(),
         // Area 3: Radio status + GPS status
         Expanded(child: _buildStatusArea()),
+        const SizedBox(width: 6),
+        _buildPttButton(),
       ],
     );
   }
@@ -838,6 +962,8 @@ class _RadioStatusBarState extends State<RadioStatusBar> {
             ],
           ),
         ),
+        const SizedBox(width: 6),
+        _buildPttButton(),
       ],
     );
   }
