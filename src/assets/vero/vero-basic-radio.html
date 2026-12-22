@@ -995,7 +995,7 @@ updateRadio();renderChannels();renderInbox();renderBandPlan();try{let vis=localS
   window.setAppVolume=function(level){const value=Number(level);if(!Number.isFinite(value)||value<0||value>1)return;send('setAppVolume',{level:value});};
   window.toggleAppMute=function(){const button=$('appMuteButton');if(!button||button.disabled)return;send('setAppMute',{muted:button.textContent==='Mute received audio'});};
   window.openAudioSettings=function(){send('openTab',{tab:'Audio'});};
-  window.openComms=function(){send('openTab',{tab:'Comms'});};
+  window.openComms=function(){send('openDtmf');};
   window.openClassicRadio=function(){send('openTab',{tab:'Radio'});};
   // Connection is owned by HTCommander's native radio controller. Never
   // simulate a Bluetooth connection in the Plus web interface.
