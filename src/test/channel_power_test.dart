@@ -36,10 +36,11 @@ void main() {
       );
       final low = cycleChannelPower(high, supportsMediumPower: false);
 
-      expect(channelPowerLabel(low), 'L');
+      expect(channelPowerLabel(low, supportsMediumPower: false), 'L');
       expect(
         channelPowerLabel(
           cycleChannelPower(low, supportsMediumPower: false),
+          supportsMediumPower: false,
         ),
         'H',
       );
