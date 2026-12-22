@@ -197,6 +197,11 @@ class DataBroker {
   /// Minimum spacing between on-disk preference backups.
   static const Duration _prefsBackupInterval = Duration(hours: 1);
 
+  // A tombstone prevents a failed legacy-preference cleanup from resurrecting
+  // a credential that the user explicitly deleted.
+  static const String _deletedSecretTombstone =
+      '__HTCOMMANDER_SECRET_DELETED_7D3F6A1B__';
+
   /// Serializes backup replacements so concurrent secret migrations and
   /// periodic backups cannot race over the same destination/rollback files.
   static Future<void> _backupMutation = Future<void>.value();
@@ -360,6 +365,19 @@ class DataBroker {
         String? value = readResult.value;
         final legacyKey = 'databroker_$name';
         final prefs = broker._prefs;
+        if (value == _deletedSecretTombstone) {
+          // The tombstone is authoritative even if an old plaintext preference
+          // or backup still exists. Never migrate that stale value back into
+          // secure storage after the user explicitly deleted the credential.
+          if (prefs == null) continue;
+          if (prefs.containsKey(legacyKey)) {
+            await prefs.remove(legacyKey);
+          }
+          if (!prefs.containsKey(legacyKey)) {
+            secretsToScrubFromBackup.add(name);
+          }
+          continue;
+        }
         final hasLegacyCopy = prefs?.containsKey(legacyKey) ?? false;
         final legacy = prefs?.getString(legacyKey);
         var legacyCopyCleared = true;
@@ -398,8 +416,10 @@ class DataBroker {
 
         if (value != null && value.isNotEmpty) {
           broker._dataStore[_DataKey(0, name)] = value;
-          if (legacyCopyCleared) secretsToScrubFromBackup.add(name);
         }
+        // Even an absent secure value may represent an intentional deletion.
+        // Once no legacy preference remains, scrub stale backup copies too.
+        if (legacyCopyCleared) secretsToScrubFromBackup.add(name);
       } catch (e) {
         debugPrint('DataBroker: loadSecrets($name) failed: $e');
       }
@@ -815,7 +835,9 @@ class DataBroker {
 
   Future<void> _persistSecretSafely(String name, String value) async {
     try {
-      final saved = await SecretStore.instance.write(name, value);
+      final String storedValue =
+          value.isEmpty ? _deletedSecretTombstone : value;
+      final saved = await SecretStore.instance.write(name, storedValue);
       if (!saved) {
         debugPrint(
           'DataBroker: retaining legacy $name because secure persistence failed',
