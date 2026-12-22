@@ -1211,6 +1211,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       }
       const talkButton=$('talkAround'+v);
       if(talkButton){
+        talkButton.hidden=!talkAroundAvailable[v];
         talkButton.disabled=!talkAroundAvailable[v];
         talkButton.textContent='TA '+(talkAroundState[v]?'On':'Off');
         talkButton.classList.toggle('primary',talkAroundState[v]);
