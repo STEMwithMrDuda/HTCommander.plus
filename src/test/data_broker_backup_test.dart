@@ -17,10 +17,12 @@ void main() {
     );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathProvider, (call) async {
-          if (call.method == 'getApplicationSupportDirectory') {
+          if (call.method == 'getApplicationSupportPath') {
             return supportDirectory.path;
           }
-          throw MissingPluginException('Unexpected path provider call: ${call.method}');
+          throw MissingPluginException(
+            'Unexpected path provider call: ${call.method}',
+          );
         });
   });
 
