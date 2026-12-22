@@ -633,6 +633,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       $('btBtn').textContent=s.connected?'●':'＋';$('btBtn').setAttribute('aria-label',s.connected?'Manage radio connection':'Connect radio');$('btDot').title=s.connected?'Radio connected':'Radio disconnected';
       $('connectionButton').textContent=s.connected?'Open connection controls':'Connect';
       $('settingsBT').textContent=s.connected?'Connected':'Disconnected';
+      renderStarterPresets();
       renderChannels();
     }
     if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
