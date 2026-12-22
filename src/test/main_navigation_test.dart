@@ -145,23 +145,27 @@ void main() {
     );
     String? savedFile;
     late String file;
-    const picker = MethodChannel('miguelruivo.flutter.plugins.filepicker');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
     FilePicker.saveFileOverride = (fileName, bytes) async {
       expect(fileName, 'radio_backup.json');
       savedFile = utf8.decode(bytes);
       return fileName;
     };
     addTearDown(() => FilePicker.saveFileOverride = null);
-    messenger.setMockMethodCallHandler(picker, (call) async {
-      expect(call.method, 'any');
+    FilePicker.pickFilesOverride = ({
+      bool allowMultiple = false,
+      bool withData = false,
+    }) async {
       final bytes = Uint8List.fromList(utf8.encode(file));
-      return [
-        {'name': 'radio_backup.json', 'size': bytes.length, 'bytes': bytes},
-      ];
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+      return FilePickerResult([
+        PlatformFile.forTesting(
+          name: 'radio_backup.json',
+          size: bytes.length,
+          bytes: bytes,
+        ),
+      ]);
+    };
+    addTearDown(() => FilePicker.pickFilesOverride = null);
 
     final writes = <(String, Object?)>[];
     for (final name in [
