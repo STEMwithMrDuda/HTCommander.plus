@@ -108,6 +108,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           onPageFinished: (_) {
             _pageReady = true;
             _publishState();
+            // Verify that Android actually mounted the bundled document. A
+            // successful navigation callback alone does not prove that the
+            // HTML body contains the expected Plus screen.
+            unawaited(_verifyWebViewDocument());
           },
           onWebResourceError: (error) {
             if (mounted && error.isForMainFrame == true) {
@@ -161,6 +165,34 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       await _controller?.loadFlutterAsset('assets/vero/vero-basic-radio.html');
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _verifyWebViewDocument() async {
+    try {
+      final result = await _controller?.runJavaScriptReturningResult(
+        "JSON.stringify({ready:document.readyState,"
+        "title:document.title,"
+        "pages:document.querySelectorAll('main .page').length,"
+        "active:document.querySelectorAll('main .page.active').length,"
+        "bodyHeight:document.body?document.body.scrollHeight:0})",
+      );
+      if (!mounted || result == null) return;
+      final diagnostic = result.toString();
+      if (diagnostic.contains('"pages":0') ||
+          diagnostic.contains('"active":0') ||
+          diagnostic.contains('"bodyHeight":0')) {
+        setState(() {
+          _error = 'The Plus page loaded, but its screen content is missing. '
+              'WebView diagnostic: $diagnostic';
+        });
+      } else {
+        _broker.logInfo('[Plus WebView] Document mounted: $diagnostic');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Could not verify the Plus screen: $e');
+      }
     }
   }
 
