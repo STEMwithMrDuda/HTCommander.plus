@@ -12,6 +12,7 @@ import '../services/data_broker_client.dart';
 import '../gps/gps_data.dart';
 import '../utils/modem_setting.dart';
 import 'radio_models.dart';
+import 'aprs_arbitration.dart';
 import 'radio_transport.dart';
 import 'tnc_data_fragment.dart';
 import 'ax25_packet.dart';
@@ -190,6 +191,9 @@ class Radio implements FirmwareRadio {
   final List<_FragmentInQueue> _tncFragmentQueue = [];
   bool _tncFragmentInFlight = false;
   bool _tncFragmentInFlightCancelled = false;
+  bool _tncInFlightAprs = false;
+  final Set<String> _voiceTransmitHolds = {};
+  bool _voiceTransmitHeld = false;
 
   // Clear channel timer
   Timer? _clearChannelTimer;
@@ -420,6 +424,11 @@ class Radio implements FirmwareRadio {
       deviceId: deviceId,
       name: 'TransmitDataFrame',
       callback: _onTransmitDataFrameEvent,
+    );
+    _broker.subscribe(
+      deviceId: deviceId,
+      name: 'VoiceTransmitHeld',
+      callback: _onVoiceTransmitHeldEvent,
     );
     _broker.subscribe(
       deviceId: deviceId,
@@ -947,11 +956,60 @@ class Radio implements FirmwareRadio {
     if (data is String) _liveSoftwareModemMode = data;
   }
 
+  void _onVoiceTransmitHeldEvent(int devId, String name, Object? data) {
+    String source = 'legacy';
+    bool? hold;
+    if (data is Map) {
+      final sourceValue = data['source'] ?? data['Source'];
+      if (sourceValue is String && sourceValue.isNotEmpty) {
+        source = sourceValue;
+      }
+      final holdValue = data['hold'] ?? data['Hold'];
+      if (holdValue is bool) hold = holdValue;
+    } else if (data is bool) {
+      hold = data;
+    }
+    if (hold == null) return;
+
+    if (hold) {
+      _voiceTransmitHolds.add(source);
+    } else {
+      _voiceTransmitHolds.remove(source);
+    }
+    final nextHeld = _voiceTransmitHolds.isNotEmpty;
+    if (_voiceTransmitHeld == nextHeld) return;
+    _voiceTransmitHeld = nextHeld;
+    _dispatch('VoiceTransmitHeldState', _voiceTransmitHeld);
+    if (!_voiceTransmitHeld) _trySendNextFragment();
+  }
+
+  /// Publishes hardware-TNC APRS activity for the PTT interlock. A queued
+  /// continuation keeps the frame active across the brief fragment ACK gap.
+  void _publishAprsTncTransmitState() {
+    final next = _tncFragmentQueue.isEmpty ? null : _tncFragmentQueue.first;
+    final continuationQueued =
+        next != null && next.channelName == 'APRS' && next.fragId > 0;
+    final frameInProgress = isAprsTncFrameInProgress(
+      aprsFragmentInFlight: _tncInFlightAprs,
+      aprsContinuationQueued: continuationQueued,
+    );
+    final queuedAprs = _tncFragmentQueue.any((f) => f.channelName == 'APRS');
+    final active = frameInProgress || queuedAprs;
+    _dispatch(
+      'AprsRadioTxState',
+      <String, Object?>{
+        'active': active,
+        'phase': frameInProgress ? 'transmitting' : active ? 'queued' : 'idle',
+      },
+    );
+  }
+
   void _onCancelDataTransmit(int devId, String name, Object? data) {
     _tncFragmentQueue.clear();
     // Keep an outstanding command's ACK separate from any newly queued data.
     _tncFragmentInFlightCancelled = _tncFragmentInFlight;
     _cancelTxStallWatchdog();
+    _publishAprsTncTransmitState();
   }
 
   void _onTransmitDataFrameEvent(int devId, String name, dynamic data) {
@@ -2744,6 +2802,7 @@ class Radio implements FirmwareRadio {
       return 0;
     }
 
+    _publishAprsTncTransmitState();
     return outboundData.length;
   }
 
@@ -3023,10 +3082,17 @@ class Radio implements FirmwareRadio {
   }
 
   void _trySendNextFragment() {
-    if (_tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
+    if (!_allowTransmit ||
+        _voiceTransmitHeld ||
+        _tncFragmentInFlight ||
+        _tncFragmentQueue.isEmpty) {
+      return;
+    }
     if (htStatus == null || htStatus!.rssi != 0 || htStatus!.isInTx) return;
 
     _tncFragmentInFlight = true;
+    _tncInFlightAprs = _tncFragmentQueue.first.channelName == 'APRS';
+    _publishAprsTncTransmitState();
     _sendCommand(
       RadioCommandGroup.basic,
       RadioBasicCommand.htSendData,
@@ -3051,6 +3117,7 @@ class Radio implements FirmwareRadio {
 
     final now = DateTime.now();
     _tncFragmentQueue.removeWhere((f) => f.deleted || f.deadline.isBefore(now));
+    _publishAprsTncTransmitState();
   }
 
   void _dispatchDataFrame(TncDataFragment fragment) {
@@ -4185,8 +4252,10 @@ class Radio implements FirmwareRadio {
       _tncFragmentQueue.removeAt(0);
     }
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
     _clearTransmitQueue();
+    _publishAprsTncTransmitState();
     _trySendNextFragment();
   }
 
