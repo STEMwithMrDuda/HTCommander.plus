@@ -10,6 +10,8 @@ void main() {
   test('saved AllStar node records with embedded IAX secrets never sync', () {
     expect(HostBridge.isSecretSetting('AllStarNodes'), isTrue);
     expect(HostBridge.isSyncedSetting('AllStarNodes'), isFalse);
+    expect(HostBridge.isSyncedSetting('Stations'), isTrue);
+    expect(HostBridge.hostOnlySettings.contains('Stations'), isTrue);
     expect(
       HostBridge.configuredCredentials({
         'AllStarNodes': [

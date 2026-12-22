@@ -1261,3 +1261,5 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Remaining P1 security work:** station-level `AuthPassword` values are still part of the structured `Stations` preference at rest and in local backups. The host-bridge leak is closed, but these per-station secrets need their own typed secure-store migration and backup scrubbing before the security audit is complete.
 
 - Hosted Contacts is read-only: Add/Edit/Remove/Import actions are disabled in the browser because the host owns the authoritative station list. Export remains available for sanitized station metadata.
+
+- Follow-up correction: sanitized station metadata is included in hosted-browser snapshots and live updates so read-only Contacts remains populated. Browser-originated writes are still rejected because `Stations` remains host-owned; `AuthPassword` and legacy `password` fields are stripped before every outbound sync.
