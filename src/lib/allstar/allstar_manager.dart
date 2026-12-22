@@ -483,6 +483,7 @@ class AllStarManager {
   void _onConnect(int deviceId, String name, Object? data) {
     final AllStarClient? client = _client;
     if (client == null || data is! Map) return;
+    final int intent = _onlineIntentGeneration;
     final AllStarNode requestedNode = AllStarNode.fromMap(data);
     if (requestedNode.effectiveHost.isEmpty || requestedNode.nodeNumber.isEmpty) {
       _broker.logError('[AllStar] Cannot connect: node missing host/number');
@@ -498,7 +499,19 @@ class AllStarManager {
           );
           return;
         }
+        // Secure-store migration can yield to an explicit offline request,
+        // account revocation, or a newer online intent. Do not reopen or place
+        // a call after that newer user/system decision has won.
+        if (intent != _onlineIntentGeneration ||
+            !identical(_client, client)) {
+          return;
+        }
         await _ensureClientOpen(client);
+        if (intent != _onlineIntentGeneration ||
+            !identical(_client, client) ||
+            !_opened) {
+          return;
+        }
         client.connectTo(
           node,
           wtToken: _wtToken(),
