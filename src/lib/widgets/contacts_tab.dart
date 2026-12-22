@@ -122,6 +122,7 @@ class _ContactsTabState extends State<ContactsTab>
   }
 
   void _saveStations(List<StationInfo> stations) {
+    if (HostBridge.isHosted) return;
     _broker.dispatch(
       deviceId: _settingsDeviceId,
       name: 'Stations',

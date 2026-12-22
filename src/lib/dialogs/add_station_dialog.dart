@@ -64,7 +64,6 @@ Future<StationInfo?> showStationConnectErrorDialog(
   required StationInfo station,
   required String message,
 }) async {
-  if (HostBridge.isHosted) return null;
   final l10n = AppLocalizations.of(context);
   final edit = await showDialog<bool>(
     context: context,
@@ -76,14 +75,17 @@ Future<StationInfo?> showStationConnectErrorDialog(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.commonClose),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.stationConnectErrorEdit),
-        ),
+        if (!HostBridge.isHosted)
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.stationConnectErrorEdit),
+          ),
       ],
     ),
   );
-  if (edit != true || !context.mounted) return null;
+  if (edit != true || !context.mounted || HostBridge.isHosted) {
+    return null;
+  }
 
   final updated = await showStationDialog(context, existing: station);
   if (updated == null) return null;
