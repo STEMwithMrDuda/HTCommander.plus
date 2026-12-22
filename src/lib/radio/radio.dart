@@ -3113,7 +3113,7 @@ class Radio implements FirmwareRadio {
     if (htStatus == null || htStatus!.rssi != 0 || htStatus!.isInTx) return;
 
     _tncFragmentInFlight = true;
-    _tncInFlightAprs = _tncFragmentQueue.first.channelName == 'APRS';
+    _tncInFlightAprs = _tncFragmentQueue.first.isAprs;
     _publishAprsTncTransmitState();
     _sendCommand(
       RadioCommandGroup.basic,

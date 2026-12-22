@@ -563,8 +563,8 @@ class _CommsTabState extends State<CommsTab>
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
-      name: 'AprsRadioTxState',
-      callback: _onAprsRadioTxStateChanged,
+      name: 'RadioTncTxState',
+      callback: _onRadioTncTxStateChanged,
     );
     _broker.subscribe(
       deviceId: DataBroker.allDevices,
@@ -613,7 +613,7 @@ class _CommsTabState extends State<CommsTab>
     );
 
     _currentRadioDeviceId = _resolveCurrentRadioId();
-    _loadAprsTncTransmitState();
+    _loadRadioTncTransmitState();
     _echoLinkInQso =
         _broker.getValue<String>(echoLinkDeviceId, 'State') == 'Connected';
     _allStarInCall =
@@ -683,7 +683,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       !_isTransmitting &&
       !_isRadioLocked &&
-      !_aprsTncTransmitActive &&
+      !_radioTncTransmitActive &&
       !_isVfoAAprs &&
       !_isVfoANoaa;
 
@@ -1065,7 +1065,7 @@ class _CommsTabState extends State<CommsTab>
       _sstvAutoMuted = _readSstvAutoMuteState();
       _updateVfoAInfo();
     });
-    _loadAprsTncTransmitState();
+    _loadRadioTncTransmitState();
     if (_currentMode == VoiceTransmitMode.ptt && !_pttModeSupported) {
       _setMode(VoiceTransmitMode.chat);
     } else {
@@ -1084,7 +1084,7 @@ class _CommsTabState extends State<CommsTab>
       _sstvAutoMuted = _readSstvAutoMuteState();
       _updateVfoAInfo();
     });
-    _loadAprsTncTransmitState();
+    _loadRadioTncTransmitState();
     if (_currentMode == VoiceTransmitMode.ptt && !_pttModeSupported) {
       _setMode(VoiceTransmitMode.chat);
     } else {
@@ -2358,7 +2358,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       _pttModeSupported &&
       !_isRadioLocked &&
-      !_aprsTncTransmitActive &&
+      !_radioTncTransmitActive &&
       !_isVfoAAprs &&
       !_isVfoANoaa &&
       (!_isTransmitting || _pttActive || _pttForwarding);
@@ -2400,7 +2400,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isCurrentRadioConnected) return 'Connect a radio first.';
     if (!_audioEnabled) return 'Enable radio audio to use PTT.';
     if (_isRadioLocked) return 'The radio is busy with another feature.';
-    if (_aprsTncTransmitActive) {
+    if (_radioTncTransmitActive) {
       return 'A radio data transmission is in progress. Wait for it to finish.';
     }
     if (_isVfoANoaa) return 'NOAA Weather Radio is receive-only. Leave weather monitoring before transmitting.';
@@ -2411,21 +2411,21 @@ class _CommsTabState extends State<CommsTab>
     return 'Hold to talk.';
   }
 
-  void _loadAprsTncTransmitState() {
+  void _loadRadioTncTransmitState() {
     final state =
-        _broker.getValueDynamic(_currentRadioDeviceId, 'AprsRadioTxState');
-    _aprsTncTransmitActive = state is Map && state['active'] == true;
+        _broker.getValueDynamic(_currentRadioDeviceId, 'RadioTncTxState');
+    _radioTncTransmitActive = state is Map && state['active'] == true;
   }
 
-  void _onAprsRadioTxStateChanged(
+  void _onRadioTncTxStateChanged(
     int deviceId,
     String name,
     Object? data,
   ) {
     if (deviceId != _currentRadioDeviceId) return;
     final active = data is Map && data['active'] == true;
-    if (_aprsTncTransmitActive == active) return;
-    _aprsTncTransmitActive = active;
+    if (_radioTncTransmitActive == active) return;
+    _radioTncTransmitActive = active;
     _publishModernPttStatus();
     if (mounted) setState(() {});
   }
