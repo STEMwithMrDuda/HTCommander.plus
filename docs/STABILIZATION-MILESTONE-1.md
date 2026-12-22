@@ -320,3 +320,9 @@ The user reviewed the installed Plus build and requested the following product/U
 ### Preset save safety guard — 2026-12-22
 - Hardened the native Save-to-radio path: if the radio's channel-memory list has not loaded yet, Plus now refuses the save and tells the operator to wait. It no longer treats a missing/uninitialized memory list as an empty radio and risks selecting slot 0 prematurely. A real empty list remains valid and can use the first free slot.
 - Commit: `9ac7f9f8725d2b9068c74f156761699954023a13`. This is the latest source change and needs CI/device verification.
+
+
+### Winlink launcher correction — 2026-12-22
+- A deeper audit of `main.dart` and `mail_tab.dart` established that `Mail` is a real main-navigation tab and the Mail experience contains the native Winlink client. Earlier notes saying Mail was not a supported tab / that a dedicated Winlink flow was unavailable were incorrect and are superseded by this change.
+- Replaced the disabled Winlink placeholder with a working `Open Winlink Mail` action routed through the existing `openTab` bridge and exact `Mail` tab label. This reuses the established Winlink mailbox/transfer implementation rather than building another client.
+- Commit: `8694db298222ca498f889e440b2877317fd7659e`. CI should be checked against this latest source commit.
