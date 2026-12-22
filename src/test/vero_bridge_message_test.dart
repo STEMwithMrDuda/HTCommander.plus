@@ -66,6 +66,41 @@ void main() {
         1,
       );
     });
+    test('validates radio memory selection and protects APRS memory on B', () {
+      final channels = [
+        const VeroBridgeChannel(channelId: 3, name: 'Local Simplex'),
+        const VeroBridgeChannel(channelId: 4, name: 'APRS'),
+      ];
+      final simplex = resolveVeroChannelLoad(
+        requestedChannelId: 3,
+        requestedVfo: 'B',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(simplex.isValid, isTrue);
+      expect(simplex.channelIndex, 0);
+      expect(simplex.vfoIndex, 2);
+      expect(simplex.dualChannel, 2);
+
+      final aprsOnA = resolveVeroChannelLoad(
+        requestedChannelId: 4,
+        requestedVfo: 'A',
+        channels: channels,
+        currentDoubleChannel: 2,
+      );
+      expect(aprsOnA.isValid, isFalse);
+      expect(aprsOnA.error, VeroChannelLoadError.aprsReservedForB);
+
+      final missing = resolveVeroChannelLoad(
+        requestedChannelId: 99,
+        requestedVfo: 'A',
+        channels: channels,
+        currentDoubleChannel: 0,
+      );
+      expect(missing.isValid, isFalse);
+      expect(missing.error, VeroChannelLoadError.channelUnavailable);
+    });
+
   });
 
 }
