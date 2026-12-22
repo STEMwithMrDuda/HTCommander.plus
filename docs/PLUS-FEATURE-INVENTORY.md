@@ -3,7 +3,7 @@
 
 **Purpose:** This is the canonical running record of the Plus interface's agreed product direction, requested features, implementation status, and safety/compatibility constraints. Update this file whenever a feature is agreed, materially changed, implemented, deferred, or explicitly rejected.
 
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-22  
 **Development branch:** `feature/vero-basic-interface`  
 **Scope:** HTCommander.plus only. APRSdroid modernization is a separate project.
 
@@ -1155,3 +1155,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - The root `NOTICE` distinguishes upstream Apache-2.0 material from original Plus-specific interface/design material covered by `PLUS-LICENSE`; it correctly identifies Nick Duda, N9ASE as the required attribution. The `PLUS-LICENSE` attribution text is exact and requires a reasonably visible credit in redistributed derivatives.
 - **Distribution consideration:** `PLUS-LICENSE` is a custom attribution license, not one of the standard OSI-approved open-source licenses. This may be intentional, but the project should describe itself as source-available rather than OSI open source unless the licensing strategy is changed. Do not relicense upstream or third-party code under it. Before public distribution, consider a legal review of the scope/wording and ensure the About dialog includes the exact required credit.
+
+
+### Validation status update (2026-12-22)
+
+- Latest CI run `50937853256` passed Flutter/Dart static analysis and the full Flutter test suite on the updated Android toolchain and the current stabilization fixes. Android debug APK compilation is still running; do not mark the Android build/release validation complete until the APK upload step succeeds.
+- Automated tests still do not replace physical VR-N7500/VERO radio checks or browser-hosted lifecycle verification.
