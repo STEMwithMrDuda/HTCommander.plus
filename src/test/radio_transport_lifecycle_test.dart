@@ -69,4 +69,20 @@ void main() {
     expect(transport.data.hasListener, isFalse);
     await transport.dispose();
   });
+
+  test('transport state stream failure disconnects radio', () async {
+    final transport = _LifecycleTransport();
+    final radio = Radio(deviceId: 992, macAddress: 'test-radio-state');
+
+    await radio.connect(transport);
+    expect(radio.state, RadioState.connected);
+
+    transport.states.addError(StateError('simulated state stream failure'));
+    await Future<void>.delayed(Duration.zero);
+    expect(radio.state, RadioState.disconnected);
+
+    radio.dispose();
+    await transport.dispose();
+  });
+
 }
