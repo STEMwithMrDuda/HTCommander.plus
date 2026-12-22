@@ -293,9 +293,18 @@ class BluetoothClassicTransport implements RadioTransport {
     _disposed = true;
     await disconnect();
     await _cancelDataSubscription();
-    await _connectionSubscription?.cancel();
-    _connectionSubscription = null;
-    _broker.dispose();
+    try {
+      await _connectionSubscription?.cancel();
+    } catch (error) {
+      _logError('Classic connection subscription cleanup failed: $error');
+    } finally {
+      _connectionSubscription = null;
+    }
+    try {
+      _broker.dispose();
+    } catch (error) {
+      _logError('Classic transport broker cleanup failed: $error');
+    }
     await _stateController.close();
     await _dataController.close();
     await _scanController.close();
