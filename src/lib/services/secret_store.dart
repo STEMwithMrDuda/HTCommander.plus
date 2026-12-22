@@ -29,14 +29,23 @@ class SecretStore {
   static bool get isSupported => !kIsWeb;
 
   /// Reads a secret, or null when absent/unsupported/unreadable.
+  ///
+  /// General callers can use this best-effort API. Migration code that must
+  /// preserve recoverable legacy data should use [readStrict] so platform
+  /// errors are distinguishable from a genuinely absent key.
   Future<String?> read(String name) async {
-    if (!isSupported) return null;
     try {
-      return await _storage.read(key: _key(name));
+      return await readStrict(name);
     } catch (e) {
       debugPrint('SecretStore.read($name) failed: $e');
       return null;
     }
+  }
+
+  /// Reads a secret and propagates secure-store errors to migration callers.
+  Future<String?> readStrict(String name) async {
+    if (!isSupported) return null;
+    return _storage.read(key: _key(name));
   }
 
   /// Writes a secret. A null or empty value deletes the entry.
