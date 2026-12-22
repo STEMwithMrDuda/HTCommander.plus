@@ -1329,7 +1329,7 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### Source audit corrections — WXBOT ownership and DTMF handoff (2026-12-22)
 
 - Rechecked the active widget tree rather than relying on an older audit note. Plus mode replaces the Classic tab tree; `AprsTab` is not mounted offstage in the current `main.dart`. The Classic APRS WXBOT timer therefore does not run alongside the Plus scheduler. The Plus scheduler uses only the selected Plus radio. The earlier duplicate-scheduler finding is closed for the current tree.
-- The separate Home snapshot issue remains: `VeroBasicView` listens for `PlusAprsSnapshot` but does not publish it, while the current publisher lives in `AprsTab`. This leaves the Home recent activity/messages/WXBOT forecast cards without a live producer in Plus mode. It remains a product-level implementation gap, not a resolved item.
+- **Home APRS snapshot producer — closed after reinspection:** although `main.dart` replaces the Classic tab tree while Plus is active, `VeroBasicView` deliberately mounts `AprsTab` offstage inside `TabVisibility(visible: false)`. The tab continues receiving APRS broker events and publishes `PlusAprsSnapshot` from its message-rebuild and packet-update paths. Its visibility hook cancels the Classic WXBOT scheduler while hidden, so Plus does not run a duplicate scheduler. The earlier statement that no producer was mounted in Plus was incorrect; retain the offstage APRS producer unless a replacement preserves the shared history/snapshot responsibilities.
 - Confirmed the DTMF handoff is now explicit: the Plus bridge dispatches `RequestDtmfModeFromPlus`, and `CommsTab` selects `VoiceTransmitMode.dtmf`. The previous generic-Comms-mode finding is stale and closed at source level.
 
 
@@ -1348,3 +1348,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 
 - **Responsive PTT placement correction:** the same PTT control now moves into the dedicated bottom-bar slot only when the mobile navigation is active. On wide/fine-pointer layouts it returns to the Radio controls card, so hiding the mobile navigation cannot also hide PTT.
+
+## 2026-12-22 — App icon decision
+
+- The user approved the generated HTCommander.plus artwork as the Android home-screen icon direction.
+- Launcher generation is already configured through `flutter_launcher_icons` to use `src/assets/images/AppIcon.png` for Android, iOS, web, Windows, and macOS.
+- **Not yet integrated:** the approved generated image is visible in the earlier conversation but its image bytes are not available to the repository editing tools in this session. Do not replace the current launcher asset with an approximation; obtain the exact approved image file before regenerating launcher assets.
