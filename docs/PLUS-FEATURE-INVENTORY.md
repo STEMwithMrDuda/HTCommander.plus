@@ -1,4 +1,3 @@
-- **2026-12-21:** Replaced the Home dashboard's decorative station-map placeholder with a live relative APRS position plot: validated station coordinates render as selectable markers, the plot centers on a current GPS fix when available or auto-fits received stations otherwise, and the nearby list sorts by actual distance only when a current fix exists. The UI explicitly labels this as a relative plot rather than a street map.
 # HTCommander.plus — Plus Feature Inventory & Product Requirements
 
 **Purpose:** This is the canonical running record of the Plus interface's agreed product direction, requested features, implementation status, and safety/compatibility constraints. Update this file whenever a feature is agreed, materially changed, implemented, deferred, or explicitly rejected.
@@ -682,6 +681,7 @@ Requirements for this comparison:
 
 ## 11. Change log
 
+- **2026-12-21:** Replaced the Home dashboard's decorative station-map placeholder with a live relative APRS position plot: validated station coordinates render as selectable markers, the plot centers on a current GPS fix when available or auto-fits received stations otherwise, and the nearby list sorts by actual distance only when a current fix exists. The UI explicitly labels this as a relative plot rather than a street map.
 - **2026-12-21:** Added the agreed end-of-project deliverable: a user-facing, evidence-based comparison of Plus additions versus standard HTCommander, with availability and limitations clearly identified.
 - **2026-12-21:** Confirmed the requested APRS position-source choices are already implemented in upstream HTCommander (radio/serial GPS, phone location, manual map position); Plus reuses them unchanged. Recorded the Android lock-screen radio display as a deferred optional upgrade.
 - **2026-12-21:** Added software-modem regression tests for voice-PTT queue deferral and resume across AFSK1200, AFSK1200Dart, and XARA. Updated the arbitration audit to distinguish queued-packet protection from the unverified ability to abort PCM already handed to the radio.
