@@ -905,6 +905,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isEchoLink || !mounted) return;
     setState(() => _audioEnabled = _readAudioState());
     _updatePttMic();
+    _publishModernPttStatus();
   }
 
   /// Handles AllStarLink (device 202) call-state changes so voice transmit is
@@ -916,6 +917,7 @@ class _CommsTabState extends State<CommsTab>
     if (!_isAllStar || !mounted) return;
     setState(() => _audioEnabled = _readAudioState());
     _updatePttMic();
+    _publishModernPttStatus();
   }
 
   /// Handles EchoLink (device 200) channel-info updates so the header info icon
@@ -960,6 +962,7 @@ class _CommsTabState extends State<CommsTab>
     } else {
       _updatePttMic();
     }
+    _publishModernPttStatus();
   }
 
   void _onLockStateChanged(int deviceId, String name, Object? data) {
