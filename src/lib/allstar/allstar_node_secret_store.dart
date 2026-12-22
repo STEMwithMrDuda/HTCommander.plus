@@ -62,6 +62,13 @@ class AllStarNodeSecretStore {
     return 'AllStarNodeIaxSecret_$identity';
   }
 
+  /// Key used by earlier versions, before display names were removed from the
+  /// secure-store identity. Read it once and migrate forward for compatibility.
+  static String _legacyStorageName(AllStarNode node) {
+    final String identity = base64Url.encode(utf8.encode(node.key));
+    return 'AllStarNodeIaxSecret_$identity';
+  }
+
   /// Migrates an embedded legacy secret and returns a hydrated in-memory node.
   /// Null means a required secure write failed; callers must retain the legacy
   /// record and must not claim that migration succeeded.
@@ -75,7 +82,21 @@ class AllStarNodeSecretStore {
       return node;
     }
     final String? stored = await _readSecret(name);
-    return node.copyWith(iaxSecret: stored ?? '');
+    if (stored != null && stored.isNotEmpty) {
+      return node.copyWith(iaxSecret: stored);
+    }
+
+    // Upgrade credentials written by the previous display-name-based key
+    // scheme. Keep the old copy until the new secure write succeeds.
+    final String legacyName = _legacyStorageName(node);
+    if (legacyName == name) return node.copyWith(iaxSecret: '');
+    final String? legacySecret = await _readSecret(legacyName);
+    if (legacySecret == null || legacySecret.isEmpty) {
+      return node.copyWith(iaxSecret: '');
+    }
+    if (!await _writeSecret(name, legacySecret)) return null;
+    await _writeSecret(legacyName, null);
+    return node.copyWith(iaxSecret: legacySecret);
   }
 
   /// Migrates a complete persisted node list as one atomic persistence unit.
@@ -127,6 +148,11 @@ class AllStarNodeSecretStore {
   /// Deletes the credential for a node that the user removed or replaced.
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
-    return _writeSecret(_storageName(node), null);
+    final bool currentRemoved = await _writeSecret(_storageName(node), null);
+    final bool legacyRemoved = await _writeSecret(
+      _legacyStorageName(node),
+      null,
+    );
+    return currentRemoved && legacyRemoved;
   }
 }
