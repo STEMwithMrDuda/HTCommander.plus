@@ -68,6 +68,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('explicit tab handoff unhides and selects its destination', (
+    tester,
+  ) async {
+    broker.dispatch(deviceId: 0, name: 'HiddenTabs', data: 'APRS');
+    await pumpMain(tester);
+    CompactTabBar tabBar() =>
+        tester.widget<CompactTabBar>(find.byType(CompactTabBar));
+    expect(
+      tabBar().destinations.any((destination) => destination.label == 'APRS'),
+      isFalse,
+    );
+
+    broker.dispatch(
+      deviceId: 0,
+      name: 'RequestSelectTab',
+      data: 'APRS',
+      store: false,
+    );
+    await tester.pumpAndSettle();
+
+    final tabs = tabBar();
+    expect(
+      tabs.destinations.any((destination) => destination.label == 'APRS'),
+      isTrue,
+    );
+    expect(tabs.destinations[tabs.selectedIndex].label, 'APRS');
+    expect(DataBroker.getValue<String>(0, 'HiddenTabs'), '');
+  });
+
   testWidgets('Plus DTMF shortcut selects DTMF in Classic Comms', (
     tester,
   ) async {

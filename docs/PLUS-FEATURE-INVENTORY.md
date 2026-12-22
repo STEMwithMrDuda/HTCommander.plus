@@ -1361,3 +1361,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Fixed a startup-only UI mismatch where the saved receive-follow hold duration was loaded into the internal value and selector, then a later initialization block reset the visible selector to 0.5 seconds.
 - Startup now preserves the saved selector value; the default remains 0.5 seconds for users without a saved preference.
 - Added a bundled-HTML regression assertion for restoration of the saved hold duration.
+
+## 2026-12-22 — Reliable Plus-to-Classic tab handoffs
+
+- An explicit `RequestSelectTab` now unhides a user-hidden destination before selecting it. This prevents Plus actions (APRS compose, DTMF, map, SSTV, and other Classic handoffs) from selecting a tab that is absent and then dispatching a one-shot request to a lazy widget that never mounted.
+- Requests for tabs unavailable under the current platform, setup, or transmit permissions now show a clear explanation instead of silently queuing an impossible selection.
+- Added a navigation regression test covering a hidden APRS destination, selection, and the persisted visibility preference.

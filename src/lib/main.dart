@@ -3242,15 +3242,30 @@ class _MainFormState extends State<MainForm>
     }
   }
 
-  /// Brings the tab with the given [label] to the front, if it is currently
-  /// visible. Dispatched via the `RequestSelectTab` event (device 0) so other
-  /// tabs can navigate the user to a different tab.
+  /// Brings the tab with the given [label] to the front. An explicit
+  /// navigation request also unhides a user-hidden destination so Plus and
+  /// other handoffs cannot silently lose their follow-up request.
   void _onRequestSelectTab(int deviceId, String name, dynamic data) {
     if (data is! String || data.isEmpty || !mounted) return;
+    final tabAvailable = _orderedTabs.any(
+      (tab) => tab.label == data && _isTabAvailable(tab),
+    );
+    if (!tabAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+          '$data is unavailable with the current setup or permissions.',
+        ),
+      ));
+      return;
+    }
+    if (_hiddenTabs.remove(data)) {
+      _persistHiddenTabs();
+      setState(_rebuildTabList);
+    }
     final idx = _currentTabs.indexWhere((t) => t.label == data);
     if (idx < 0) {
-      // Tab isn't present in the current mode yet; remember it so it can be
-      // selected once the tab set is rebuilt.
+      // A destination can still be absent while its mode/capability is being
+      // initialized. Remember it for the next tab-list rebuild.
       _pendingRestoreTab = data;
       return;
     }
