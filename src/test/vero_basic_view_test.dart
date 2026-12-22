@@ -69,6 +69,8 @@ void main() {
     expect(html, contains("stationInfoName').textContent=String(name??'')"));
     expect(html, contains("function htmlEscape(value)"));
     expect(html, contains('safeImageData(item.data)'));
+    expect(html, contains('function downloadSSTVImage(i){let item=sstvGallery[i];if(!item)return;let data=safeImageData(item.data)'));
+    expect(html, contains('function storeSSTVImage(data,name){const safeData=safeImageData(data)'));
     expect(html, contains('window.__veroFlushDiagnostics'));
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
