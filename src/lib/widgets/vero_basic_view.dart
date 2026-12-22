@@ -1343,6 +1343,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = decodeVeroBridgePayload(message.message);
       final action = data['action'] as String?;
+      if (action == 'webviewDiagnostic') {
+        final kind = data['kind']?.toString() ?? 'javascript';
+        final detail = data['message']?.toString() ?? 'No details';
+        _broker.logError('[Plus WebView] $kind: $detail');
+        return;
+      }
       if (action == 'weatherIgnoreSync' || action == 'weatherIgnoreChanged') {
         final rawStations = data['stations'];
         if (rawStations is! List) return;
