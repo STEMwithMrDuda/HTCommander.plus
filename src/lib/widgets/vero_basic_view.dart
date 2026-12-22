@@ -1602,6 +1602,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         });
         return;
       }
+      if (action == 'openDtmf') {
+        _openClassicTab(
+          'Comms',
+          requestDeviceId: 0,
+          requestName: 'RequestDtmfModeFromPlus',
+          requestData: true,
+        );
+        return;
+      }
       if (action == 'openTab') {
         final tab = data['tab'] as String?;
         if (tab == null) return;
