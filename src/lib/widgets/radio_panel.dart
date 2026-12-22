@@ -148,8 +148,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   static const Color _activeVfoColor = Color(0xFFDDD300); // Yellow when active
   static const Color _inactiveColor = Color(0xFFD3D3D3); // LightGray
 
-  // --- Radio image geometry (Radio.png is 341x848). The LCD display sits at
-  // (84, 215) with size (205, 189) in the original image. ---------------------
+  // --- Radio faceplate geometry. Keep the established LCD/control positions
+  // while replacing the decorative product photo with a native surface. ------
   static const double _kImageAspectRatio = 848 / 341;
   static const double _kDisplayLeft = 84 / 341;
   static const double _kDisplayTop = 215 / 848;
@@ -165,7 +165,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Below this available height the panel switches to compact mode (show the
   // radio OR the channels, toggled by a button).
   static const double _kCompactModeMaxHeight = 320.0;
-  // At/above this available height the decorative top of the radio image (and
+  // At/above this available height the faceplate header (and
   // friendly name) is shown in full. Between this height and the fully-cropped
   // height the top is progressively cropped down to 6px above the VFO A label.
   static const double _kCropStartHeight = 560.0;
@@ -1788,16 +1788,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               left: leftMargin,
               width: _kFixedImageWidth,
               height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
-                ),
+              child: _buildRadioFaceplate(
+                width: _kFixedImageWidth,
+                height: scaledImageHeight,
               ),
             ),
             // LCD display.
@@ -2260,16 +2253,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               left: leftMargin,
               width: _kFixedImageWidth,
               height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
-                ),
+              child: _buildRadioFaceplate(
+                width: _kFixedImageWidth,
+                height: scaledImageHeight,
               ),
             ),
             // LCD display.
@@ -2824,9 +2810,132 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-  /// Builds the radio image, LCD display panel, friendly name and RSSI bar as
+  /// Clean, theme-aware radio faceplate. The old product photograph was
+  /// decorative only; all real controls and the LCD remain native widgets
+  /// positioned above this surface.
+  Widget _buildRadioFaceplate({
+    required double width,
+    required double height,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget screw() => Container(
+      width: 7,
+      height: 7,
+      decoration: BoxDecoration(
+        color: scheme.outlineVariant,
+        shape: BoxShape.circle,
+        border: Border.all(color: scheme.outline),
+      ),
+    );
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.surfaceContainerHighest,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerLow,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outline, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shadowColor.withValues(alpha: 0.22),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Positioned(
+              top: 20,
+              left: 18,
+              right: 18,
+              child: Row(
+                children: [
+                  Icon(Icons.radio, size: 18, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'HTCOMMANDER',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: 58,
+              left: 18,
+              right: 18,
+              child: Divider(color: scheme.outlineVariant, height: 1),
+            ),
+            Positioned(
+              left: 12,
+              top: 12,
+              child: screw(),
+            ),
+            Positioned(
+              right: 12,
+              top: 12,
+              child: screw(),
+            ),
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: screw(),
+            ),
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: screw(),
+            ),
+            Positioned(
+              left: width * 0.25,
+              right: width * 0.25,
+              bottom: height * 0.055,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(
+                  9,
+                  (_) => Container(
+                    width: 3,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: scheme.outlineVariant.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds the radio faceplate, LCD display panel, friendly name and RSSI bar as
   /// a list of positioned layers. Everything is shifted up by [topCrop] so the
-  /// decorative top of the radio (and the friendly name) is cropped away.
+  /// faceplate header (and the friendly name) is cropped away.
   List<Widget> _buildRadioLayers({
     required double leftMargin,
     required double scaledImageHeight,
@@ -2840,18 +2949,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         left: leftMargin,
         width: _kFixedImageWidth,
         height: scaledImageHeight,
-        child: Image.asset(
-          'assets/images/Radio.png',
-          fit: BoxFit.fitWidth,
-          alignment: Alignment.topCenter,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Colors.grey.shade800,
-              child: const Center(
-                child: Icon(Icons.radio, size: 100, color: Colors.white54),
-              ),
-            );
-          },
+        child: _buildRadioFaceplate(
+          width: _kFixedImageWidth,
+          height: scaledImageHeight,
         ),
       ),
 
