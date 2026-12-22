@@ -551,7 +551,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa && !_isVfoANoaa;
+      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -2033,7 +2033,9 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
-    } else if (_isVfoAAprs || _isVfoANoaa) {
+    } else if (_isVfoANoaa) {
+      message = 'Voice transmission is disabled while NOAA Weather Radio is active.';
+    } else if (_isVfoAAprs) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (_isTransmitting) {
       message = l10n.commsWaitTransmission;
