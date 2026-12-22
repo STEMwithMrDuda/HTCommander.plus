@@ -96,6 +96,9 @@ class HostBridge {
     'webServerAuthEnabled',
     'webServerPort',
     'webServerLocalOnly',
+    // Station metadata may sync, but browser edits must never overwrite the
+    // host's locally stored APRS authentication credentials.
+    'Stations',
   };
 
   /// Names of the credential settings that are non-empty in [settings].
@@ -146,6 +149,22 @@ class HostBridge {
       !isLocalOnlySetting(name) &&
       !isSecretSetting(name) &&
       !name.startsWith('AgentApi');
+
+  /// Removes structured credentials from values that are otherwise safe to
+  /// share with hosted browsers. Station metadata is useful to the web UI, but
+  /// APRS authentication passwords must remain on the desktop host.
+  static Object? sanitizeSyncedValue(String name, Object? value) {
+    if (name != 'Stations' || value is! List) return value;
+    const secretFields = {'authpassword', 'password'};
+    return value.map((station) {
+      if (station is! Map) return station;
+      return <String, Object?>{
+        for (final entry in station.entries)
+          if (!secretFields.contains(entry.key.toString().toLowerCase()))
+            entry.key.toString(): entry.value,
+      };
+    }).toList(growable: false);
+  }
 
   /// Device-1 clear requests the hosted web page forwards to the host, so
   /// history the user clears in the browser is also removed from the host's

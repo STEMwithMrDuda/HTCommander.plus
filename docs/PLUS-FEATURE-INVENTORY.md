@@ -1252,3 +1252,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - APRS Channel B identification is case-insensitive and ignores surrounding whitespace. The editor remains user-selectable and checks only the radio-reported FM TX/RX capability range, not an amateur-band legality list.
 - AllStar manual connect and auto-reconnect work now carry separate connect-intent generations. A newer connect, disconnect, go-offline, or client teardown invalidates stale secure-store hydration so an old asynchronous request cannot start a later call.
 - Bluetooth Classic failure cleanup now detaches service-owned resources before awaiting native teardown, avoiding ownership races with concurrent user disconnect and continuing cleanup after an individual resource disposal error.
+
+
+## 2026-12-22 — Hosted station credential boundary
+
+- Hosted-browser settings now receive APRS station metadata with `AuthPassword`/`password` fields stripped. The `Stations` setting is host-owned, so a browser cannot overwrite the desktop station list or erase its local credentials. Regression coverage checks both camel-case and legacy password fields.
+- `AprsIsPasscode` is now included in the secure string-setting migration allowlist. A focused test verifies migration out of plaintext SharedPreferences.
+- **Remaining P1 security work:** station-level `AuthPassword` values are still part of the structured `Stations` preference at rest and in local backups. The host-bridge leak is closed, but these per-station secrets need their own typed secure-store migration and backup scrubbing before the security audit is complete.

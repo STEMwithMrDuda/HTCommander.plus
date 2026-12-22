@@ -94,6 +94,23 @@ void main() {
     expect(prefs.containsKey('databroker_AllStarPassword'), isFalse);
   });
 
+  test('migrates APRS-IS passcode to secure storage', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('databroker_AprsIsPasscode', 'legacy-aprs-passcode');
+
+    await DataBroker.loadSecrets();
+
+    expect(
+      secureValues['htc_secret_AprsIsPasscode'],
+      'legacy-aprs-passcode',
+    );
+    expect(prefs.containsKey('databroker_AprsIsPasscode'), isFalse);
+    expect(
+      DataBroker.getValue<String>(0, 'AprsIsPasscode', ''),
+      'legacy-aprs-passcode',
+    );
+  });
+
   test('migrates legacy plaintext only after a successful secure read',
       () async {
     await DataBroker.loadSecrets();

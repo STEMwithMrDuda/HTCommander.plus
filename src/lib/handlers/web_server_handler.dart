@@ -721,7 +721,8 @@ class WebServerHandler {
     }
     if (!HostBridge.isSyncedSetting(name)) return;
     if (server == null || server.clientCount == 0) return;
-    final encoded = _encodeSetting(name, data);
+    final safeValue = HostBridge.sanitizeSyncedValue(name, data);
+    final encoded = _encodeSetting(name, safeValue);
     if (encoded == null) return;
     server.broadcastText('setting:$encoded');
   }
@@ -734,8 +735,9 @@ class WebServerHandler {
       all.forEach((name, value) {
         if (!HostBridge.isSyncedSetting(name)) return;
         try {
-          jsonEncode(value); // Only include JSON-serializable settings.
-          safe[name] = value;
+          final safeValue = HostBridge.sanitizeSyncedValue(name, value);
+          jsonEncode(safeValue); // Only include JSON-serializable settings.
+          safe[name] = safeValue;
         } catch (_) {
           // Skip values that cannot be represented on the wire.
         }
@@ -772,7 +774,10 @@ class WebServerHandler {
       if (HostBridge.hostOnlySettings.contains(name)) {
         // Keep the client display aligned with the operator's authoritative
         // setting without allowing remote clients to change host policy.
-        final current = DataBroker.getValueDynamic(0, name);
+        final current = HostBridge.sanitizeSyncedValue(
+          name,
+          DataBroker.getValueDynamic(0, name),
+        );
         client.sendText(
           'setting:${jsonEncode(<String, Object?>{'name': name, 'value': current})}',
         );
