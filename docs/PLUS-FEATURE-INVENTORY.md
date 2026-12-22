@@ -385,7 +385,12 @@ A focused source audit identified the following integration constraints. These a
 - If any step fails, inspect the actual logs, fix the cause, and rerun the workflow. Do not rely on an older green run to validate newer commits.
 - Record the final run URL, commit SHA, analysis result, and exact test count.
 
-**Current recorded run:** [50909737957](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50909737957) completed with dependency resolution and static analysis passing, but the full Flutter test suite failed one XARA latency test (`xara_radio_latency_test.dart`, 750 ms radio lag/key-up loss: two non-accepted control-code verdicts observed, maximum one allowed). Android build and artifact upload were skipped because this was a push run, not a manual dispatch with `build_android_apk=true`. The run tested commit `2986db9`, 82 commits behind the current branch; it is historical evidence only.
+**Latest automated verification evidence (2026-12-22):**
+- Flutter CI [run 50965324103](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50965324103) passed dependency resolution, `flutter analyze --no-pub --no-fatal-infos`, and the complete Flutter test suite on commit `514e2e4d4d0c2d570c16e9156eeda68fad655958`. The job log reports **2,339 tests passed and 5 skipped**.
+- Android Debug APK CI [run 51065351632](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51065351632) completed successfully on descendant commit `dbc0051f3d98d03ba337f499c18f5536401d18c7`. A GitHub compare confirms that the only change between the Flutter-tested commit and this Android-build commit was `.github/workflows/android-debug.yml`; no application source changed between the two verification runs. Dependency resolution, APK build, and artifact upload all succeeded.
+- Uploaded artifact: `htcommander-plus-android-debug`, artifact ID `17549682797`, size **112,885,744 bytes**, SHA-256 `8f13369da243341f3b1b39d04e3ad058f8925183f41cf4aa76b1530d79ec3259`. The artifact contains `app-debug.apk` (200,332,716 bytes uncompressed) and expires **2026-12-29 13:16 UTC**.
+- The artifact ZIP was downloaded and its contents inspected; the APK file was confirmed present. This is build/package evidence only, not an install, runtime, or radio-compatibility test.
+- The earlier failing XARA run `50909737957` remains historical and is superseded by the later full-suite success above.
 
 **Completion evidence:** A current run for the final pre-hardware code is green, including the Android build and artifact upload.
 
