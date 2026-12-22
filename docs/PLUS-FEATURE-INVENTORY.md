@@ -1251,3 +1251,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ## 2026-12-22 — Transport lifecycle regression coverage
 
 - Added a deterministic Radio transport test covering data-stream failure handling and subscription cancellation during dispose. CI is pending; keep lifecycle status open until the full suite passes.
+
+## 2026-12-22 — Plus Android blank-screen blocker
+
+- User confirmed on a physical Android phone that the app starts in Plus and the Classic switch is visible, but the Plus content area is blank. This is a release-blocking failure; further feature development must not be treated as progress until Plus visibly renders on the target phone.
+- **First corrective attempt committed:** `1bbe2f35e9797149642921ac68f68cbe74b42e75` switches Android WebView from Texture Layer Hybrid Composition to regular Hybrid Composition, keeps the WebView as a direct flex child, and declares `webview_flutter_android` directly. This addresses a documented Android WebView rendering limitation but remains a hypothesis until physical-device retest.
+- Android debug build and artifact upload succeeded for that exact SHA in run `51068565019`. Artifact ID `17550658349`, SHA-256 `d10b4cfe481a829f0514732d8b9e2e6f0f2c082aead1db212d253b13d0982d8a`.
+- Flutter analysis passed on the same SHA. The full suite had one failure in the unrelated timing-sensitive XARA test `xara_radio_latency_test.dart` (expected at most one retry, observed two); this is not evidence about WebView rendering. Run `51068564980`.
+- **Status remains OPEN / release-blocking:** the APK build is confirmed, but Plus rendering is not confirmed. User must retest the new APK. If it remains blank, capture the visible diagnostic or Android WebView/Logcat error before selecting another rendering or HTML fix. Do not resume unrelated Plus feature expansion until this blocker is closed.
