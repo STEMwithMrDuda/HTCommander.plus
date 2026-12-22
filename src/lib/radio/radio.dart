@@ -58,6 +58,7 @@ class _FragmentInQueue {
   final Uint8List fragment;
   final bool isLast;
   final int fragId;
+  final bool isAprs;
   String? tag;
   DateTime deadline;
   bool deleted = false;
@@ -66,6 +67,7 @@ class _FragmentInQueue {
     required this.fragment,
     required this.isLast,
     required this.fragId,
+    required this.isAprs,
     this.tag,
     DateTime? deadline,
   }) : deadline = deadline ?? DateTime(9999);
@@ -989,12 +991,12 @@ class Radio implements FirmwareRadio {
   void _publishAprsTncTransmitState() {
     final next = _tncFragmentQueue.isEmpty ? null : _tncFragmentQueue.first;
     final continuationQueued =
-        next != null && next.channelName.toUpperCase() == 'APRS' && next.fragId > 0;
+        next != null && next.isAprs && next.fragId > 0;
     final frameInProgress = isAprsTncFrameInProgress(
       aprsFragmentInFlight: _tncInFlightAprs,
       aprsContinuationQueued: continuationQueued,
     );
-    final queuedAprs = _tncFragmentQueue.any((f) => f.channelName.toUpperCase() == 'APRS');
+    final queuedAprs = _tncFragmentQueue.any((f) => f.isAprs);
     final active = frameInProgress || queuedAprs;
     _dispatch(
       'AprsRadioTxState',
@@ -3036,6 +3038,7 @@ class Radio implements FirmwareRadio {
           fragment: tncFragment.toByteArray(),
           isLast: isFinal,
           fragId: fragId,
+          isAprs: fragment.channelName.toUpperCase().startsWith('APRS'),
           tag: tag,
           deadline: deadline,
         ),
