@@ -37,6 +37,8 @@ class _HomeTabState extends State<HomeTab>
   void initState() {
     super.initState();
     _localCallsign = _broker.getValue<String>(0, 'CallSign', '') ?? '';
+    _restoreWeatherHistory();
+    _restoreForecastHistory();
     _broker.subscribe(
       deviceId: 0,
       name: 'PlusWxBotAuto',
@@ -93,6 +95,68 @@ class _HomeTabState extends State<HomeTab>
     );
   }
 
+  void _restoreWeatherHistory() {
+    final raw = _broker.getValueDynamic(0, 'PlusWeatherReports');
+    if (raw is! List) return;
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final report = Map<String, Object?>.from(item);
+      final station = report['station'];
+      final time = report['time'];
+      final summary = report['summary'];
+      if (station is! String || station.trim().isEmpty ||
+          time is! String || DateTime.tryParse(time) == null ||
+          summary is! String || summary.isEmpty) {
+        continue;
+      }
+      _weatherReports[aprsPeerKey(station)] = report;
+    }
+  }
+
+  void _restoreForecastHistory() {
+    final raw = _broker.getValueDynamic(0, 'PlusWxBotForecasts');
+    if (raw is! List) return;
+    for (final item in raw) {
+      if (item is Map) {
+        final forecast = Map<String, Object?>.from(item);
+        if (forecast['sender'] is String &&
+            forecast['text'] is String &&
+            forecast['time'] is String) {
+          _forecasts.add(forecast);
+        }
+      }
+    }
+    if (_forecasts.length > 3) {
+      _forecasts.removeRange(3, _forecasts.length);
+    }
+  }
+
+  void _persistWeatherHistory() {
+    final reports = _weatherReports.values.toList()
+      ..sort((a, b) {
+        final at = DateTime.tryParse(a['time'] as String? ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final bt = DateTime.tryParse(b['time'] as String? ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        return bt.compareTo(at);
+      });
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'PlusWeatherReports',
+      data: reports.take(50).toList(),
+      store: true,
+    );
+  }
+
+  void _persistForecastHistory() {
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'PlusWxBotForecasts',
+      data: _forecasts.take(3).toList(),
+      store: true,
+    );
+  }
+
   void _requestRfHistory() {
     _broker.dispatch(
       deviceId: 1,
@@ -124,6 +188,7 @@ class _HomeTabState extends State<HomeTab>
             changed;
       }
     }
+    if (changed) _persistWeatherHistory();
     if (changed && mounted) setState(() {});
   }
 
@@ -178,6 +243,10 @@ class _HomeTabState extends State<HomeTab>
       }
     }
 
+    if (changed && notify) {
+      _persistWeatherHistory();
+      _persistForecastHistory();
+    }
     if (changed && notify && mounted) setState(() {});
     return changed;
   }
