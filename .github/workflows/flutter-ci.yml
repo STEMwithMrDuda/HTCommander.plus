@@ -8,6 +8,7 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/flutter-ci.yml'
+      - '.github/scripts/**'
   pull_request:
     branches:
       - main
@@ -42,6 +43,9 @@ jobs:
       - name: Install MCP agent test dependency
         run: npm ci
         working-directory: src/tools/htc_agent
+
+      - name: Check bundled VERO Plus JavaScript syntax
+        run: node .github/scripts/check_vero_html_scripts.js
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
