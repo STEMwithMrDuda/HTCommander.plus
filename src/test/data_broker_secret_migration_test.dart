@@ -94,6 +94,22 @@ void main() {
     expect(prefs.containsKey('databroker_AllStarPassword'), isFalse);
   });
 
+  test('migrates legacy plaintext only after a successful secure read',
+      () async {
+    await DataBroker.loadSecrets();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('databroker_AllStarPassword'), isFalse);
+    expect(
+      secureValues['htc_secret_AllStarPassword'],
+      'old-plaintext-password',
+    );
+    expect(
+      DataBroker.getValue<String>(0, 'AllStarPassword', 'missing'),
+      'old-plaintext-password',
+    );
+  });
+
   test('secure read failure never falls back to plaintext preferences',
       () async {
     failedReads.add('htc_secret_AllStarPassword');
