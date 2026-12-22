@@ -75,6 +75,7 @@ class DataBroker {
     'AllStarWtToken',
     'AllStarPassword',
     'AllStarNodePassword',
+    'webServerPassword',
   };
 
   /// Secrets may only be loaded from persistent storage when an OS-native
