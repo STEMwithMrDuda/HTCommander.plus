@@ -59,20 +59,26 @@ class AllStarNodeSecretStore {
     return 'AllStarNodeIaxSecret_$encoded';
   }
 
-  Future<void> _removeLegacyCredentials(AllStarNode node) async {
+  Future<bool> _removeLegacyCredentials(AllStarNode node) async {
+    var removed = true;
     for (final legacyName in [
       _v2StorageName(node),
       _legacyStorageName(node),
     ]) {
       final SecretStoreReadResult legacy = await _read(legacyName);
-      if (legacy.succeeded &&
-          legacy.value != null &&
-          legacy.value!.isNotEmpty) {
-        // Failure only leaves an unused old key behind; the V3 copy is already
-        // durable and remains the authoritative credential.
-        await _write(legacyName, null);
+      if (!legacy.succeeded) {
+        removed = false;
+        continue;
+      }
+      if (legacy.value != null &&
+          legacy.value!.isNotEmpty &&
+          !await _write(legacyName, null)) {
+        // The V3 value or tombstone remains authoritative, but report that an
+        // obsolete encrypted key could not be retired.
+        removed = false;
       }
     }
+    return removed;
   }
 
   /// Migrates an embedded legacy secret and returns a hydrated in-memory node.
@@ -138,7 +144,6 @@ class AllStarNodeSecretStore {
   Future<bool> remove(AllStarNode node) async {
     if (node.authMode == AllStarAuthMode.account) return true;
     if (!await _write(_storageName(node), _deletedTombstone)) return false;
-    await _removeLegacyCredentials(node);
-    return true;
+    return _removeLegacyCredentials(node);
   }
 }

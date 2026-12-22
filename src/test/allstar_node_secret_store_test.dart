@@ -135,6 +135,40 @@ void main() {
     );
   });
 
+  test('tombstone blocks legacy credentials when cleanup fails', () async {
+    final values = <String, String>{};
+    final store = AllStarNodeSecretStore(
+      read: (key) async => SecretStoreReadResult(
+        succeeded: true,
+        value: values[key] ??
+            (key.startsWith('AllStarNodeIaxSecretV2_') ||
+                    key.startsWith('AllStarNodeIaxSecret_')
+                ? 'obsolete-secret'
+                : null),
+      ),
+      write: (key, value) async {
+        if (key.startsWith('AllStarNodeIaxSecretV3_') &&
+            value == '__HTCOMMANDER_ALLSTAR_SECRET_DELETED_93A7C4E1__') {
+          values[key] = value!;
+          return true;
+        }
+        if (value == null) return false;
+        values[key] = value;
+        return true;
+      },
+    );
+
+    expect(await store.remove(node(secret: '')), isFalse);
+    final hydrated = await store.migrateAndHydrate(
+      node(secret: 'old-embedded-secret'),
+    );
+
+    expect(hydrated?.iaxSecret, isEmpty);
+    expect(values.values, contains(
+      '__HTCOMMANDER_ALLSTAR_SECRET_DELETED_93A7C4E1__',
+    ));
+  });
+
   test('saving an empty node credential writes a tombstone', () async {
     String? stored;
     final store = AllStarNodeSecretStore(
