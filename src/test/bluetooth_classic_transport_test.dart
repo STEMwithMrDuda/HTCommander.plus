@@ -26,7 +26,7 @@ void main() {
     );
 
     final transport = BluetoothClassicTransport();
-    const device = DiscoveredDevice(
+    final device = DiscoveredDevice(
       id: 'AA:BB:CC:DD:EE:FF',
       name: 'Test radio',
       type: BluetoothType.classic,
