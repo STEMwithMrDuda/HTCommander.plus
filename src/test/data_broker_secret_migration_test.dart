@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -147,6 +148,33 @@ void main() {
     final separator = storedStations!.indexOf(':', 7);
     final sanitized = jsonDecode(storedStations.substring(separator + 1)) as List;
     expect((sanitized.single as Map).containsKey('AuthPassword'), isFalse);
+  });
+
+  test('persists sanitized station metadata after secure password write', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await DataBroker.persistStationsWithSecrets(
+      [
+        {'Callsign': 'N0CALL', 'Name': 'APRS station'},
+      ],
+      '{"station-key":"private-password"}',
+    );
+
+    expect(saved, isTrue);
+    final stored = prefs.getString('databroker_Stations')!;
+    expect(stored, contains('APRS station'));
+    expect(stored, isNot(contains('private-password')));
+    expect(
+      secureValues['htc_secret_${StationAuthPasswordStore.settingName}'],
+      '{"station-key":"private-password"}',
+    );
+    expect(
+      DataBroker.getValue<String>(
+        0,
+        StationAuthPasswordStore.settingName,
+        '',
+      ),
+      '{"station-key":"private-password"}',
+    );
   });
 
   test('station metadata rolls back when secure password write fails', () async {

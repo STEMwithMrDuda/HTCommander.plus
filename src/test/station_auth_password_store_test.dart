@@ -42,9 +42,18 @@ void main() {
       stationType: StationType.aprs,
       terminalProtocol: TerminalProtocol.x25Session,
     );
+    final zeroSsid = StationInfo(
+      callsign: 'N0CALL-0',
+      stationType: StationType.aprs,
+      terminalProtocol: TerminalProtocol.x25Session,
+    );
     expect(
       StationAuthPasswordStore.keyFor(upper),
       StationAuthPasswordStore.keyFor(lower),
+    );
+    expect(
+      StationAuthPasswordStore.keyFor(upper),
+      StationAuthPasswordStore.keyFor(zeroSsid),
     );
   });
 }
