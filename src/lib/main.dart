@@ -4520,22 +4520,39 @@ class _MainFormState extends State<MainForm>
             children: [
               // Tab content
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: <Widget>[
-                    for (int i = 0; i < _currentTabs.length; i++)
-                      // Wrap each tab so its subtree knows whether it is the
-                      // one currently shown. The tab content itself is built
-                      // once (passed as `child`); only the visibility flag
-                      // updates when the selected tab changes, and dependents
-                      // rebuild only when their own visibility flips.
-                      ValueListenableBuilder<int>(
-                        key: ValueKey(_currentTabs[i].label),
-                        valueListenable: _visibleTabIndex,
-                        child: _buildTabContent(_currentTabs[i]),
-                        builder: (context, current, child) =>
-                            TabVisibility(visible: current == i, child: child!),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: <Widget>[
+                          for (int i = 0; i < _currentTabs.length; i++)
+                            // Wrap each tab so its subtree knows whether it is the
+                            // one currently shown. The tab content itself is built
+                            // once (passed as `child`); only the visibility flag
+                            // updates when the selected tab changes.
+                            ValueListenableBuilder<int>(
+                              key: ValueKey(_currentTabs[i].label),
+                              valueListenable: _visibleTabIndex,
+                              child: _buildTabContent(_currentTabs[i]),
+                              builder: (context, current, child) =>
+                                  TabVisibility(visible: current == i, child: child!),
+                            ),
+                        ],
                       ),
+                    ),
+                    // Keep one lightweight Comms instance alive for the global
+                    // PTT button. The visible Comms tab remains the normal page;
+                    // this offstage owner only handles microphone/radio PTT.
+                    const Positioned.fill(
+                      child: Offstage(
+                        offstage: true,
+                        child: TabVisibility(
+                          visible: false,
+                          child: CommsTab(pttServiceOnly: true),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
