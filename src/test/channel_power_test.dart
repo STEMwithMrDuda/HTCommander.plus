@@ -28,6 +28,23 @@ void main() {
       expect(channel.txAtMedPower, isFalse);
     });
 
+    test('skips Medium on radios that do not support it', () {
+      final high = RadioChannelInfo(
+        channelId: 8,
+        txAtMaxPower: true,
+        txAtMedPower: false,
+      );
+      final low = cycleChannelPower(high, supportsMediumPower: false);
+
+      expect(channelPowerLabel(low), 'L');
+      expect(
+        channelPowerLabel(
+          cycleChannelPower(low, supportsMediumPower: false),
+        ),
+        'H',
+      );
+    });
+
     test('does not alter channels with fixed transmit power', () {
       final channel = RadioChannelInfo(
         channelId: 7,
