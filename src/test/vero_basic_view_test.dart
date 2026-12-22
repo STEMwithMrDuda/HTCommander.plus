@@ -149,6 +149,8 @@ void main() {
     expect(html, contains('s.supportsMediumPower'));
     expect(html, contains('s.showVrn7500Wattage'));
     expect(html, contains('powerRatingsKnown?'));
+    expect(html, contains('txFreqA=s.txFreqA'));
+    expect(html, contains("v==='A'?txFreqA:txFreqB"));
     expect(html, contains('mediumPowerSupported?[0,1,2]:[0,2]'));
     expect(html, contains('id="talkAroundA"'));
     expect(html, contains('id="talkAroundB"'));

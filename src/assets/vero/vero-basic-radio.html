@@ -717,6 +717,8 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     if(s.powerFixedB!==undefined)nativePower.fixedB=!!s.powerFixedB;
     if(s.supportsMediumPower!==undefined)mediumPowerSupported=!!s.supportsMediumPower;
     if(s.showVrn7500Wattage!==undefined)powerRatingsKnown=!!s.showVrn7500Wattage;
+    if(s.txFreqA!==undefined)txFreqA=s.txFreqA==null?0:Number(s.txFreqA);
+    if(s.txFreqB!==undefined)txFreqB=s.txFreqB==null?0:Number(s.txFreqB);
     if(s.talkAroundA!==undefined)talkAroundState.A=!!s.talkAroundA;
     if(s.talkAroundB!==undefined)talkAroundState.B=!!s.talkAroundB;
     if(s.talkAroundAvailableA!==undefined)talkAroundAvailable.A=!!s.talkAroundAvailableA;
@@ -1194,6 +1196,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   window.toggleAprsMode=function(){if(!connected){toast('Connect a radio first.');return;}send('toggleAprsBMode',{enabled:!aprsOnB});};
   let nativePower={A:null,B:null,fixedA:false,fixedB:false};
   let mediumPowerSupported=false,powerRatingsKnown=false;
+  let txFreqA=0,txFreqB=0;
   const talkAroundState={A:false,B:false},talkAroundAvailable={A:false,B:false};
   const originalUpdateRadio=window.updateRadio;
   window.updateRadio=function(){
@@ -1203,7 +1206,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       const fixed=nativePower['fixed'+v];
       if(level===0||level===1||level===2){
         const label=['L','M','H'][level],name=['Low','Medium','High'][level];
-        const mhz=v==='A'?fa:fb,watts=level===0?8:level===1?25:(mhz<300?50:40);
+        const mhz=(v==='A'?txFreqA:txFreqB)||(v==='A'?fa:fb),watts=level===0?8:level===1?25:(mhz<300?50:40);
         button.disabled=!!fixed;
         button.innerHTML=label+(powerRatingsKnown?'<small>'+watts+' W</small>':'');
         meta.textContent=fixed?name+' · fixed':powerRatingsKnown?name+' · '+watts+' W nominal':name;

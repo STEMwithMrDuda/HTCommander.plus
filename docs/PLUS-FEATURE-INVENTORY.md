@@ -1406,3 +1406,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Added product-ID helper tests and bundled-HTML assertions.
 
 - Wattage source cross-check: VERO's product specification lists Low/Medium/High as 8/25/50 W and separately specifies maximum output as 50 W VHF / 40 W UHF. UI labels are explicitly marked nominal; they are not live power measurements. Independent bench measurements can differ by unit, frequency, supply voltage, and test conditions.
+
+
+- Wattage band selection now uses the channel's transmit frequency, not its receive/display frequency. This keeps the nominal VHF/UHF rating correct when RX and TX frequencies differ.

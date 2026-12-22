@@ -759,6 +759,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'pttAvailable': false,
         'freqA': null,
         'freqB': null,
+        'txFreqA': null,
+        'txFreqB': null,
         'selected': 'A',
         'dualWatch': false,
         'scanning': false,
@@ -881,6 +883,8 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       // PTT readiness is owned by the shared Comms controller below.
       'freqA': freqAHz == null || freqAHz <= 0 ? null : freqAHz / 1000000,
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
+      'txFreqA': a == null || a.txFreq <= 0 ? null : a.txFreq / 1000000,
+      'txFreqB': b == null || b.txFreq <= 0 ? null : b.txFreq / 1000000,
       // The APRS radar treatment is enabled only when the actual B memory slot
       // is named APRS; a saved preference or frequency alone is not proof.
       'aprsOnB': b?.name == 'APRS',
