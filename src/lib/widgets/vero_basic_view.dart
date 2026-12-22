@@ -1631,6 +1631,24 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         );
         return;
       }
+      if (action == 'openBeaconSettings') {
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 1,
+          requestName: 'RequestBeaconSettingsFromPlus',
+          requestData: true,
+        );
+        return;
+      }
+      if (action == 'sendPosition') {
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 1,
+          requestName: 'RequestPositionFromPlus',
+          requestData: true,
+        );
+        return;
+      }
       if (action == 'sendSstvImage') {
         _openClassicTab(
           'Comms',
