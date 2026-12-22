@@ -175,3 +175,10 @@ Code changes have begun on the Critical transmit-permission item and the High WX
 
 - Added `src/test/radio_transport_lifecycle_test.dart`, using an in-memory RadioTransport to verify a data-stream error transitions Radio to disconnected and Radio.dispose cancels both transport subscriptions.
 - Test commit: 65a5a875862906cb207a0e32b5f59dbe3f7639b5. CI run 50951499032 is pending; this regression test and the combined lifecycle changes are not yet validated.
+
+
+## Update — 2026-12-22 (latest branch verification)
+
+- Flutter CI run 50965324103 completed successfully on branch head commit 514e2e4d4d0c2d570c16e9156eeda68fad655958. This confirms dependency resolution, static analysis, and the full Flutter test suite for that exact commit.
+- Android debug APK workflow was previously manual/limited to Android dependency-file changes, so ordinary Dart fixes could remain unbuilt. Expanded its push path filter to all `src/**` changes (and its own workflow file) so subsequent development commits receive an Android build and artifact upload automatically. The triggering commit will verify this change.
+- The dependency lockfile is still generated and uploaded by CI rather than tracked in the repository; deterministic dependency pinning remains open. No Android APK is yet claimed from the latest successful Flutter CI run.
