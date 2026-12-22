@@ -48,6 +48,19 @@ void main() {
       );
     });
 
+    test('does not label unsupported Medium power as available', () {
+      final medium = RadioChannelInfo(
+        channelId: 9,
+        txAtMaxPower: false,
+        txAtMedPower: true,
+      );
+
+      expect(
+        channelPowerLabel(medium, supportsMediumPower: false),
+        'L',
+      );
+    });
+
     test('preserves power flags in the radio channel byte format', () {
       final channel = RadioChannelInfo(
         channelId: 12,
