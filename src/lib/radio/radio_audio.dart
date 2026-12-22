@@ -608,7 +608,19 @@ class RadioAudio {
 
       // Listen for audio-channel connection events so we can react to drops.
       _audioConnSub = BluetoothClassicMacOS.instance.audioConnectionEvents
-          .listen(_onAudioConnectionEvent);
+          .listen(
+            _onAudioConnectionEvent,
+            onError: (Object error, StackTrace stackTrace) {
+              _debug('Audio connection event stream error: $error');
+              unawaited(stop());
+            },
+            onDone: () {
+              if (_running || _connecting) {
+                _debug('Audio connection event stream closed.');
+                unawaited(stop());
+              }
+            },
+          );
 
       // Opening the audio RFCOMM channel can transiently fail right after the
       // control channel connects, so retry a few times before giving up.
@@ -696,8 +708,15 @@ class RadioAudio {
           .getAudioDataStream(macAddress)
           .listen(
             _onAudioData,
-            onError: (Object e) {
-              _debug('Audio data stream error: $e');
+            onError: (Object error, StackTrace stackTrace) {
+              _debug('Audio data stream error: $error');
+              unawaited(stop());
+            },
+            onDone: () {
+              if (_running) {
+                _debug('Audio data stream closed.');
+                unawaited(stop());
+              }
             },
           );
 
