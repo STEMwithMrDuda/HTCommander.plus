@@ -50,7 +50,15 @@ class AllStarNodeSecretStore {
   static String _storageName(AllStarNode node) {
     // Base64URL gives a deterministic, collision-free key without relying on
     // Dart's process-randomized String.hashCode implementation.
-    final String identity = base64Url.encode(utf8.encode(node.key));
+    // The display name is deliberately excluded: renaming a saved node
+    // must not orphan its credential. The connection identity is stable across
+    // UI label edits while distinguishing separate node/user/port tuples.
+    final String identity = base64Url.encode(
+      utf8.encode(
+        '${node.host.trim().toLowerCase()}|${node.port}|'
+        '${node.iaxUser}|${node.nodeNumber.trim()}',
+      ),
+    );
     return 'AllStarNodeIaxSecret_$identity';
   }
 
