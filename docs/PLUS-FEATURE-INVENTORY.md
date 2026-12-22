@@ -1002,12 +1002,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Required validation:** add injectable stream-error and stream-done tests for Classic control RX and audio RX. Verify the UI state becomes truthful, subscriptions/resources are released, reconnect is possible, and a transient recoverable error does not unnecessarily tear down a healthy control connection. Keep open until plugin behavior is confirmed and tests pass.
 
 
-### Secure-storage fallback policy by platform (2026-12-21)
+### Secure-storage fallback policy by platform — current source behavior (2026-12-22)
 
-- `SecretStore.isSupported` currently treats every non-web platform as supported and every web platform as unsupported. When unsupported, `DataBroker._applyLocal` falls through to normal SharedPreferences persistence for allowlisted secret names; when the secure-storage plugin is nominally supported but unavailable at runtime, secure writes fail and the new credential may remain only in memory (the legacy plaintext copy is retained if one exists).
-- The hosted web client normally uses device-0 remote mode and forwards credentials to the desktop host, but standalone web/other role combinations need explicit verification so credentials are not unexpectedly stored in browser local storage.
-- **Required policy decision:** define per-platform behavior for unsupported/unavailable secure storage: preferably reject persistence and tell the user rather than silently downgrade to plaintext. Verify Android Keystore, iOS/macOS Keychain, Windows DPAPI, Linux Secret Service availability, and hosted-web forwarding. Do not mark credential handling complete until the fallback and user-visible failure behavior are explicit.
-
+- `SecretStore.isSupported` treats native platforms as supported and web as unsupported. When unsupported, DataBroker keeps allowlisted credentials in memory for the current session only; it does not load legacy plaintext browser preferences or persist new credentials to plaintext SharedPreferences.
+- On a platform where secure storage is nominally supported but a runtime write fails, DataBroker retains any legacy plaintext value for recovery and does not claim the new value was durably stored. The new value remains in memory for the current session; user-visible save-failure feedback is not yet established.
+- **Remaining validation:** test Android Keystore, iOS/macOS Keychain, Windows DPAPI, Linux Secret Service, hosted-web forwarding, and runtime plugin failure. Add clear user-visible feedback when a credential cannot be durably saved.
 
 ### Android distribution identity and signing audit (2026-12-21)
 
@@ -1103,18 +1102,18 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - The raw GATT bridge guard now treats `SET_POSITION` as transmit-capable. Added central permission/lock guards to `Radio.setPosition()` and `_onGpsDataReceived`, plus regression tests for disabled permission and active lock. Keep open until CI and the firmware behavior are validated.
 
 
-### Critical AllStar credential synchronization leak (2026-12-22)
+### AllStar credential synchronization and secure migration — source remediation (2026-12-22)
 
-- **Severity: Critical / P1; inherited/common host-bridge security defect.** `AllStarNodes` is a device-0 persisted list whose node maps contain IAX authentication secrets (`Secret`/`iaxSecret`). `HostBridge.isSecretSetting()` previously classified only names containing password/token/passcode/apikey/secret (plus one explicit URL), so `AllStarNodes` was treated as an ordinary setting. `WebServerHandler` therefore included the full list in the initial `settings:` snapshot and live setting broadcasts to authenticated hosted browsers. This leaked embedded IAX secrets to browser clients even though the bridge's documented policy says credentials never leave the host.
-- **Immediate mitigation committed:** explicitly classify `AllStarNodes` as a secret host-only setting. It is now excluded from browser settings snapshots and live synchronization; only the setting name can appear in the host's configured-credentials names list. Added a regression test for secret classification, non-synchronization, and names-only credential reporting.
-- **Remaining remediation:** move embedded per-node IAX secrets to secure typed storage (or split secret fields from the shareable node metadata), retain legacy migration, and test that values are never emitted through browser/WebSocket settings or debug logs. Keep this finding open until typed at-rest migration and full CI pass.
+- **Original severity:** Critical / P1 host-bridge security defect. `AllStarNodes` contains per-node IAX credentials and was previously synchronized to hosted browsers.
+- **Current source:** `HostBridge.isSecretSetting` explicitly classifies `AllStarNodes` as host-only. `AllStarNodeSecretStore` now migrates each per-node IAX secret to the native `SecretStore` under a stable opaque key. `AllStarManager` hydrates credentials in memory, persists node metadata without embedded secrets, and handles both `AllStarNodes` and `LastAllStarNode`.
+- **Failure safety:** if any node credential migration fails, the original legacy node list is retained rather than partially scrubbed. Backup secret fields are scrubbed only after successful migration. This preserves recoverability while preventing successful migrations from leaving embedded secrets in ordinary broker state.
+- **Validation gap:** current tests cover secret-free node serialization and legacy deserialization, but do not exercise the complete secure-store migration, failure-injection, backup scrub, and hosted-browser snapshot paths. Keep end-to-end security validation open until those tests execute; do not describe this as penetration-tested.
 
+### Legacy preferences backup credential retention — source remediation (2026-12-22)
 
-### Legacy preferences backup may retain plaintext credentials (2026-12-22)
-
-- **Severity: High / P1 follow-up.** The desktop DataBroker hourly backup copies the raw `shared_preferences.json` file to `shared_preferences.backup.json`. Secure migration removes simple credential keys from the live preferences store after a successful Keychain/Keystore write, but the existing backup file is not scrubbed as part of `loadSecrets()`. Therefore a pre-migration plaintext credential may remain in the backup and could be restored if the main preferences file later corrupts. `AllStarNodes` is still a plaintext structured value in both the live preferences and backup until its typed migration is implemented.
-- **Required remediation:** after successful migration, scrub migrated secret keys from the backup file atomically; ensure backup generation excludes all simple and structured secret keys; add recovery tests proving a restored backup cannot reintroduce plaintext credentials. Preserve recoverability of unrelated settings.
-
+- **Simple credentials:** after successful migration into native secure storage, `DataBroker.loadSecrets()` scrubs migrated names from the desktop hourly `shared_preferences.backup.json` using a temporary file and preserves unrelated settings. Failed secure writes leave the recoverable legacy value in place.
+- **Structured AllStar credentials:** `AllStarManager` calls `DataBroker.scrubAllStarNodeSecretsFromBackup` after successful migration of `AllStarNodes` and `LastAllStarNode`; partial/failed migration does not scrub the legacy backup.
+- **Remaining validation:** add backup-file failure-injection and recovery tests proving no migrated plaintext credential is restored, while unrelated preferences remain intact.
 
 ### GPS position beacon permission and lock enforcement (2026-12-22)
 
@@ -1137,11 +1136,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Validation pending:** run static analysis/tests and verify hosted-web connect failure/retry and shutdown in a browser session. This behavior is shared with upstream; the fix is on the Plus branch.
 
 
-### Plaintext backup credential retention — simple-string remediation (2026-12-22)
+### Plaintext backup credential retention — current source status (2026-12-22)
 
-- **Fix committed:** after a simple-string credential is confirmed in secure storage (or migrated successfully), `DataBroker.loadSecrets()` now scrubs that key from the desktop hourly `shared_preferences.backup.json` using a temporary file and preserves unrelated settings. This closes the stale-backup resurrection path for the keys in `_secretKeys`.
-- **Still open:** embedded IAX `Secret` fields inside `AllStarNodes` are not part of the simple-string allowlist and remain in legacy preferences/backup until the typed per-node secret migration is designed. Backup scrub failures are logged; test coverage for backup-file sanitization and recovery still needs to be added.
-
+- Simple-string credential backup scrubbing is implemented after confirmed secure migration.
+- Structured AllStar node secrets are also scrubbed from backup after all required node secrets have migrated successfully. If a migration fails, the original structured record and backup are retained for recovery.
+- **Remaining test gap:** no dedicated backup-file sanitization/recovery test currently proves atomicity, preservation of unrelated settings, or failure behavior. Keep the verification task open, but the previous claim that the backup is never scrubbed is stale.
 
 ### Bluetooth EventChannel/data-stream failure handling (2026-12-22)
 
@@ -1196,12 +1195,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Validation pending:** CI plus a browser-hosted session teardown/recreate test. The attribution text should also be checked in the final packaged UI before distribution.
 
 
-### Embedded AllStar IAX secrets in persisted node snapshots (2026-12-22)
+### Embedded AllStar IAX secrets in persisted node snapshots — source remediation (2026-12-22)
 
-- **Classification: Plus-specific credential persistence gap; P1 security/privacy remediation before distribution.** `AllStarNode.toMap()` includes the per-node IAX2 `Secret` field. The configured node list is persisted under device-0 `AllStarNodes`, and `AllStarManager` also persists `_currentNode!.toMap()` under device-0 `LastAllStarNode` when a call connects. Neither complex map/list key is in the simple-string `_secretKeys` set, so those copies can remain in SharedPreferences and its hourly plaintext backup even though `AllStarNodePassword` and the other simple credential keys are now secured.
-- **Remediation design required:** give each saved node a stable opaque credential key; migrate `Secret` out of node JSON into `SecretStore`; preserve legacy import of `Secret` from both `AllStarNodes` and `LastAllStarNode`; make node hydration asynchronous or provide an explicit async repository; scrub both persisted values and backup only after every secret is confirmed stored. Do not simply omit `Secret` from `toMap()` until all node list editors, active call snapshots, and account-mode behavior are migrated.
-- Not fixed yet; keep open and add migration/backup regression tests before marking the credential audit complete.
-
+- **Original classification:** Plus-specific P1 credential persistence gap. `AllStarNode.toMap()` can still serialize `Secret` when explicitly requested for legacy compatibility, but current persistence paths use secret-free node maps after migration.
+- **Current source:** `AllStarNodeSecretStore` stores each node secret under a stable opaque native secure-store key. `AllStarManager` migrates and hydrates both the configured `AllStarNodes` list and `LastAllStarNode`, persists metadata with `includeSecret: false`, and scrubs backup copies only after successful migration.
+- **Remaining validation:** add migration tests for success/failure, restart hydration, account-auth nodes, partial-list migration, and backup recovery. Do not mark the AllStar credential audit fully verified until these tests pass.
 
 ### Radio connection watcher registration race (2026-12-22)
 
