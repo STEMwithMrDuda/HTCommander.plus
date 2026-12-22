@@ -22,7 +22,9 @@ permissions:
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep in-flight validation attached to the exact SHA it started with.
+  # GitHub can replace an older pending run when a newer push arrives.
+  cancel-in-progress: false
 
 jobs:
   analyze-and-test:
