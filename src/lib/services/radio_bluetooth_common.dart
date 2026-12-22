@@ -241,7 +241,14 @@ Future<int?> _connectToRadioClassicImpl(
 
   for (final entry in service._classicConnections.entries) {
     if (entry.value.toUpperCase() == macUpper) {
-      return entry.key;
+      final existing = service._connectedRadios[entry.key];
+      if (existing?.state == TransportState.connected &&
+          service._radioInstances.containsKey(entry.key)) {
+        return entry.key;
+      }
+      // Do not report a device ID for an attempt that is still connecting or
+      // disconnecting, and do not start a duplicate RFCOMM handshake.
+      return null;
     }
   }
 
@@ -422,14 +429,18 @@ Future<int?> _connectToRadioBleImpl(
 }) async {
   if (service._disposed) return null;
   final int generation = service._lifecycleGeneration;
+  final macUpper = macAddress.toUpperCase();
   for (final entry in service._connectedRadios.entries) {
-    if (entry.value.connectedDevice?.id.toUpperCase() ==
-        macAddress.toUpperCase()) {
+    if (entry.value.connectedDevice?.id.toUpperCase() == macUpper) {
       return entry.key;
     }
   }
+  for (final entry in service._connectingRadioAddresses.entries) {
+    if (entry.value.toUpperCase() == macUpper) return null;
+  }
 
   final deviceId = service._getNextDeviceId();
+  service._connectingRadioAddresses[deviceId] = macAddress;
   final transport = BleRadioTransport(webFastMode: webFastMode);
   service._connectedRadios[deviceId] = transport;
   var connected = false;
@@ -528,6 +539,7 @@ Future<int?> _connectToRadioBleImpl(
     );
     return null;
   } finally {
+    service._connectingRadioAddresses.remove(deviceId);
     if (!connected &&
         !service._disposed &&
         generation == service._lifecycleGeneration &&

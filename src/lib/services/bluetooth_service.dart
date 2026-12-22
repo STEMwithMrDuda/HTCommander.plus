@@ -139,6 +139,9 @@ class BluetoothService {
   // For macOS Bluetooth Classic connections
   final Map<int, String> _classicConnections = {}; // deviceId -> macAddress
 
+  // BLE connection attempts reserve their address before the OS handshake.
+  final Map<int, String> _connectingRadioAddresses = {};
+
   // Per-device transport state listeners used to detect an unsolicited
   // disconnect (e.g. the radio was powered off) so the stale connection can be
   // cleaned up instead of lingering and blocking a later reconnect.
@@ -244,6 +247,7 @@ class BluetoothService {
         _classicConnections.containsKey(deviceId) ||
         _radioInstances.containsKey(deviceId) ||
         _radioAudioInstances.containsKey(deviceId) ||
+        _connectingRadioAddresses.containsKey(deviceId) ||
         _hostRadioDeviceId == deviceId) {
       deviceId++;
     }
@@ -1454,8 +1458,9 @@ class BluetoothService {
     }
     _connectedRadios.clear();
 
-    // Clear Classic connections (transports already disposed above)
+    // Clear in-flight address reservations after transports are disposed.
     _classicConnections.clear();
+    _connectingRadioAddresses.clear();
 
     // Close the browser AudioContext as part of hosted-session teardown.
     _hostAudioEnabled = false;
