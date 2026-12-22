@@ -10,7 +10,7 @@ class StationAuthPasswordStore {
   static const String settingName = 'StationsAuthPasswords';
 
   static String keyFor(StationInfo station) {
-    final callsign = station.callsign.trim().toUpperCase();
+    final callsign = station.callsignNoZero.trim().toUpperCase();
     if (callsign.isEmpty) return '';
     final identity =
         '${station.stationType.index}|$callsign|${station.terminalProtocol.index}';
@@ -66,7 +66,7 @@ class StationAuthPasswordStore {
       if (entry is! Map) return entry;
       final map = Map<String, dynamic>.from(entry);
       map.removeWhere(
-        (key, value) =>
+        (key, _) =>
             const {'authpassword', 'password'}.contains(key.toLowerCase()),
       );
       return map;
@@ -92,7 +92,7 @@ class StationAuthPasswordStore {
     final result = <String, String>{};
     for (final station in stations) {
       final key = keyFor(station);
-      final password = station.authPassword?.trim() ?? '';
+      final password = station.authPassword ?? '';
       if (key.isNotEmpty && password.isNotEmpty) result[key] = password;
     }
     return result;
