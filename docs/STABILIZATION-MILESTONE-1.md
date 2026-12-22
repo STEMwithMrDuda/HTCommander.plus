@@ -342,3 +342,13 @@ The user reviewed the installed Plus build and requested the following product/U
 - Flutter CI run [51119644361](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51119644361) completed successfully against source SHA `69d673152cc3a2ec83b071f0a70df7445045da09`.
 - Android debug APK run [51119644446](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51119644446) also completed successfully against that exact source SHA. The workflow uploaded artifact [htcommander-plus-android-debug](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51119644446), artifact ID `17571914928`, SHA-256 `c686659ff98fe48d78ef1df3ead85870b7e6b894add8194c6361e0cf01853b4a`. GitHub reports the artifact expires 2026-12-29 17:20 UTC.
 - CI confirms the Flutter workflow and Android debug build/upload steps passed for this source commit. It does not replace installation and live-radio testing on a physical device.
+
+
+### Follow-up mobile layout correction — 2026-12-22
+
+- User review found that the bottom Settings destination duplicated the header gear, the PTT circle was pushed to the far right by the horizontally scrolling navigation layout, and the top/bottom chrome still consumed too much of the phone viewport.
+- Removed Settings from the bottom navigation while preserving the header gear and the Settings page's desktop navigation route.
+- Reworked the touch navigation layout so the persistent PTT button is absolutely centered in the bar rather than participating in the scrollable flex row. Kept the other destinations distributed to either side.
+- Reduced header height, top VFO strip spacing, bottom bar height, main content top/bottom margins, and horizontal page gutters. Reduced reserved scroll clearance to match the smaller footer while retaining the Android safe-area inset.
+- Source commit: `23db75496a4ec0af176dcfe163a83fe6eb49084c`.
+- Pending: Flutter CI, Android debug APK CI, and physical Android portrait review. Verify the PTT circle is visually centered and remains fully operable; check that all bottom destinations remain reachable on narrow screens, including when FM Radio is available.
