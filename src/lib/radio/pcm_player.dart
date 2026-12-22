@@ -348,22 +348,33 @@ class _RefCountedPcmPlayer implements PcmPlayer {
         _owners.add(this);
         _refCount++;
       }
-      final bool paramsChanged = _deviceOpen &&
-          (_rate != sampleRate ||
-              _channels != channelCount ||
-              (_deviceId ?? '') != dev);
-      _rate = sampleRate;
-      _channels = channelCount;
-      _deviceId = dev;
-      if (!_deviceOpen) {
-        await _openDevice();
-      } else if (paramsChanged) {
-        // A different format / output device was requested; reconfigure the one
-        // shared device in place. Serialized, so no other owner can be tearing
-        // it down at the same time.
-        await _shared.release();
-        _deviceOpen = false;
-        await _openDevice();
+      try {
+        final bool paramsChanged = _deviceOpen &&
+            (_rate != sampleRate ||
+                _channels != channelCount ||
+                (_deviceId ?? '') != dev);
+        _rate = sampleRate;
+        _channels = channelCount;
+        _deviceId = dev;
+        if (!_deviceOpen) {
+          await _openDevice();
+        } else if (paramsChanged) {
+          // A different format / output device was requested; reconfigure the
+          // shared device in place. Operations are serialized globally.
+          await _shared.release();
+          _deviceOpen = false;
+          await _openDevice();
+        }
+      } catch (error, stackTrace) {
+        // A failed setup must not leave a phantom owner in the shared
+        // reference count. The underlying partial device is rolled back by
+        // [_openDevice].
+        if (_active) {
+          _active = false;
+          _owners.remove(this);
+          _refCount--;
+        }
+        Error.throwWithStackTrace(error, stackTrace);
       }
     });
   }

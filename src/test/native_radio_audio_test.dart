@@ -204,13 +204,18 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var setupCount = 0;
     var releaseCount = 0;
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.htcommander/pcm_player'),
       (call) async {
         switch (call.method) {
           case 'setup':
-            throw StateError('simulated partial setup failure');
+            setupCount++;
+            if (setupCount == 1) {
+              throw StateError('simulated partial setup failure');
+            }
+            return true;
           case 'release':
             releaseCount++;
             return true;
@@ -233,6 +238,14 @@ void main() {
     await player.release();
 
     expect(releaseCount, 1);
+
+    // The failed first owner must not remain in the shared ref-count. A new
+    // owner can open and release the device normally.
+    final replacementPlayer = PcmPlayer();
+    await replacementPlayer.setup(sampleRate: 32000, channelCount: 1);
+    await replacementPlayer.release();
+    expect(setupCount, 2);
+    expect(releaseCount, 2);
   });
 
   test(
