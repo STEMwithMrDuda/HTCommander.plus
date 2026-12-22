@@ -1004,3 +1004,11 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Release signing risk:** `src/android/app/build.gradle.kts` falls back to the debug signing config when `android/key.properties` is absent. This is convenient for local builds, but a release APK built without a production keystore is not a distributable production artifact. CI currently only builds a debug APK on explicit manual dispatch; a release pipeline must fail closed when production signing material is missing and must never expose signing secrets in logs/artifacts.
 - Manifest declares BLE scan/connect, legacy Bluetooth, coarse/fine location, internet, microphone, and notifications permissions. Audit runtime request flows and Android 12+/13+ behavior on physical devices; declarations alone do not establish correct user consent or runtime handling.
 - **Status:** package identity is a product decision; production signing and runtime-permission validation remain release gates.
+
+
+### Secure credential allowlist expansion (2026-12-21)
+
+- Added `EchoLinkPassword`, `EchoLinkProxyPassword`, `WinlinkPassword`, `AllStarWtToken`, `AllStarPassword`, and `AllStarNodePassword` to the OS-secure-storage allowlist. These are simple string credentials and fit the existing SecretStore migration mechanism.
+- Confirmed the EchoLink proxy password is separately persisted and must be protected; it was missing from the first credential inventory and has now been included.
+- `AllStarNodes` still contains per-node IAX secrets inside structured serialized node records. It is intentionally not added to the string allowlist; a typed secure-record migration is required to protect those secrets without breaking node metadata or legacy migration.
+- **Validation pending:** full Flutter tests currently fail in unrelated existing widget tests and one existing radio-status fixture. Static analysis passed. Add dedicated migration/read/write/failure tests for the newly allowlisted keys before closing this finding.
