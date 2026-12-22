@@ -1336,3 +1336,12 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 ### FlutterBluePlus license version check (2026-12-22)
 
 - Inspected the CI-resolved dependency artifact: `flutter_blue_plus` is locked at 2.3.17. Its current published license still requires a commercial license for for-profit use and permits limited build-time license telemetry. The transport currently passes `License.nonprofit` at BLE connect time; that is suitable only for the license's exempt personal/nonprofit/educational use, not a substitute for a commercial license. No dependency downgrade or license-mode change was made because that would materially affect distribution rights and compatibility.
+
+
+## 2026-12-22 — Plus navigation and PTT layout refinement
+
+- Removed the redundant Flutter-level HTCommander Plus / Classic header strip; the Plus WebView now owns the compact app chrome and keeps its top-right Settings and radio-connect controls.
+- Moved the Classic-mode switch into the persistent bottom navigation.
+- Replaced the absolutely centered, overlapping PTT overlay with a dedicated navigation slot between Channels/FM and APRS. The PTT control remains a large, reachable touch target without covering a page destination.
+- Increased page-navigation icon size and tightened the bottom bar's vertical footprint. The bar remains horizontally scrollable when optional FM navigation or the Classic destination needs additional width.
+- Source-level layout changes only; visual/touch validation on physical Android devices remains required.
