@@ -326,3 +326,10 @@ The user reviewed the installed Plus build and requested the following product/U
 - A deeper audit of `main.dart` and `mail_tab.dart` established that `Mail` is a real main-navigation tab and the Mail experience contains the native Winlink client. Earlier notes saying Mail was not a supported tab / that a dedicated Winlink flow was unavailable were incorrect and are superseded by this change.
 - Replaced the disabled Winlink placeholder with a working `Open Winlink Mail` action routed through the existing `openTab` bridge and exact `Mail` tab label. This reuses the established Winlink mailbox/transfer implementation rather than building another client.
 - Commit: `8694db298222ca498f889e440b2877317fd7659e`. CI should be checked against this latest source commit.
+
+
+### Guided APRS email gateway composer — 2026-12-22
+- Replaced the generic APRS gateway shortcut with a guided email composer: recipient email address + short body. It validates the address and enforces the combined 67-character APRS message limit, then pre-fills the existing Messenger to `EMAIL-2` with the address as the first word. The operator still reviews and explicitly sends the numbered APRS message in Messenger.
+- The composer explains that this is an interactive APRS-IS gateway service, not direct SMTP or an automatic email client. Service availability and third-party traffic rules apply. Official protocol/service reference: https://www.aprs-is.net/email.aspx
+- Commits: `350b35b4e94d27964033685833fb1f15bcadb606`, `5e745870c8e560c739dd1b39353666d48e56199d`, `69d673152cc3a2ec83b071f0a70df7445045da09`.
+- Latest source commit for this batch is `69d673152cc3a2ec83b071f0a70df7445045da09`; verify CI against this exact SHA.
