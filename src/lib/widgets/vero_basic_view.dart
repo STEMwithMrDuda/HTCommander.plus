@@ -111,6 +111,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             // Verify that Android actually mounted the bundled document. A
             // successful navigation callback alone does not prove that the
             // HTML body contains the expected Plus screen.
+            unawaited(_flushWebViewDiagnostics());
             unawaited(_verifyWebViewDocument());
           },
           onWebResourceError: (error) {
@@ -165,6 +166,18 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       await _controller?.loadFlutterAsset('assets/vero/vero-basic-radio.html');
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _flushWebViewDiagnostics() async {
+    try {
+      await _controller?.runJavaScript(
+        'window.__veroFlushDiagnostics && window.__veroFlushDiagnostics();',
+      );
+    } catch (e) {
+      // Keep the document verification path as the primary load diagnostic;
+      // a missing flush hook must not itself prevent the Plus UI from loading.
+      _broker.logInfo('[Plus WebView] Diagnostic queue flush unavailable: $e');
     }
   }
 
