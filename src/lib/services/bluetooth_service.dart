@@ -1373,7 +1373,11 @@ class BluetoothService {
   Future<void> _disposeInternal() async {
     // Cancel transport disconnect watchers.
     for (final sub in _transportSubs.values) {
-      await sub.cancel();
+      try {
+        await sub.cancel();
+      } catch (error) {
+        debugPrint('BluetoothService: disconnect watcher cleanup failed: $error');
+      }
     }
     _transportSubs.clear();
 
@@ -1381,13 +1385,21 @@ class BluetoothService {
     // control transports are disconnected. Otherwise app/service shutdown can
     // leave a background audio isolate and native audio channel alive.
     for (final radioAudio in _radioAudioInstances.values) {
-      await radioAudio.dispose();
+      try {
+        await radioAudio.dispose();
+      } catch (error) {
+        debugPrint('BluetoothService: radio audio cleanup failed: $error');
+      }
     }
     _radioAudioInstances.clear();
 
     // Dispose Radio instances
     for (final radio in _radioInstances.values) {
-      radio.dispose();
+      try {
+        radio.dispose();
+      } catch (error) {
+        debugPrint('BluetoothService: radio cleanup failed: $error');
+      }
     }
     _radioInstances.clear();
 
@@ -1400,17 +1412,31 @@ class BluetoothService {
       _connectedRadios.remove(_hostRadioDeviceId);
       try {
         await hostTransport.disconnect();
-      } finally {
+      } catch (error) {
+        debugPrint('BluetoothService: host transport disconnect failed: $error');
+      }
+      try {
         await hostTransport.dispose();
+      } catch (error) {
+        debugPrint('BluetoothService: host transport dispose failed: $error');
       }
     }
     _hostRadioDeviceId = -1;
     DataBroker.onDevice0Write = null;
 
-    // Dispose BLE transports
+    // Dispose remaining BLE / Classic transports. One native teardown
+    // failure must not prevent cleanup of the other connected radios.
     for (final transport in _connectedRadios.values) {
-      await transport.disconnect();
-      await transport.dispose();
+      try {
+        await transport.disconnect();
+      } catch (error) {
+        debugPrint('BluetoothService: transport disconnect failed: $error');
+      }
+      try {
+        await transport.dispose();
+      } catch (error) {
+        debugPrint('BluetoothService: transport dispose failed: $error');
+      }
     }
     _connectedRadios.clear();
 
@@ -1425,7 +1451,11 @@ class BluetoothService {
       debugPrint('BluetoothService: failed to dispose host audio: $e');
     }
 
-    _broker.dispose();
+    try {
+      _broker.dispose();
+    } catch (error) {
+      debugPrint('BluetoothService: broker dispose failed: $error');
+    }
   }
 }
 
