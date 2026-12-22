@@ -315,3 +315,8 @@ The user reviewed the installed Plus build and requested the following product/U
 - A static audit of every HTML `onclick` handler found that the native bridge's `send` function was scoped inside a JavaScript IIFE while many inline handlers called `send(...)` from the page's global scope. That made those inline controls unable to resolve the function. The bridge now exposes the same validated sender as `window.send`, preserving the existing message validation and native action dispatch.
 - Also completed an audit of every `send('action')` string in the Plus HTML against the Flutter bridge handler; all 34 action names have corresponding native handling.
 - Commit: `8d588b156990be881762a3791ef277ff2f6847c7`. This is the latest source commit and needs CI/device validation.
+
+
+### Preset save safety guard — 2026-12-22
+- Hardened the native Save-to-radio path: if the radio's channel-memory list has not loaded yet, Plus now refuses the save and tells the operator to wait. It no longer treats a missing/uninitialized memory list as an empty radio and risks selecting slot 0 prematurely. A real empty list remains valid and can use the first free slot.
+- Commit: `9ac7f9f8725d2b9068c74f156761699954023a13`. This is the latest source change and needs CI/device verification.
