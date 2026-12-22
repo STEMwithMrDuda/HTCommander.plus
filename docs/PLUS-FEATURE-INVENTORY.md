@@ -1202,3 +1202,10 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 
 - Added `src/lib/utils/file_picker_compat.dart` and routed the app's existing file-picker imports through it. The adapter uses upstream `file_picker 12.3.0`'s federated `pickFile`/`pickFiles` APIs, reads bytes on demand, restores the legacy nullable result shape and size access for existing screens, and converts the new `Uri` save result to the legacy path/string contract.
 - This keeps the dependency's AGP 9 plugin-registration fix while containing its API migration to one adapter rather than duplicating conversion logic across screens. Analyzer now passes with the adapter. Full tests and Android debug APK build are still pending.
+
+
+### file_picker adapter test failures and mock compatibility (2026-12-22)
+
+- Latest validation run `50944381465` passed analysis but two widget tests failed because their legacy MethodChannel test doubles do not implement the new federated `pickFile()` / `saveFile()` platform-interface methods. The production Android/desktop platform implementations provide those methods; the test harness was still using the older channel contract.
+- **Fix committed:** the compatibility adapter now routes single selection through the still-supported `pickFiles(allowMultiple: false)` method, matching the existing mocked platform path. Added a `@visibleForTesting` save callback so the backup export test can inject a deterministic saved file without relying on native plugin registration. The file-transfer widget test continues using its existing method-channel picker mock.
+- **Validation pending:** rerun full test suite and Android debug APK build. Do not mark the plugin migration complete until both pass.
