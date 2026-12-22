@@ -551,7 +551,7 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa;
+      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs && !_isVfoANoaa && !_isVfoANoaa;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -629,7 +629,13 @@ class _CommsTabState extends State<CommsTab>
     final l10n = mounted ? AppLocalizations.of(context) : null;
     if (_isVfoAAprs || _isVfoANoaa) {
       messenger?.showSnackBar(
-        SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
+        SnackBar(
+          content: Text(
+            _isVfoANoaa
+                ? 'Voice transmission is disabled while NOAA Weather Radio is active.'
+                : (l10n?.commsTransmitDisabledAprs ?? ''),
+          ),
+        ),
       );
       return;
     }
@@ -741,9 +747,15 @@ class _CommsTabState extends State<CommsTab>
   Future<void> _loadAndSendWav(String path) async {
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
-    if (_isVfoAAprs) {
+    if (_isVfoAAprs || _isVfoANoaa) {
       messenger?.showSnackBar(
-        SnackBar(content: Text(l10n?.commsTransmitDisabledAprs ?? '')),
+        SnackBar(
+          content: Text(
+            _isVfoANoaa
+                ? 'Voice transmission is disabled while NOAA Weather Radio is active.'
+                : (l10n?.commsTransmitDisabledAprs ?? ''),
+          ),
+        ),
       );
       return;
     }
@@ -1500,7 +1512,7 @@ class _CommsTabState extends State<CommsTab>
       _isPhysicalRadioSelected &&
       _currentRadioDeviceId >= 100 &&
       _allowTransmit &&
-      !_isVfoAAprs &&
+      !_isVfoAAprs && !_isVfoANoaa &&
       !_isTransmitting &&
       !(_lockStates[_currentRadioDeviceId]?.isLocked ?? false);
 
@@ -2021,7 +2033,7 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
-    } else if (_isVfoAAprs) {
+    } else if (_isVfoAAprs || _isVfoANoaa) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (_isTransmitting) {
       message = l10n.commsWaitTransmission;
@@ -2090,7 +2102,7 @@ class _CommsTabState extends State<CommsTab>
       _audioEnabled &&
       _isCurrentRadioConnected &&
       !_isRadioLocked &&
-      !_isVfoAAprs;
+      !_isVfoAAprs && !_isVfoANoaa;
 
   /// Switches the Morse Key sub-mode (Off/Test/Live) and notifies the handler.
   void _setMorseKeyMode(MorseKeyMode mode) {
@@ -2179,7 +2191,7 @@ class _CommsTabState extends State<CommsTab>
       _isCurrentRadioConnected &&
       MicrophoneCapture.isSupported &&
       !_isRadioLocked &&
-      !_isVfoAAprs &&
+      !_isVfoAAprs && !_isVfoANoaa &&
       (!_isTransmitting || _pttActive);
 
   /// Whether the microphone should be kept warm: while PTT mode is selected and
@@ -2191,7 +2203,8 @@ class _CommsTabState extends State<CommsTab>
       _allowTransmit &&
       _audioEnabled &&
       _isCurrentRadioConnected &&
-      MicrophoneCapture.isSupported;
+      MicrophoneCapture.isSupported &&
+      !_isVfoANoaa;
 
   /// Starts or stops the warm microphone to match the current PTT state.
   void _updatePttMic() {
@@ -2326,7 +2339,7 @@ class _CommsTabState extends State<CommsTab>
     final String message;
     if (_isAprsSatellite) {
       message = l10n.commsAprsSatelliteUseAprsTab;
-    } else if (_isVfoAAprs) {
+    } else if (_isVfoAAprs || _isVfoANoaa) {
       message = l10n.commsTransmitDisabledAprs;
     } else if (!MicrophoneCapture.isSupported) {
       message = l10n.commsMicNotSupported;
