@@ -1722,9 +1722,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             _showMessage('The connected radio did not report its memory capacity.');
             break;
           }
-          final memories = _broker.getJsonListValue<radio.RadioChannelInfo>(
+          final loadedMemories = _broker.getJsonListValue<radio.RadioChannelInfo>(
             widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
-          ) ?? const <radio.RadioChannelInfo>[];
+          );
+          if (loadedMemories == null) {
+            _showMessage('Wait for the radio memory list to finish loading before saving a preset. No channel was changed.');
+            break;
+          }
+          final memories = loadedMemories;
           final occupied = memories.map((channel) => channel.channelId).toSet();
           final emptySlot = List<int>.generate(info.channelCount, (i) => i)
               .firstWhere(
