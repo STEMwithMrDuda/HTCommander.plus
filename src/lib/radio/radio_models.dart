@@ -1144,8 +1144,8 @@ const int kKeypadVfoChannelId = 252;
 
 /// Chooses a hidden VFO memory slot for channel B without overwriting VFO A.
 ///
-/// Reuse B's existing VFO slot when possible. Otherwise use the second keypad
-/// slot (253), or the first keypad slot (252) when A already occupies 253.
+/// Reuse B's existing VFO slot when possible. Otherwise choose the highest
+/// hidden slot not assigned to A or already known to contain VFO data.
 int? selectVfoBChannelSlot({
   required int channelCount,
   required int channelA,
