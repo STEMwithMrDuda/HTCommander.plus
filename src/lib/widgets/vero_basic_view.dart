@@ -1428,6 +1428,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     try {
       final data = decodeVeroBridgePayload(message.message);
       final action = data['action'] as String?;
+      if (action == 'classic') {
+        widget.onClassic();
+        return;
+      }
       if (action == 'webviewDiagnostic') {
         final kind = data['kind']?.toString() ?? 'javascript';
         final detail = data['message']?.toString() ?? 'No details';
@@ -2207,17 +2211,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       ));
     }
     return Column(children: [
-      Material(
-        color: Theme.of(context).colorScheme.surface,
-        child: SizedBox(
-          height: 44,
-          child: Row(children: [
-            const SizedBox(width: 12),
-            const Expanded(child: Text('HTCommander Plus', style: TextStyle(fontWeight: FontWeight.w600))),
-            TextButton(onPressed: widget.onClassic, child: const Text('Classic')),
-          ]),
-        ),
-      ),
       Expanded(
         // Keep the Android platform view as a direct flex child rather than
         // positioning it inside a Stack. Some Android WebView composition
