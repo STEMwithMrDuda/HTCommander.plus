@@ -905,7 +905,18 @@ ThemeData _buildAppTheme(Brightness brightness, String presetTag) {
           outline: outline,
           outlineVariant: outline,
         )
-      : baseScheme;
+      : baseScheme.copyWith(
+          primary: accent,
+          secondary: accentSecondary,
+          tertiary: success,
+          error: ThemeController.presetErrorColors[presetTag] ??
+              ThemeController.presetErrorColors[ThemeController.modernTag]!,
+          onPrimary: Colors.black,
+          onSecondary: Colors.black,
+          onTertiary: Colors.black,
+          outline: Color.lerp(outline, Colors.white, 0.48)!,
+          outlineVariant: Color.lerp(outline, Colors.white, 0.62)!,
+        );
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor:
