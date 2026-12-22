@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
+import 'package:htcommander/utils/file_picker_compat.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter/rendering.dart';
