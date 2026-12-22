@@ -41,7 +41,7 @@ class AllStarNodeSecretStore {
   AllStarNodeSecretStore({
     Future<String?> Function(String name)? readSecret,
     Future<bool> Function(String name, String? value)? writeSecret,
-  }) : _readSecret = readSecret ?? SecretStore.instance.read,
+  }) : _readSecret = readSecret ?? SecretStore.instance.readStrict,
        _writeSecret = writeSecret ?? SecretStore.instance.write;
 
   final Future<String?> Function(String name) _readSecret;
@@ -81,7 +81,14 @@ class AllStarNodeSecretStore {
       if (!await _writeSecret(name, node.iaxSecret)) return null;
       return node;
     }
-    final String? stored = await _readSecret(name);
+    String? stored;
+    try {
+      stored = await _readSecret(name);
+    } catch (_) {
+      // A read failure is not the same as a missing key. Keep the legacy
+      // record and its backup recoverable rather than silently dropping it.
+      return null;
+    }
     if (stored != null && stored.isNotEmpty) {
       return node.copyWith(iaxSecret: stored);
     }
@@ -90,7 +97,12 @@ class AllStarNodeSecretStore {
     // scheme. Keep the old copy until the new secure write succeeds.
     final String legacyName = _legacyStorageName(node);
     if (legacyName == name) return node.copyWith(iaxSecret: '');
-    final String? legacySecret = await _readSecret(legacyName);
+    String? legacySecret;
+    try {
+      legacySecret = await _readSecret(legacyName);
+    } catch (_) {
+      return null;
+    }
     if (legacySecret == null || legacySecret.isEmpty) {
       return node.copyWith(iaxSecret: '');
     }
