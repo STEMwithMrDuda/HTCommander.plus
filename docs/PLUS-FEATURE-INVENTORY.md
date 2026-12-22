@@ -1196,3 +1196,9 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Classification: inherited upstream connection lifecycle race; P2.** Both Bluetooth Classic and BLE connection paths install `_watchTransportDisconnect()` only after awaiting `radio.connect(transport)`. A transport that drops while `Radio.connect()` is still performing its initial protocol handshake can emit its terminal state before the service subscribes, leaving the service to create/store `RadioAudio` for a dead transport. The Classic path also has a catch that logs and returns without a unified partial-connection cleanup if an exception occurs after the transport was registered.
 - **Remediation:** register the state watcher immediately after adding the transport to `_connectedRadios`, before awaiting `Radio.connect`; after the handshake, verify the transport is still connected and still owned by the service before constructing `RadioAudio`. Ensure exceptions unwind radio/audio/transport registrations and state consistently. Add mock transport tests for disconnect-during-handshake and handshake exception.
 - Not fixed yet; do not mark lifecycle audit complete.
+
+
+### file_picker 12.x compatibility adapter implementation (2026-12-22)
+
+- Added `src/lib/utils/file_picker_compat.dart` and routed the app's existing file-picker imports through it. The adapter uses upstream `file_picker 12.3.0`'s federated `pickFile`/`pickFiles` APIs, reads bytes on demand, restores the legacy nullable result shape and size access for existing screens, and converts the new `Uri` save result to the legacy path/string contract.
+- This keeps the dependency's AGP 9 plugin-registration fix while containing its API migration to one adapter rather than duplicating conversion logic across screens. Analyzer now passes with the adapter. Full tests and Android debug APK build are still pending.
