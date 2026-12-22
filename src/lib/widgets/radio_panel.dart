@@ -1238,7 +1238,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       name: 'WriteChannel',
       data: cycleChannelPower(
         channel,
-        supportsMediumPower: _radioDevInfo?.supportMediumPower ?? true,
+        supportsMediumPower: _radioDevInfo?.supportMediumPower ?? false,
       ),
       store: false,
     );
