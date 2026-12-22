@@ -282,8 +282,10 @@ class AllStarManager {
           // A failed open still needs a close attempt to release partial I/O.
         }
       }
-      if (!identical(_client, client)) return;
+      // This may be an old client already detached by _closeClient(); it
+      // still owns resources and must be closed exactly once.
       await client.close();
+      _opened = false;
     })().whenComplete(() {
       if (identical(_clientCloseFuture, closing)) {
         _clientCloseFuture = null;
@@ -301,13 +303,6 @@ class AllStarManager {
     if (client == null) return;
     try {
       await _ensureClientOpen(client);
-      // Record the open transport so a later Connect command does not try to
-      // open the same IAX client a second time.
-      if (!identical(_client, client)) {
-        await client.close();
-        return;
-      }
-      _opened = true;
       final Object? last = _broker.getValueDynamic(0, lastAllStarNodeKey);
       if (last is Map) {
         final AllStarNode legacyNode = AllStarNode.fromMap(last);
@@ -346,21 +341,11 @@ class AllStarManager {
     _currentNode = null;
     _endRxRun();
     _endTx();
-    final closing = _clientCloseFuture;
-    if (closing != null) {
+    if (client != null) {
       try {
-        await closing;
+        await _closeClientTransport(client);
       } catch (_) {}
     }
-    final opening = _clientOpenFuture;
-    if (opening != null) {
-      try {
-        await opening;
-      } catch (_) {}
-    }
-    try {
-      await client?.close();
-    } catch (_) {}
     await _releasePlayer();
     _publishState(AllStarClientState.offline);
     _publishConnectedNode(null);
@@ -391,11 +376,6 @@ class AllStarManager {
         // Authorization can change while portal authentication is in flight.
         if (!identical(_client, client)) return;
         await _ensureClientOpen(client);
-        if (!identical(_client, client)) {
-          await client.close();
-          return;
-        }
-        _opened = true;
         // Persist the user's online preference only after the transport really
         // opened. Otherwise a failed connection causes a futile auto-reconnect
         // on every subsequent launch.
@@ -492,10 +472,7 @@ class AllStarManager {
           );
           return;
         }
-        if (!_opened) {
-          await _ensureClientOpen(client);
-          _opened = true;
-        }
+        await _ensureClientOpen(client);
         client.connectTo(
           node,
           wtToken: _wtToken(),
