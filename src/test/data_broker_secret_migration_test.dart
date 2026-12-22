@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,10 +12,12 @@ const _deletedTombstone = '__HTCOMMANDER_SECRET_DELETED_7D3F6A1B__';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final secureValues = <String, String>{};
+  Completer<void>? tombstoneWritten;
 
   setUp(() async {
     DataBroker.reset();
     secureValues.clear();
+    tombstoneWritten = Completer<void>();
     SharedPreferences.setMockInitialValues({
       'databroker_AllStarPassword': 'old-plaintext-password',
     });
@@ -28,6 +32,12 @@ void main() {
               return secureValues[key];
             case 'write':
               secureValues[key] = arguments['value'] as String;
+              if (key == 'htc_secret_AllStarPassword' &&
+                  arguments['value'] == _deletedTombstone &&
+                  tombstoneWritten != null &&
+                  !tombstoneWritten!.isCompleted) {
+                tombstoneWritten!.complete();
+              }
               return null;
             case 'delete':
               secureValues.remove(key);
@@ -45,6 +55,23 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_secureStorageChannel, null);
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('deleting a credential writes a secure tombstone', () async {
+    await DataBroker.initialize();
+
+    DataBroker.dispatch(
+      deviceId: 0,
+      name: 'AllStarPassword',
+      data: null,
+      store: true,
+    );
+    await tombstoneWritten!.future.timeout(const Duration(seconds: 3));
+
+    expect(
+      secureValues['htc_secret_AllStarPassword'],
+      _deletedTombstone,
+    );
   });
 
   test('a secure deletion tombstone prevents legacy credential resurrection',
