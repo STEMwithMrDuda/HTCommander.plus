@@ -229,7 +229,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 <button id="fmTopNav" data-page="fm" hidden onclick="go('fm')">♫ FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')">⌖ APRS</button>
 <button data-page="messages" onclick="go('messages')">✉ Messages</button>
-<button data-page="explore" onclick="go('explore')">▧ SSTV</button>
+<button data-page="sstv" onclick="go('sstv')">▧ SSTV</button>
 <button data-page="settings" onclick="go('settings')">⚙ Settings</button>
 </nav>
 
@@ -394,16 +394,16 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 <section class="page" id="page-messages"><div class="card"><div class="section-head"><h2>APRS messaging and services</h2><span class="pill">Native APRS tools</span></div><p class="muted">Choose what you want to send. HTCommander handles packet formatting, acknowledgements, and the configured RF/APRS-IS route.</p><div class="list">
  <div class="item"><strong>Send an APRS message</strong><div class="sub">Message another station by callsign and follow acknowledgement/delivery status.</div><button class="primary small" onclick="composeAprsMessage()">Compose APRS message</button></div>
  <div class="item"><strong>Share your position</strong><div class="sub">Open the existing APRS position/beacon controls. Confirm the position source and beacon settings before sending.</div><div class="row wrap"><button class="small" onclick="send('sendPosition')">Send / configure position beacon</button><button class="small" onclick="send('openBeaconSettings')">Beacon settings</button></div></div>
- <div class="item"><strong>Email and Internet messaging</strong><div class="sub">Compose an APRS message to a gateway whose callsign and service are valid for your region. APRS-IS is a transport, not itself an email gateway.</div><button class="small" onclick="send('openTab',{tab:'APRS'})">Open APRS messaging</button></div>
- <div class="item"><strong>Winlink</strong><div class="sub">Winlink is a distinct radio-email system; a dedicated Plus launcher is not yet implemented.</div><button class="small" onclick="send('openTab',{tab:'APRS'})">Winlink setup is not yet available in Plus</button></div>
+ <div class="item"><strong>Email and Internet messaging</strong><div class="sub">Compose an APRS message to a gateway whose callsign and service are valid for your region. APRS-IS is a transport, not itself an email gateway.</div><button class="small" onclick="composeAprsMessage()">Compose gateway message</button></div>
+ <div class="item"><strong>Winlink</strong><div class="sub">Winlink is a distinct radio-email system; a dedicated Plus launcher is not yet implemented.</div><span class="tiny muted">A dedicated Winlink workflow is not yet implemented in Plus.</span></div>
  <div class="item"><strong>Weather, queries and bulletins</strong><div class="sub">Explore APRS weather reports, supported query services, and bulletin traffic.</div><button class="small" onclick="go('aprs')">APRS activity and weather</button></div>
  <div class="item"><strong>Message history</strong><div class="sub">Review conversations, acknowledgements and delivery status.</div><button class="small" onclick="send('openTab',{tab:'APRS'})">Open message history</button></div>
  </div><div class="notice">These actions open existing HTCommander services; this launcher does not itself send or mark anything delivered. Gateway availability and RF/APRS-IS routing depend on your configuration.</div><div id="inbox" class="hidden"></div></div></section>
 
-<section class="page" id="page-explore">
+<section class="page" id="page-sstv">
 <div class="section-head"><h2>SSTV</h2><span class="pill">Slow-scan television</span></div>
 <div class="card"><h3>Send and receive SSTV images</h3><div class="list">
- <div class="item"><strong>Send an SSTV image</strong><div class="sub">Use HTCommander's existing SSTV encoder and radio audio pipeline.</div><div class="row wrap"><button class="primary small" onclick="sendSstvImage()">Send SSTV image</button><button class="small" onclick="send('openTab',{tab:'Comms'})">View received SSTV images</button></div></div>
+ <div class="item"><strong>Send an SSTV image</strong><div class="sub">Use HTCommander's existing SSTV encoder and radio audio pipeline.</div><div class="row wrap"><button class="primary small" onclick="send('sendSstvImage')">Send SSTV image</button><button class="small" onclick="send('openTab',{tab:'Comms'})">View received SSTV images</button></div></div>
 </div></div>
 <div class="notice">Choose an operating frequency appropriate to your region, license privileges, and SSTV mode before transmitting. Satellite and ISS operation are intentionally not part of this page.</div>
 </section>
@@ -435,7 +435,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom));margin-bottom:0}
 <button id="fmBottomNav" data-page="fm" hidden onclick="go('fm')"><span class="ico">♫</span>FM Radio</button>
 <button data-page="aprs" onclick="go('aprs')"><span class="ico">⌖</span>APRS</button>
 <button data-page="messages" onclick="go('messages')"><span class="ico">✉</span>Messages</button>
-<button data-page="explore" onclick="go('explore')"><span class="ico">▧</span>SSTV</button>
+<button data-page="sstv" onclick="go('sstv')"><span class="ico">▧</span>SSTV</button>
 </div></div>
 
 <div class="modalback" id="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
@@ -1192,7 +1192,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
 <script>
 (function(){
  const KEY='htcPlusLayoutV1';
- const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'explore',name:'Explore'},{id:'settings',name:'Settings'}];
+ const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'sstv',name:'Explore'},{id:'settings',name:'Settings'}];
  const widgets=[
   {id:'home-weather',name:'Live local APRS weather',page:'home',selector:'#homeWeatherCard'},
   {id:'home-map',name:'Nearby APRS map shortcut',page:'home',selector:'#homeMapCard'},
@@ -1206,7 +1206,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   {id:'repeater-tools',name:'RepeaterBook shortcut',page:'channels',selector:'#page-channels > .card:nth-of-type(2)'},
   {id:'band-plan',name:'Band plan',page:'channels',selector:'#page-channels > .card:nth-of-type(3)'},
   {id:'messages-inbox',name:'Unified message inbox',page:'messages',selector:'#page-messages > .card'},
-  {id:'radio-activities',name:'Radio activities and SSTV',page:'explore',selector:'#page-explore > .card'},
+  {id:'radio-activities',name:'Radio activities and SSTV',page:'sstv',selector:'#page-sstv > .card'},
   {id:'plus-settings',name:'Plus settings',page:'settings',selector:'#page-settings > .grid'}
  ];
  const pages=new Map(defaults.map(p=>[p.id,p]));let nextPage=1;
