@@ -91,6 +91,35 @@ class BluetoothClassicMacOS {
     return null;
   }
 
+  /// A failed native event channel invalidates every connection it
+  /// previously reported. Emit disconnects and close per-device streams so
+  /// consumers cannot remain stuck in a connected state indefinitely.
+  void _closeAllControlStreams() {
+    final addresses = _dataControllers.keys.toList();
+    for (final address in addresses) {
+      _connectionController.add(
+        BluetoothClassicEvent(
+          type: BluetoothClassicEventType.disconnected,
+          address: address,
+        ),
+      );
+      _dataControllers.remove(address)?.close();
+    }
+  }
+
+  void _closeAllAudioStreams() {
+    final addresses = _audioDataControllers.keys.toList();
+    for (final address in addresses) {
+      _audioConnectionController.add(
+        BluetoothClassicEvent(
+          type: BluetoothClassicEventType.disconnected,
+          address: address,
+        ),
+      );
+      _audioDataControllers.remove(address)?.close();
+    }
+  }
+
   void _setupEventChannel() {
     _eventChannel.receiveBroadcastStream().listen(
       (event) {
@@ -161,9 +190,11 @@ class BluetoothClassicMacOS {
           }
         }
       },
-      onError: (error) {
+      onError: (Object error, StackTrace stackTrace) {
         _logError('Control EventChannel error: $error');
+        _closeAllControlStreams();
       },
+      onDone: _closeAllControlStreams,
     );
   }
 
@@ -223,9 +254,11 @@ class BluetoothClassicMacOS {
           }
         }
       },
-      onError: (error) {
+      onError: (Object error, StackTrace stackTrace) {
         _logError('Audio EventChannel error: $error');
+        _closeAllAudioStreams();
       },
+      onDone: _closeAllAudioStreams,
     );
   }
 
