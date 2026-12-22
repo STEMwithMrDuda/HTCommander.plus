@@ -1279,3 +1279,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - **Plus WebView trust boundary:** main-frame navigation is restricted to the bundled Plus asset, the bridge is removed on untrusted-page completion, and the initial about:blank document is allowed only as the WebView's startup placeholder. Inbox/station content uses text nodes and SSTV image data is validated before display/download/storage.
 - **Physical validation remains outstanding:** the latest Android APK still needs the user's device check for portrait/landscape navigation and radio-specific workflows. Source tests do not establish physical VERO/VR-N7500 protocol behavior.
 - **Latest validation target:** commit pending for this update. Do not associate the prior CI result with this newer source until CI completes against its exact SHA.
+
+
+- **Backup mutation concurrency:** scalar-secret scrubbing, structured AllStar scrubbing, and hourly backup rotation now share a serialized backup-file lock. This prevents concurrent startup/UI/periodic operations from racing over the same temporary and previous files. A regression test runs two AllStar scrubs concurrently and verifies both credentials are removed while unrelated settings survive.

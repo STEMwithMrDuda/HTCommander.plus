@@ -4,7 +4,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 import 'dart:io' show File, Platform;
 import 'package:flutter/foundation.dart';
@@ -189,6 +189,23 @@ class DataBroker {
   /// Private constructor for singleton
   DataBroker._internal();
 
+  /// Serializes all mutations of the shared preferences backup and its
+  /// staging files. Secret migration, AllStar migration and ordinary backup
+  /// rotation can be triggered by different services at nearly the same time.
+  static Future<void> _backupFileTail = Future<void>.value();
+
+  static Future<T> _withBackupFileLock<T>(Future<T> Function() action) async {
+    final Future<void> previous = _backupFileTail;
+    final Completer<void> release = Completer<void>();
+    _backupFileTail = release.future;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+    }
+  }
+
   /// File name of the shared_preferences store (Windows/Linux file backend).
   static const String _prefsFileName = 'shared_preferences.json';
 
@@ -272,7 +289,7 @@ class DataBroker {
   /// backup while preserving every unrelated setting.
   static Future<void> _scrubMigratedSecretsFromBackup(
     Set<String> secretNames,
-  ) async {
+  ) => _withBackupFileLock(() async {
     if (kIsWeb || secretNames.isEmpty) return;
     try {
       final dir = await getApplicationSupportDirectory();
@@ -299,14 +316,14 @@ class DataBroker {
     } catch (e) {
       debugPrint('DataBroker: failed to scrub migrated secrets from backup: $e');
     }
-  }
+  });
 
   /// Removes embedded IAX secrets from the structured AllStar node records
   /// in the hourly SharedPreferences backup after their secure-store migration
   /// has succeeded. Other node metadata and unrelated settings are preserved.
   static Future<void> scrubAllStarNodeSecretsFromBackup(
     Set<String> settingNames,
-  ) async {
+  ) => _withBackupFileLock(() async {
     if (kIsWeb || settingNames.isEmpty) return;
     try {
       final dir = await getApplicationSupportDirectory();
@@ -383,7 +400,7 @@ class DataBroker {
       rethrow;
     }
     if (await previous.exists()) await previous.delete();
-  }
+  });
 
   /// Recovers from a corrupt preferences store: quarantine the bad main file,
   /// try to restore the hourly backup copy, and only if that is missing or also
@@ -478,7 +495,7 @@ class DataBroker {
   /// after device-0 writes (host/standalone only). Skips the copy when the main
   /// file is missing or not valid JSON so a good backup is never clobbered by a
   /// half-written or corrupt store.
-  Future<void> _maybeBackupPreferences() async {
+  Future<void> _maybeBackupPreferences() => _withBackupFileLock(() async {
     if (kIsWeb) return;
     final now = DateTime.now();
     final last = _lastPrefsBackup;
@@ -505,7 +522,7 @@ class DataBroker {
     } catch (e) {
       debugPrint('DataBroker: failed to back up preferences: $e');
     }
-  }
+  });
 
   /// Checks if the broker has been initialized.
   static bool get isInitialized => _instance._initialized;

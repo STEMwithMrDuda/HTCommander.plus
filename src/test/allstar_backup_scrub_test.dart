@@ -139,4 +139,32 @@ void main() {
 
     expect(await backupFile().readAsString(), 'not valid JSON');
   });
+  test('concurrent AllStar backup scrubs preserve both sanitized records', () async {
+    await backupFile().writeAsString(
+      jsonEncode(<String, Object?>{
+        'databroker_$allStarNodesKey': _encoded(
+          'List<Map<String,dynamic>>',
+          <Map<String, Object?>>[
+            <String, Object?>{'Name': 'Repeater', 'Secret': 'node-secret'},
+          ],
+        ),
+        'databroker_$lastAllStarNodeKey': _encoded(
+          'Map<String,dynamic>',
+          <String, Object?>{'Name': 'Last repeater', 'Secret': 'last-secret'},
+        ),
+        'unrelated_setting': 'preserve-me',
+      }),
+    );
+
+    await Future.wait([
+      DataBroker.scrubAllStarNodeSecretsFromBackup(<String>{allStarNodesKey}),
+      DataBroker.scrubAllStarNodeSecretsFromBackup(<String>{lastAllStarNodeKey}),
+    ]);
+
+    final String sanitized = await backupFile().readAsString();
+    expect(sanitized, isNot(contains('node-secret')));
+    expect(sanitized, isNot(contains('last-secret')));
+    expect(sanitized, contains('preserve-me'));
+  });
+
 }
