@@ -35,4 +35,37 @@ void main() {
       }
     });
   });
+  group('Plus WebView radio input validation', () {
+    test('accepts only positive whole-number frequencies', () {
+      expect(parseVeroBridgeFrequencyHz(146520000), 146520000);
+      expect(parseVeroBridgeFrequencyHz(446000000.0), 446000000);
+      for (final value in [null, 0, -1, 146.52, 1.5, double.nan, double.infinity, '146520000']) {
+        expect(parseVeroBridgeFrequencyHz(value), isNull, reason: '$value');
+      }
+    });
+
+    test('selects A by default and B only when explicitly requested', () {
+      expect(
+        resolveVeroVfoSelection('A', currentDoubleChannel: 0).vfoIndex,
+        1,
+      );
+      expect(
+        resolveVeroVfoSelection('B', currentDoubleChannel: 0).vfoIndex,
+        2,
+      );
+      expect(
+        resolveVeroVfoSelection('B', currentDoubleChannel: 0).enableDualChannel,
+        isTrue,
+      );
+      expect(
+        resolveVeroVfoSelection('B', currentDoubleChannel: 2).enableDualChannel,
+        isFalse,
+      );
+      expect(
+        resolveVeroVfoSelection('unexpected', currentDoubleChannel: 2).vfoIndex,
+        1,
+      );
+    });
+  });
+
 }
