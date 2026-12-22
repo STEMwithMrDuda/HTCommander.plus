@@ -498,7 +498,8 @@ function showModal(content){$('modal').innerHTML=content;$('modal').classList.to
 function closeModal(){$('modalBack').classList.remove('show')}
 const starterPresets=[
  {name:'2 m FM calling',freq:146.520,detail:'VHF · FM simplex · United States'},
- {name:'70 cm FM calling',freq:446.000,detail:'UHF · FM simplex · United States'}
+ {name:'70 cm FM calling',freq:446.000,detail:'UHF · FM simplex · United States'},
+ {name:'2 m SSTV calling',freq:145.500,detail:'VHF · FM SSTV convention · United States (check local activity)'}
 ];
 function renderStarterPresets(){
  const host=$('starterPresetList');if(!host)return;host.replaceChildren();
@@ -1192,7 +1193,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
 <script>
 (function(){
  const KEY='htcPlusLayoutV1';
- const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'sstv',name:'Explore'},{id:'settings',name:'Settings'}];
+ const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'sstv',name:'SSTV'},{id:'settings',name:'Settings'}];
  const widgets=[
   {id:'home-weather',name:'Live local APRS weather',page:'home',selector:'#homeWeatherCard'},
   {id:'home-map',name:'Nearby APRS map shortcut',page:'home',selector:'#homeMapCard'},
