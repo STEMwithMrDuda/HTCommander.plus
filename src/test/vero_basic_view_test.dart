@@ -128,6 +128,10 @@ void main() {
       nativeView,
       contains("'powerB': b == null || isVfoSlot(channelBIndex)"),
     );
+    expect(nativeView, contains("'supportMediumPower': state == 'Connected'"));
+    expect(nativeView, contains("info['supportMediumPower'] != true"));
+    expect(html, contains('nativePower.supportMediumPower=s.supportMediumPower===true'));
+    expect(html, contains('current===0?2:0'));
     expect(nativeView, contains('_confirmNoaaSettingsReadback();'));
     expect(
       nativeView,

@@ -806,6 +806,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       }
     }
 
+    final radioInfo = _broker.getValueDynamic(widget.deviceId, 'Info');
+    final supportsMediumPower =
+        radioInfo is Map && radioInfo['supportMediumPower'] == true;
+
     // HT status is the live source of the selected VFO; Settings can lag
     // briefly while the radio applies a channel/VFO switch.
     final selectedVfoIndex =
@@ -855,6 +859,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
           : (b.txAtMaxPower ? 2 : (b.txAtMedPower ? 1 : 0)),
       'powerFixedA': a?.fixedTxPower ?? false,
       'powerFixedB': b?.fixedTxPower ?? false,
+      'supportMediumPower': state == 'Connected' && supportsMediumPower,
       'channels': channels.map((c) => c.toJson()).toList(),
       'transmitting': status?.isInTx ?? false,
       'rxVfo': rxVfo,
@@ -1966,7 +1971,14 @@ class _VeroBasicViewState extends State<VeroBasicView> {
             _showMessage('Transmit power is fixed for this channel.');
             return;
           }
-          // Match the existing channel editor's proven power encoding:
+          if (level == 1) {
+             final info = _broker.getValueDynamic(widget.deviceId, 'Info');
+             if (info is! Map || info['supportMediumPower'] != true) {
+               _showMessage('This radio does not report Medium power support.');
+               return;
+             }
+           }
+           // Match the existing channel editor's proven power encoding:
           // High = txAtMaxPower, Medium = txAtMedPower, Low = neither.
           _broker.dispatch(
             deviceId: widget.deviceId,
