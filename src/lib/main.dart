@@ -67,6 +67,7 @@ import 'aprsis/aprsis_manager_stub.dart'
     if (dart.library.io) 'aprsis/aprsis_manager.dart';
 // APRS cloud push (Firebase Cloud Messaging) relies on dart:io + native
 // Firebase; use a no-op stub on web so it is never compiled for the browser.
+import 'services/tab_handoff.dart';
 import 'services/aprs_cloud_service_stub.dart'
     if (dart.library.io) 'services/aprs_cloud_service.dart';
 // AllStarLink relies on dart:io UDP sockets + native audio; use a no-op stub on
@@ -3248,13 +3249,53 @@ class _MainFormState extends State<MainForm>
   void _onRequestSelectTab(int deviceId, String name, dynamic data) {
     if (data is! String || data.isEmpty || !mounted) return;
     final idx = _currentTabs.indexWhere((t) => t.label == data);
-    if (idx < 0) {
-      // Tab isn't present in the current mode yet; remember it so it can be
-      // selected once the tab set is rebuilt.
-      _pendingRestoreTab = data;
+    if (idx >= 0) {
+      if (_tabController.index != idx) _tabController.animateTo(idx);
       return;
     }
-    if (_tabController.index != idx) _tabController.animateTo(idx);
+
+    _TabInfo? requested;
+    for (final tab in _orderedTabs) {
+      if (tab.label == data) {
+        requested = tab;
+        break;
+      }
+    }
+    final disposition = tabHandoffDisposition(
+      exists: requested != null,
+      available: requested != null && _isTabAvailable(requested),
+      hidden: _hiddenTabs.contains(data),
+    );
+    switch (disposition) {
+      case TabHandoffDisposition.revealAndSelect:
+        // A user explicitly invoked this handoff from Plus. Reveal the
+        // requested Classic tab so its lazy widget can build and receive the
+        // follow-up one-shot request instead of silently dropping it.
+        _hiddenTabs.remove(data);
+        _persistHiddenTabs();
+        setState(() {
+          _rebuildTabList();
+          final visibleIndex = _currentTabs.indexWhere((t) => t.label == data);
+          if (visibleIndex >= 0) _tabController.animateTo(visibleIndex);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('The hidden $data tab was made visible to complete this action.')),
+        );
+        break;
+      case TabHandoffDisposition.unavailable:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$data is unavailable with the current app capabilities or settings.')),
+        );
+        break;
+      case TabHandoffDisposition.unknown:
+        // The tab list may still be rebuilding after the mode switch.
+        _pendingRestoreTab = data;
+        break;
+      case TabHandoffDisposition.select:
+        // The current list can omit an available tab only while rebuilding.
+        _pendingRestoreTab = data;
+        break;
+    }
   }
 
   /// Brings the main window to the front (desktop) and opens the conversation
