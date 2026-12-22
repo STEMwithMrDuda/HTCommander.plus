@@ -1299,3 +1299,6 @@ These are source-level findings, not VR-N7500 hardware verification. No claim of
 - Follow-up source commits: layout `23db75496a4ec0af176dcfe163a83fe6eb49084c`, PTT navigation spacing `8eaed3b829eb4a50dce1a32efe00599749dda922`, regression assertions `a0aefeca752d43798a7da9d941ded0609ce09350`, escaped-string correction `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f`.
 - CI is now running against exact source/test commit `f5e2c4fabe79bab614e7bb6a23a3ab4ffb83058f`: Flutter CI run `51128907159`; Android Debug APK run `51128906997`. Results pending.
 - Physical-device visual review remains open; CSS/source assertions cannot confirm actual layout across Android screen sizes or touch targets.
+
+
+- **EMAIL-2 routing correction:** the Plus email composer now explicitly selects Internet/APRS-IS delivery instead of Automatic. Automatic can resolve to RF + Internet when a radio is connected, but EMAIL-2 is an APRS-IS gateway service; sending that command over RF is not the intended transport. Added a bundled-HTML regression assertion. Source/test commits: `a5b65c446a9b9fcee03f7dcb502f5e92cac6bddf` and `327d168505695f45a585c811872b5c773ba29af6`. CI for this later change is pending.
