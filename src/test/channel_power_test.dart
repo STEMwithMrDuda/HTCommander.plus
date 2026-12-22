@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/radio/radio_models.dart';
 import 'package:htcommander/utils/channel_power.dart';
@@ -44,6 +46,22 @@ void main() {
         ),
         'H',
       );
+    });
+
+    test('preserves power flags in the radio channel byte format', () {
+      final channel = RadioChannelInfo(
+        channelId: 12,
+        txFreq: 146520000,
+        rxFreq: 146520000,
+        txAtMaxPower: false,
+        txAtMedPower: true,
+      );
+      final frame = Uint8List(30)..setRange(5, 30, channel.toByteArray());
+      final decoded = RadioChannelInfo.fromBytes(frame);
+
+      expect(decoded.txAtMaxPower, isFalse);
+      expect(decoded.txAtMedPower, isTrue);
+      expect(channelPowerLabel(decoded), 'M');
     });
 
     test('does not alter channels with fixed transmit power', () {
