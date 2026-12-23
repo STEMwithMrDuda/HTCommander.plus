@@ -261,7 +261,7 @@ class _HomeTabState extends State<HomeTab>
       name: 'WxBotScheduleEnabled',
       data: enabled ? 1 : 0,
     );
-    if (enabled && _lastScheduledWxBotRequest == null) {
+    if (enabled) {
       _lastScheduledWxBotRequest = DateTime.now();
       _persistLastScheduledRequest();
     }
