@@ -5413,7 +5413,6 @@ class _TabInfo {
 
   Widget buildIcon({Color? color}) {
     final path = assetPath;
-    if (label == 'MeshCore') return const MeshCoreTabIcon();
     if (path == null) return Icon(fallbackIcon, size: 32, color: color);
     return Image.asset(
       path,
