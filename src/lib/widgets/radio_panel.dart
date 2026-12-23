@@ -3019,10 +3019,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         const SizedBox(width: 6),
         _radioMonitorChip(enabled),
         const Spacer(),
-        _radioModeChip('PTT LOCK', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
-          final settings = _currentSettings!;
-          _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
-        }),
+        Tooltip(
+          message: 'Transmit lock',
+          child: _radioModeChip('PTT', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
+            final settings = _currentSettings!;
+            _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
+          }),
+        ),
         const SizedBox(width: 6),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
         const SizedBox(width: 6),
