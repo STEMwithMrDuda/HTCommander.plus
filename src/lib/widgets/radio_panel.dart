@@ -454,6 +454,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return 'STEP ${khz == khz.roundToDouble() ? khz.toStringAsFixed(0) : khz.toStringAsFixed(3)}';
   }
 
+  String get _radioTuningStepCompactLabel {
+    final khz = _radioTuningStepHz / 1000;
+    return '${khz == khz.roundToDouble() ? khz.toStringAsFixed(0) : khz.toStringAsFixed(2)}k';
+  }
+
   void _onRadioRxLevel(int deviceId, String name, Object? data) {
     if (!mounted) return;
     final double raw = (data is num) ? data.toDouble() : 0.0;
@@ -3084,7 +3089,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                         child: Text(
-                          _radioTuningStepLabel,
+                          compact ? _radioTuningStepCompactLabel : _radioTuningStepLabel,
                           style: const TextStyle(
                             color: Color(0xFFD5E0E7),
                             fontSize: 9,
