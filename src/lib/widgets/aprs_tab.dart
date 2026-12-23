@@ -1790,13 +1790,11 @@ class _AprsTabState extends State<AprsTab>
       case AprsGuidedTemplateKind.positionReport:
         _sendGuidedBeacon(includeLocation: true);
         return;
-      case AprsGuidedTemplateKind.weatherReport:
-        await _sendWeatherReport();
-        return;
       case AprsGuidedTemplateKind.statusUpdate:
         _sendGuidedBeacon(message: draft.message, includeLocation: draft.includeLocation);
         return;
       case AprsGuidedTemplateKind.privateMessage:
+      case AprsGuidedTemplateKind.weatherReport:
       case AprsGuidedTemplateKind.assistanceRequest:
       case AprsGuidedTemplateKind.announcement:
         var message = draft.message;
