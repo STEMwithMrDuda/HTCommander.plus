@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-class CompactTabBar extends StatelessWidget {
+/// Compact bottom navigation that keeps every tab available through horizontal
+/// scrolling instead of hiding overflow tabs behind a menu.
+class CompactTabBar extends StatefulWidget {
   const CompactTabBar({
     super.key,
     required this.destinations,
@@ -15,14 +17,70 @@ class CompactTabBar extends StatelessWidget {
   final List<NavigationDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+
+  // Retained for call-site compatibility; overflow is now handled by scrolling.
   final String moreLabel;
   final bool showNames;
   final void Function(int index, Offset position) onContextMenu;
   final bool keyboardVisible;
 
   @override
+  State<CompactTabBar> createState() => _CompactTabBarState();
+}
+
+class _CompactTabBarState extends State<CompactTabBar> {
+  final ScrollController _scrollController = ScrollController();
+  late List<GlobalKey> _itemKeys;
+
+  double get _itemWidth => (widget.showNames ? 72.0 : 56.0) * 0.75;
+
+  @override
+  void initState() {
+    super.initState();
+    _itemKeys = List.generate(widget.destinations.length, (_) => GlobalKey());
+    _scheduleSelectedTabIntoView();
+  }
+
+  @override
+  void didUpdateWidget(covariant CompactTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.destinations.length != widget.destinations.length) {
+      _itemKeys = List.generate(widget.destinations.length, (_) => GlobalKey());
+    }
+    if (oldWidget.selectedIndex != widget.selectedIndex ||
+        oldWidget.destinations.length != widget.destinations.length) {
+      _scheduleSelectedTabIntoView();
+    }
+  }
+
+  void _scheduleSelectedTabIntoView() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          widget.selectedIndex < 0 ||
+          widget.selectedIndex >= _itemKeys.length) {
+        return;
+      }
+      final context = _itemKeys[widget.selectedIndex].currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (keyboardVisible) {
+    if (widget.keyboardVisible) {
       return const SizedBox.shrink();
     }
     final scheme = Theme.of(context).colorScheme;
@@ -30,157 +88,85 @@ class CompactTabBar extends StatelessWidget {
       color: scheme.surface,
       child: SafeArea(
         top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final slots = (constraints.maxWidth / (showNames ? 72 : 56))
-                .floor()
-                .clamp(1, destinations.length);
-            final hasOverflow = slots < destinations.length;
-            final visibleCount = hasOverflow ? slots - 1 : slots;
-            final overflowSelected = selectedIndex >= visibleCount;
-
-            Widget content(Widget icon, String label, bool selected) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    icon,
-                    if (showNames) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: SizedBox(
+            height: (widget.showNames ? 64.0 : 48.0) * 0.75,
+            child: ListView.builder(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.destinations.length,
+              itemExtent: _itemWidth,
+              itemBuilder: (context, index) {
+                final destination = widget.destinations[index];
+                final selected = widget.selectedIndex == index;
+                return KeyedSubtree(
+                  key: _itemKeys[index],
+                  child: Semantics(
+                    selected: selected,
+                    button: true,
+                    label: destination.label,
+                    child: Tooltip(
+                      message: destination.label,
+                      excludeFromSemantics: true,
+                      child: GestureDetector(
+                        onSecondaryTapUp: (details) => widget.onContextMenu(
+                          index,
+                          details.globalPosition,
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            }
-
-            return DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: scheme.outlineVariant)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < visibleCount; i++)
-                    Expanded(
-                      child: Semantics(
-                        selected: selectedIndex == i,
-                        button: true,
-                        label: destinations[i].label,
-                        child: Tooltip(
-                          message: destinations[i].label,
-                          excludeFromSemantics: true,
-                          child: GestureDetector(
-                            onSecondaryTapUp: (details) =>
-                                onContextMenu(i, details.globalPosition),
-                            onLongPressStart: (details) =>
-                                onContextMenu(i, details.globalPosition),
-                            child: InkWell(
-                              onTap: () => onSelected(i),
-                              child: Ink(
-                                color: selectedIndex == i
-                                    ? scheme.secondaryContainer
-                                    : null,
-                                child: ExcludeSemantics(
-                                  child: content(
-                                    selectedIndex == i
-                                        ? destinations[i].selectedIcon ??
-                                              destinations[i].icon
-                                        : destinations[i].icon,
-                                    destinations[i].label,
-                                    selectedIndex == i,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        onLongPressStart: (details) => widget.onContextMenu(
+                          index,
+                          details.globalPosition,
                         ),
-                      ),
-                    ),
-                  if (hasOverflow)
-                    Expanded(
-                      child: Semantics(
-                        selected: overflowSelected,
-                        child: PopupMenuButton<int>(
-                          tooltip: moreLabel,
-                          onSelected: onSelected,
-                          itemBuilder: (context) => [
-                            for (
-                              var i = visibleCount;
-                              i < destinations.length;
-                              i++
-                            )
-                              PopupMenuItem<int>(
-                                value: i,
-                                child: Semantics(
-                                  selected: selectedIndex == i,
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onSecondaryTapUp: (details) =>
-                                        onContextMenu(
-                                          i,
-                                          details.globalPosition,
-                                        ),
-                                    onLongPressStart: (details) =>
-                                        onContextMenu(
-                                          i,
-                                          details.globalPosition,
-                                        ),
-                                    child: Row(
-                                      children: [
-                                        destinations[i].icon,
-                                        const SizedBox(width: 12),
-                                        Flexible(
-                                          child: Text(
-                                            destinations[i].label,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: selectedIndex == i
-                                                ? TextStyle(
-                                                    color: scheme.primary,
-                                                    fontWeight: FontWeight.bold,
-                                                  )
-                                                : null,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
+                        child: InkWell(
+                          onTap: () => widget.onSelected(index),
                           child: Ink(
-                            color: overflowSelected
-                                ? scheme.secondaryContainer
-                                : null,
-                            child: content(
-                              Icon(
-                                Icons.more_horiz,
-                                size: 32,
-                                color: overflowSelected ? scheme.primary : null,
+                            color: selected ? scheme.secondaryContainer : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6,
+                                horizontal: 3,
                               ),
-                              moreLabel,
-                              overflowSelected,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Transform.scale(
+                                    scale: 0.75,
+                                    child: selected
+                                        ? destination.selectedIcon ??
+                                            destination.icon
+                                        : destination.icon,
+                                  ),
+                                  if (widget.showNames) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      destination.label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 7.5,
+                                        color: selected
+                                            ? scheme.primary
+                                            : scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
-            );
-          },
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

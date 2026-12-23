@@ -208,6 +208,7 @@ class AprsDetailsDialog extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final explanationText = explanation;
     return Dialog(
       backgroundColor: scheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -243,7 +244,7 @@ class AprsDetailsDialog extends StatelessWidget {
                 _buildSymbolHeader(scheme),
                 const SizedBox(height: 12),
               ],
-              if (explanation != null && explanation.trim().isNotEmpty) ...[
+              if (explanationText != null && explanationText.trim().isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -259,7 +260,7 @@ class AprsDetailsDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       SelectableText(
-                        explanation,
+                        explanationText,
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.35,
