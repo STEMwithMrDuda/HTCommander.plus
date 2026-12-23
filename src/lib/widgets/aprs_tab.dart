@@ -28,6 +28,7 @@ import '../dialogs/aprs_location_dialog.dart';
 import '../dialogs/edit_beacon_settings_dialog.dart';
 import '../dialogs/software_beacon_dialog.dart';
 import '../handlers/software_beacon_config.dart';
+import '../gps/gps_data.dart';
 import '../handlers/software_beacon_handler.dart';
 import '../dialogs/digipeater_dialog.dart';
 import '../dialogs/meshcore_emoji_picker.dart';
@@ -1770,6 +1771,13 @@ class _AprsTabState extends State<AprsTab>
     );
     if (draft == null || !mounted) return;
     setState(() => _messageLinkPolicy = draft.policy);
+    if (draft.kind == AprsGuidedTemplateKind.announcement &&
+        _selectedContact != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Open the main APRS composer to send a bulletin.'),
+      ));
+      return;
+    }
     switch (draft.kind) {
       case AprsGuidedTemplateKind.positionReport:
         _sendGuidedBeacon(includeLocation: true);
@@ -1783,6 +1791,26 @@ class _AprsTabState extends State<AprsTab>
       case AprsGuidedTemplateKind.privateMessage:
       case AprsGuidedTemplateKind.assistanceRequest:
       case AprsGuidedTemplateKind.announcement:
+        var message = draft.message;
+        if (draft.kind == AprsGuidedTemplateKind.privateMessage &&
+            draft.includeLocation) {
+          final rawGps = _broker.getValueDynamic(1, 'GpsData', null);
+          GpsData? gps;
+          if (rawGps is GpsData) {
+            gps = rawGps;
+          } else if (rawGps is Map<String, dynamic>) {
+            gps = GpsData.fromJson(rawGps);
+          }
+          if (gps == null || !gps.isFixed ||
+              gps.latitude.abs() > 90 || gps.longitude.abs() > 180) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('No current GPS fix is available. Turn off location sharing or wait for a fix.'),
+            ));
+            return;
+          }
+          message += '\\nPosition: ' + gps.latitude.toStringAsFixed(5) +
+              ', ' + gps.longitude.toStringAsFixed(5);
+        }
         if (_selectedContact == null) {
           _destinationController.text = draft.destination;
           _selectedDestination = draft.destination;
@@ -1793,8 +1821,8 @@ class _AprsTabState extends State<AprsTab>
           );
         }
         _messageController.value = TextEditingValue(
-          text: draft.message,
-          selection: TextSelection.collapsed(offset: draft.message.length),
+          text: message,
+          selection: TextSelection.collapsed(offset: message.length),
         );
         _messageFocusNode.requestFocus();
         if (mounted) setState(() {});
