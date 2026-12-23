@@ -50,6 +50,9 @@ class AprsDetailsDialog extends StatelessWidget {
   /// Plain-language explanation shown before the technical packet fields.
   final String? explanation;
 
+  /// Original AX.25 packet text, kept available for operators who want it.
+  final String? rawPacket;
+
   const AprsDetailsDialog({
     super.key,
     required this.items,
@@ -60,6 +63,7 @@ class AprsDetailsDialog extends StatelessWidget {
     this.symbolCode,
     this.title,
     this.explanation,
+    this.rawPacket,
   });
 
   /// Shows the dialog. [items] are the name/value pairs to display.
@@ -73,6 +77,7 @@ class AprsDetailsDialog extends StatelessWidget {
     String? symbolCode,
     String? title,
     String? explanation,
+    String? rawPacket,
   }) {
     return showDialog<void>(
       context: context,
@@ -85,6 +90,7 @@ class AprsDetailsDialog extends StatelessWidget {
         symbolCode: symbolCode,
         title: title,
         explanation: explanation,
+        rawPacket: rawPacket,
       ),
     );
   }
@@ -271,6 +277,37 @@ class AprsDetailsDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+              ],
+              if (rawPacket != null && rawPacket!.trim().isNotEmpty) ...[
+                ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+                  childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  title: const Text('Original packet'),
+                  subtitle: const Text('Show the unmodified AX.25 packet text'),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SelectableText(
+                        rawPacket!,
+                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: rawPacket!));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Original packet copied')),
+                          );
+                        },
+                        icon: const Icon(Icons.copy, size: 16),
+                        label: const Text('Copy packet'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
               ],
               // Detail list.
               Flexible(
