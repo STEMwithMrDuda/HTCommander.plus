@@ -7,7 +7,6 @@ void main() {
     WidgetTester tester, {
     double width = 360,
     bool showNames = true,
-    double sizeScale = 0.75,
     int selectedIndex = 0,
     VoidCallback? onSettings,
     ValueChanged<int>? onSelected,
@@ -36,7 +35,6 @@ void main() {
                 showNames: showNames,
                 moreLabel: 'More',
                 keyboardVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
-                sizeScale: sizeScale,
                 onSettings: onSettings ?? () {},
               ),
             ),
@@ -57,12 +55,11 @@ void main() {
     expect(opened, isTrue);
   });
 
-  testWidgets('tab bar size follows the configured scale', (tester) async {
-    await pumpBar(tester, sizeScale: 0.75);
-    final compactHeight = tester.getSize(find.byType(CompactTabBar)).height;
-    await pumpBar(tester, sizeScale: 1.0);
-    final fullHeight = tester.getSize(find.byType(CompactTabBar)).height;
-    expect(fullHeight, greaterThan(compactHeight));
+  testWidgets('tab bar keeps the original height', (tester) async {
+    await pumpBar(tester, showNames: true);
+    expect(tester.getSize(find.byType(CompactTabBar)).height, 64);
+    await pumpBar(tester, showNames: false);
+    expect(tester.getSize(find.byType(CompactTabBar)).height, 48);
   });
 
   testWidgets('all tabs are available by horizontal scrolling', (tester) async {
@@ -100,7 +97,6 @@ void main() {
               showNames: true,
               moreLabel: 'More',
               keyboardVisible: false,
-              sizeScale: 0.75,
               onSettings: () {},
             ),
           ),
