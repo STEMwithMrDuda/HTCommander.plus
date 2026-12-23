@@ -32,7 +32,35 @@ jobs:
 
       - name: Build Web
         working-directory: src
-        run: flutter build web --release --base-href "./"
+        run: flutter build web --release --base-href "/"
+
+      # Flutter requires --base-href to begin and end with "/". Build with a
+      # valid root base, then make the generated HTML base URL relative so the
+      # artifact also works when hosted from a subdirectory.
+      - name: Set and verify relative web base URL
+        working-directory: src
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          index = Path("build/web/index.html")
+          html = index.read_text(encoding="utf-8")
+          root_base = '<base href="/">'
+          relative_base = '<base href="./">'
+
+          if html.count(root_base) != 1:
+              raise SystemExit(
+                  f"Expected exactly one {root_base!r} in {index}; "
+                  "refusing to publish an incorrectly based build."
+              )
+
+          html = html.replace(root_base, relative_base, 1)
+          if relative_base not in html or "$FLUTTER_BASE_HREF" in html:
+              raise SystemExit("Relative base URL verification failed.")
+
+          index.write_text(html, encoding="utf-8")
+          print(f"Verified {relative_base} in {index}")
+          PY
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
