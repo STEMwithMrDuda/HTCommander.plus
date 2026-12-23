@@ -17,7 +17,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_time=0;String? _error;
   @override bool get wantKeepAlive=>true;
   @override void dispose(){_place.dispose();_lat.dispose();_lon.dispose();_min.dispose();_max.dispose();_limit.dispose();super.dispose();}
-  double _height(int p)=>(1-math.pow(p/1013.25,1/5.25588))/2.25577e-5;
+  double _height(int p)=>((1-math.pow(p/1013.25,1/5.25588))/2.25577e-5).toDouble();
   List<int>? _levels(double lo,double hi,double elev){
     final all=_pressures.map((p)=>(p:p,h:_height(p))).toList()..sort((a,b)=>a.h.compareTo(b.h));
     final low=all.where((x)=>x.h<=elev+lo).lastOrNull,high=all.where((x)=>x.h>=elev+hi).firstOrNull;
@@ -89,7 +89,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       }
       final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
       final forecast=_Forecast(dates,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev);
-      _cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
+      if(_cache.length>=8){final oldest=_cache.entries.reduce((a,b)=>a.value.saved.isBefore(b.value.saved)?a:b).key;_cache.remove(oldest);}_cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
     }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_loading=false);}
   }
@@ -103,7 +103,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   }
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
   @override Widget build(BuildContext context){
-    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,math.max);
+    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,(a,b)=>math.max(a,b).toDouble());
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('UAV flight forecast',style:theme.textTheme.titleLarge),const Text('Wind by altitude · NOAA GFS · up to 16 days'),const SizedBox(height:10),
@@ -124,7 +124,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Text('Vertical wind profile',style:theme.textTheme.titleMedium),
         if(f!=null)...[
           Text('${f.times[idx].toLocal()} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
-          DropdownButton<int>(value:idx,isExpanded:true,items:List.generate(f.times.length,(i)=>DropdownMenuItem(value:i,child:Text(f.times[i].toLocal().toString().substring(0,16)))),onChanged:(v)=>setState(()=>_time=v??0)),
+          Text('Forecast time: §{f.times[idx].toLocal()}'),Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
           SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
           ...rows.map((r)=>ListTile(dense:true,leading:SizedBox(width:75,child:Text('${r.altitude.round()} ft')),title:Text(r.speed==null?'Unavailable · not bracketed':'${r.speed!.toStringAsFixed(1)} mph'),subtitle:r.speed==null?null:Text(_dir(r.direction)),trailing:r.speed==null?const Icon(Icons.remove_circle_outline):Icon(r.speed!>=limit?Icons.warning_amber:Icons.check_circle_outline,color:r.speed!>=limit?theme.colorScheme.error:theme.colorScheme.primary))),
           const Divider(),Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),Text('Terrain elevation: ${f.elevation.round()} m'),Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
