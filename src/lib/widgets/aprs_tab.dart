@@ -22,6 +22,7 @@ import '../aprs/aprs_link_policy.dart';
 import '../dialogs/aprs_details_dialog.dart';
 import '../dialogs/aprs_sms_dialog.dart';
 import '../dialogs/aprs_weather_dialog.dart';
+import '../dialogs/aprs_guided_templates_dialog.dart';
 import '../dialogs/dialog_utils.dart';
 import '../dialogs/aprs_location_dialog.dart';
 import '../dialogs/edit_beacon_settings_dialog.dart';
@@ -1738,6 +1739,43 @@ class _AprsTabState extends State<AprsTab>
       selection: TextSelection.collapsed(offset: template.message.length),
     );
     _messageFocusNode.requestFocus();
+  }
+
+  Future<void> _showGuidedTemplatePicker() async {
+    final initial = _selectedContact ?? _destinationController.text.trim();
+    final draft = await showAprsGuidedTemplateDialog(
+      context,
+      initialRecipient: initial,
+    );
+    if (draft == null || !mounted) return;
+    switch (draft.kind) {
+      case AprsGuidedTemplateKind.positionReport:
+        _sendSoftwareBeaconNow();
+        return;
+      case AprsGuidedTemplateKind.weatherReport:
+        await _sendWeatherReport();
+        return;
+      case AprsGuidedTemplateKind.privateMessage:
+      case AprsGuidedTemplateKind.statusUpdate:
+      case AprsGuidedTemplateKind.assistanceRequest:
+      case AprsGuidedTemplateKind.announcement:
+        if (_selectedContact == null) {
+          _destinationController.text = draft.destination;
+          _selectedDestination = draft.destination;
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'AprsDestination',
+            data: draft.destination,
+          );
+        }
+        _messageController.value = TextEditingValue(
+          text: draft.message,
+          selection: TextSelection.collapsed(offset: draft.message.length),
+        );
+        _messageFocusNode.requestFocus();
+        if (mounted) setState(() {});
+        return;
+    }
   }
 
   void _sendMessage() {
@@ -4510,8 +4548,19 @@ class _AprsTabState extends State<AprsTab>
           SizedBox(
             width: 34,
             height: 34,
+            child: IconButton(
+              tooltip: 'Guided APRS templates',
+              padding: EdgeInsets.zero,
+              iconSize: 19,
+              onPressed: _showGuidedTemplatePicker,
+              icon: const Icon(Icons.edit_note),
+            ),
+          ),
+          SizedBox(
+            width: 34,
+            height: 34,
             child: PopupMenuButton<AprsMessageTemplate>(
-              tooltip: 'Message templates',
+              tooltip: 'Quick replies',
               padding: EdgeInsets.zero,
               iconSize: 18,
               icon: const Icon(Icons.text_snippet_outlined),
