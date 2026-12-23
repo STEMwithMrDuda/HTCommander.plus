@@ -261,6 +261,17 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
  .compact-top .status button{width:28px;height:28px}
 }
 
+
+/* Wide landscape mirrors Classic: the full radio console stays pinned on the
+   left while the selected destination occupies the right-hand workspace. */
+@media(orientation:landscape) and (min-width:800px) and (max-height:600px){
+ main{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:9px;height:calc(100dvh - 88px - env(safe-area-inset-bottom));max-width:none;margin:4px 0 0;padding:0 8px 4px;overflow:hidden}
+ #page-radio{display:block!important;grid-column:1;grid-row:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
+ #page-radio .radio-layout{grid-template-columns:1fr;gap:8px}
+ .page.active:not(#page-radio){grid-column:2;grid-row:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
+ .bottomnav [data-page="radio"]{display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -510,6 +521,7 @@ let channels=[];
 let inbox=[];
 function go(page){const target=$('page-'+page);if(!target){toast('This page is not available yet.');return}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
 function fmt(n){return Number(n).toFixed(5).replace(/(\.\d{3,}?)0+$/,'$1')}
+function fmtMini(n){return Number(n)>0?Number(n).toFixed(5).replace(/(\.\d{3})0+$/,'$1'):'—'}
 function updateRadio(){
  $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
  for(const v of ['A','B']){
@@ -520,7 +532,7 @@ function updateRadio(){
   const p=2,bandName=(v==='A'?fa:fb)<300?'VHF':'UHF',watts=bandName==='VHF'?'50 W':'40 W';
   $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
  }
- $('miniAf').textContent=fmt(fa);$('miniBf').textContent=fmt(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
+ $('miniAf').textContent=fmtMini(fa);$('miniBf').textContent=fmtMini(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
  for(const v of ['A','B']){const entry=$('freqEntry'+v),value=v==='A'?fa:fb;if(entry&&document.activeElement!==entry)entry.value=value>0?fmt(value):'';}
  $('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
  $('txNotice').textContent='Voice TX VFO: '+tx+'.';
@@ -696,8 +708,8 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       renderChannels();
     }
     if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
-    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
-    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=fmtMini(fa);}
+    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=fmtMini(fb);}
     if(s.radioMode!==undefined)$('radioMode').textContent=String(s.radioMode);
     if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
     if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=fmt(s.aprsDefaultFrequency);}
@@ -1134,7 +1146,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
 
 
-  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}if(page==='radio'&&window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches)return;const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
   window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequencyFor=function(v){
     if(selected!==v)window.selectVFO(v);
