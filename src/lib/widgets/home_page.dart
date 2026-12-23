@@ -71,9 +71,7 @@ class _HomePageState extends State<HomePage> {
       });
 
     // Restore the latest received weather packets from the existing APRS history.
-    if (_broker.getValue<bool>(1, 'AprsStoreReady', false) == true) {
-      _broker.dispatch(deviceId: 1, name: 'RequestAprsPackets', data: null, store: false);
-    }
+    _broker.dispatch(deviceId: 1, name: 'RequestAprsPackets', data: null, store: false);
     _weatherTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkWeatherSchedule());
     if (_autoIntervalMinutes > 0 && _lastAutoRequestMs == null) {
       _saveLastAutoRequest(DateTime.now());
@@ -106,6 +104,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _rememberWeather(AprsPacket packet, {bool historical = false}) {
+    if (packet.packet?.incoming != true) return;
     final weather = packet.weather;
     if (weather == null || !weather.hasData || packet.sourceCallsignWithId.isEmpty) return;
     final received = packet.timeStamp ?? packet.packet?.time ?? DateTime.now();
@@ -163,9 +162,9 @@ class _HomePageState extends State<HomePage> {
     ];
     final reportOptions = ['brief', 'full', 'current', 'metar', 'cwop'];
     final timeIndex = (_broker.getValue<int>(0, 'WxBotTime', 0) ?? 0)
-        .clamp(0, timeOptions.length - 1);
+        .clamp(0, timeOptions.length - 1).toInt();
     final reportIndex = (_broker.getValue<int>(0, 'WxBotReport', 0) ?? 0)
-        .clamp(0, reportOptions.length - 1);
+        .clamp(0, reportOptions.length - 1).toInt();
     final message = '$location ${timeOptions[timeIndex]} ${reportOptions[reportIndex]}';
 
     _requestingWeather = true;
