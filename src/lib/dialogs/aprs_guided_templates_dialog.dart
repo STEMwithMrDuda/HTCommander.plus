@@ -124,8 +124,8 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
           else ...[
             if(_kind!=AprsGuidedTemplateKind.announcement&&_kind!=AprsGuidedTemplateKind.statusUpdate)
               TextField(controller:_recipient,readOnly:widget.lockRecipient,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
-            if(_kind==AprsGuidedTemplateKind.statusUpdate)
-              CheckboxListTile(contentPadding:EdgeInsets.zero,value:_includeLocation,title:const Text('Include my current position'),subtitle:const Text('Uses the app’s existing GPS/manual position source.'),onChanged:(v)=>setState(()=>_includeLocation=v??false)),
+            if(_kind==AprsGuidedTemplateKind.privateMessage||_kind==AprsGuidedTemplateKind.statusUpdate)
+              CheckboxListTile(contentPadding:EdgeInsets.zero,value:_includeLocation,title:const Text('Include my current position'),subtitle:const Text('Uses the current GPS fix when one is available.'),onChanged:(v)=>setState(()=>_includeLocation=v??false)),
             if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
               TextField(controller:_location,decoration:const InputDecoration(labelText:'Where is help needed?')),
               TextField(controller:_details,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'What assistance is needed?')),
