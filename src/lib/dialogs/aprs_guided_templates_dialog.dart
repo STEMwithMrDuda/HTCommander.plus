@@ -52,15 +52,6 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();super.dispose();
   }
 
-  String get _title=>switch(_kind){
-    AprsGuidedTemplateKind.privateMessage=>'Private message',
-    AprsGuidedTemplateKind.positionReport=>'Position report',
-    AprsGuidedTemplateKind.statusUpdate=>'Status update',
-    AprsGuidedTemplateKind.weatherReport=>'Weather report',
-    AprsGuidedTemplateKind.assistanceRequest=>'Assistance request',
-    AprsGuidedTemplateKind.announcement=>'Announcement',
-  };
-
   bool get _isAction=>_kind==AprsGuidedTemplateKind.positionReport||_kind==AprsGuidedTemplateKind.weatherReport;
   bool get _valid=>switch(_kind){
     AprsGuidedTemplateKind.positionReport||AprsGuidedTemplateKind.weatherReport=>true,
@@ -101,6 +92,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             ],
             onChanged:(v){if(v!=null)setState((){
               _kind=v;
+              _includeLocation = v == AprsGuidedTemplateKind.statusUpdate;
               if(v==AprsGuidedTemplateKind.announcement&&_recipient.text.isEmpty)_recipient.text='BLN1';
             });},
           ),
