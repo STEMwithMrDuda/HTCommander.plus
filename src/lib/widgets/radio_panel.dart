@@ -2605,7 +2605,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                             constraints.maxWidth,
                             maxHeight,
                           ))
-                    : _buildIcomRadioFace(),
+                    : _buildIcomRadioFace(showPowerButton: false),
               ),
               if (!_isConnected)
                 Positioned(
@@ -2619,6 +2619,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   top: 4,
                   right: 4,
                   child: _buildCompactToggleButton(),
+                ),
+              if (_isConnected)
+                Positioned(
+                  top: 4,
+                  right: hasChannels ? 40 : 4,
+                  child: _buildPowerToggleButton(),
                 ),
             ],
           );
@@ -2648,7 +2654,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Radio front-panel presentation inspired by Icom transceivers. It uses the
   /// live radio data and existing controls; no product photograph is required.
-  Widget _buildIcomRadioFace() {
+  Widget _buildIcomRadioFace({bool showPowerButton = true}) {
     return Container(
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.all(12),
@@ -2659,7 +2665,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           Row(
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
-              if (_isConnected) _buildPowerToggleButton(),
+              if (_isConnected && showPowerButton) _buildPowerToggleButton(),
             ],
           ),
           const SizedBox(height: 6),
