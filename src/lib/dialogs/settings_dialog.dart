@@ -195,6 +195,7 @@ class _SettingsDialogState extends State<SettingsDialog>
   /// "Servers" tab is hidden. All tabs remain visible on desktop platforms.
   List<String> get _visibleTabs {
     const all = [
+      'Application',
       'License',
       'APRS',
       'Comms',
@@ -204,7 +205,6 @@ class _SettingsDialogState extends State<SettingsDialog>
       'Servers',
       'Map',
       'Limits',
-      'Application',
     ];
     if (kIsWeb) {
       return all
