@@ -184,3 +184,67 @@ Changes on this branch:
 Not included in this first pass: scheduled forecasts, a dedicated SSTV page, NOAA tuner changes, a second Messages screen, theme redesign, or unverified radio hardware work. The SSTV page and scheduled WXBOT requests are now confirmed requirements for the next focused implementation task.
 
 Verification status: GitHub Actions CI run #140 passed against implementation commit `cf14feb841129fec3e6270c6f35ac29e04496b1b` (Flutter analysis, localization parity, and the configured unit-test suite including the APRS explanation regression tests). Physical-radio validation is not claimed.
+
+## 12. Confirmed follow-up decisions — APRS messaging and Comms (2026-12-22)
+
+This section records the user's latest explicit decisions and supersedes any conflicting earlier wording in this document, including the earlier suggestion that a dedicated SSTV page should be added.
+
+### 12.1 Comms and SSTV: preserve Classic unchanged
+
+- Keep the existing Comms section and its current functionality as-is.
+- Preserve speech-to-text, audio recording, Morse decoding, image transfers, CSV/TXT export, and all other existing Comms functions.
+- Classic already automatically detects and receives SSTV while monitoring incoming audio. Received images appear in the existing Communication/Comms tab as they arrive.
+- Double-click a received SSTV image to view it larger. Right-click the image and choose **Details** to view its SSTV signal report.
+- Do not add a dedicated SSTV page, tab, or section. Do not rebuild or duplicate SSTV reception, decoding, image display, or reporting.
+- The earlier statement in section 10 that a dedicated SSTV page was a valid next improvement is superseded by this decision.
+
+### 12.2 APRS guided message composition
+
+Add a guided composition experience within the existing APRS messaging workflow. It must use Classic's existing message parsing, transport, sending mechanisms, and integrations wherever possible; it is not a replacement APRS messaging system.
+
+The agreed interaction is:
+
+1. **Choose a message type** based on what the operator is trying to do.
+2. **Use a smart form** that asks only for fields relevant and required for that type, using appropriate text fields, dropdowns, and toggles.
+3. **Offer optional information checkboxes** for suitable station/device data.
+4. **Show a plain-language preview** before sending so the operator can review the message and included information.
+5. **Explain received packets simply.** Keep the explanation concise and useful; do not overwhelm users with protocol lessons. Preserve access to the original packet and existing decoded/advanced details.
+
+The first group of message-type workflows to support is:
+
+- **Weather:** WXBOT forecast requests and relevant weather reports/observations.
+- **Email and Internet services:** email gateway messaging, existing Winlink integration, and other Internet/APRS-IS messaging or service requests where Classic and the relevant service actually support them.
+- **Station messaging:** direct messages, replies, group messages, check-ins/status, and signal-report requests where supported.
+- **Location and assistance:** send or request location, location with a description, ETA/travel updates, and assistance or priority messages where supported.
+
+These are guided workflows, not permission to invent non-standard packet formats. Before implementing each type, verify its actual supported APRS convention, existing Classic path, and any service-specific constraints. If a proposed workflow is not supported by the existing protocol/service, explain that limitation rather than silently generating an incompatible packet.
+
+### 12.3 Optional included station information and safeguards
+
+- Offer relevant opt-in checkboxes such as current location, battery voltage, battery percentage, altitude, speed/course, heading, temperature, weather data, station comment, or timestamp, as applicable to the selected message type.
+- Only show/use a reading when the connected radio or phone actually provides it. Identify the source accurately. Do not infer voltage from battery percentage or treat those values as interchangeable.
+- Location and other personal/device information must never be included silently; each must be explicitly opted into.
+- Retain the operator's checkbox choices as appropriate, while making the included information visible in the preview.
+- Use only options relevant to the selected message type. Avoid cluttering every form with every possible field.
+- Warn when optional content makes the message too long or otherwise unsuitable for the selected transport. Do not silently truncate important content.
+- Preserve an advanced path to inspect the actual outgoing packet.
+
+### 12.4 Recurring WXBOT requests
+
+- User-configurable automated/recurring WXBOT weather requests are an explicit requirement.
+- Provide configurable request intervals and a clear enabled/disabled state.
+- Reuse Classic's existing WXBOT request formatting, saved location/report/time settings, APRS message transport, and transmit safeguards.
+- Do not create a second APRS transmitter or duplicate WXBOT message logic.
+- Make the schedule visible and controllable from Home.
+- Do not transmit when the radio/APRS connection is unavailable or the existing send path cannot safely send. Report skipped or failed requests clearly and avoid building an uncontrolled backlog.
+- Manual WXBOT access and scheduled requests are distinct capabilities; the manual Home shortcut already present in the current implementation is not the scheduler.
+
+### 12.5 Implementation order and scope
+
+- Keep Comms/SSTV unchanged.
+- Inspect the existing APRS composer, Winlink integration, WXBOT workflow, optional station-data sources, and send pipeline before implementation.
+- Implement guided forms by extending/reusing the existing APRS workflow, not by creating a parallel messaging subsystem.
+- Keep packet explanations short and plain-language, with raw packet and advanced details retained.
+- Treat recurring WXBOT scheduling as a confirmed requirement, but implement it through the existing safe send pipeline.
+- Do not add unrelated screens, duplicate integrations, speculative packet types, or broad redesigns.
+
