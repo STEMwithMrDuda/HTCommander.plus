@@ -2861,8 +2861,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// live radio data and existing controls; no product photograph is required.
   Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
     return Container(
-      margin: const EdgeInsets.all(8),
+      // The disconnected front panel fills the available tab; connected mode
+      // retains its existing spacing above the channel/control panel.
+      margin: _isConnected ? const EdgeInsets.all(8) : EdgeInsets.zero,
       padding: const EdgeInsets.all(12),
+      decoration: _isConnected ? null : const BoxDecoration(color: _faceColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -3618,23 +3621,53 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   Widget _buildDisplayPanel() {
     if (!_isConnected) {
-      // Show connection state when not connected
+      // Keep the familiar dual-VFO layout visible even before a radio is
+      // connected, so the front panel doesn't look empty or hide its display.
+      Widget disconnectedVfo(String label, Color color) => Expanded(
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'NOT CONNECTED',
+                      style: TextStyle(
+                        color: Color(0xFFD3DDE4),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Center(
-          child: Text(
-            'RADIO NOT CONNECTED\nConnect a radio to use the controls',
-            style: const TextStyle(
-              color: Color(0xFFD3D3D3),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
+        child: Column(
+          children: [
+            disconnectedVfo('A', _activeVfoColor),
+            const Divider(color: Color(0xFF66737D), height: 1),
+            disconnectedVfo('B', _inactiveColor),
+          ],
         ),
       );
     }
