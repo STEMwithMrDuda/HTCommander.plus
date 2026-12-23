@@ -183,4 +183,4 @@ Changes on this branch:
 
 Not included: automatic forecasts, NOAA tuner changes, a second Messages/SSTV screen, theme redesign, or unverified radio hardware work.
 
-Verification status: GitHub Actions CI must run against the exact implementation commit before this change is considered verified. Physical-radio validation is not claimed.
+Verification status: GitHub Actions CI run #140 passed against implementation commit `cf14feb841129fec3e6270c6f35ac29e04496b1b` (Flutter analysis, localization parity, and the configured unit-test suite including the APRS explanation regression tests). Physical-radio validation is not claimed.
