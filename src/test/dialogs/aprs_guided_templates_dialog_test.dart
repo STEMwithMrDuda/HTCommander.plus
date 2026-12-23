@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Include my current position'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use draft'));
+    await tester.tap(find.text('Send status update'));
     await tester.pumpAndSettle();
 
     expect(result, isNotNull);
