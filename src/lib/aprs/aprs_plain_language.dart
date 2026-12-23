@@ -93,6 +93,13 @@ class AprsPlainLanguage {
       );
       final readable = packet.weather!.toReadableString();
       if (readable.isNotEmpty) explanation.add(readable);
+      if (packet.position.isValid()) {
+        final p = packet.position;
+        explanation.add(
+          'Station location: ${p.coordinateSet.latitude.value.toStringAsFixed(5)}, '
+          '${p.coordinateSet.longitude.value.toStringAsFixed(5)}.',
+        );
+      }
     } else if (packet.position.isValid()) {
       explanation.add(
         'This is a location report from $senderCallsign. '
@@ -112,10 +119,37 @@ class AprsPlainLanguage {
         explanation.add('Reported course: ${position.course} degrees.');
       }
       if (position.speed != 0) {
-        explanation.add('Reported speed: ${position.speed} (APRS speed units).');
+        final mph = (position.speed * 1.15078).round();
+        explanation.add('Reported speed: ${position.speed} knots (about $mph mph).');
       }
       if (position.altitude != 0) {
-        explanation.add('Reported altitude: ${position.altitude} (APRS altitude units).');
+        explanation.add('Reported altitude: ${position.altitude} feet.');
+      }
+      if (const [
+        PacketDataType.micE,
+        PacketDataType.micECurrent,
+        PacketDataType.micEOld,
+        PacketDataType.tmd700,
+      ].contains(packet.dataType)) {
+        explanation.add(
+          'The position is encoded using Mic-E, a compact APRS format that '
+          'combines location and status information in one packet.',
+        );
+      }
+      if (packet.dataType == PacketDataType.object ||
+          packet.dataType == PacketDataType.item) {
+        explanation.add('This report also identifies a named APRS map object or item.');
+      }
+      if (packet.telemetry != null && packet.telemetry!.hasData) {
+        final values = packet.telemetry!.analog
+            .asMap()
+            .entries
+            .map((entry) => 'Channel ${entry.key + 1}: ${entry.value}')
+            .join(', ');
+        explanation.add(
+          'This position packet also carries telemetry readings: $values. '
+          'Channel names and units depend on definitions published by the station.',
+        );
       }
     } else {
       switch (packet.dataType) {
@@ -186,16 +220,19 @@ class AprsPlainLanguage {
     if (ax25 != null && ax25.addresses.length > 2) {
       final path = ax25.addresses.skip(2).map((address) => address.toString()).join(' → ');
       explanation.add(
-        'Relay path listed in the packet: $path. These entries are commonly '
-        'digipeaters (stations that repeat packets to extend radio range). '
-        'A listed path does not by itself prove that every station repeated this packet.',
+        'Relay path listed in the packet: $path. Entries here may be '
+        'digipeaters (stations that repeat packets to extend radio range) or '
+        'gateway/path markers. A listed path does not by itself prove that '
+        'every station repeated this packet.',
       );
     }
 
     if (packet.fromAprsIs) {
       explanation.add(
         'This copy came from APRS-IS, the internet-connected APRS network. '
-        'It was received through the internet feed, not necessarily heard directly over your radio.',
+        'It arrived through the internet feed, not necessarily directly over '
+        'your radio. An iGate is a station that passes APRS packets between '
+        'radio and the internet.',
       );
     } else if (packet.hasInternetPath) {
       explanation.add(
@@ -209,7 +246,8 @@ class AprsPlainLanguage {
       explanation.add(
         'This packet was carried inside a third-party frame. The embedded '
         'packet identifies $originalSource as the original sender; the outer '
-        'radio frame identifies the station that forwarded it.',
+        'radio frame identifies the station that forwarded it (often an iGate '
+        'when radio and internet traffic are being bridged).',
       );
     }
 
