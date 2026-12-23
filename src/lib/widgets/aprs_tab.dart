@@ -1103,6 +1103,23 @@ class _AprsTabState extends State<AprsTab>
       longitude: e.longitude,
       icon: _iconFor(e),
       bubbleSymbol: _bubbleSymbolFor(e),
+      bubbleFooter: Align(
+        alignment: e.sender ? Alignment.centerRight : Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _showAprsDetails(e),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          icon: const Icon(Icons.lightbulb_outline, size: 13),
+          label: Text(
+            AppLocalizations.of(context).aprsDetails,
+            style: const TextStyle(fontSize: 11),
+          ),
+        ),
+      ),
       // Tint packets gated in from the APRS-IS internet service so they stand
       // apart from RF traffic; RF messages keep the default bubble colour.
       bubbleColorOverride: e.aprsPacket.fromAprsIs ? _internetColor : null,
@@ -1818,26 +1835,32 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
-  /// Shows the APRS packet details dialog for a double-tapped message.
+  /// Opens the APRS details dialog with a plain-language explanation and
+  /// the complete technical fields for [entry].
+  void _showAprsDetails(_AprsEntry entry) {
+    final tracked = _trackedPart(entry);
+    AprsDetailsDialog.show(
+      context,
+      items: _buildDetailItems(entry),
+      explanation: AprsPlainLanguage.explain(
+        packet: entry.aprsPacket,
+        sent: entry.sender,
+        senderCallsign: entry.senderCallsign,
+        delivery: tracked?.part.state,
+      ),
+      latitude: entry.latitude,
+      longitude: entry.longitude,
+      locationTitle: entry.senderCallsign,
+      symbolTable: entry.aprsPacket.symbolTable,
+      symbolCode: entry.aprsPacket.symbol,
+    );
+  }
+
+  /// Double-tapping a packet remains a shortcut to the same explanation.
   void _onMessageDoubleTap(ChatMessage message) {
     final tag = message.tag;
     if (tag is! _AprsEntry) return;
-    final tracked = _trackedPart(tag);
-    AprsDetailsDialog.show(
-      context,
-      items: _buildDetailItems(tag),
-      explanation: AprsPlainLanguage.explain(
-        packet: tag.aprsPacket,
-        sent: tag.sender,
-        senderCallsign: tag.senderCallsign,
-        delivery: tracked?.part.state,
-      ),
-      latitude: message.latitude,
-      longitude: message.longitude,
-      locationTitle: message.senderCallsign,
-      symbolTable: tag.aprsPacket.symbolTable,
-      symbolCode: tag.aprsPacket.symbol,
-    );
+    _showAprsDetails(tag);
   }
 
   /// Builds the name/value detail rows for an APRS entry, mirroring the C#
