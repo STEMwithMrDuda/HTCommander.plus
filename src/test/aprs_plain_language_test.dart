@@ -79,11 +79,11 @@ void main() {
   test('provides editable, non-transmitting message starters', () {
     expect(AprsQuickReply.standard, isNotEmpty);
     expect(
-      AprsMessageTemplate.standard.map((template) => template.title).toSet(),
-      hasLength(AprsMessageTemplate.standard.length),
+      AprsQuickReply.standard.map((template) => template.title).toSet(),
+      hasLength(AprsQuickReply.standard.length),
     );
     expect(
-      AprsMessageTemplate.standard.any(
+      AprsQuickReply.standard.any(
         (template) => template.message.trim().isNotEmpty,
       ),
       isTrue,
