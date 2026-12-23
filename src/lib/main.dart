@@ -891,6 +891,9 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
     final windowType = widget.argument['window'] as String? ?? '';
 
     switch (windowType) {
+      case 'home':
+        tabTitle = 'Home';
+        tabContent = const HomeTab();
       case 'comms':
         tabTitle = 'Communications';
         tabContent = const CommsTab();
