@@ -243,7 +243,7 @@ class AprsDetailsDialog extends StatelessWidget {
                 _buildSymbolHeader(scheme),
                 const SizedBox(height: 12),
               ],
-              if (explanation != null && explanation!.trim().isNotEmpty) ...[
+              if (explanation != null && explanation.trim().isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -259,7 +259,7 @@ class AprsDetailsDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       SelectableText(
-                        explanation!,
+                        explanation,
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.35,
