@@ -166,7 +166,7 @@ The source audit was performed against `main` at commit `9ef1fd7b57028192e0e3b27
 - Separate Messages tab: not added; the existing APRS conversation experience remains the messaging destination.
 - SSTV: Classic already has full SSTV transmit and receive capability inside Comms. Preserve that existing integration; the latest decision is not to add a dedicated SSTV page or section.
 - NOAA weather-radio dialog and new radio tuner workflow: not added; this was not established as a requested Plus change.
-- Automatic scheduled WXBOT RF forecasts: this was incorrectly excluded in the first implementation pass. The requirement is to support user-configurable recurring requests; implement this through the existing WXBOT/APRS send pipeline, with interval controls and clear enable/disable state.
+- Automatic scheduled WXBOT requests: this was incorrectly excluded in the first implementation pass. The requirement is to support user-configurable recurring requests; implement this through the existing WXBOT/APRS send pipeline, with interval controls and clear enable/disable state.
 - New visual theme/palette system: not added; no change is necessary to deliver the confirmed Home/APRS requirements.
 - Standalone replacement map, weather engine, APRS parser, or transmitter: not added.
 
