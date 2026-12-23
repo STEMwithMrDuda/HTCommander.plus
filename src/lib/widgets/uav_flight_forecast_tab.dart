@@ -29,7 +29,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   List<double> _altitudes(double lo,double hi){
     if(!_fixed)return List.generate(_count,(i)=>lo+(hi-lo)*i/(_count-1));
     final n=((hi-lo)/_spacing).floor()+1;if(n<2||n>20)return [];
-    final a=List.generate(n,(i)=>lo+i*_spacing);if(a.last<hi&&a.length<20)a.add(hi);return a;
+    final a=List.generate(n,(i)=>lo+i*_spacing);return a;
   }
   Future<void> _search() async {
     if(_place.text.trim().length<2){setState(()=>_error='Enter a place name to search.');return;}
