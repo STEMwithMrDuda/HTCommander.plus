@@ -15,27 +15,17 @@ An amateur-radio license is required to transmit where required by local regulat
 
 The [Plus Feature Inventory](docs/PLUS-FEATURE-INVENTORY.md) is the canonical, continuously maintained record of Plus product requirements, implementation status, validation caveats, and deferred or rejected ideas. It is more detailed and current than this overview.
 
-## Plus and Classic interfaces
+## Interface and feature direction
 
-Reach.beta keeps the original Classic interface as its foundation:
+Reach.beta uses the original HTCommander Classic interface. The existing layout, screens, controls, map, radio workflows, and navigation remain the foundation. Reach.beta adds features to that interface and adds tabs when needed; it does not switch to a separate Modern/Plus interface or introduce a new visual design.
 
-- **Plus** is the VERO-inspired interface. It opens on a customizable Home dashboard, with a separate Radio screen for A/B operation, direct tuning, and radio controls.
-- **Classic** is the original HTCommander interface and remains available for existing workflows and features that have not yet been integrated into Plus.
+The original System/Light/Dark appearance setting is retained because it is part of the existing Classic application. No additional Reach-specific theme system is intended.
 
-Plus reuses HTCommander's existing radio services, models, protocol handling, and feature implementations wherever possible. It is not a separate radio driver or a replacement backend. When a workflow is not yet available in Plus, use the corresponding Classic feature where supported; Plus should not pretend an unimplemented action succeeded.
+### Reach.beta feature additions
 
-### Current Plus implementation
+New capabilities are integrated into the existing screens and navigation wherever practical. The [feature inventory](docs/PLUS-FEATURE-INVENTORY.md) tracks the additions, implementation status, validation caveats, and deferred ideas.
 
-The current Plus work focuses on the VERO-inspired Home and Radio experience:
-
-- Home dashboard with APRS-related activity areas, map access, contacts, recent messages, and a weather-station snapshot populated from decoded weather packets. Forecast requests are a separate WXBOT action; sample values are not presented as live observations.
-- Stacked A/B radio display, persistent compact A/B frequency strip, channel selection, direct keypad tuning, and saved-channel loading.
-- APRS-on-B controls and frequency editing through the existing channel-write and acknowledgement/readback workflow.
-- RepeaterBook search by reusing HTCommander's existing RepeaterBook client and dialog.
-- Customizable Plus pages and widgets, with local layout persistence and reset/restore controls.
-- Existing Classic handoffs for workflows that have not been fully brought into Plus.
-
-**Implementation status is not the same as hardware verification.** Some Plus radio paths are implemented and covered by automated source-level tests but still require testing with the actual radio and firmware. In particular, general-purpose VFO B free-tuning uses an inferred paired hidden slot (253) and is not yet physically validated. APRS-on-B dual-watch and voice/packet arbitration also require target-radio validation. See the feature inventory for precise status and limitations.
+**Implementation status is not the same as hardware verification.** Some Reach.beta radio paths are implemented and covered by automated source-level tests but still require testing with the actual radio and firmware. In particular, general-purpose VFO B free-tuning uses an inferred paired hidden slot (253) and is not yet physically validated. APRS-on-B dual-watch and voice/packet arbitration also require target-radio validation. See the feature inventory for precise status and limitations.
 
 ### Platform scope
 
