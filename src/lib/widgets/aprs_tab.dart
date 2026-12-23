@@ -3003,9 +3003,7 @@ class _AprsTabState extends State<AprsTab>
   }
 
   Widget? _buildHistoryHeader() {
-    final showFilter = _viewAllMessages;
-    if (!showFilter &&
-        !_historyLoading &&
+    if (!_historyLoading &&
         _historyError == null &&
         !_hasOlderMessages) {
       return null;
@@ -3013,7 +3011,6 @@ class _AprsTabState extends State<AprsTab>
     final l10n = AppLocalizations.of(context);
     return Column(
       children: [
-        if (showFilter) _buildAprsMessageFilter(),
         if (_historyError != null)
           Padding(
             padding: const EdgeInsets.all(8),
@@ -3028,7 +3025,7 @@ class _AprsTabState extends State<AprsTab>
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           )
-        else if (_hasOlderMessages || _historyError != null)
+        else
           TextButton(
             onPressed: _loadOlderHistory,
             child: Text(
@@ -3390,6 +3387,7 @@ class _AprsTabState extends State<AprsTab>
     return Column(
       children: [
         if (_selectedContactRouteMissing) _buildMissingRouteBanner(),
+        if (_viewAllMessages) _buildAprsMessageFilter(),
         Expanded(
           child: DragTarget<radio.RadioChannelInfo>(
             onWillAcceptWithDetails: (_) => !_inBulletinView,
