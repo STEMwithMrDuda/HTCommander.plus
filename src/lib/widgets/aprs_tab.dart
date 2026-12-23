@@ -1713,7 +1713,7 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
-  Future<void> _applyMessageTemplate(AprsMessageTemplate template) async {
+  Future<void> _applyMessageTemplate(AprsQuickReply template) async {
     if (_messageController.text.trim().isNotEmpty) {
       final replaceDraft = await showDialog<bool>(
         context: context,
@@ -4562,15 +4562,15 @@ class _AprsTabState extends State<AprsTab>
           SizedBox(
             width: 34,
             height: 34,
-            child: PopupMenuButton<AprsMessageTemplate>(
+            child: PopupMenuButton<AprsQuickReply>(
               tooltip: 'Quick replies',
               padding: EdgeInsets.zero,
               iconSize: 18,
               icon: const Icon(Icons.text_snippet_outlined),
               onSelected: _applyMessageTemplate,
               itemBuilder: (context) => [
-                for (final template in AprsMessageTemplate.standard)
-                  PopupMenuItem<AprsMessageTemplate>(
+                for (final template in AprsQuickReply.standard)
+                  PopupMenuItem<AprsQuickReply>(
                     value: template,
                     child: Text(template.title),
                   ),
