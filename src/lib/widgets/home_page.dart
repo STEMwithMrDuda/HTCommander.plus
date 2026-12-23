@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../aprs/aprs_events.dart';
@@ -45,7 +43,6 @@ class _HomePageState extends State<HomePage> {
 
   final DataBrokerClient _broker = DataBrokerClient();
   final Map<String, _WeatherReport> _weatherByStation = {};
-  Timer? _weatherTimer;
   int _autoIntervalMinutes = 0;
   int? _lastAutoRequestMs;
   bool _requestingWeather = false;
@@ -72,7 +69,6 @@ class _HomePageState extends State<HomePage> {
 
     // Restore the latest received weather packets from the existing APRS history.
     _broker.dispatch(deviceId: 1, name: 'RequestAprsPackets', data: null, store: false);
-    _weatherTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkWeatherSchedule());
     if (_autoIntervalMinutes > 0 && _lastAutoRequestMs == null) {
       _saveLastAutoRequest(DateTime.now());
     }
@@ -80,7 +76,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _weatherTimer?.cancel();
     _broker.dispose();
     super.dispose();
   }
@@ -92,7 +87,7 @@ class _HomePageState extends State<HomePage> {
   void _onAprsPacketList(int deviceId, String name, Object? data) {
     if (data is! List) return;
     for (final item in data) {
-      if (item is AprsPacket) _rememberWeather(item, historical: true);
+      if (item is AprsPacket) _rememberWeather(item);
     }
     if (mounted) setState(() {});
   }
@@ -103,7 +98,7 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() {});
   }
 
-  void _rememberWeather(AprsPacket packet, {bool historical = false}) {
+  void _rememberWeather(AprsPacket packet) {
     if (packet.packet?.incoming != true) return;
     final weather = packet.weather;
     if (weather == null || !weather.hasData || packet.sourceCallsignWithId.isEmpty) return;
@@ -134,56 +129,6 @@ class _HomePageState extends State<HomePage> {
       // immediately because an older manual request happened long ago.
       _saveLastAutoRequest(DateTime.now());
     }
-  }
-
-  void _checkWeatherSchedule() {
-    if (!mounted || _autoIntervalMinutes <= 0 || _requestingWeather) return;
-    final location = _broker.getValue<String>(0, 'WxBotLocation', '')?.trim() ?? '';
-    if (location.isEmpty) return;
-    final last = _lastAutoRequestMs;
-    if (last == null) {
-      _saveLastAutoRequest(DateTime.now());
-      return;
-    }
-    final due = DateTime.fromMillisecondsSinceEpoch(last)
-        .add(Duration(minutes: _autoIntervalMinutes));
-    if (DateTime.now().isBefore(due)) return;
-    _sendAutomaticWeatherRequest(location);
-  }
-
-  Future<void> _sendAutomaticWeatherRequest(String location) async {
-    final radioId = _availableAprsRadio();
-    // Never fall back to APRS-IS. Leave the request due so it can be retried
-    // when an RF-capable radio becomes available.
-    if (radioId == null || (_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) return;
-
-    final timeOptions = [
-      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
-      'monday night', 'tuesday', 'tuesday night', 'wednesday',
-      'wednesday night', 'thursday', 'thursday night', 'friday',
-      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
-    ];
-    final reportOptions = ['brief', 'full', 'current', 'metar', 'cwop'];
-    final timeIndex = (_broker.getValue<int>(0, 'WxBotTime', 0) ?? 0)
-        .clamp(0, timeOptions.length - 1).toInt();
-    final reportIndex = (_broker.getValue<int>(0, 'WxBotReport', 0) ?? 0)
-        .clamp(0, reportOptions.length - 1).toInt();
-    final message = '$location ${timeOptions[timeIndex]} ${reportOptions[reportIndex]}';
-
-    _requestingWeather = true;
-    _saveLastAutoRequest(DateTime.now());
-    _broker.dispatch(
-      deviceId: 1,
-      name: 'SendAprsMessage',
-      data: AprsSendMessageData(
-        destination: 'WXBOT',
-        message: message,
-        radioDeviceId: radioId,
-        policy: AprsLinkPolicy.rfOnly,
-      ),
-      store: false,
-    );
-    _requestingWeather = false;
   }
 
   int? _availableAprsRadio() {
