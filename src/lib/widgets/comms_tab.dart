@@ -875,7 +875,10 @@ class _CommsTabState extends State<CommsTab>
       while (mounted && !_audioFileTransmitStopRequested &&
           (options.loop || sentCount < options.repeatCount)) {
         if (deviceId != _currentRadioDeviceId ||
-            !_isCurrentRadioConnected || _isRadioLocked) {
+            !_isCurrentRadioConnected ||
+            !_audioEnabled ||
+            _isRadioLocked ||
+            _isTransmitting) {
           messenger?.showSnackBar(const SnackBar(
             content: Text('Audio repeat stopped because the radio is no longer ready.'),
           ));
