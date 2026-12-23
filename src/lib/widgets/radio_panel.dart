@@ -2863,7 +2863,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return Container(
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.all(12),
-      decoration: _icomFaceDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
