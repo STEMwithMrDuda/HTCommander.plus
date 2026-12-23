@@ -941,17 +941,24 @@ class _AprsTabState extends State<AprsTab>
   /// available on a connected radio or APRS-IS can carry the message, and both
   /// the destination and message fields are non-empty. In APRSSat mode transmit
   /// is allowed even without an APRS channel (the radio's APRS-satellite lock).
-  bool get _canSend =>
-      _pendingCompose == null &&
-      _allowTransmit &&
-      (_effectiveMessageLinkPolicy == AprsLinkPolicy.internetOnly
+  bool get _canSend {
+    final noRadioQueueAllowed =
+        _effectiveMessageLinkPolicy != AprsLinkPolicy.rfOnly &&
+        _radioForMessage(policy: _effectiveMessageLinkPolicy) == null &&
+        _callsign.trim().isNotEmpty;
+    final routeAvailable = _effectiveMessageLinkPolicy == AprsLinkPolicy.internetOnly
         ? _callsign.trim().isNotEmpty
         : ((_hasAprsChannel || _isAprsSatActive ||
-            (_effectiveMessageLinkPolicy == AprsLinkPolicy.automatic && _aprsIsTransmitAvailable)) &&
-          (!_isRadioLockedForOtherUsage || _isAprsSatActive))) &&
-      ((_selectedContact != null) ||
-          _destinationController.text.trim().isNotEmpty) &&
-      _messageController.text.trim().isNotEmpty;
+                (_effectiveMessageLinkPolicy == AprsLinkPolicy.automatic &&
+                    _aprsIsTransmitAvailable)) &&
+            (!_isRadioLockedForOtherUsage || _isAprsSatActive));
+    return _pendingCompose == null &&
+        _allowTransmit &&
+        (routeAvailable || noRadioQueueAllowed) &&
+        ((_selectedContact != null) ||
+            _destinationController.text.trim().isNotEmpty) &&
+        _messageController.text.trim().isNotEmpty;
+  }
 
   /// Rebuilds when the destination/message fields change so the send button
   /// enabled state stays in sync.
