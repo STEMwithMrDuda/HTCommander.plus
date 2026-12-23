@@ -102,7 +102,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
       : widget.manualLongitude;
   bool get _hasLocation => _latitude != null && _longitude != null;
   bool get _hasAltitude =>
-      widget.gps?.isFixed == true && widget.gps!.altitude != 0;
+      widget.gps?.isFixed == true && widget.gps!.fixQuality > 0;
   bool get _hasSpeed =>
       widget.gps?.isFixed == true && widget.gps!.speed >= 0;
   bool get _hasHeading =>
