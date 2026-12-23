@@ -51,8 +51,9 @@ enum _LocationSource { gps, manual, phone }
 class SettingsDialog extends StatefulWidget {
   final int initialTab;
   final String? initialTabName;
+  final VoidCallback? onCustomizeTabs;
 
-  const SettingsDialog({super.key, this.initialTab = 0, this.initialTabName});
+  const SettingsDialog({super.key, this.initialTab = 0, this.initialTabName, this.onCustomizeTabs});
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -76,6 +77,8 @@ class _SettingsDialogState extends State<SettingsDialog>
   bool _showStatusBar = false;
   bool _showChannelFrequency = false;
   bool _showAllChannels = false;
+  bool _tabsVisible = true;
+  bool _radioVisible = true;
 
   // Operator's own avatar for the License tab. Mirrors [_settings] and is
   // written back on save. A custom [_avatarImage] takes precedence over a
@@ -306,6 +309,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           ((kIsWeb || !(Platform.isAndroid || Platform.isIOS)) ? 1 : 0)) == 1;
     _showChannelFrequency = (_broker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
     _showAllChannels = (_broker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
+    _tabsVisible = (_broker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
+    _radioVisible = (_broker.getValue<int>(0, 'ShowRadio', 1) ?? 1) == 1;
     _avatarIcon = _settings.avatarIcon;
     _avatarImage = _settings.avatarImage;
 
@@ -1418,6 +1423,29 @@ class _SettingsDialogState extends State<SettingsDialog>
               children: [
                 Text('Navigation & taskbar', style: _sectionTitleStyle()),
                 const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show compact tab bar'),
+                  value: _tabsVisible,
+                  onChanged: (value) {
+                    setState(() => _tabsVisible = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowTabs', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show radio panel (desktop)'),
+                  value: _radioVisible,
+                  onChanged: (value) {
+                    setState(() => _radioVisible = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowRadio', data: value ? 1 : 0);
+                  },
+                ),
+                TextButton.icon(
+                  onPressed: widget.onCustomizeTabs,
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Customize tabs'),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Show tab names'),
