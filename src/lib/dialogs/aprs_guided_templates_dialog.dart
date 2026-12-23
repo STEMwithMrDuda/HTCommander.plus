@@ -139,7 +139,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsLinkPolicy.internetOnly,child:Text('Internet / APRS-IS only')),
               DropdownMenuItem(value:AprsLinkPolicy.both,child:Text('Radio + Internet')),
             ],
-            onChanged: (v) {
+            onChanged: (v) { if (v != null) setState(() => _policy = v); },
           ),
           const SizedBox(height:12),
           if(_kind==AprsGuidedTemplateKind.positionReport)

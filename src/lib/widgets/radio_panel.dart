@@ -768,7 +768,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       (json) => RadioSettings.fromJson(json),
     );
     _radioVolume = (_broker.getValue<int>(widget.deviceId, 'Volume', 0) ?? 0).clamp(0, 15);
-    _squelchLevel = (_currentSettings?.squelchLevel ?? 0).clamp(0, 9);
+    _squelchLevel = (_currentSettings?.squelchLevel ?? 0).clamp(0, 15);
     _fmRadioStatus = _broker.getJsonValue<RadioFmRadioStatus>(
       widget.deviceId,
       'FmRadioStatus',
@@ -987,7 +987,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         case 'Settings':
           if (data is Map<String, dynamic>) {
             _currentSettings = RadioSettings.fromJson(data);
-            _squelchLevel = (_currentSettings?.squelchLevel ?? _squelchLevel).clamp(0, 9);
+            _squelchLevel = (_currentSettings?.squelchLevel ?? _squelchLevel).clamp(0, 15);
           }
           break;
         case 'Volume':
@@ -1532,7 +1532,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   void _setRadioSquelch(int level) {
-    final value = level.clamp(0, 9);
+    final value = level.clamp(0, 15);
     if (mounted) setState(() => _squelchLevel = value);
     _broker.dispatch(
       deviceId: widget.deviceId,
@@ -2921,8 +2921,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'Volume', data: level);
         }),
         const SizedBox(width: 10),
-        levelControl('SQL', _squelchLevel, 9, (v) => setState(() => _squelchLevel = v.round()), (v) {
-          final level = v.round().clamp(0, 9);
+        levelControl('SQL', _squelchLevel, 15, (v) => setState(() => _squelchLevel = v.round()), (v) {
+          final level = v.round().clamp(0, 15);
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level, store: false);
         }),
       ]),
