@@ -134,6 +134,7 @@ import 'widgets/contacts_tab.dart';
 import 'widgets/bbs_tab.dart';
 import 'widgets/torrent_tab.dart';
 import 'widgets/packets_tab.dart';
+import 'widgets/home_page.dart';
 import 'dialogs/update_dialog.dart';
 import 'widgets/debug_tab.dart';
 
@@ -1296,6 +1297,7 @@ class _MainFormState extends State<MainForm>
   }
 
   static const List<_TabInfo> _defaultTabs = [
+    _TabInfo('Home', null, Icons.home_outlined),
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
@@ -4783,14 +4785,23 @@ class _MainFormState extends State<MainForm>
         return l10n.tabDebug;
       case 'Radio':
         return l10n.tabRadio;
+      case 'Home':
+        return 'Home';
       default:
         return label;
     }
   }
 
+  void _navigateToTab(String label) {
+    final index = _currentTabs.indexWhere((item) => item.label == label);
+    if (index >= 0) _tabController.animateTo(index);
+  }
+
   Widget _buildTabContent(_TabInfo tab) {
     // Return the appropriate widget based on tab label
     switch (tab.label) {
+      case 'Home':
+        return HomePage(onNavigate: _navigateToTab);
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
