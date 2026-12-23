@@ -282,6 +282,10 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 .vfo-detail-chip:disabled{opacity:.72;cursor:default}
 .freq-head b[onclick]{cursor:pointer}
 
+
+.freq-card.memory-channel .freq-head b{font-size:16px;letter-spacing:0;font-weight:750}
+.freq-card.memory-channel .vfo-freq{font-size:clamp(22px,4vw,28px);letter-spacing:-.55px;line-height:1.15}
+
 </style>
 </head>
 <body>
@@ -547,7 +551,8 @@ function renderVfoDetails(v){
  if(!host)return;
  host.replaceChildren();
  const name=String(channel?.name||'').trim();
- if(title&&!(v==='B'&&aprsOnB))title.textContent=name||('VFO '+v);
+ if(title)title.textContent=name||('VFO '+v);
+ const card=$('freqCard'+v);if(card)card.classList.toggle('memory-channel',activeChannelIsMemory[v]);
  if(!channel)return;
  const addChip=label=>{
   const button=document.createElement('button');button.type='button';button.className='vfo-detail-chip';button.textContent=label;
