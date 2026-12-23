@@ -4402,17 +4402,23 @@ class _AprsTabState extends State<AprsTab>
               ),
             ),
           ),
-          PopupMenuButton<AprsMessageTemplate>(
-            tooltip: 'Message templates',
-            icon: const Icon(Icons.text_snippet_outlined),
-            onSelected: _applyMessageTemplate,
-            itemBuilder: (context) => [
-              for (final template in AprsMessageTemplate.standard)
-                PopupMenuItem<AprsMessageTemplate>(
-                  value: template,
-                  child: Text(template.title),
-                ),
-            ],
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: PopupMenuButton<AprsMessageTemplate>(
+              tooltip: 'Message templates',
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              icon: const Icon(Icons.text_snippet_outlined),
+              onSelected: _applyMessageTemplate,
+              itemBuilder: (context) => [
+                for (final template in AprsMessageTemplate.standard)
+                  PopupMenuItem<AprsMessageTemplate>(
+                    value: template,
+                    child: Text(template.title),
+                  ),
+              ],
+            ),
           ),
           IconButton(
             key: _emojiButtonKey,
