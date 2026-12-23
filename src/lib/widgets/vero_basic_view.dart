@@ -1516,18 +1516,7 @@ class _VeroBasicViewState extends State<VeroBasicView> {
   }
 
   Future<void> _showPlusTabCustomization(Map<String, Object?> data) async {
-    const defaults = <String>[
-      'home', 'radio', 'channels', 'aprs', 'messages', 'settings',
-    ];
-    const labels = <String, String>{
-      'home': 'Home',
-      'radio': 'Radio',
-      'channels': 'Channels',
-      'aprs': 'APRS',
-      'messages': 'Messages',
-      'settings': 'Settings',
-    };
-    const icons = <String, IconData>{
+    const knownIcons = <String, IconData>{
       'home': Icons.home_outlined,
       'radio': Icons.radio,
       'channels': Icons.view_list_outlined,
@@ -1537,30 +1526,40 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     };
     final rawTabs = data['tabs'];
     if (rawTabs is! List) return;
-    final ids = <String>[];
+    final tabs = <String, ({String label, Widget icon})>{};
     for (final item in rawTabs) {
       if (item is! Map) continue;
-      final id = item['id']?.toString();
-      if (id != null && labels.containsKey(id) && !ids.contains(id)) {
-        ids.add(id);
+      final id = item['id']?.toString() ?? '';
+      final label = item['name']?.toString().trim() ?? '';
+      if (!RegExp(r'^[a-z0-9-]{1,40}$').hasMatch(id) ||
+          label.isEmpty ||
+          tabs.containsKey(id)) {
+        continue;
       }
+      tabs[id] = (
+        label: label,
+        icon: Icon(knownIcons[id] ?? Icons.circle_outlined, size: 20),
+      );
     }
-    for (final id in defaults) {
-      if (!ids.contains(id)) ids.add(id);
+    if (tabs.isEmpty) return;
+    final rawDefaults = data['defaultOrder'];
+    final defaultOrder = rawDefaults is List
+        ? rawDefaults.map((value) => value.toString())
+            .where(tabs.containsKey).toList()
+        : <String>[];
+    for (final id in tabs.keys) {
+      if (!defaultOrder.contains(id)) defaultOrder.add(id);
     }
-    final tabs = <String, ({String label, Widget icon})>{
-      for (final id in ids)
-        id: (label: labels[id]!, icon: Icon(icons[id], size: 20)),
-    };
     final rawHidden = data['hidden'];
     final hidden = rawHidden is List
-        ? rawHidden.map((value) => value.toString()).where(tabs.containsKey).toSet()
+        ? rawHidden.map((value) => value.toString())
+            .where(tabs.containsKey).toSet()
         : <String>{};
     final result = await showDialog<({List<String> order, Set<String> hidden})>(
       context: context,
       builder: (context) => CustomizeTabsDialog(
         tabs: tabs,
-        defaultOrder: defaults,
+        defaultOrder: defaultOrder,
         hidden: hidden,
         available: tabs.keys.toSet(),
       ),
