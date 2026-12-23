@@ -44,7 +44,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     finally{if(mounted)setState(()=>_searching=false);}
   }
   Future<void> _current() async {
-    setState(()=>_loading=true);
+    setState(()=>{_loading=true;_error=null;});
     try{
       if(!await Geolocator.isLocationServiceEnabled())throw Exception('Location services are turned off.');
       var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
@@ -102,6 +102,37 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     return _Sample(target,spd,spd<1e-8?null:(math.atan2(-u,-v)*180/math.pi+360)%360);
   }
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
+  String _outlook(_Forecast f,double limit){
+    final speeds=<double?>[];
+    for(final row in f.readings){
+      if(row.any((r)=>r.speed==null)){speeds.add(null);}
+      else{speeds.add(row.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b));}
+    }
+    final windows=<List<DateTime>>[];
+    for(var i=0;i<speeds.length-1;i++){
+      final a=speeds[i],b=speeds[i+1],t0=f.times[i],t1=f.times[i+1];
+      final gap=t1.difference(t0).inMinutes;
+      if(a==null||b==null||gap<=0||gap>210)continue;
+      final as=a<limit,bs=b<limit;
+      if(!as&&!bs)continue;
+      final cross=as&&bs?t1:t0.add(Duration(milliseconds:(t1.difference(t0).inMilliseconds*((limit-a)/(b-a))).round()));
+      final start=as?t0:cross,end=bs?t1:cross;
+      if(!end.isAfter(start))continue;
+      if(windows.isNotEmpty&&windows.last[1]==start){windows.last[1]=end;}
+      else{windows.add([start,end]);}
+    }
+    if(windows.isEmpty)return 'No continuous below-limit period with complete altitude coverage was found.';
+    final now=DateTime.now().toUtc();
+    final current=windows.where((w)=>!w[0].isAfter(now)&&w[1].isAfter(now)).firstOrNull;
+    final next=windows.where((w)=>w[0].isAfter(now)).firstOrNull;
+    final longest=windows.reduce((a,b)=>a[1].difference(a[0])>=b[1].difference(b[0])?a:b);
+    String span(List<DateTime> w)=>w[0].toLocal().toString()+' – '+w[1].toLocal().toString();
+    final lines=<String>[];
+    if(current!=null)lines.add('Currently below your limit until '+current[1].toLocal().toString()+'.');
+    else if(next!=null)lines.add('Next below-limit period: '+span(next)+'.');
+    lines.add('Longest period below your limit across the full altitude band: '+(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)+' hours · '+span(longest)+'.');
+    return lines.join('\n');
+  }
   @override Widget build(BuildContext context){
     super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,(a,b)=>math.max(a,b).toDouble());
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -126,6 +157,8 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           Text('${f.times[idx].toLocal()} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
           Text('Forecast time: §{f.times[idx].toLocal()}'),Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
           SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
+          Text(_outlook(f,limit),style:theme.textTheme.bodyMedium),
+          const SizedBox(height:8),
           ...rows.map((r)=>ListTile(dense:true,leading:SizedBox(width:75,child:Text('${r.altitude.round()} ft')),title:Text(r.speed==null?'Unavailable · not bracketed':'${r.speed!.toStringAsFixed(1)} mph'),subtitle:r.speed==null?null:Text(_dir(r.direction)),trailing:r.speed==null?const Icon(Icons.remove_circle_outline):Icon(r.speed!>=limit?Icons.warning_amber:Icons.check_circle_outline,color:r.speed!>=limit?theme.colorScheme.error:theme.colorScheme.primary))),
           const Divider(),Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),Text('Terrain elevation: ${f.elevation.round()} m'),Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
         ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Text('Choose a location and load a forecast.'),
