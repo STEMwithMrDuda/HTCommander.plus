@@ -87,9 +87,13 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
   }
 
   details.add(
-    packet.fromAprsIs
-        ? 'Received through APRS-IS (Internet).'
-        : 'Received over radio (RF).',
+    outgoing
+        ? (packet.fromAprsIs
+            ? 'Sent through APRS-IS (Internet).'
+            : 'Sent over radio (RF).')
+        : (packet.fromAprsIs
+            ? 'Received through APRS-IS (Internet).'
+            : 'Received over radio (RF).'),
   );
 
   if (packet.hasInternetPath) {
