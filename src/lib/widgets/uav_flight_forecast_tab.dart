@@ -118,40 +118,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   }
   String _formatTime(DateTime utc,int offset)=>utc.add(Duration(seconds:offset)).toUtc().toString().replaceFirst('Z','');
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
-  String _outlook(_Forecast f,double limit){
-    final speeds=<double?>[];
-    for(final row in f.readings){
-      if(row.any((r)=>r.speed==null)){speeds.add(null);}
-      else{speeds.add(row.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b));}
-    }
-    final windows=<List<DateTime>>[];
-    for(var i=0;i<speeds.length-1;i++){
-      final a=speeds[i],b=speeds[i+1],t0=f.times[i],t1=f.times[i+1];
-      final gap=t1.difference(t0).inMinutes;
-      if(a==null||b==null||gap<=0||gap>210){continue;}
-      final aSafe=a<limit,bSafe=b<limit;
-      if(!aSafe&&!bSafe){continue;}
-      final cross=aSafe&&bSafe?t1:t0.add(Duration(milliseconds:(t1.difference(t0).inMilliseconds*((limit-a)/(b-a))).round()));
-      final start=aSafe?t0:cross,end=bSafe?t1:cross;
-      if(!end.isAfter(start)){continue;}
-      if(windows.isNotEmpty&&windows.last[1]==start){windows.last[1]=end;}
-      else{windows.add([start,end]);}
-    }
-    if(windows.isEmpty){return 'No continuous below-limit period with complete altitude coverage was found.';}
-    final now=DateTime.now().toUtc();
-    final current=windows.where((w)=>!w[0].isAfter(now)&&w[1].isAfter(now)).firstOrNull;
-    final next=windows.where((w)=>w[0].isAfter(now)).firstOrNull;
-    final longest=windows.reduce((a,b)=>a[1].difference(a[0])>=b[1].difference(b[0])?a:b);
-    String span(List<DateTime> w)=>'${_formatTime(w[0],f.utcOffsetSeconds)} – ${_formatTime(w[1],f.utcOffsetSeconds)}';
-    final lines=<String>[];
-    if(current!=null){
-      lines.add('Currently below your limit until ${_formatTime(current[1],f.utcOffsetSeconds)}.');
-    }else if(next!=null){
-      lines.add('Next below-limit period: ${span(next)}.');
-    }
-    lines.add('Longest period below your limit across the full altitude band: ${(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)} hours · ${span(longest)}.');
-    return lines.join('\n');
-  }
   String _hourLabel(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
     final h=d.hour;
