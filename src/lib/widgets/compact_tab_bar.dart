@@ -13,7 +13,6 @@ class CompactTabBar extends StatefulWidget {
     required this.showNames,
     required this.onContextMenu,
     required this.keyboardVisible,
-    required this.sizeScale,
     required this.onSettings,
   });
 
@@ -26,7 +25,6 @@ class CompactTabBar extends StatefulWidget {
   final bool showNames;
   final void Function(int index, Offset position) onContextMenu;
   final bool keyboardVisible;
-  final double sizeScale;
   final VoidCallback onSettings;
 
   @override
@@ -37,7 +35,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
   final ScrollController _scrollController = ScrollController();
   late List<GlobalKey> _itemKeys;
 
-  double get _itemWidth => (widget.showNames ? 72.0 : 56.0) * widget.sizeScale;
+  double get _itemWidth => (widget.showNames ? 72.0 : 56.0);
 
   @override
   void initState() {
@@ -108,7 +106,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
           child: SizedBox(
-            height: (widget.showNames ? 64.0 : 48.0) * widget.sizeScale,
+            height: (widget.showNames ? 64.0 : 48.0),
             child: Row(
               children: [
                 Expanded(
@@ -144,16 +142,16 @@ class _CompactTabBarState extends State<CompactTabBar> {
                             color: selected ? scheme.secondaryContainer : null,
                             child: Padding(
                               padding: EdgeInsets.symmetric(
-                                vertical: 4 * widget.sizeScale,
-                                horizontal: 3 * widget.sizeScale,
+                                vertical: 4,
+                                horizontal: 3,
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   SizedBox(
-                                    width: 32 * widget.sizeScale,
-                                    height: 32 * widget.sizeScale,
+                                    width: 32,
+                                    height: 32,
                                     child: FittedBox(
                                       fit: BoxFit.contain,
                                       child: selected
@@ -163,14 +161,14 @@ class _CompactTabBarState extends State<CompactTabBar> {
                                     ),
                                   ),
                                   if (widget.showNames) ...[
-                                    SizedBox(height: 2 * widget.sizeScale),
+                                    SizedBox(height: 2),
                                     Text(
                                       destination.label,
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 10 * widget.sizeScale,
+                                        fontSize: 10,
                                         color: selected
                                             ? scheme.primary
                                             : scheme.onSurfaceVariant,
