@@ -1760,15 +1760,6 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         );
         return;
       }
-      if (action == 'sendSstvImage') {
-        _openClassicTab(
-          'Comms',
-          requestDeviceId: 0,
-          requestName: 'RequestSstvSendFromPlus',
-          requestData: true,
-        );
-        return;
-      }
       if (action == 'messageContact') {
         final callsign = (data['callsign'] as String?)?.trim() ?? '';
         final draft = (data['draft'] as String?)?.trim();
