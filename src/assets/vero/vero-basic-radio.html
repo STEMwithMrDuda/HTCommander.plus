@@ -1277,7 +1277,18 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
  const baseGo=window.go;
  window.go=function(id){if(pages.has(id)){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page(id)?.classList.add('active');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'});return}baseGo(id)};
  widgets.forEach(w=>{w.node=document.querySelector(w.selector);w.current=w.page;w.enabled=true;if(w.node){w.originalParent=w.node.parentElement;w.originalNext=w.node.nextElementSibling;w.node.dataset.plusWidget=w.id}});
- function save(){try{localStorage.setItem(KEY,JSON.stringify({pages:[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)),widgets:widgets.filter(w=>w.node).map(w=>({id:w.id,page:w.current,enabled:w.enabled,order:Array.from(w.node.parentElement?.children||[]).filter(n=>n.dataset.plusWidget).indexOf(w.node)}))}))}catch(_){toast('Unable to save this layout on the device.')}}
+ function applyTabs(){
+  const order=tabPrefs.map(p=>p.id);
+  ['#topnav','.bottomnav .inner'].forEach(sel=>{
+   const nav=document.querySelector(sel);if(!nav)return;
+   const nodes=[...nav.querySelectorAll('button[data-page]')];
+   const managed=nodes.filter(b=>navTabs.some(t=>t.id===b.dataset.page));
+   const sorted=managed.slice().sort((a,b)=>order.indexOf(a.dataset.page)-order.indexOf(b.dataset.page));
+   managed.forEach((slot,i)=>{const replacement=sorted[i];if(replacement&&replacement!==slot)slot.replaceWith(replacement)});
+   navTabs.forEach(t=>{const pref=tabPrefs.find(p=>p.id===t.id)||{enabled:true};nav.querySelectorAll('[data-page="'+t.id+'"]').forEach(b=>b.hidden=!pref.enabled)});
+  });
+ }
+ function save(){try{localStorage.setItem(KEY,JSON.stringify({pages:[...pages.values()].filter(p=>!defaults.some(d=>d.id===p.id)),tabs:tabPrefs,widgets:widgets.filter(w=>w.node).map(w=>({id:w.id,page:w.current,enabled:w.enabled,order:Array.from(w.node.parentElement?.children||[]).filter(n=>n.dataset.plusWidget).indexOf(w.node)}))}))}catch(_){toast('Unable to save this layout on the device.')}}
  function restore(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return}if(!d)return;
   (d.pages||[]).forEach(p=>{if(!p||!/^custom-\d+$/.test(p.id)||typeof p.name!=='string')return;const q={id:p.id,name:p.name.slice(0,28)};pages.set(q.id,q);addPage(q);nextPage=Math.max(nextPage,Number(q.id.slice(7))+1)});
   const savedWidgets=(d.widgets||[]).slice().sort((a,b)=>String(a.page).localeCompare(String(b.page))||(Number(a.order)||0)-(Number(b.order)||0));savedWidgets.forEach(s=>{const w=widgets.find(x=>x.id===s.id);if(!w?.node)return;const target=pages.has(s.page)?s.page:w.page;w.current=target;w.enabled=s.enabled!==false;host(target)?.append(w.node);w.node.hidden=!w.enabled});
