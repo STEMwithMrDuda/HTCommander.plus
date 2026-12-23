@@ -20,12 +20,12 @@ void main() {
       final packet = parse(':N0CALL   :Hello there{42', path: ['WIDE1-1', 'WIDE2-1']);
       final explanation = explainAprsMessage(packet, outgoing: false);
 
-      expect(explanation.first, contains('K1ABC-0 sent an APRS message to N0CALL'));
+      expect(explanation.first, contains('K1ABC-0 sent a message to N0CALL'));
       expect(explanation.join(' '), contains('addressed to N0CALL'));
       expect(explanation.join(' '), contains('Message ID 42'));
       expect(explanation.join(' '), contains('received over RF'));
       expect(explanation.join(' '), contains('WIDE1-1 → WIDE2-1'));
-      expect(explanation.join(' '), contains('does not confirm which stations actually relayed'));
+      expect(explanation.join(' '), contains('Listed digipeater path'));
     });
 
     test('explains position reports with readable coordinates', () {
@@ -54,7 +54,7 @@ void main() {
 
       expect(explanation, contains('acknowledged APRS message'));
       expect(explanation, contains('message 42'));
-      expect(explanation, contains('does not prove a person read it'));
+      expect(explanation, contains('acknowledged your APRS message'));
     });
 
     test('explains rejected messages', () {
@@ -69,7 +69,7 @@ void main() {
       final packet = parse(':N0CALL   :Hello', path: ['WIDE1-1', 'qAR']);
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('An iGate (Internet gateway) passes APRS packets'));
+      expect(explanation, contains('An Internet gateway (iGate) was involved'));
       expect(explanation, contains('WIDE1-1'));
       expect(explanation, isNot(contains('WIDE1-1 → qAR')));
     });
@@ -78,7 +78,7 @@ void main() {
       final packet = parse(':N0CALL   :Hello', path: ['TCPIP', 'qAR']);
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('No digipeater route is listed'));
+      expect(explanation, contains('No digipeater route'));
       expect(explanation, isNot(contains('TCPIP')));
       expect(explanation, isNot(contains('qAR')));
     });
