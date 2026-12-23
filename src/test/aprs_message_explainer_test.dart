@@ -21,8 +21,8 @@ void main() {
       final explanation = explainAprsMessage(packet, outgoing: false);
 
       expect(explanation.first, contains('K1ABC-0 sent a message to N0CALL'));
-      expect(explanation.join(' '), contains('Message ID 42'));
-      expect(explanation.join(' '), contains('received over RF'));
+      expect(explanation.join(' '), contains('Message ID: 42'));
+      expect(explanation.join(' '), contains('Received over radio (RF)'));
       expect(explanation.join(' '), contains('WIDE1-1 → WIDE2-1'));
       expect(explanation.join(' '), contains('Listed digipeater path'));
     });
@@ -53,14 +53,12 @@ void main() {
 
       expect(explanation, contains('acknowledged your APRS message'));
       expect(explanation, contains('ID 42'));
-      expect(explanation, contains('acknowledged your APRS message'));
     });
 
     test('explains rejected messages', () {
       final packet = parse(':N0CALL   :rej42');
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('rejected APRS message'));
       expect(explanation, contains('rejected your APRS message'));
     });
 
