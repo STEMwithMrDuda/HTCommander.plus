@@ -48,8 +48,17 @@ jobs:
         run: flutter pub get
 
       - name: Build signed Android APK
+        id: signed_apk
         working-directory: src
         run: flutter build apk --release
+
+      # Keep a test-installable APK available even when the release signing
+      # keystore is invalid. This debug APK is NOT a replacement for a
+      # properly signed release APK and cannot be used for seamless updates.
+      - name: Build unsigned-key debug APK fallback
+        if: failure() && steps.signed_apk.outcome == 'failure'
+        working-directory: src
+        run: flutter build apk --debug
 
       - name: Build signed Android App Bundle
         working-directory: src
@@ -61,10 +70,18 @@ jobs:
         run: rm -f key.properties app/upload-keystore.jks
 
       - name: Upload Android APK
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-apk
           path: src/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload debug APK fallback
+        if: failure() && steps.signed_apk.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-apk-debug-fallback
+          path: src/build/app/outputs/flutter-apk/app-debug.apk
 
       - name: Upload Android AAB
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
