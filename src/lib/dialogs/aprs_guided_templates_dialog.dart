@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+
+enum AprsGuidedTemplateKind {
+  privateMessage,
+  positionReport,
+  statusUpdate,
+  weatherReport,
+  assistanceRequest,
+  announcement,
+}
+
+class AprsGuidedDraft {
+  const AprsGuidedDraft(this.kind,{this.destination='',this.message=''});
+  final AprsGuidedTemplateKind kind;
+  final String destination;
+  final String message;
+}
+
+Future<AprsGuidedDraft?> showAprsGuidedTemplateDialog(
+  BuildContext context,{String initialRecipient=''},
+) => showDialog<AprsGuidedDraft>(
+  context:context,
+  builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient),
+);
+
+class _AprsGuidedTemplateDialog extends StatefulWidget {
+  const _AprsGuidedTemplateDialog({required this.initialRecipient});
+  final String initialRecipient;
+  @override State<_AprsGuidedTemplateDialog> createState()=>_AprsGuidedTemplateDialogState();
+}
+
+class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
+  late final TextEditingController _recipient;
+  final _message=TextEditingController();
+  final _location=TextEditingController();
+  final _details=TextEditingController();
+  AprsGuidedTemplateKind _kind=AprsGuidedTemplateKind.privateMessage;
+
+  @override void initState(){
+    super.initState();
+    _recipient=TextEditingController(text:widget.initialRecipient);
+  }
+  @override void dispose(){
+    _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();super.dispose();
+  }
+
+  String get _title=>switch(_kind){
+    AprsGuidedTemplateKind.privateMessage=>'Private message',
+    AprsGuidedTemplateKind.positionReport=>'Position report',
+    AprsGuidedTemplateKind.statusUpdate=>'Status update',
+    AprsGuidedTemplateKind.weatherReport=>'Weather report',
+    AprsGuidedTemplateKind.assistanceRequest=>'Assistance request',
+    AprsGuidedTemplateKind.announcement=>'Announcement',
+  };
+
+  bool get _isAction=>_kind==AprsGuidedTemplateKind.positionReport||_kind==AprsGuidedTemplateKind.weatherReport;
+  bool get _valid=>switch(_kind){
+    AprsGuidedTemplateKind.positionReport||AprsGuidedTemplateKind.weatherReport=>true,
+    AprsGuidedTemplateKind.privateMessage=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.statusUpdate=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.assistanceRequest=>_recipient.text.trim().isNotEmpty&&_location.text.trim().isNotEmpty&&_details.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
+  };
+
+  AprsGuidedDraft _buildDraft(){
+    final destination=_kind==AprsGuidedTemplateKind.announcement
+      ?'BLN1':_recipient.text.trim().toUpperCase();
+    final body=switch(_kind){
+      AprsGuidedTemplateKind.privateMessage=>_message.text.trim(),
+      AprsGuidedTemplateKind.statusUpdate=>'Status update: '+_message.text.trim(),
+      AprsGuidedTemplateKind.assistanceRequest=>'ASSISTANCE REQUEST: '+_details.text.trim()+' Location: '+_location.text.trim(),
+      AprsGuidedTemplateKind.announcement=>_message.text.trim(),
+      _=>'',
+    };
+    return AprsGuidedDraft(_kind,destination:destination,message:body);
+  }
+
+  @override Widget build(BuildContext context){
+    return AlertDialog(
+      title:const Text('Guided APRS templates'),
+      content:SizedBox(width:460,child:SingleChildScrollView(child:Column(
+        mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          DropdownButtonFormField<AprsGuidedTemplateKind>(
+            initialValue:_kind,
+            decoration:const InputDecoration(labelText:'What would you like to send?'),
+            items:const [
+              DropdownMenuItem(value:AprsGuidedTemplateKind.privateMessage,child:Text('Private message')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.positionReport,child:Text('Position report')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.statusUpdate,child:Text('Status update to a contact')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.weatherReport,child:Text('Weather report request')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.assistanceRequest,child:Text('Assistance request')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
+            ],
+            onChanged:(v){if(v!=null)setState((){
+              _kind=v;
+              if(v==AprsGuidedTemplateKind.announcement&&_recipient.text.isEmpty)_recipient.text='BLN1';
+            });},
+          ),
+          const SizedBox(height:12),
+          if(_kind==AprsGuidedTemplateKind.positionReport)
+            const Text('Send your configured APRS position beacon using the existing beacon settings and route. No packet syntax is required.')
+          else if(_kind==AprsGuidedTemplateKind.weatherReport)
+            const Text('Open the existing weather request form. It prepares the request for the WXBOT APRS gateway.')
+          else ...[
+            if(_kind!=AprsGuidedTemplateKind.announcement)
+              TextField(controller:_recipient,textCapitalization:TextCapitalization.characters,decoration:const InputDecoration(labelText:'Recipient callsign')),
+            if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
+              TextField(controller:_location,decoration:const InputDecoration(labelText:'Where is help needed?')),
+              TextField(controller:_details,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'What assistance is needed?')),
+            ]else
+              TextField(controller:_message,minLines:2,maxLines:5,decoration:InputDecoration(labelText:_kind==AprsGuidedTemplateKind.statusUpdate?'Your status update':'Message')),
+            if(_kind==AprsGuidedTemplateKind.announcement)
+              const Text('This is addressed as the standard BLN1 APRS bulletin. Keep it brief and appropriate for a shared channel.',style:TextStyle(fontSize:12)),
+          ],
+        ],
+      ))),
+      actions:[
+        TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Cancel')),
+        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind):_buildDraft()):null,child:Text(_isAction?'Continue':'Use draft')),
+      ],
+    );
+  }
+}
