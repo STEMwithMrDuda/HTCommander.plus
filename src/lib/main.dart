@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta v1.6'),
+              Text('reach.beta v1.7'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -1179,6 +1179,7 @@ class _MainFormState extends State<MainForm>
   // only exists in compact mode). Selected once the tab set is rebuilt.
   String? _pendingRestoreTab;
   String _statusText = '';
+  Map<String, dynamic>? _taskbarWeatherSummary;
   int _batteryPercentage =
       -1; // Battery percentage of the currently displayed radio (-1 = unknown)
   bool _dualWatchEnabled =
@@ -1379,6 +1380,17 @@ class _MainFormState extends State<MainForm>
 
     // Load settings from DataBroker
     _loadSettingsFromBroker();
+
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'WeatherTaskbarSummary',
+      callback: _onTaskbarWeatherChanged,
+    );
+    final savedWeather =
+        _broker.getValueDynamic(0, 'WeatherTaskbarSummary', null);
+    if (savedWeather is Map) {
+      _taskbarWeatherSummary = Map<String, dynamic>.from(savedWeather);
+    }
 
     // Subscribe to settings changes
     _broker.subscribeMultiple(
@@ -1788,6 +1800,15 @@ class _MainFormState extends State<MainForm>
         _broker.logError('Auto-reconnect to ${device.name} failed: $e');
       }
     }
+  }
+
+  void _onTaskbarWeatherChanged(int deviceId, String name, Object? data) {
+    if (!mounted) return;
+    setState(() {
+      _taskbarWeatherSummary = data is Map
+          ? Map<String, dynamic>.from(data)
+          : null;
+    });
   }
 
   /// Handle settings changes from DataBroker.
@@ -3887,7 +3908,104 @@ class _MainFormState extends State<MainForm>
             ),
           ],
         ),
-      // Navigation and display preferences are now grouped in Settings.
+      // View menu (renamed on macOS to avoid automatic system items like "Show Tab Bar")
+      AppSubmenu(
+        label: l10n.menuView,
+        macOSLabel: l10n.menuMacDisplay,
+        children: [
+          // Only show Radio toggle when not in compact mode
+          if (!_isCompactMode)
+            AppMenuAction(
+              label: l10n.menuRadio,
+              onPressed: () => _broker.dispatch(
+                deviceId: 0,
+                name: 'ShowRadio',
+                data: _radioVisible ? 0 : 1,
+              ),
+              checked: _radioVisible,
+            ),
+          // Only show Tabs toggle when in compact mode
+          if (_isCompactMode)
+            AppMenuAction(
+              label: l10n.menuTabs,
+              onPressed: _toggleTabsVisible,
+              checked: _tabsVisible,
+            ),
+          if (_isCompactMode)
+            AppMenuAction(
+              label: l10n.menuTabsOnRight,
+              onPressed: () => _broker.dispatch(
+                deviceId: 0,
+                name: 'CompactTabsOnRight',
+                data: _compactTabsOnRight ? 0 : 1,
+              ),
+              checked: _compactTabsOnRight,
+            ),
+          AppMenuAction(
+            label: l10n.menuTabNames,
+            onPressed: () {
+              setState(() {
+                _showTabNames = !_showTabNames;
+              });
+              _broker.dispatch(
+                deviceId: 0,
+                name: 'ShowTabNames',
+                data: _showTabNames ? 1 : 0,
+              );
+            },
+            checked: _showTabNames,
+          ),
+          AppMenuAction(
+            label: l10n.menuCustomizeTabs,
+            onPressed: _showCustomizeTabsDialog,
+          ),
+          AppMenuAction(
+            label: l10n.menuAllChannels,
+            onPressed: () {
+              final newValue = !_showAllChannels;
+              setState(() {
+                _showAllChannels = newValue;
+              });
+              _broker.dispatch(
+                deviceId: 0,
+                name: 'ShowAllChannels',
+                data: newValue ? 1 : 0,
+              );
+            },
+            checked: _showAllChannels,
+          ),
+          AppMenuAction(
+            label: l10n.menuChannelFrequency,
+            onPressed: () {
+              final newValue = !_showChannelFrequency;
+              setState(() {
+                _showChannelFrequency = newValue;
+              });
+              _broker.dispatch(
+                deviceId: 0,
+                name: 'ShowChannelFrequency',
+                data: newValue ? 1 : 0,
+              );
+            },
+            checked: _showChannelFrequency,
+          ),
+          AppMenuAction(
+            label: l10n.menuStatusBar,
+            onPressed: () {
+              final newValue = !_showStatusBar;
+              setState(() {
+                _showStatusBar = newValue;
+              });
+              _broker.dispatch(
+                deviceId: 0,
+                name: 'ShowStatusBar',
+                data: newValue ? 1 : 0,
+              );
+            },
+            checked: _showStatusBar,
+          ),
+        ],
+      ),
       // Help/About menu
       AppSubmenu(
         label: l10n.menuHelp,
@@ -4211,6 +4329,13 @@ class _MainFormState extends State<MainForm>
               ),
             ],
           ),
+          // Latest APRS weather summary from the existing Weather tab.
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: _isCompactMode ? 44 : 8,
+            child: Center(child: _buildTaskbarWeatherIndicator()),
+          ),
           // Hosted web build: a tappable headphone indicator showing whether
           // the host's mirrored audio is playing in this browser. Overlaid on
           // the menu bar's empty right side so it never covers menu items.
@@ -4218,7 +4343,7 @@ class _MainFormState extends State<MainForm>
             Positioned(
               top: 0,
               bottom: 0,
-              right: _isCompactMode ? 44 : 8,
+              right: _isCompactMode ? 112 : 76,
               child: Center(
                 child: IconButton(
                   visualDensity: VisualDensity.compact,
@@ -4256,6 +4381,47 @@ class _MainFormState extends State<MainForm>
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTaskbarWeatherIndicator() {
+    final summary = _taskbarWeatherSummary;
+    final compact = summary?['compact'] as String?;
+    final station = summary?['station'] as String?;
+    final details = summary?['details'] as String?;
+    final age = summary?['age'] as String?;
+    final source = summary?['source'] as String?;
+    final hasReport = compact != null && compact.isNotEmpty;
+    final tooltip = hasReport
+        ? '${station ?? 'APRS weather'} · ${source ?? 'APRS'} · ${age ?? 'time unknown'}\\n${details ?? compact}'
+        : 'No APRS weather report received yet. Tap to open Weather.';
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () => _navigateToTab('Home'),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_outlined, size: 18,
+                color: hasReport ? Theme.of(context).colorScheme.primary : null),
+              const SizedBox(width: 3),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 66),
+                child: Text(
+                  hasReport ? compact : 'WX',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
