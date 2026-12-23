@@ -1517,8 +1517,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return _inactiveColor;
   }
 
-  RadioChannelInfo? get _activeMemoryChannel =>
-      _isDualChannel && _selectedVfo == 2 ? _channelB : _channelA;
+  RadioChannelInfo? get _activeMemoryChannel {
+    final useB = _isDualChannel && _selectedVfo == 2;
+    final selected = useB ? _channelB : _channelA;
+    if (selected != null) return selected;
+    final slot = useB ? (_currentSettings?.channelB ?? -1) : (_currentSettings?.channelA ?? -1);
+    return _vfoChannels[slot];
+  }
 
   radio.RadioChannelInfo? get _activeFullChannel {
     final channel = _activeMemoryChannel;
@@ -3117,7 +3122,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final full = _fullChannels[channel.channelId];
     final fixed = !inVfo && (full?.fixedBandwidth ?? false);
     final wide = inVfo
-        ? channel.bandwidth == BandwidthType.wide
+        ? channel.bandwidth == RadioBandwidthType.wide
         : (full?.bandwidth ?? radio.RadioBandwidthType.narrow) == radio.RadioBandwidthType.wide;
     return Tooltip(
       message: fixed ? 'Bandwidth is fixed for this channel' : 'Tap to toggle wide / narrow bandwidth',
@@ -3129,7 +3134,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               name: 'VfoTune',
               data: {
                 'freqHz': _freqModeFreqHz > 0 ? _freqModeFreqHz : channel.rxFreq,
-                'am': channel.rxMod == ModulationType.am,
+                'am': channel.rxMod == RadioModulationType.am,
                 'wide': !wide,
               },
               store: false,
@@ -3227,11 +3232,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       name: target.name,
       rxFreq: frequency,
       txFreq: frequency,
-      rxMod: source?.rxMod == ModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
-      txMod: source?.txMod == ModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
+      rxMod: source?.rxMod == RadioModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
+      txMod: source?.txMod == RadioModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
       rxSubAudio: 0,
       txSubAudio: 0,
-      bandwidth: source?.bandwidth == BandwidthType.wide ? radio.RadioBandwidthType.wide : radio.RadioBandwidthType.narrow,
+      bandwidth: source?.bandwidth == RadioBandwidthType.wide ? radio.RadioBandwidthType.wide : radio.RadioBandwidthType.narrow,
     );
     showRadioChannelDialog(
       context,
