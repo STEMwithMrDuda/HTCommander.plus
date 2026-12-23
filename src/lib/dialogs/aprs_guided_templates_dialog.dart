@@ -133,6 +133,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             if(_kind!=AprsGuidedTemplateKind.announcement&&_kind!=AprsGuidedTemplateKind.statusUpdate)
               TextField(controller:_recipient,readOnly:widget.lockRecipient,inputFormatters:const [CallsignInputFormatter()],textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
             if(_kind==AprsGuidedTemplateKind.weatherReport)...[
+              const Text('Send a readable weather update to a contact. This is an APRS message, not an automatic weather-station telemetry packet.'),
               TextField(controller:_conditions,decoration:const InputDecoration(labelText:'Weather conditions')),
               TextField(controller:_temperature,decoration:const InputDecoration(labelText:'Temperature (optional)')),
               TextField(controller:_wind,decoration:const InputDecoration(labelText:'Wind (optional)')),
