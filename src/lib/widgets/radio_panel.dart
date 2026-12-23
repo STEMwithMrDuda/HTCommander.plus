@@ -2811,7 +2811,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                           ))
                     : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
-remove compact connect overlay              if (hasChannels)
+              if (hasChannels)
                 Positioned(
                   top: 4,
                   right: 4,
@@ -2892,7 +2892,7 @@ remove compact connect overlay              if (hasChannels)
           _buildIcomStatusStrip(),
           const SizedBox(height: 6),
           Expanded(child: _buildDisplayPanel()),
-remove large connect panel from face          if (_isConnected) ...[
+          if (_isConnected) ...[
             const SizedBox(height: 8),
             _buildSignalMeter(
               _isTransmitting,
