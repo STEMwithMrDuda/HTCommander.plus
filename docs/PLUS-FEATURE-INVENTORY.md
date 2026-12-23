@@ -1440,3 +1440,23 @@ These entries supersede older open-status notes above where the implementation h
 - Removed the obsolete band-plan renderer and its customization entry, including the stale ISS frequency presets. The curated channel presets and RepeaterBook workflow remain.
 - Added bundled-HTML regression assertions for the native Comms handoff and absence of the duplicate SSTV/band-plan UI.
 - Validation required against the exact commit: Flutter analysis, full configured tests, and Android debug APK build. Hardware radio behavior remains a separate field test.
+
+
+## 2026-12-22 — Consolidated Plus feature pass
+
+The release-candidate branch keeps the existing VERO-style Plus Home and navigation, and ports the previously reviewed Classic improvements into the current source rather than adding duplicate Home or WXBOT implementations.
+
+- APRS message details now prepend a concise plain-language interpretation while retaining the raw packet and all existing decoded detail rows.
+- The combined All APRS Messages feed has category filters (All, Direct Messages, Weather, Position Reports, Telemetry, Status, Other) and RF/Internet source filters. Focused conversations and Bulletins remain unchanged. The legacy Show All/Show Telemetry and APRS-IS visibility settings remain authoritative; selecting a category may reveal that category without globally enabling all telemetry.
+- Guided APRS composition is available from the Plus Messages launcher and the existing APRS menu. It reuses the existing send pipeline, exposes only available station data, previews the outgoing message, and leaves Winlink in its existing workflow.
+- The existing Plus Home WXBOT scheduler remains the only scheduler; the Classic APRS tab does not create a second timer.
+- Comms accepts WAV and MP3 for radio transmit, with a finite repeat count, continuous Loop, adjustable volume, peak normalization with headroom, and cancellation. Existing WAV decoding, local playback, SSTV receive/transmit, and other Comms workflows remain intact.
+- No separate Plus SSTV page or simulated SSTV workspace remains. Plus navigation opens the existing native Comms tab for SSTV. Obsolete band-plan UI code and stale ISS frequency presets were removed.
+- The FM Radio page, existing full-featured map handoff, radio A/B tuning, channel preset A/B/Save actions, and persistent PTT remain in the existing Plus implementation.
+
+### Verification still required
+
+- Run Flutter analysis and the full configured Flutter test suite against the exact consolidated commit.
+- Build the Android debug APK against the same commit and confirm the artifact is available.
+- Physical-radio checks remain necessary for WAV/MP3 audio quality, repeat/Loop/Cancel sequencing, PTT, VFO tuning/receive, FM controls, and APRS transmit behavior. Software CI does not establish hardware correctness.
+- The approved custom launcher artwork is not present as a retrievable source asset in this repository or the available Library files. Do not substitute a different or approximated icon; the existing icon remains until the exact approved asset can be supplied.

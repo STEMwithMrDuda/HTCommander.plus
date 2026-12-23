@@ -1723,6 +1723,15 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         _openClassicTab(tab);
         return;
       }
+      if (action == 'openGuidedAprs') {
+        _openClassicTab(
+          'APRS',
+          requestDeviceId: 1,
+          requestName: 'RequestGuidedAprsFromPlus',
+          requestData: true,
+        );
+        return;
+      }
       if (action == 'requestWxBot') {
         _openClassicTab(
           'APRS',

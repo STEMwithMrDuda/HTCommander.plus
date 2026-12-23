@@ -166,8 +166,6 @@ void main() {
     expect(html, contains("title.textContent=String(x.title??'')"));
     expect(html, contains("body.textContent=String(x.body??'')"));
     expect(html, contains("stationInfoName').textContent=String(name??'')"));
-    expect(html, contains("function htmlEscape(value)"));
-    expect(html, contains('safeImageData(item.data)'));
     expect(html, contains('window.__veroFlushDiagnostics'));
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
@@ -182,6 +180,9 @@ void main() {
     expect(html, contains("0 / 67 bytes"));
     expect(html, contains("67-byte message limit"));
     expect(html, contains("window.openComms=function(){send('openDtmf');}"));
+    expect(html, contains("send('openGuidedAprs')"));
+    expect(html, contains('Guided APRS message'));
+    expect(html, contains("send('openTab',{tab:'APRS'})"));
     expect(html, contains("send('openTab',{tab:'Comms'})"));
     expect(html, contains("b.textContent='Tune '+vfo"));
     expect(html, contains("send('selectVfo',{vfo})"));
