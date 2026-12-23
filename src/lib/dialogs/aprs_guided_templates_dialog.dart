@@ -127,6 +127,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             const Text('Send a position beacon using your existing APRS beacon route. It uses the configured radio and APRS-IS path.')
           else if(_kind==AprsGuidedTemplateKind.statusUpdate)...[
             const Text('Send a station status packet using your existing APRS beacon route. You can choose whether to include your current position.'),
+            TextField(controller:_message,minLines:2,maxLines:5,maxLength:60,decoration:const InputDecoration(labelText:'Station status text',counterText:'')),
             CheckboxListTile(contentPadding:EdgeInsets.zero,value:_includeLocation,title:const Text('Include my current position'),subtitle:const Text('Uses the current GPS fix when one is available.'),onChanged:(v)=>setState(()=>_includeLocation=v??false)),
           ]
           else ...[
