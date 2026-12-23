@@ -1,11 +1,11 @@
 {
-    "name": "Reach",
-    "short_name": "Reach",
+    "name": "Reach.beta",
+    "short_name": "Reach.beta",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Reach connects people, places, information, and communication.",
+    "description": "Reach.beta connects people, places, information, and communication.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
