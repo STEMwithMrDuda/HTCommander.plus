@@ -268,6 +268,6 @@ Implemented in this follow-up:
 - Added configurable recurring WXBOT requests to Home, using the saved WXBOT settings and existing APRS send pipeline. Missed intervals do not create a backlog; requests older than five minutes are discarded if APRS was not ready to handle them.
 - Added a regression test for the existing WXBOT request format and included it in CI.
 
-Runtime limitation: recurring requests are driven by an in-app timer while HTCommander remains active. Android may delay the timer when the app is backgrounded or closed. This is not represented as guaranteed background scheduling.
+Runtime limitation: recurring requests are driven by an in-app timer while the HTCommander process remains active. The schedule stops when the app is terminated, and Android may delay it while backgrounded. Guaranteed background scheduling is not claimed.
 
 Verification status: source changes and test wiring have been committed to this branch. A successful Flutter analysis/test run is not claimed until GitHub Actions completes against the exact follow-up commit. Physical-radio behavior is not validated by software CI.
