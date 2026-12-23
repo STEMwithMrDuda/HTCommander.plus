@@ -199,73 +199,77 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
             ],
           ),
           const SizedBox(height: 8),
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(1.1),
-              1: FlexColumnWidth(1.2),
-              2: FlexColumnWidth(1),
-            },
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              TableRow(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                ),
-                children: [
-                  for (final label in ['Altitude', 'Wind speed', 'Direction'])
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 6,
-                      ),
-                      child: Text(label, style: theme.textTheme.labelMedium),
-                    ),
-                ],
-              ),
-              ...rows.map(
-                (r) => TableRow(
+              Expanded(
+                child: Table(
+                  columnWidths: const {
+                    0: FlexColumnWidth(1.1),
+                    1: FlexColumnWidth(1.2),
+                    2: FlexColumnWidth(1),
+                  },
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 6,
+                    TableRow(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
                       ),
-                      child: Text('${r.altitude.round()} ft'),
+                      children: [
+                        for (final label in ['Altitude', 'Wind speed', 'Direction'])
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                            child: Text(label, style: theme.textTheme.labelSmall),
+                          ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 6,
+                    ...rows.map(
+                      (r) => TableRow(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                            child: Text('${r.altitude.round()} ft', style: theme.textTheme.bodySmall),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                            child: Text(
+                              r.speed == null ? '—' : '${r.speed!.toStringAsFixed(1)} mph',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _windColor(r.speed, limit),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                            child: Text(r.speed == null ? '—' : _dir(r.direction), style: theme.textTheme.bodySmall),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        r.speed == null
-                            ? 'Unavailable'
-                            : '${r.speed!.toStringAsFixed(1)} mph',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: _windColor(r.speed, limit),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 6,
-                      ),
-                      child: Text(r.speed == null ? '—' : _dir(r.direction)),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 38,
+                height: 260,
+                child: RotatedBox(
+                  quarterTurns: 3,
+                  child: SizedBox(
+                    width: 260,
+                    child: Slider(
+                      value: i.toDouble(),
+                      min: 0,
+                      max: (f.times.length - 1).toDouble(),
+                      divisions: f.times.length - 1,
+                      label: '${_dateLabel(f.times[i], f.utcOffsetSeconds)} ${_hourLabel(f.times[i], f.utcOffsetSeconds)}',
+                      onChanged: (v) => setState(() => _selectedHour = v.round()),
+                    ),
+                  ),
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            rows.any((r) => r.speed == null)
-                ? 'Some heights have no usable model data.'
-                : (rows.any((r) => r.speed! >= limit)
-                    ? 'At least one altitude reaches or exceeds your wind limit.'
-                    : 'All selected altitudes are below your wind limit.'),
-            style: theme.textTheme.bodyMedium,
           ),
         ],
       ),
@@ -313,22 +317,10 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
             Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:_windColor(peak,limit).withValues(alpha:0.14),borderRadius:BorderRadius.circular(16)),child:Text(_windRank(peak,limit),style:TextStyle(color:_windColor(peak,limit),fontWeight:FontWeight.w600))),
           ]),
           const SizedBox(height:4),
-          Text('Maximum wind across selected heights: ${peak==null?'Unavailable':'${peak.toStringAsFixed(1)} mph'} · ${available.length} of ${readings.length} heights available',style:theme.textTheme.bodySmall),
           _hourDetails(context,f,hour,limit),
         ]))),
-        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: ${f.elevation.round()} m · Updated ${f.saved.toLocal()} · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
       ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Choose a location and load a forecast.'))),
-      if(f!=null) ...[
-        const SizedBox(height:12),
-        Text('Forecast time',style:theme.textTheme.titleSmall),
-        Slider(
-          value:hour.toDouble(),min:0,max:(f.times.length-1).toDouble(),
-          divisions:f.times.length-1,
-          label:'${_dateLabel(f.times[hour],f.utcOffsetSeconds)} ${_hourLabel(f.times[hour],f.utcOffsetSeconds)}',
-          onChanged:(v)=>setState(()=>_selectedHour=v.round()),
-        ),
-      ],
-      Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
+      const Text('Open-Meteo · NOAA GFS · CC BY 4.0. Forecasts are estimates; verify conditions before flight. Gusts are surface-only.',style:TextStyle(fontSize:11)),
     ]))));
   }
 
