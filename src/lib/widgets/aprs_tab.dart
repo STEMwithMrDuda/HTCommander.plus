@@ -2953,7 +2953,10 @@ class _AprsTabState extends State<AprsTab>
   /// The selected content (all messages / a conversation): the chat feed with
   /// its optional missing-route banner, avatar overlay and input panel.
   Widget _buildConversationContent(BuildContext context) {
-    final showComposer = _allowTransmit && !_inBulletinView;
+    // The All Messages feed doubles as the blank compose view. Keep its
+    // composer visible even when transmission is disabled so users can draft
+    // messages before enabling sending; _canSend still enforces permissions.
+    final showComposer = !_inBulletinView && (_allowTransmit || _viewAllMessages);
     return Column(
       children: [
         if (_selectedContactRouteMissing) _buildMissingRouteBanner(),
