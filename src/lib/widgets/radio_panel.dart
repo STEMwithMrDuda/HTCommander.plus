@@ -2665,6 +2665,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           Row(
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
+              _buildConnectionBadge(
+                _isConnected ? 'CONNECTED' : _connectionState.toUpperCase(),
+                _isConnected,
+              ),
               if (_isConnected && showPowerButton) _buildPowerToggleButton(),
             ],
           ),
