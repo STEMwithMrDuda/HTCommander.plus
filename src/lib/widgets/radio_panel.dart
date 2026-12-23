@@ -1116,31 +1116,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   bool get _isPoweredOff =>
       _isConnected && _currentHtStatus?.isPowerOn == false;
 
-  String get _connectionState {
-    final l10n = AppLocalizations.of(context);
-    if (widget.deviceId <= 0 || _currentState == null) {
-      return l10n.stateDisconnected;
-    }
-    switch (_currentState) {
-      case 'Disconnected':
-      case 'NotRadioFound':
-      case 'BluetoothNotAvailable':
-        return l10n.stateDisconnected;
-      case 'Connecting':
-        return l10n.stateConnecting;
-      case 'Connected':
-        return l10n.stateConnected;
-      case 'UnableToConnect':
-        return l10n.stateUnableToConnect;
-      case 'AccessDenied':
-        return l10n.stateAccessDenied;
-      case 'MultiRadioSelect':
-        return l10n.stateSelectRadio;
-      default:
-        return _currentState ?? l10n.stateDisconnected;
-    }
-  }
-
   // VFO display computed properties
   RadioChannelInfo? get _channelA {
     if (_currentChannels == null || _currentSettings == null) return null;
