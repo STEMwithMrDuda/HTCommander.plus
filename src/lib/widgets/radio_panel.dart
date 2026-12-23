@@ -1459,6 +1459,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return _inactiveColor;
   }
 
+  void _stepMemoryChannel(int direction) {
+    final channels = _visibleChannels;
+    final vfoIndex = _isDualChannel && _selectedVfo == 2 ? 2 : 1;
+    final current = vfoIndex == 2 ? _channelB : _channelA;
+    if (current == null || channels.isEmpty) return;
+    final index = channels.indexWhere((channel) => channel.channelId == current.channelId);
+    final next = index + direction;
+    if (index < 0 || next < 0 || next >= channels.length) return;
+    if (vfoIndex == 2) {
+      _setChannelB(channels[next].channelId);
+    } else {
+      _setChannelA(channels[next].channelId);
+    }
+  }
+
   Future<void> _showVfoChannelPicker(int vfoIndex) async {
     final channels = _visibleChannels;
     if (channels.isEmpty || !mounted) return;
@@ -2829,6 +2844,23 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         }),
       ]),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+          padding: EdgeInsets.zero,
+          tooltip: 'Previous channel',
+          icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
+          onPressed: enabled ? () => _stepMemoryChannel(-1) : null,
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+          padding: EdgeInsets.zero,
+          tooltip: 'Next channel',
+          icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
+          onPressed: enabled ? () => _stepMemoryChannel(1) : null,
+        ),
+        const Spacer(),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
         const SizedBox(width: 6),
         _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
@@ -3170,6 +3202,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             }
           },
           onLongPress: () => _showVfoChannelPicker(1),
+          onDoubleTap: () { if (_channelA != null) _showChannelDetails(_channelA!); },
           child: content,
         ),
       );
@@ -3292,6 +3325,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           behavior: HitTestBehavior.opaque,
           onTap: () => _switchToVfo(2),
           onLongPress: () => _showVfoChannelPicker(2),
+          onDoubleTap: () { if (_channelB != null) _showChannelDetails(_channelB!); },
           child: content,
         ),
       );
