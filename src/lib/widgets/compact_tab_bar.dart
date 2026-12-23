@@ -132,9 +132,9 @@ class _CompactTabBarState extends State<CompactTabBar> {
                           child: Ink(
                             color: selected ? scheme.secondaryContainer : null,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 6,
-                                horizontal: 3,
+                              padding: EdgeInsets.symmetric(
+                                vertical: 4 * widget.sizeScale,
+                                horizontal: 3 * widget.sizeScale,
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -152,7 +152,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
                                     ),
                                   ),
                                   if (widget.showNames) ...[
-                                    const SizedBox(height: 3),
+                                    SizedBox(height: 2 * widget.sizeScale),
                                     Text(
                                       destination.label,
                                       textAlign: TextAlign.center,
