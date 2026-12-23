@@ -32,7 +32,8 @@ jobs:
 
       - name: Build Web
         working-directory: src
-        run: flutter build web --release --base-href "/"
+        run: |
+          flutter build web --release --base-href "/"
           # Flutter requires a slash-delimited base href. Rewrite the generated
           # HTML to a relative path after compilation so the site works from
           # a folder, including when opened from a local extracted ZIP.
