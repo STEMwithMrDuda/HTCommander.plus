@@ -191,7 +191,7 @@ This section records the user's latest explicit decisions and supersedes any con
 
 ### 12.1 Comms and SSTV: preserve Classic unchanged
 
-- Keep the existing Comms section and its current functionality as-is.
+- Keep the existing Comms section, layout, and workflows intact; the only requested Comms addition here is the targeted WAV/MP3 radio-transmission extension below.
 - Preserve speech-to-text, audio recording, Morse decoding, image transfers, CSV/TXT export, and all other existing Comms functions.
 - Classic already automatically detects and receives SSTV while monitoring incoming audio. Received images appear in the existing Communication/Comms tab as they arrive.
 - Double-click a received SSTV image to view it larger. Right-click the image and choose **Details** to view its SSTV signal report.
@@ -249,7 +249,7 @@ These are guided workflows, not permission to invent non-standard packet formats
 
 ### 12.5 Implementation order and scope
 
-- Keep Comms/SSTV unchanged.
+- Preserve all existing Comms/SSTV behavior, apart from the explicitly requested WAV/MP3 transmit extension above.
 - Inspect the existing APRS composer, Winlink integration, WXBOT workflow, optional station-data sources, and send pipeline before implementation.
 - Implement guided forms by extending/reusing the existing APRS workflow, not by creating a parallel messaging subsystem.
 - Keep packet explanations short and plain-language, with raw packet and advanced details retained.
