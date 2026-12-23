@@ -3489,7 +3489,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // The VFO rows use ordinary layout so the entire frequency area remains
     // accurately hit-testable for selection and tuning.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
+      // Keep the VFO rows inside the fixed-height front-panel display on
+      // compact phone layouts without shrinking the frequency text.
+      padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
