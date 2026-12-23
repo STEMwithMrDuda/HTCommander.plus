@@ -189,7 +189,7 @@ Verification status: GitHub Actions CI run #140 passed against implementation co
 
 This section records the user's latest explicit decisions and supersedes any conflicting earlier wording in this document, including the earlier suggestion that a dedicated SSTV page should be added.
 
-### 12.1 Comms and SSTV: preserve Classic unchanged
+### 12.1 Preserve Classic Comms/SSTV with a targeted audio-transmit extension
 
 - Keep the existing Comms section, layout, and workflows intact; the only requested Comms addition here is the targeted WAV/MP3 radio-transmission extension below.
 - Preserve speech-to-text, audio recording, Morse decoding, image transfers, CSV/TXT export, and all other existing Comms functions.
@@ -199,6 +199,7 @@ This section records the user's latest explicit decisions and supersedes any con
 - Preserve the existing WAV-to-radio transmit path and extend its file picker to accept MP3 as well as WAV. Both formats must be converted to the radio's existing 32 kHz mono 16-bit PCM transmit format and sent through the existing `TransmitVoicePCM` command.
 - Before transmission, offer a finite repeat count (1–20) or a **Loop** option that continues until the operator stops it. Keep the existing Cancel transmit control available while repeats are active, including between clips.
 - Add a transmit-volume slider. Apply automatic peak normalization with digital headroom before the user-selected level; this reduces digital clipping risk but cannot guarantee that a radio's analogue transmit-audio path will not distort.
+- MP3 decoding uses a native decoder and therefore applies to native app targets; the current browser build remains WAV-only. Do not raise Android's existing minimum supported API level to add MP3 support.
 - Do not change local recording playback, SSTV handling, or the existing Comms workflows.
 - The earlier statement in section 10 that a dedicated SSTV page was a valid next improvement is superseded by this decision.
 
