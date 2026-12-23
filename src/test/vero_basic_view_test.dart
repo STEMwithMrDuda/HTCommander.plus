@@ -183,6 +183,12 @@ void main() {
     expect(html, contains("67-byte message limit"));
     expect(html, contains("window.openComms=function(){send('openDtmf');}"));
     expect(html, contains("send('openTab',{tab:'Comms'})"));
+    expect(html, contains("b.textContent='Tune '+vfo"));
+    expect(html, contains("send('selectVfo',{vfo})"));
+    expect(html, contains("send('tune',{freqHz:Math.round(p.freq*1000000),vfo})"));
+    expect(html, contains("save.textContent='Save to radio'"));
+    expect(html, contains("send('savePreset',{name:p.name,freqHz:Math.round(p.freq*1000000)})"));
+    expect(html, contains('background:#8d3037'));
     expect(html, isNot(contains('id="page-sstv"')));
     expect(html, isNot(contains('simulateSSTVReceive')));
     expect(html, isNot(contains('sstv-preview')));
