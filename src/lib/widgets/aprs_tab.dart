@@ -1771,7 +1771,9 @@ class _AprsTabState extends State<AprsTab>
       destination: destination,
       message: outgoing,
       radioDeviceId: radioDeviceId,
-      route: destinationOverride == null ? _routeForSending() : _getSelectedRoute(),
+      route: destinationOverride == null || destinationOverride == _selectedContact
+          ? _routeForSending()
+          : _getSelectedRoute(),
       policy: policy,
     );
     setState(() {
