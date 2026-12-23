@@ -45,7 +45,6 @@ class _HomePageState extends State<HomePage> {
   final Map<String, _WeatherReport> _weatherByStation = {};
   int _autoIntervalMinutes = 0;
   int? _lastAutoRequestMs;
-  bool _requestingWeather = false;
 
   @override
   void initState() {
@@ -159,7 +158,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _requestWeatherNow() async {
-    if (_requestingWeather) return;
     final message = await showAprsWeatherDialog(context);
     if (!mounted || message == null) return;
     if ((_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) {
@@ -267,7 +265,7 @@ class _HomePageState extends State<HomePage> {
                     Row(
                       children: [
                         Expanded(child: FilledButton.icon(
-                          onPressed: _requestingWeather ? null : _requestWeatherNow,
+                          onPressed: _requestWeatherNow,
                           icon: const Icon(Icons.cloud_download_outlined),
                           label: const Text('Request from WXBOT'),
                         )),
