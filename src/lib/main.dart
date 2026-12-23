@@ -4343,7 +4343,7 @@ class _MainFormState extends State<MainForm>
             Positioned(
               top: 0,
               bottom: 0,
-              right: _isCompactMode ? 112 : 76,
+              right: _isCompactMode ? 144 : 108,
               child: Center(
                 child: IconButton(
                   visualDensity: VisualDensity.compact,
