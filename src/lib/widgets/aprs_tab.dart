@@ -1909,7 +1909,7 @@ class _AprsTabState extends State<AprsTab>
     _broker.dispatch(
       deviceId: _aprsDeviceId,
       name: 'SendScheduledWxBotFromHome',
-      data: null,
+      data: false,
       store: true,
     );
     if (message is! String || message.isEmpty || createdAt is! int) return;
