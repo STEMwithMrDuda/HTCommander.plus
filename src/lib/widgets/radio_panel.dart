@@ -1459,6 +1459,44 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return _inactiveColor;
   }
 
+  Future<void> _showVfoChannelPicker(int vfoIndex) async {
+    final channels = _visibleChannels;
+    if (channels.isEmpty || !mounted) return;
+    final selectedId = vfoIndex == 1 ? _channelA?.channelId : _channelB?.channelId;
+    final selected = await showDialog<RadioChannelInfo>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Select channel for VFO $vfoIndex'),
+        content: SizedBox(
+          width: 360,
+          height: math.min(420.0, channels.length * 54.0),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: channels.length,
+            itemBuilder: (context, index) {
+              final channel = channels[index];
+              final name = channel.name.isNotEmpty ? channel.name : 'Channel ${channel.channelId + 1}';
+              return ListTile(
+                dense: true,
+                title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: channel.rxFreq > 0 ? Text('${channel.frequencyDisplay} MHz') : null,
+                trailing: channel.channelId == selectedId ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(dialogContext).pop(channel),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel'))],
+      ),
+    );
+    if (selected == null || !mounted) return;
+    if (vfoIndex == 1) {
+      _setChannelA(selected.channelId);
+    } else {
+      _setChannelB(selected.channelId);
+    }
+  }
+
   void _showChannelDetails(RadioChannelInfo channel) {
     if (widget.deviceId <= 0) return;
     showRadioChannelDialog(
@@ -3131,6 +3169,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
+          onLongPress: () => _showVfoChannelPicker(1),
           child: content,
         ),
       );
@@ -3252,6 +3291,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _switchToVfo(2),
+          onLongPress: () => _showVfoChannelPicker(2),
           child: content,
         ),
       );
