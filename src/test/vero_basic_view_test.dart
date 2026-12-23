@@ -184,7 +184,9 @@ void main() {
     expect(html, contains("window.openComms=function(){send('openDtmf');}"));
     expect(html, contains("send('openTab',{tab:'Comms'})"));
     expect(html, isNot(contains('id="page-sstv"')));
-    expect(html, isNot(contains('function simulateSSTVReceive')));
+    expect(html, isNot(contains('simulateSSTVReceive')));
+    expect(html, isNot(contains('sstv-preview')));
+    expect(html, isNot(contains('sendSstvImage')));
     expect(html, isNot(contains('renderBandPlan')));
     expect(html, isNot(contains('145.800')));
     expect(html, isNot(contains('145.825')));
