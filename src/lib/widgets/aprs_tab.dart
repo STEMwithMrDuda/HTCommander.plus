@@ -4606,28 +4606,27 @@ class _AprsTabState extends State<AprsTab>
           SizedBox(
             width: 34,
             height: 34,
-            child: IconButton(
-              tooltip: 'Guided APRS templates',
+            child: PopupMenuButton<Object>(
+              tooltip: 'Guided templates and quick replies',
               padding: EdgeInsets.zero,
               iconSize: 19,
-              onPressed: _showGuidedTemplatePicker,
               icon: const Icon(Icons.edit_note),
-            ),
-          ),
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: PopupMenuButton<AprsQuickReply>(
-              tooltip: 'Quick replies',
-              padding: EdgeInsets.zero,
-              iconSize: 18,
-              icon: const Icon(Icons.text_snippet_outlined),
-              onSelected: _applyMessageTemplate,
+              onSelected: (item) {
+                if (item == 'guided') {
+                  _showGuidedTemplatePicker();
+                } else if (item is AprsQuickReply) {
+                  _applyMessageTemplate(item);
+                }
+              },
               itemBuilder: (context) => [
-                for (final template in AprsQuickReply.standard)
-                  PopupMenuItem<AprsQuickReply>(
-                    value: template,
-                    child: Text(template.title),
+                const PopupMenuItem<Object>(
+                  value: 'guided',
+                  child: Text('Guided APRS templates'),
+                ),
+                for (final reply in AprsQuickReply.standard)
+                  PopupMenuItem<Object>(
+                    value: reply,
+                    child: Text(reply.title),
                   ),
               ],
             ),
