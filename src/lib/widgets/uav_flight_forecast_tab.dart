@@ -229,7 +229,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
                       min: 0,
                       max: (f.times.length - 1).toDouble(),
                       divisions: f.times.length - 1,
-                      label: '${_dateLabel(f.times[i], f.utcOffsetSeconds)} ${_hourLabel(f.times[i], f.utcOffsetSeconds)}',
+                      label: _hourLabel(f.times[i], f.utcOffsetSeconds),
                       onChanged: (v) => setState(() => _selectedHour = v.round()),
                     ),
                   ),
@@ -269,7 +269,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Forecast timeline',style:theme.textTheme.titleMedium),
           const SizedBox(height:4),
-          Text('${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.titleSmall),
           const SizedBox(height:4),
           const SizedBox(height:8),
           Wrap(spacing:12,runSpacing:6,children:[
@@ -279,7 +278,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           ]),
           const Divider(height:20),
           Row(children:[
-            Expanded(child:Text('Wind outlook at selected hour',style:theme.textTheme.titleSmall)),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Wind outlook at selected hour',style:theme.textTheme.titleSmall),Text('${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.bodySmall)])),
             Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:_windColor(peak,limit).withValues(alpha:0.14),borderRadius:BorderRadius.circular(16)),child:Text(_windRank(peak,limit),style:TextStyle(color:_windColor(peak,limit),fontWeight:FontWeight.w600))),
           ]),
           const SizedBox(height:4),
