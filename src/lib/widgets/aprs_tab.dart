@@ -1769,6 +1769,54 @@ class _AprsTabState extends State<AprsTab>
     if (config.intervalSeconds == 0) _sendSoftwareBeaconNow();
   }
 
+  GpsData? _currentGpsForGuidedMessage() {
+    final rawGps = _broker.getValueDynamic(1, 'GpsData', null);
+    GpsData? gps;
+    if (rawGps is GpsData) {
+      gps = rawGps;
+    } else if (rawGps is Map) {
+      gps = GpsData.fromJson(Map<String, dynamic>.from(rawGps));
+    }
+    if (gps != null && gps.isFixed &&
+        !(gps.latitude == 0 && gps.longitude == 0) &&
+        gps.latitude.abs() <= 90 && gps.longitude.abs() <= 180) {
+      return gps;
+    }
+
+    // Match the existing software-beacon location fallback: use a locked
+    // radio position when the phone/app GPS fix is unavailable.
+    final connected = _broker.getValueDynamic(1, 'ConnectedRadios', null);
+    if (connected is List) {
+      for (final item in connected) {
+        if (item is! Map || item['DeviceId'] is! int) continue;
+        final position = _broker.getValueDynamic(
+          item['DeviceId'] as int,
+          'Position',
+          null,
+        );
+        if (position is! Map) continue;
+        final radioPosition = RadioPosition.fromJson(
+          Map<String, dynamic>.from(position),
+        );
+        if (!radioPosition.locked ||
+            (radioPosition.latitude == 0 && radioPosition.longitude == 0) ||
+            radioPosition.latitude.abs() > 90 ||
+            radioPosition.longitude.abs() > 180) {
+          continue;
+        }
+        return GpsData(
+          latitude: radioPosition.latitude,
+          longitude: radioPosition.longitude,
+          altitude: radioPosition.altitude,
+          fixQuality: 1,
+          isFixed: true,
+          gpsTime: radioPosition.timestamp ?? DateTime.now().toUtc(),
+        );
+      }
+    }
+    return null;
+  }
+
   Future<void> _showGuidedTemplatePicker() async {
     final initial = _selectedContact ?? _destinationController.text.trim();
     final draft = await showAprsGuidedTemplateDialog(
@@ -1800,13 +1848,7 @@ class _AprsTabState extends State<AprsTab>
         var message = draft.message;
         if (draft.kind == AprsGuidedTemplateKind.privateMessage &&
             draft.includeLocation) {
-          final rawGps = _broker.getValueDynamic(1, 'GpsData', null);
-          GpsData? gps;
-          if (rawGps is GpsData) {
-            gps = rawGps;
-          } else if (rawGps is Map<String, dynamic>) {
-            gps = GpsData.fromJson(rawGps);
-          }
+          final gps = _currentGpsForGuidedMessage();
           if (gps == null || !gps.isFixed ||
               gps.latitude.abs() > 90 || gps.longitude.abs() > 180) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
