@@ -280,13 +280,13 @@ class _AprsTabState extends State<AprsTab>
       name: 'SendScheduledWxBotFromHome',
       callback: (_, _, data) => _handleScheduledWxBotRequest(data),
     );
-    final pendingScheduledWxBot =
-        _broker.getValueDynamic(_aprsDeviceId, 'SendScheduledWxBotFromHome');
-    if (pendingScheduledWxBot is Map) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pendingScheduledWxBot =
+          _broker.getValueDynamic(_aprsDeviceId, 'SendScheduledWxBotFromHome');
+      if (pendingScheduledWxBot is Map) {
         _handleScheduledWxBotRequest(pendingScheduledWxBot);
-      });
-    }
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           _broker.getValueDynamic(_aprsDeviceId, 'RequestWxBotFromHome') == true) {
@@ -1814,7 +1814,6 @@ class _AprsTabState extends State<AprsTab>
 
     final result = await showAprsGuidedComposeDialog(
       context,
-      callsign: _callsign,
       initialDestination: _selectedContact ?? _destinationController.text,
       gps: gps,
       manualLatitude: manualLat != 0 ? manualLat : null,
