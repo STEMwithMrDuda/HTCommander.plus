@@ -2,6 +2,12 @@ name: Build Web
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Publish this build to the public HTCommanderWeb site'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +38,7 @@ jobs:
           path: src/build/web/
 
       - name: Deploy to HTCommanderWeb
+        if: ${{ inputs.deploy == true }}
         run: |
           git clone https://x-access-token:${{ secrets.HTCOMMANDERWEB_TOKEN }}@github.com/Ylianst/HTCommanderWeb.git deploy
           cd deploy
