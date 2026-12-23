@@ -409,7 +409,12 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
                   ),
                 ],
                 onChanged: (value) {
-                  if (value != null) setState(() => _type = value);
+                  if (value != null) {
+                    setState(() {
+                      _type = value;
+                      _template = null;
+                    });
+                  }
                 },
               ),
               const SizedBox(height: 12),
