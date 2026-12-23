@@ -3239,7 +3239,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             _toggleRadioBandwidth();
             break;
           case 'tones':
-            if (canEditTones && channel != null) {
+            if (canEditTones) {
               _showChannelDetails(channel);
             }
             break;
