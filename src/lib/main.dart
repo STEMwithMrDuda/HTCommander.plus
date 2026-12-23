@@ -115,6 +115,7 @@ import 'services/update_service.dart';
 import 'winlink/mail_store.dart';
 import 'winlink/winlink_client.dart';
 import 'widgets/radio_panel.dart';
+import 'widgets/home_tab.dart';
 import 'widgets/radio_status_bar.dart';
 import 'widgets/agent_control_banner.dart';
 import 'echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -1296,6 +1297,7 @@ class _MainFormState extends State<MainForm>
   }
 
   static const List<_TabInfo> _defaultTabs = [
+    _TabInfo('Home', null, Icons.home_outlined),
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
@@ -1318,10 +1320,16 @@ class _MainFormState extends State<MainForm>
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
 
-  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) => {
-    ...labels.map((label) => _tabsByLabel[label]).nonNulls,
-    ..._defaultTabs,
-  }.toList();
+  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) {
+    final savedOrder = labels.toList();
+    return {
+      // Add Home first for existing installations without changing a saved
+      // order that already includes it.
+      if (!savedOrder.contains('Home')) _tabsByLabel['Home']!,
+      ...savedOrder.map((label) => _tabsByLabel[label]).nonNulls,
+      ..._defaultTabs,
+    }.toList();
+  }
 
   // Tabs that are only useful when the application is allowed to transmit.
   // These are hidden entirely when the "AllowTransmit" setting is disabled.
@@ -1365,6 +1373,17 @@ class _MainFormState extends State<MainForm>
 
     // Load settings from DataBroker
     _loadSettingsFromBroker();
+
+    // Home shortcuts select existing native tabs; no feature is duplicated.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'MainSelectTab',
+      callback: (_, _, data) {
+        if (data is! String) return;
+        final index = _currentTabs.indexWhere((tab) => tab.label == data);
+        if (index >= 0) _selectTab(index);
+      },
+    );
 
     // Subscribe to settings changes
     _broker.subscribeMultiple(
@@ -4791,6 +4810,8 @@ class _MainFormState extends State<MainForm>
   Widget _buildTabContent(_TabInfo tab) {
     // Return the appropriate widget based on tab label
     switch (tab.label) {
+      case 'Home':
+        return const HomeTab();
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
