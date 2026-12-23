@@ -153,7 +153,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     return lines.join('\n');
   }
   @override Widget build(BuildContext context){
-    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1).toInt(),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,(a,b)=>math.max(a,b).toDouble());
+    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1).toInt(),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context);
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('UAV flight forecast',style:theme.textTheme.titleLarge),const Text('Wind by altitude · NOAA GFS · up to 16 days'),const SizedBox(height:10),
@@ -171,15 +171,29 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       ]))),
       if(_error!=null)Card(color:theme.colorScheme.errorContainer,child:Padding(padding:const EdgeInsets.all(12),child:Text(_error!,style:TextStyle(color:theme.colorScheme.onErrorContainer)))),
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text('Vertical wind profile',style:theme.textTheme.titleMedium),
+        Text('Wind at each altitude',style:theme.textTheme.titleMedium),
         if(f!=null)...[
           Text('Location local time: ${_formatTime(f.times[idx],f.utcOffsetSeconds)} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
-          Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
-          SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
-          Text(_outlook(f,limit),style:theme.textTheme.bodyMedium),
+          Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),
+          Text('Forecast hour',style:theme.textTheme.bodySmall),
           const SizedBox(height:8),
-          ...rows.map((r)=>ListTile(dense:true,leading:SizedBox(width:75,child:Text('${r.altitude.round()} ft')),title:Text(r.speed==null?'Unavailable · not bracketed':'${r.speed!.toStringAsFixed(1)} mph'),subtitle:r.speed==null?null:Text(_dir(r.direction)),trailing:r.speed==null?const Icon(Icons.remove_circle_outline):Icon(r.speed!>=limit?Icons.warning_amber:Icons.check_circle_outline,color:r.speed!>=limit?theme.colorScheme.error:theme.colorScheme.primary))),
-          const Divider(),Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),Text('Terrain elevation: ${f.elevation.round()} m'),Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
+          Table(columnWidths:const {0:FlexColumnWidth(1.1),1:FlexColumnWidth(1.2),2:FlexColumnWidth(1)},children:[
+            TableRow(decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerHighest),children:[
+              for(final label in ['Altitude','Wind speed','Direction']) Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(label,style:theme.textTheme.labelMedium)),
+            ]),
+            ...rows.map((r)=>TableRow(children:[
+              Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text('${r.altitude.round()} ft')),
+              Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'Unavailable':'${r.speed!.toStringAsFixed(1)} mph',style:TextStyle(fontWeight:FontWeight.w600,color:r.speed!=null&&r.speed!>=limit?theme.colorScheme.error:null))),
+              Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'—':_dir(r.direction))),
+            ])),
+          ]),
+          const SizedBox(height:12),
+          Text(_outlook(f,limit),style:theme.textTheme.bodyMedium),
+          const Divider(),
+          Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),
+          Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),
+          Text('Terrain elevation: ${f.elevation.round()} m'),
+          Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
         ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Text('Choose a location and load a forecast.'),
       ]))),
       Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
@@ -190,29 +204,3 @@ class _Place{const _Place(this.label,this.lat,this.lon);final String label;final
 class _Sample{const _Sample(this.height,this.speed,this.direction);final double height,speed;final double? direction;}
 class _Reading{const _Reading(this.altitude,this.speed,this.direction);final double altitude;final double? speed,direction;}
 class _Forecast{const _Forecast(this.times,this.profiles,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation,this.utcOffsetSeconds);final List<DateTime> times;final List<List<_Sample>> profiles;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;final int utcOffsetSeconds;}
-class _ProfilePainter extends CustomPainter{
-  _ProfilePainter(this.rows,this.minAlt,this.maxAlt,this.maxSpeed,this.limit,this.accent,this.text,this.grid);
-  final List<_Reading> rows;final double minAlt,maxAlt,maxSpeed,limit;final Color accent,text,grid;
-  @override void paint(Canvas c,Size s){
-    const l=48.0,r=14.0,t=14.0,b=28.0;final p=Rect.fromLTRB(l,t,s.width-r,s.height-b);if(p.width<=0||p.height<=0)return;
-    final max=math.max(10,(maxSpeed/5).ceil()*5).toDouble(),tp=TextPainter(textDirection:TextDirection.ltr),style=TextStyle(color:text,fontSize:10);
-    for(var i=0;i<=4;i++){final x=p.left+p.width*i/4;c.drawLine(Offset(x,p.top),Offset(x,p.bottom),Paint()..color=grid);tp.text=TextSpan(text:'${(max*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(x-tp.width/2,p.bottom+5));final y=p.bottom-p.height*i/4;c.drawLine(Offset(p.left,y),Offset(p.right,y),Paint()..color=grid);tp.text=TextSpan(text:'${(minAlt+(maxAlt-minAlt)*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(p.left-tp.width-6,y-tp.height/2));}
-    final lx=(p.left+(limit/max).clamp(0.0,1.0)*p.width).toDouble();c.drawLine(Offset(lx,p.top),Offset(lx,p.bottom),Paint()..color=Colors.redAccent..strokeWidth=1.5);
-    final pts=<Offset?>[];
-    for(final v in rows){
-      if(v.speed==null){pts.add(null);continue;}
-      final x=(p.left+(v.speed!/max).clamp(0.0,1.0)*p.width).toDouble();
-      final y=(p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height).toDouble();
-      final pt=Offset(x,y);pts.add(pt);
-      c.drawCircle(pt,4,Paint()..color=v.speed!>=limit?Colors.redAccent:accent);
-      tp.text=TextSpan(text:v.speed!.toStringAsFixed(1),style:style);tp.layout();
-      tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width).toDouble(),y-5));
-    }
-    for(var i=1;i<pts.length;i++){
-      final a=pts[i-1],b=pts[i];
-      if(a!=null&&b!=null)c.drawLine(a,b,Paint()..color=accent..strokeWidth=2.4);
-    }
-    tp.text=TextSpan(text:'Wind speed · mph',style:style.copyWith(fontWeight:FontWeight.bold));tp.layout();tp.paint(c,Offset(p.left,s.height-14));
-  }
-  @override bool shouldRepaint(covariant _ProfilePainter old)=>old.rows!=rows||old.minAlt!=minAlt||old.maxAlt!=maxAlt||old.maxSpeed!=maxSpeed||old.limit!=limit||old.accent!=accent||old.text!=text||old.grid!=grid;
-}
