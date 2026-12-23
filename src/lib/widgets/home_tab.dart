@@ -397,6 +397,47 @@ class _HomeTabState extends State<HomeTab>
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.map_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Live APRS map', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Explore stations, map layers, and the full set of marker actions.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: () => _broker.dispatch(
+                    deviceId: 0,
+                    name: 'MainSelectTab',
+                    data: 'Map',
+                    store: false,
+                  ),
+                  child: const Text('Open map'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
