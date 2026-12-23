@@ -2936,7 +2936,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // The VFO rows use ordinary layout so the entire frequency area remains
     // accurately hit-testable for selection and tuning.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
