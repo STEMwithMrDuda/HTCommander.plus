@@ -24,7 +24,7 @@
 		<string>pl</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Reach</string>
+	<string>Reach.beta</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>LSApplicationCategoryType</key>
@@ -42,11 +42,11 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Reach needs Bluetooth to connect to your radio.</string>
+	<string>Reach.beta needs Bluetooth to connect to your radio.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Reach uses speech recognition to transcribe received radio audio into text.</string>
+	<string>Reach.beta uses speech recognition to transcribe received radio audio into text.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Reach uses the microphone to display a live audio spectrogram.</string>
+	<string>Reach.beta uses the microphone to display a live audio spectrogram.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>If you enable "Use this device's location" in Settings, Reach sends your position to your radio.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
