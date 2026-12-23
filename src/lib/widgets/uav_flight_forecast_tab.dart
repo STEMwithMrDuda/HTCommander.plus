@@ -154,7 +154,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Text('Altitude range · feet AGL',style:theme.textTheme.titleMedium),Wrap(spacing:8,children:[SizedBox(width:130,child:TextField(controller:_min,decoration:const InputDecoration(labelText:'Minimum'))),SizedBox(width:130,child:TextField(controller:_max,decoration:const InputDecoration(labelText:'Maximum')))]),
         const SizedBox(height:8),SegmentedButton<bool>(segments:const[ButtonSegment(value:false,label:Text('Number of readings')),ButtonSegment(value:true,label:Text('Fixed spacing'))],selected:{_fixed},onSelectionChanged:(v)=>setState(()=>_fixed=v.first)),
         if(!_fixed)Wrap(spacing:8,children:[5,10,20].map((v)=>ChoiceChip(label:Text('${v} readings'),selected:_count==v,onSelected:(_)=>setState(()=>_count=v))).toList())
-        else Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every ${v} ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),
+        else ...[Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every ${v} ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),const Text('Readings use the exact selected spacing; the final reading may fall short of the maximum altitude.',style:TextStyle(fontSize:12))],
         SizedBox(width:180,child:TextField(controller:_limit,decoration:const InputDecoration(labelText:'Preferred wind limit · mph'),onChanged:(_)=>setState((){}))),
         Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:_loading?null:()=>_load(refresh:true),child:const Text('Apply range'))),
       ]))),
