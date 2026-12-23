@@ -48,6 +48,25 @@ const List<String> _reportOptions = [
 
 enum AprsWeatherForecast { today, tonight, tomorrow, full }
 
+/// Builds the exact WXBOT request body used by the existing weather dialog,
+/// using its persisted location, forecast-time, and report selections.
+String? buildAprsWeatherRequestMessage({
+  required String location,
+  required int timeIndex,
+  required int reportIndex,
+}) {
+  if (location.isEmpty ||
+      timeIndex < 0 ||
+      timeIndex >= _timeOptions.length ||
+      reportIndex < 0 ||
+      reportIndex >= _reportOptions.length) {
+    return null;
+  }
+  final time = _timeOptions[timeIndex].toLowerCase();
+  final report = _reportOptions[reportIndex].split(',')[0].toLowerCase();
+  return '$location $time $report';
+}
+
 /// Shows the "Request Weather Report" dialog. Returns the crafted APRS message
 /// body (e.g. "94089 today brief") or `null` if cancelled.
 /// A forecast preset prepares a conversation draft instead of sending directly.
