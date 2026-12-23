@@ -56,7 +56,6 @@ jobs:
           path: src/build/web
 
   deploy:
-    if: github.event_name != 'pull_request'
     # The default github-pages environment is restricted to the default
     # branch in this repository. Use a separate preview environment so this
     # development branch can deploy without changing repository settings.
