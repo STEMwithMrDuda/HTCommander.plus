@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Compact bottom navigation that keeps every tab available through horizontal
 /// scrolling instead of hiding overflow tabs behind a menu.
@@ -88,9 +89,17 @@ class _CompactTabBarState extends State<CompactTabBar> {
       return const SizedBox.shrink();
     }
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      child: SafeArea(
+    final systemIconBrightness = Theme.of(context).brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: scheme.surface,
+        systemNavigationBarIconBrightness: systemIconBrightness,
+      ),
+      child: Material(
+        color: scheme.surface,
+        child: SafeArea(
         top: false,
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -191,6 +200,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
           ),
         ),
       ),
+    ),
     );
   }
 }
