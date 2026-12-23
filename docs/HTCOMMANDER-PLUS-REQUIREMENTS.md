@@ -144,3 +144,43 @@ These are code-inspection tasks, not requests for the user to repeat decisions:
 ---
 
 This document is the working source of truth for HTCommander Plus. Update it when the user makes a new explicit product decision. Do not silently broaden scope or reinterpret the mission.
+
+
+## 10. Verified Classic baseline audit (2026-12-22)
+
+The source audit was performed against `main` at commit `9ef1fd7b57028192e0e3b278f34e5204b1a384fb`.
+
+| Area | What Classic already does | Fresh-start decision |
+|---|---|---|
+| Home | There is no Home tab in the Classic tab list. Existing feature tabs and tab customization are present. | Add a focused Home tab; preserve every existing tab and saved ordering. Place Home first only for installations whose saved order does not already include it. |
+| APRS map | The full `MapTab` exists with station markers, marker details/actions, tracks, and optional weather-radar layer. | Do not alter or duplicate the map. Home links to the existing Map tab. |
+| APRS weather | `WeatherData` parses received APRS weather; the APRS conversation and map already show readable weather summaries. | Surface recent received reports on Home using existing APRS packet events/history. Do not add another weather parser or external forecast service. |
+| WXBOT | `AprsWeatherDialog` already prepares WXBOT request text and the APRS tab sends it through the existing `SendAprsMessage` pipeline. | Home exposes that existing workflow by routing to APRS and invoking its native dialog/send path. No second transmitter or automatic recurring RF requests. |
+| APRS messages | The APRS tab already provides conversations, message history, and a packet-details dialog with decoded fields and raw packet context. | Add a plain-language interpretation to the existing details dialog; retain the original packet and all existing decoded details. |
+| Navigation | Classic already supports customizable tab order, hiding, and detaching tabs. | Add Home without removing, renaming, or replacing existing tabs. Keep the user's saved order intact. |
+| Radio frequency editing | The existing keypad frequency editor reads and writes channel A. VFO B is displayed/selected in dual-channel mode, but the editor is explicitly A-only. | This is a genuine limitation. VFO B editing remains an audit candidate because the previously explored hidden-slot workaround needs exact firmware/device verification before it is carried forward. |
+| Transmit power | Classic already has channel-level power settings in its channel data; the compact VFO H/M/L controls are not part of the Classic radio panel. | Do not add controls or wattage claims until the exact user-requested behavior and each radio's reported capability are confirmed. |
+
+### Previously proposed additions deliberately not carried into this fresh implementation
+
+- Separate Messages tab: not added; the existing APRS conversation experience remains the messaging destination.
+- Separate SSTV gallery tab: not added; SSTV/audio capabilities remain in Classic's existing Comms/audio workflows.
+- NOAA weather-radio dialog and new radio tuner workflow: not added; this was not established as a requested Plus change.
+- Automatic scheduled WXBOT RF forecasts: not added; the Home page offers a manual request through the existing dialog.
+- New visual theme/palette system: not added; no change is necessary to deliver the confirmed Home/APRS requirements.
+- Standalone replacement map, weather engine, APRS parser, or transmitter: not added.
+
+## 11. Fresh implementation status
+
+Implementation branch: `work/classic-home-aprs-explanations-2026-12-22`, created from the requirements-audit branch, which itself was created from Classic `main`.
+
+Changes on this branch:
+- Added a weather-focused Home tab using existing APRS packet/history events.
+- Added quick navigation to the existing Radio, APRS, and Map tabs.
+- Routed Home's WXBOT request action through the existing APRS dialog and send pipeline.
+- Added plain-language APRS packet explanations to the existing packet-details dialog while preserving raw packet data and decoded fields.
+- Added focused unit tests for message, ACK/REJ, position, RF/APRS-IS, digipeater, and iGate explanations.
+
+Not included: automatic forecasts, NOAA tuner changes, a second Messages/SSTV screen, theme redesign, or unverified radio hardware work.
+
+Verification status: GitHub Actions CI must run against the exact implementation commit before this change is considered verified. Physical-radio validation is not claimed.
