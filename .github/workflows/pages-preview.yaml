@@ -1,6 +1,12 @@
 name: Reach.beta GitHub Pages Preview
 
 on:
+  pull_request:
+    branches:
+      - feature/reach-beta-classic-integration-2026-12-23
+    paths:
+      - 'src/**'
+      - '.github/workflows/pages-preview.yaml'
   push:
     branches:
       - feature/reach-beta-classic-integration-2026-12-23
@@ -46,6 +52,7 @@ jobs:
           path: src/build/web
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
