@@ -251,6 +251,87 @@ class _HomeTabState extends State<HomeTab>
     );
   }
 
+  void _setWxBotScheduleEnabled(bool enabled) {
+    setState(() {
+      _wxBotScheduleEnabled = enabled;
+      _wxBotScheduleStatus = enabled ? 'Scheduled' : 'Off';
+    });
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'WxBotScheduleEnabled',
+      data: enabled ? 1 : 0,
+    );
+    if (enabled && _lastScheduledWxBotRequest == null) {
+      _lastScheduledWxBotRequest = DateTime.now();
+      _persistLastScheduledRequest();
+    }
+  }
+
+  void _setWxBotScheduleInterval(int? minutes) {
+    if (minutes == null) return;
+    setState(() => _wxBotScheduleIntervalMinutes = minutes);
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'WxBotScheduleIntervalMinutes',
+      data: minutes,
+    );
+  }
+
+  void _persistLastScheduledRequest() {
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'WxBotLastScheduledRequest',
+      data: _lastScheduledWxBotRequest?.millisecondsSinceEpoch ?? 0,
+    );
+  }
+
+  void _checkWxBotSchedule() {
+    if (!_wxBotScheduleEnabled || !mounted) return;
+    final now = DateTime.now();
+    final last = _lastScheduledWxBotRequest;
+    if (last == null) {
+      _lastScheduledWxBotRequest = now;
+      _persistLastScheduledRequest();
+      return;
+    }
+    if (now.difference(last).inMinutes < _wxBotScheduleIntervalMinutes) {
+      return;
+    }
+
+    // Advance before dispatch: one delayed interval produces at most one
+    // request, never a backlog of missed transmissions.
+    _lastScheduledWxBotRequest = now;
+    _persistLastScheduledRequest();
+    final location = _broker.getValue<String>(0, 'WxBotLocation', '') ?? '';
+    final timeIndex = _broker.getValue<int>(0, 'WxBotTime', 0) ?? 0;
+    final reportIndex = _broker.getValue<int>(0, 'WxBotReport', 0) ?? 0;
+    final request = buildAprsWeatherRequestMessage(
+      location: location,
+      timeIndex: timeIndex,
+      reportIndex: reportIndex,
+    );
+    if (request == null) {
+      setState(() => _wxBotScheduleStatus =
+          'Skipped: configure WXBOT location and report settings.');
+      _broker.dispatch(
+        deviceId: 0,
+        name: 'WxBotScheduleStatus',
+        data: _wxBotScheduleStatus,
+      );
+      return;
+    }
+    setState(() => _wxBotScheduleStatus = 'Submitting request…');
+    _broker.dispatch(
+      deviceId: 1,
+      name: 'SendScheduledWxBotFromHome',
+      data: {
+        'message': request,
+        'createdAt': now.millisecondsSinceEpoch,
+      },
+      store: true,
+    );
+  }
+
   @override
   void dispose() {
     _wxBotTimer?.cancel();
