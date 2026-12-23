@@ -238,7 +238,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 .compact-top .vfo-strip{position:static;flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:5px;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
 .compact-top .vfo-mini{display:inline-flex;flex:0 0 auto;align-items:center;gap:4px;white-space:nowrap;padding:2px 3px;border-radius:6px;font-size:11px}
 .compact-top .vfo-mini b{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.15px}
-.compact-top .vfo-mini .pill{min-width:0;padding:1px 4px;font-size:9px;line-height:1.3}
+.compact-top .vfo-mini .pill{min-width:0;padding:1px 4px;font-size:9px;line-height:1.3;cursor:pointer}
 .compact-top .vfo-mini .muted,.compact-top .mini-status{display:none!important}
 .compact-top #miniCardB:before{content:"|";color:var(--muted);font-weight:400;margin-right:2px}
 .compact-top .vfo-mini.rx-active{background:#1d6b4c55;outline:1px solid var(--good)}
@@ -269,6 +269,8 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
  #topnav{grid-column:2;grid-row:1;min-width:0}
  #page-radio{display:block!important;grid-column:1;grid-row:1/3;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
  #page-radio .radio-layout{grid-template-columns:1fr;gap:8px}
+ #page-radio .radio-vfos{grid-template-columns:1fr}
+ #page-radio .radio-side{grid-template-columns:1fr}
  .page.active:not(#page-radio){grid-column:2;grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
  .bottomnav [data-page="radio"]{display:none!important}
 }
@@ -279,8 +281,8 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <header><div class="top compact-top">
   <div class="brand"><div class="logo">HT+</div></div>
   <div class="vfo-strip" id="vfoStrip" aria-label="Current A and B radio frequencies">
-   <div class="vfo-mini" id="miniCardA" role="button" tabindex="0" aria-label="Select VFO A" onclick="selectVFO('A')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf" role="button" tabindex="0" aria-label="Edit VFO A frequency" onclick="event.stopPropagation();openKeypadFor('A',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('A',true)}">—</b></div>
-   <div class="vfo-mini" id="miniCardB" role="button" tabindex="0" aria-label="Select VFO B" onclick="selectVFO('B')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf" role="button" tabindex="0" aria-label="Edit VFO B frequency" onclick="event.stopPropagation();openKeypadFor('B',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('B',true)}">—</b></div>
+   <div class="vfo-mini" id="miniCardA"><span class="pill active" id="miniA" role="button" tabindex="0" aria-label="Select VFO A" onclick="selectVFO('A')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('A')">A</span><b id="miniAf" role="button" tabindex="0" aria-label="Edit VFO A frequency" onclick="event.stopPropagation();openKeypadFor('A',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('A',true)}">—</b></div>
+   <div class="vfo-mini" id="miniCardB"><span class="pill" id="miniB" role="button" tabindex="0" aria-label="Select VFO B" onclick="selectVFO('B')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('B')">B</span><b id="miniBf" role="button" tabindex="0" aria-label="Edit VFO B frequency" onclick="event.stopPropagation();openKeypadFor('B',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('B',true)}">—</b></div>
    <div class="row mini-status"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
   </div>
   <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Bluetooth radio connection">BT</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
@@ -712,7 +714,7 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
     if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=fmtMini(fa);}
     if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=fmtMini(fb);}
     if(s.radioMode!==undefined)$('radioMode').textContent=String(s.radioMode);
-    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
+    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent='B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
     if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=fmt(s.aprsDefaultFrequency);}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
