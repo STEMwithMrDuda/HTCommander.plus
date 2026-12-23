@@ -426,7 +426,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
               if (_type == GuidedAprsMessageType.weather) ...[
                 const SizedBox(height: 12),
                 const Text(
-                  'Winlink remains available in its existing WLNK conversation; this guided form does not replace its authentication or message workflow.',
+                  'The existing WXBOT request form retains its saved location, forecast, and report settings.',
                 ),
               ] else ...[
                 if (_type == GuidedAprsMessageType.email) ...[
@@ -438,6 +438,11 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
                       labelText: 'Email address',
                     ),
                     onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Winlink remains available in its existing WLNK conversation; its authentication and message workflow are unchanged.',
+                    style: TextStyle(fontSize: 12),
                   ),
                 ] else if (_type != GuidedAprsMessageType.announcement) ...[
                   const SizedBox(height: 12),
