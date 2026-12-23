@@ -1,0 +1,146 @@
+# HTCommander Plus — Requirements & Fresh-Start Audit
+
+**Status:** Working source of truth  
+**Audit date:** 2026-12-22  
+**Repository:** STEMwithMrDuda/HTCommander.plus  
+**Fresh-start branch:** `fresh/htcommander-plus-requirements-audit-2026-12-22`  
+**Baseline:** `main` (the Classic-based upstream baseline)  
+
+## 1. Mission
+
+HTCommander Plus is HTCommander Classic with a small number of carefully selected improvements. Classic is the product and the source of truth. This is not a rewrite, redesign, replacement, or competing application.
+
+The objective is to make a few specific parts of Classic more useful while retaining its proven functionality, screens, controls, workflows, radio support, map, and compatibility.
+
+**Guiding rule: preserve what works, reuse what exists, and change only what demonstrably needs changing.**
+
+## 2. Non-negotiable development rules
+
+1. Inspect the Classic implementation before proposing or making a change.
+2. Determine whether Classic already provides the requested behavior.
+3. Prefer exposing or reorganizing an existing capability over implementing it again.
+4. Make the smallest targeted change that satisfies an explicitly requested improvement.
+5. Preserve existing features, screens, controls, workflows, data, integrations, map markers/icons/layers/interactions, and radio compatibility.
+6. Do not remove capabilities to simplify the interface. Do not create duplicate implementations.
+7. Avoid speculative features, unrelated cleanup, unnecessary dependencies, abstractions, services, or architectural changes.
+8. Keep upstream conventions and compatibility.
+9. Give direct technical feedback when a request is unnecessary, risky, or inferior to an existing implementation.
+10. Work autonomously on independent tasks. Ask only when a decision materially changes product direction, requires authorization, or risks irreversible consequences.
+11. Keep updates concise. Report only actual changes, tests, verification, and genuine blockers.
+12. Never claim tests, builds, CI, or physical-radio behavior succeeded unless verified.
+
+## 3. Git and branch rules
+
+- Never develop directly on `main`.
+- Create a new branch for each distinct development task; do not reuse old development branches unless explicitly authorized.
+- Keep `main` untouched unless the user explicitly authorizes a merge.
+- Keep changes focused and reviewable. Avoid trivial PRs/commits.
+- Run proportionate tests and preserve/add regression coverage where appropriate.
+- Associate CI results with the exact commit SHA tested.
+- Distinguish software verification from physical-radio validation.
+- CI activity must not prevent other independent work.
+
+## 4. User-requested product improvements
+
+The following are the agreed product direction captured from the user's project discussions. They are improvements to Classic, not permission to rebuild existing functionality.
+
+### 4.1 Home experience
+- Make Home more useful and easier to navigate.
+- Give weather appropriate prominence.
+- Organize access to existing features so users can reach them conveniently.
+- Prefer links/navigation into existing screens over replacement screens or duplicated tools.
+- Do not invent a new weather subsystem until the existing Classic weather sources and presentation are audited.
+
+### 4.2 Existing APRS map
+- Keep using Classic's existing full-featured map.
+- Preserve its markers, icons, layers, marker actions, and interactions.
+- Do not create a replacement map or a second map implementation.
+- Improve access to the existing map only where the audit shows a real navigation problem.
+
+### 4.3 APRS messages and packet understanding
+- Improve how APRS messages and packet details are presented.
+- Explain packet content in plain language so users do not have to decode APRS abbreviations or packet syntax themselves.
+- Where the underlying packet provides the information, explain sender, recipient, message text, acknowledgement/status, position reports, RF/APRS-IS context, digipeater path, and iGate involvement.
+- Preserve access to the original packet/raw details and existing advanced functionality. Plain-language explanations supplement, not replace, protocol data.
+- Inspect existing message parsing and display first; extend/reuse it rather than duplicate protocol logic.
+
+### 4.4 Weather and APRS weather
+- Make weather easier to find from Home.
+- Present weather information already available through Classic's existing sources.
+- The user has also requested that weather received through APRS weather transmissions be surfaced usefully.
+- Audit what weather data Classic already receives, stores, and displays before deciding whether any new presentation or parsing is needed. Do not imply that an Internet forecast feed is already part of the requirement.
+
+### 4.5 WXBOT access
+- Prior discussion identified a request to make WXBOT easier to reach in the weather area and in APRS message composition.
+- Verify the exact existing WXBOT workflow and integration in Classic before changing anything.
+- Treat this as improved access/presentation of an existing capability, not a request to create a new bot or duplicate its message logic.
+
+### 4.6 Radio controls
+- Make only targeted improvements where Classic has a demonstrated usability or functional limitation.
+- Preserve existing radio-control code, device support, protocol handling, and workflows.
+- The integration work previously explored standby visibility and direct frequency entry for VFO B, plus compact H/M/L transmit-power controls. These are **audit candidates, not automatically approved requirements**: confirm they correspond to the user's actual requested changes and verify device/firmware support before retaining them.
+- Any power-level labels and wattage must be grounded in the relevant radio/manual capability, not guessed.
+- Physical-radio validation must be reported separately from software tests.
+
+### 4.7 Audio, SSTV, and other existing capabilities
+- Preserve existing audio controls, SSTV, advanced tools, and desktop functionality.
+- Do not assume these need new screens or redesign. Audit whether any specific access/presentation change was requested; otherwise leave them alone.
+
+## 5. Audit of previously introduced integration work
+
+The prior integration branch contains work that must be reassessed against this document and the actual Classic implementation before it is treated as part of Plus.
+
+| Previously introduced change | Audit disposition |
+|---|---|
+| Home shortcut to the existing APRS Map | Keep only if it materially improves Home navigation. The map itself already exists and must not be rebuilt. |
+| VFO B standby display and direct frequency editing | Verify against the user's actual request, Classic's existing behavior, device/firmware constraints, and regression risk. Do not retain merely because it was implemented. |
+| H/M/L transmit-power controls | Verify whether requested, whether Classic already supports the function, and whether the labels/capabilities are accurate for each supported radio. |
+| Flutter/pub CI dependency caching | Infrastructure-only optimization; not a product requirement. Keep separate from product scope and do not let it drive application design. |
+| Palette presets, packet/TNC changes, queue fixes, or other integration work | Individually inspect origin, user request, Classic baseline, correctness, and test coverage. Retain only necessary user-requested improvements or independently justified bug fixes. |
+
+No previously created feature is automatically grandfathered into the fresh start. No working Classic capability should be replaced simply to preserve prior Plus work.
+
+## 6. Explicitly out of scope unless the user later requests it
+
+- Rewriting or redesigning the application.
+- Replacing the Classic map, APRS parser, radio services, screens, or workflows.
+- Removing advanced functionality to make a simplified interface.
+- Duplicating existing weather, APRS, audio, SSTV, or radio features.
+- Broad modernization for its own sake.
+- New architecture, dependencies, or services without a demonstrated need.
+- Unrequested visual redesigns or speculative enhancements.
+- Merging into `main` without explicit authorization.
+
+## 7. Required implementation workflow
+
+For each proposed change:
+
+1. **Locate:** identify the exact Classic screen, widget, service, data model, and behavior involved.
+2. **Audit:** document what already works and the precise user-visible gap.
+3. **Decide:** choose the smallest reuse-based change—or make no change if Classic already satisfies the need.
+4. **Implement:** work on a new task branch, preserve existing conventions, and avoid unrelated edits.
+5. **Verify:** run relevant analysis/tests and add regression tests for meaningful behavior.
+6. **Review:** inspect the diff for duplication, removed functionality, compatibility regressions, and scope creep.
+7. **Report:** summarize what changed, why, exact verification performed, and anything requiring physical-radio testing.
+
+## 8. Fresh-start baseline and current status
+
+This requirements document is being committed on a new branch created from `main`, not from the prior integration branch. This deliberately separates the requirements baseline from earlier experimental/integration work.
+
+The prior integration branch and its pull requests are not deleted or rewritten by this audit. They remain available for comparison. No merge to `main` is authorized by this document.
+
+**Fresh start means:** use Classic/main as the implementation baseline, use this document as the requirements source of truth, and re-evaluate each earlier change from first principles. It does not mean discarding the user's agreed requirements or deleting historical work.
+
+## 9. Open audit checks (not product-direction questions)
+
+These are code-inspection tasks, not requests for the user to repeat decisions:
+
+- Inventory Classic's Home, weather, APRS messages, WXBOT, map, radio controls, audio, SSTV, advanced tools, and desktop behavior.
+- Map each requested improvement to the exact existing implementation.
+- Identify which needs only navigation/presentation changes and which have a genuine functional gap.
+- Compare earlier integration commits against the Classic baseline and this requirements list.
+- Produce a short keep/rework/drop recommendation for each prior change before carrying it into implementation.
+
+---
+
+This document is the working source of truth for HTCommander Plus. Update it when the user makes a new explicit product decision. Do not silently broaden scope or reinterpret the mission.
