@@ -1815,14 +1815,24 @@ class _AprsTabState extends State<AprsTab>
     final result = await showAprsGuidedComposeDialog(
       context,
       initialDestination: _selectedContact ?? _destinationController.text,
+      initialPolicy: _messageLinkPolicy,
       gps: gps,
-      manualLatitude: manualLat != 0 ? manualLat : null,
-      manualLongitude: manualLon != 0 ? manualLon : null,
+      manualLatitude: (manualLat != 0 || manualLon != 0) ? manualLat : null,
+      manualLongitude: (manualLat != 0 || manualLon != 0) ? manualLon : null,
       batteryPercent: batteryPercent,
     );
     if (result == null || !mounted) return;
     if (result.requestWeather) {
       _sendWeatherReport();
+      return;
+    }
+    if (result.policy == AprsLinkPolicy.internetOnly &&
+        !_aprsIsTransmitAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('APRS-IS must be enabled and configured to send email.'),
+        ),
+      );
       return;
     }
     _sendMessage(
