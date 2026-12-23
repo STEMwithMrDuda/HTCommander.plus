@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/vero-basic-interface
+      - integration/htcommander-plus-complete-2026-12-22
     paths:
       - 'src/**'
       - '.github/workflows/android-debug.yml'
