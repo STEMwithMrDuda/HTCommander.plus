@@ -281,7 +281,7 @@ class _AprsWeatherDialogState extends State<_AprsWeatherDialog> {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text('To: WXBOT\\n${_buildAprsMessage()}'),
+                child: Text('To: WXBOT\n${_buildAprsMessage()}'),
               ),
             ],
           ),
