@@ -71,7 +71,7 @@ class HTAboutDialog extends StatelessWidget {
                               children: [
                                 // Title
                                 const Text(
-                                  'Reach',
+                                  'Reach.beta',
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
@@ -87,11 +87,11 @@ class HTAboutDialog extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 12),
                                 _buildAttribution(
-                                  'Reach (based on HTCommander)',
+                                  'Reach.beta (based on the original Classic application)',
                                   'https://github.com/STEMwithMrDuda/HTCommander.plus',
                                 ),
                                 _buildAttribution(
-                                  'Original HTCommander.plus Plus interface and contributions: Nick Duda, N9ASE',
+                                  'Original Reach contributions: Nick Duda, N9ASE',
                                   'https://github.com/STEMwithMrDuda/HTCommander.plus',
                                 ),
                                 _buildAttribution(
