@@ -252,3 +252,22 @@ These are guided workflows, not permission to invent non-standard packet formats
 - Treat recurring WXBOT scheduling as a confirmed requirement, but implement it through the existing safe send pipeline.
 - Do not add unrelated screens, duplicate integrations, speculative packet types, or broad redesigns.
 
+
+
+## 13. Follow-up implementation recorded on this branch
+
+Branch: `work/aprs-guided-messaging-decisions-2026-12-22`, based on the current Home/APRS implementation branch. This branch does not modify `main`.
+
+Implemented in this follow-up:
+- Added a guided APRS composer entry in the existing APRS menu and routed completed messages through the existing `SendAprsMessage` pipeline.
+- Added guided message types for direct station messages, APRS-IS email through `EMAIL-2`, location/ETA updates, QST announcements, and the existing WXBOT request dialog.
+- Added short check-in, on-the-way, signal-report, location-update, ETA, and assistance templates.
+- Added opt-in checkboxes for only the data Classic currently exposes to this workflow: GPS/saved coordinates, GPS altitude/speed/heading, radio battery percentage, and current UTC time. Voltage and temperature are not exposed because no verified source is currently available in this path.
+- Kept Winlink in its existing `WLNK` conversation and authentication workflow.
+- Simplified packet explanations to short summaries while preserving raw packet and decoded details in the existing details view.
+- Added configurable recurring WXBOT requests to Home, using the saved WXBOT settings and existing APRS send pipeline. Missed intervals do not create a backlog; requests older than five minutes are discarded if APRS was not ready to handle them.
+- Added a regression test for the existing WXBOT request format and included it in CI.
+
+Runtime limitation: recurring requests are driven by an in-app timer while HTCommander remains active. Android may delay the timer when the app is backgrounded or closed. This is not represented as guaranteed background scheduling.
+
+Verification status: source changes and test wiring have been committed to this branch. A successful Flutter analysis/test run is not claimed until GitHub Actions completes against the exact follow-up commit. Physical-radio behavior is not validated by software CI.
