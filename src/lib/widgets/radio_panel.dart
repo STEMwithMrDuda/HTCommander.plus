@@ -141,6 +141,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // radio is powered on, so this starts true; tapping the button sends the
   // opposite SET_HT_ON_OFF command.
   bool _powerOn = true;
+  int _radioVolume = 0;
+  int _squelchLevel = 0;
 
 
   // Icom-inspired front-panel colors. The display is rendered from live radio
@@ -714,6 +716,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         'State',
         'HtStatus',
         'Settings',
+        'Volume',
         'FmRadioStatus',
         'FreqModeFreq',
         'FreqModeActive',
@@ -762,6 +765,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Settings',
       (json) => RadioSettings.fromJson(json),
     );
+    _radioVolume = (_broker.getValue<int>(widget.deviceId, 'Volume', 0) ?? 0).clamp(0, 15);
+    _squelchLevel = (_currentSettings?.squelchLevel ?? 0).clamp(0, 9);
     _fmRadioStatus = _broker.getJsonValue<RadioFmRadioStatus>(
       widget.deviceId,
       'FmRadioStatus',
@@ -977,7 +982,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         case 'Settings':
           if (data is Map<String, dynamic>) {
             _currentSettings = RadioSettings.fromJson(data);
+            _squelchLevel = (_currentSettings?.squelchLevel ?? _squelchLevel).clamp(0, 9);
           }
+          break;
+        case 'Volume':
+          if (data is num) _radioVolume = data.toInt().clamp(0, 15);
           break;
         case 'FmRadioStatus':
           if (data is Map<String, dynamic>) {
@@ -2586,7 +2595,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                             constraints.maxWidth,
                             maxHeight,
                           ))
-                    : _buildIcomRadioFace(showPowerButton: false),
+                    : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
               if (!_isConnected)
                 Positioned(
@@ -2616,7 +2625,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // make the disconnected state and connect action unmistakable.
           return _buildIcomRadioFace();
         }
-        const faceHeight = 260.0;
+        const faceHeight = 320.0;
         return Column(
           children: [
             SizedBox(
@@ -2640,7 +2649,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Radio front-panel presentation inspired by Icom transceivers. It uses the
   /// live radio data and existing controls; no product photograph is required.
-  Widget _buildIcomRadioFace({bool showPowerButton = true}) {
+  Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
     return Container(
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.all(12),
@@ -2672,6 +2681,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               _isTransmitting,
               _audioPathActive ? _audioPathRxLevel : _rssi / 15,
             ),
+            if (showQuickControls) ...[
+              const SizedBox(height: 4),
+              _buildRadioQuickControls(),
+            ],
           ],
         ],
       ),
@@ -2750,6 +2763,53 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ),
     );
   }
+  Widget _buildRadioQuickControls() {
+    final enabled = _isConnected && !(_lockState?.isLocked ?? false);
+    Widget levelControl(String label, int value, int max, ValueChanged<double> onChanged, ValueChanged<double> onCommit) {
+      return Expanded(child: Row(children: [
+        SizedBox(width: 48, child: Text('$label $value', style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 10), maxLines: 1)),
+        Expanded(child: SliderTheme(
+          data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 10)),
+          child: Slider(value: value.toDouble(), min: 0, max: max.toDouble(), divisions: max, onChanged: enabled ? onChanged : null, onChangeEnd: enabled ? onCommit : null),
+        )),
+      ]));
+    }
+    return Column(children: [
+      Row(children: [
+        levelControl('VOL', _radioVolume, 15, (v) => setState(() => _radioVolume = v.round()), (v) {
+          final level = v.round().clamp(0, 15);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SetVolumeLevel', data: level, store: false);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'Volume', data: level);
+        }),
+        const SizedBox(width: 10),
+        levelControl('SQL', _squelchLevel, 9, (v) => setState(() => _squelchLevel = v.round()), (v) {
+          final level = v.round().clamp(0, 9);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level, store: false);
+        }),
+      ]),
+      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
+        const SizedBox(width: 6),
+        _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
+      ]),
+    ]);
+  }
+
+  Widget _radioModeChip(String label, bool active, bool enabled, VoidCallback onTap) {
+    return Material(
+      color: active ? const Color(0xFF315A4A) : const Color(0xFF35434D),
+      borderRadius: BorderRadius.circular(4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(label, style: TextStyle(color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+  }
+
   Widget _buildConnectionBadge(String label, bool active) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
