@@ -140,7 +140,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
       ))),
       actions:[
         TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Cancel')),
-        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind,policy:_policy):_buildDraft()):null,child:Text(_isAction?'Continue':'Use draft')),
+        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind,policy:_policy):_buildDraft()):null,child:Text(_kind==AprsGuidedTemplateKind.positionReport?'Send position report':_kind==AprsGuidedTemplateKind.weatherReport?'Continue':_kind==AprsGuidedTemplateKind.statusUpdate?'Send status update':'Use draft')),
       ],
     );
   }
