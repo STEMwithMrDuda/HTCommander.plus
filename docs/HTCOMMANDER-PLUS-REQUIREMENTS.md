@@ -240,7 +240,7 @@ These are guided workflows, not permission to invent non-standard packet formats
 - Do not create a second APRS transmitter or duplicate WXBOT message logic.
 - Make the schedule visible and controllable from Home.
 - Do not transmit when the radio/APRS connection is unavailable or the existing send path cannot safely send. Report skipped or failed requests clearly and avoid building an uncontrolled backlog.
-- The current in-app scheduler runs while HTCommander remains active. Android may delay it when the app is backgrounded or closed; do not claim guaranteed background delivery unless a platform scheduler is later implemented and verified.
+- The current in-app scheduler runs only while the HTCommander process remains active; it does not run after the app is terminated. Android may delay it while the app is backgrounded. Do not claim guaranteed background delivery unless a platform scheduler is later implemented and verified.
 - Manual WXBOT access and scheduled requests are distinct capabilities; the manual Home shortcut already present in the current implementation is not the scheduler.
 
 ### 12.5 Implementation order and scope
