@@ -22,7 +22,7 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
         final id = message.seqId.trim();
         details.add(
           '$source acknowledged your APRS message'
-          '${id.isEmpty ? '.' : ' (ID $id).'}',
+          '${id.isEmpty ? '' : ' (ID $id)'}; delivery is acknowledged, not a read receipt.',
         );
       } else if (message.msgType == MessageType.mtRej) {
         final id = message.seqId.trim();
