@@ -68,4 +68,38 @@ void main() {
     expect(result!.message, 'Available for assistance.');
     expect(result!.includeLocation, isFalse);
   });
+  testWidgets('weather report composes a guided outgoing message', (tester) async {
+    AprsGuidedDraft? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () async {
+            result = await showAprsGuidedTemplateDialog(context);
+          },
+          child: const Text('Open'),
+        ),
+      )),
+    ));
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<AprsGuidedTemplateKind>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weather report').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'K1ABC');
+    await tester.enterText(find.byType(TextField).at(1), 'Clear skies');
+    await tester.enterText(find.byType(TextField).at(2), '18 C');
+    await tester.enterText(find.byType(TextField).at(3), 'NW 5 mph');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use draft'));
+    await tester.pumpAndSettle();
+
+    expect(result, isNotNull);
+    expect(result!.kind, AprsGuidedTemplateKind.weatherReport);
+    expect(result!.destination, 'K1ABC');
+    expect(result!.message, 'Weather: Clear skies Temperature: 18 C Wind: NW 5 mph');
+  });
+
 }
