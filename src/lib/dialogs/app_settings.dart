@@ -271,7 +271,7 @@ class AppSettings {
     this.manualLatitude = 0.0,
     this.manualLongitude = 0.0,
     this.phoneLocationEnabled = false,
-    this.satelliteSupport = false,
+    this.satelliteSupport = true,
     this.meshCoreSupport = false,
     this.messageNotifications = true,
     this.maxAprsMessages = 0,
@@ -581,7 +581,7 @@ class AppSettings {
       phoneLocationEnabled:
           (DataBroker.getValue<int>(0, 'PhoneLocationEnabled', 0) ?? 0) == 1,
       satelliteSupport:
-          (DataBroker.getValue<int>(0, 'SatelliteSupport', 0) ?? 0) == 1,
+          (DataBroker.getValue<int>(0, 'SatelliteSupport', 1) ?? 1) == 1,
       meshCoreSupport:
           (DataBroker.getValue<int>(0, 'MeshCoreSupport', 0) ?? 0) == 1,
       messageNotifications:
