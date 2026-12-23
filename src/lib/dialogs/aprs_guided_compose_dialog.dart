@@ -36,6 +36,7 @@ class AprsGuidedComposeResult {
 Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
   BuildContext context, {
   String initialDestination = '',
+  AprsLinkPolicy initialPolicy = AprsLinkPolicy.automatic,
   GpsData? gps,
   double? manualLatitude,
   double? manualLongitude,
@@ -46,6 +47,7 @@ Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
     barrierDismissible: false,
     builder: (context) => _AprsGuidedComposeDialog(
       initialDestination: initialDestination,
+      initialPolicy: initialPolicy,
       gps: gps,
       manualLatitude: manualLatitude,
       manualLongitude: manualLongitude,
@@ -57,6 +59,7 @@ Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
 class _AprsGuidedComposeDialog extends StatefulWidget {
   const _AprsGuidedComposeDialog({
     required this.initialDestination,
+    required this.initialPolicy,
     required this.gps,
     required this.manualLatitude,
     required this.manualLongitude,
@@ -64,6 +67,7 @@ class _AprsGuidedComposeDialog extends StatefulWidget {
   });
 
   final String initialDestination;
+  final AprsLinkPolicy initialPolicy;
   final GpsData? gps;
   final double? manualLatitude;
   final double? manualLongitude;
@@ -288,7 +292,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
         message: _message,
         policy: _type == GuidedAprsMessageType.email
             ? AprsLinkPolicy.internetOnly
-            : AprsLinkPolicy.automatic,
+            : widget.initialPolicy,
       ),
     );
   }
