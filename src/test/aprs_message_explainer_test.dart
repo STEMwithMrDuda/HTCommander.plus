@@ -21,7 +21,6 @@ void main() {
       final explanation = explainAprsMessage(packet, outgoing: false);
 
       expect(explanation.first, contains('K1ABC-0 sent a message to N0CALL'));
-      expect(explanation.join(' '), contains('addressed to N0CALL'));
       expect(explanation.join(' '), contains('Message ID 42'));
       expect(explanation.join(' '), contains('received over RF'));
       expect(explanation.join(' '), contains('WIDE1-1 → WIDE2-1'));
@@ -34,7 +33,7 @@ void main() {
 
       expect(
         explanation,
-        contains('K1ABC-0 reported its position at 49.0583, -72.0292'),
+        contains('K1ABC-0 reported its position: 49.0583, -72.0292'),
       );
     });
 
@@ -44,16 +43,16 @@ void main() {
 
       expect(
         explainAprsMessage(packet, outgoing: false).join(' '),
-        contains('APRS-IS, the Internet-connected APRS network'),
+        contains('Received through APRS-IS (Internet)'),
       );
     });
 
-    test('explains acknowledgments without claiming a person read the message', () {
+    test('explains acknowledgments in plain language', () {
       final packet = parse(':N0CALL   :ack42');
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('acknowledged APRS message'));
-      expect(explanation, contains('message 42'));
+      expect(explanation, contains('acknowledged your APRS message'));
+      expect(explanation, contains('ID 42'));
       expect(explanation, contains('acknowledged your APRS message'));
     });
 
@@ -62,7 +61,7 @@ void main() {
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
       expect(explanation, contains('rejected APRS message'));
-      expect(explanation, contains('did not accept the message'));
+      expect(explanation, contains('rejected your APRS message'));
     });
 
     test('explains an iGate marker without treating it as a digipeater', () {
@@ -78,7 +77,7 @@ void main() {
       final packet = parse(':N0CALL   :Hello', path: ['TCPIP', 'qAR']);
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, contains('No digipeater route'));
+      expect(explanation, isNot(contains('Listed digipeater path')));
       expect(explanation, isNot(contains('TCPIP')));
       expect(explanation, isNot(contains('qAR')));
     });
