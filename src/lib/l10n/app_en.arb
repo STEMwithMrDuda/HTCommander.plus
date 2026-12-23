@@ -274,7 +274,7 @@
   "@tipsPosition": {
     "placeholders": {"current": {"type": "int"}}
   },
-  "tipsLicenseTitle": "Unlock HTCommander's transmit features",
+  "tipsLicenseTitle": "Unlock Reach.beta's transmit features",
   "tipsLicenseBody": "If you have an amateur radio license, enter your callsign and choose a station ID from 0 to 15 in Settings / License. Select \"Enable transmit\" and save. This unlocks messaging, Winlink mail, terminal, BBS and other transmit features. Only enable transmission when your license permits it.",
   "tipsWinlinkTitle": "Set up Winlink email",
   "tipsWinlinkBody": "Create a Winlink.org account for your callsign, then enter your Winlink account password in Settings / Winlink and save. With your callsign and transmit permission configured, this enables the Mail tab. Your Winlink password is different from an APRS-IS passcode.",
@@ -318,7 +318,7 @@
   "mapDownloadFailed": "Map download failed. Some tiles may not be cached; check the Debug tab and try again.",
   "@@locale": "en",
 
-  "appTitle": "Handi-Talkie Commander",
+  "appTitle": "Reach.beta",
   "@appTitle": {
     "description": "The application product name. Do not translate."
   },
@@ -635,7 +635,7 @@
   "menuRadioRestore": "Radio Restore...",
   "radioBackupUnavailable": "Connect an unlocked radio with loaded channels before backing up or restoring.",
   "radioBackupIncomplete": "The backup is missing channels or radio settings.",
-  "radioBackupInvalid": "The selected file is not a valid HTCommander radio backup.",
+  "radioBackupInvalid": "The selected file is not a valid Reach.beta radio backup.",
   "radioBackupIncompatible": "This backup does not match the connected radio model or its channel or settings layout.",
   "radioBackupSaved": "Radio backup saved.",
   "radioBackupDownloadStarted": "Radio backup download started.",
@@ -702,7 +702,7 @@
   "@radioCannotConnectTitle": {
     "description": "Title shown after all attempts to connect to a paired radio fail."
   },
-  "radioCannotConnectBody": "Move the radio closer and try again. Also make sure the radio is not already connected to another device or application. If it is, disconnect it there before reconnecting in HTCommander.",
+  "radioCannotConnectBody": "Move the radio closer and try again. Also make sure the radio is not already connected to another device or application. If it is, disconnect it there before reconnecting in Reach.beta.",
   "@radioCannotConnectBody": {
     "description": "Guidance shown after all attempts to connect to a paired radio fail."
   },
@@ -893,7 +893,7 @@
   "settingsLocationSourceGps": "From GPS (radio or serial GPS)",
   "settingsLocationSourceManual": "Set manually",
   "settingsLocationSourcePhone": "Use this device's location",
-  "settingsLocationPhoneDenied": "Location access was denied or is not available. HTCommander cannot use this device's location.",
+  "settingsLocationPhoneDenied": "Location access was denied or is not available. Reach.beta cannot use this device's location.",
   "settingsLocationPhoneOpenSettings": "Open Settings",
   "settingsLocationLatitude": "Latitude",
   "settingsLocationLongitude": "Longitude",
@@ -1121,7 +1121,7 @@
   "settingsWebServerPassword": "Web access password",
   "settingsWebServerPasswordHint": "Leave blank to keep the current password",
   "settingsWebServerRequireAuth": "Require authentication",
-  "settingsWebServerNoAuthWarning": "Anyone who can reach the server can access HTCommander without signing in.",
+  "settingsWebServerNoAuthWarning": "Anyone who can reach the server can access Reach.beta without signing in.",
   "settingsWebServerPasswordHelp": "Use HTTPS for remote access and choose a password of at least 12 characters.",
   "settingsWebServerLocalOnly": "Listen on this PC only",
   "settingsWebServerLocalOnlyHelp": "Use this with an HTTPS gateway running on this PC. Direct connections from other devices on the LAN will be unavailable; the local gateway can still forward requests.",
@@ -1154,7 +1154,7 @@
   "settingsMailServerCopyPassword": "Copy mail bridge password",
   "settingsMailServerNewPassword": "Generate a new mail bridge password",
   "settingsMailServerPasswordCopied": "Mail bridge password copied",
-  "settingsMailServerNote": "Desktop only. Connect to 127.0.0.1 with security set to None. Use {account}@winlink.org as the email address and username, with this bridge password (not your Winlink password). SMTP queues mail until you sync Winlink. POP3 exposes Inbox; leave messages on the server to keep them in HTCommander. Client deletions move mail to Trash.",
+  "settingsMailServerNote": "Desktop only. Connect to 127.0.0.1 with security set to None. Use {account}@winlink.org as the email address and username, with this bridge password (not your Winlink password). SMTP queues mail until you sync Winlink. POP3 exposes Inbox; leave messages on the server to keep them in Reach.beta. Client deletions move mail to Trash.",
   "@settingsMailServerNote": {
     "placeholders": {
       "account": { "type": "String" }
@@ -1341,7 +1341,7 @@
   "connectAllConnectedBody": "All detected radio devices are already connected.",
   "connectBluetoothOffTitle": "Bluetooth Not Available",
   "connectBluetoothOffBody": "Bluetooth is not available or is turned off.\n\nPlease enable Bluetooth in your device settings and try again.",
-  "connectBluetoothUnauthorizedBody": "HTCommander does not have permission to use Bluetooth.\n\nOpen Settings, select HTCommander and allow Bluetooth access, then try again.",
+  "connectBluetoothUnauthorizedBody": "Reach.beta does not have permission to use Bluetooth.\n\nOpen Settings, select Reach.beta and allow Bluetooth access, then try again.",
 
   "radioConnectionTitle": "Radio Connection",
   "radioConnectionEmpty": "No compatible radios found.\nMake sure your radio is powered on and Bluetooth is enabled.",
@@ -3218,7 +3218,7 @@
   "@webBbsUploadHttpError": {"placeholders": {"status": {"type": "String"}}},
   "webBbsUploadFailed": "Upload failed",
   "webBbsConfirmClear": "Clear all text from the terminal?",
-  "webLoginTitle": "HTCommander Remote Access",
+  "webLoginTitle": "Reach.beta Remote Access",
   "webLoginPrompt": "Enter the web access password configured in Settings.",
   "webLoginSubmit": "Log in",
   "webLoginHttpsOnly": "Use the HTTPS address to log in. This connection is not encrypted.",
