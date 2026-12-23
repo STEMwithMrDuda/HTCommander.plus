@@ -3715,38 +3715,51 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     // Connected panel with VFO info.
     //
-    // The VFO rows use ordinary layout so the entire frequency area remains
-    // accurately hit-testable for selection and tuning.
+    // Keep the complete VFO display (including voice/GPS status) visible in
+    // the fixed-height front-panel area. On compact layouts, scale the whole
+    // display uniformly rather than allowing its Column to overflow.
     return Container(
-      // Keep the VFO rows inside the fixed-height front-panel display on
-      // compact phone layouts without shrinking the frequency text.
       padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF52616B)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 2),
-          _buildVfo1Row(),
-          const SizedBox(height: 6),
-          // Divider line.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: Container(height: 1, color: const Color(0xFF999999)),
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 2),
+                _buildVfo1Row(),
+                const SizedBox(height: 6),
+                // Divider line.
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  child: Container(
+                    height: 1,
+                    color: const Color(0xFF999999),
+                  ),
+                ),
+                _buildVfo2Row(),
+                const SizedBox(height: 2),
+                // Bottom row: Voice indicator and GPS status.
+                _buildStatusRow(),
+              ],
+            ),
           ),
-          _buildVfo2Row(),
-          const SizedBox(height: 2),
-          // Bottom row: Voice indicator and GPS status.
-          _buildStatusRow(),
-        ],
+        ),
       ),
     );
   }
-
   /// The large VFO channel-name label. In dual-channel mode a fixed leading
   /// slot is reserved so both VFO labels stay aligned, and a small red
   /// right-pointing triangle is painted in that slot for the highlighted
