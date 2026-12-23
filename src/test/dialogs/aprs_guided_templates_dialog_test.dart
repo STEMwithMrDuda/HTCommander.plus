@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('What would you like to send?'));
+    await tester.tap(find.byType(DropdownButtonFormField<AprsGuidedTemplateKind>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Station status update').last);
     await tester.pumpAndSettle();
