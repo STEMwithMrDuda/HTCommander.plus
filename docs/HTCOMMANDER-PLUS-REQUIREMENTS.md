@@ -164,7 +164,7 @@ The source audit was performed against `main` at commit `9ef1fd7b57028192e0e3b27
 ### Previously proposed additions deliberately not carried into this fresh implementation
 
 - Separate Messages tab: not added; the existing APRS conversation experience remains the messaging destination.
-- Dedicated SSTV page: Classic already has full SSTV transmit and receive capability inside Comms, but no dedicated SSTV page. A dedicated page is a valid requested usability improvement and should surface the existing receive/transmit implementation rather than duplicate the decoder or encoder.
+- SSTV: Classic already has full SSTV transmit and receive capability inside Comms. Preserve that existing integration; the latest decision is not to add a dedicated SSTV page or section.
 - NOAA weather-radio dialog and new radio tuner workflow: not added; this was not established as a requested Plus change.
 - Automatic scheduled WXBOT RF forecasts: this was incorrectly excluded in the first implementation pass. The requirement is to support user-configurable recurring requests; implement this through the existing WXBOT/APRS send pipeline, with interval controls and clear enable/disable state.
 - New visual theme/palette system: not added; no change is necessary to deliver the confirmed Home/APRS requirements.
@@ -181,7 +181,7 @@ Changes on this branch:
 - Added plain-language APRS packet explanations to the existing packet-details dialog while preserving raw packet data and decoded fields.
 - Added focused unit tests for message, ACK/REJ, position, RF/APRS-IS, digipeater, and iGate explanations.
 
-Not included in this first pass: scheduled forecasts, a dedicated SSTV page, NOAA tuner changes, a second Messages screen, theme redesign, or unverified radio hardware work. The SSTV page and scheduled WXBOT requests are now confirmed requirements for the next focused implementation task.
+Not included in PR #11's first implementation pass: scheduled forecasts, NOAA tuner changes, a second Messages screen, theme redesign, or unverified radio hardware work. Scheduled WXBOT requests are addressed in the follow-up implementation below. A dedicated SSTV page is not planned.
 
 Verification status: GitHub Actions CI run #140 passed against implementation commit `cf14feb841129fec3e6270c6f35ac29e04496b1b` (Flutter analysis, localization parity, and the configured unit-test suite including the APRS explanation regression tests). Physical-radio validation is not claimed.
 
