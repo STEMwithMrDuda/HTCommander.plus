@@ -1160,6 +1160,9 @@ class _MainFormState extends State<MainForm>
   // Whether the bottom status bar is shown. Toggled from the View menu.
   // Defaults on for desktop/web, off on mobile (Android/iOS).
   bool _showStatusBar = _defaultShowStatusBar;
+  // Mirror channel-grid display preferences for the restored View menu.
+  bool _showAllChannels = false;
+  bool _showChannelFrequency = false;
   // Whether the app checks for updates in the background (on start and when the
   // menu item is toggled on). Enabled by default.
   bool _checkForUpdatesEnabled = true;
@@ -1709,6 +1712,10 @@ class _MainFormState extends State<MainForm>
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
     _tabsVisible = (DataBroker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
+    _showAllChannels =
+        (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
+    _showChannelFrequency =
+        (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
     _showStatusBar =
         (DataBroker.getValue<int>(
               0,
@@ -1831,6 +1838,12 @@ class _MainFormState extends State<MainForm>
         case HostBridge.hostCredentialsValue:
           _winlinkPasswordSet = _readWinlinkPasswordSet();
           _rebuildTabList();
+          break;
+        case 'ShowAllChannels':
+          _showAllChannels = (data as int?) == 1;
+          break;
+        case 'ShowChannelFrequency':
+          _showChannelFrequency = (data as int?) == 1;
           break;
         case 'ShowStatusBar':
           _showStatusBar = (data as int?) == 1;
