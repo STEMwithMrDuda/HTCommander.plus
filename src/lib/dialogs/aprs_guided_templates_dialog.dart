@@ -98,7 +98,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsGuidedTemplateKind.privateMessage,child:Text('Private message')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.positionReport,child:Text('Position report')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.statusUpdate,child:Text('Station status update')),
-              DropdownMenuItem(value:AprsGuidedTemplateKind.weatherReport,child:Text('Weather report request')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.weatherReport,child:Text('Weather report')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.assistanceRequest,child:Text('Assistance request')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
             ],
