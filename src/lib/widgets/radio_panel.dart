@@ -1771,12 +1771,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               ),
             ),
             Expanded(
-              child: _allStarOnline
-                  ? _buildAllStarChannelsPanel(
-                      constraints.maxWidth,
-                      constraints.maxHeight - faceHeight,
-                    )
-                  : _buildAllStarConnectPanel(),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _allStarOnline
+                    ? _buildAllStarChannelsPanel(
+                        constraints.maxWidth,
+                        constraints.maxHeight - faceHeight,
+                      )
+                    : _buildAllStarConnectPanel(),
+              ),
             ),
           ],
         );
@@ -2174,12 +2177,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               ),
             ),
             Expanded(
-              child: _echoLinkOnline
-                  ? _buildEchoLinkFavoritesPanel(
-                      constraints.maxWidth,
-                      constraints.maxHeight - faceHeight,
-                    )
-                  : _buildEchoLinkOnlinePanel(),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _echoLinkOnline
+                    ? _buildEchoLinkFavoritesPanel(
+                        constraints.maxWidth,
+                        constraints.maxHeight - faceHeight,
+                      )
+                    : _buildEchoLinkOnlinePanel(),
+              ),
             ),
           ],
         );
