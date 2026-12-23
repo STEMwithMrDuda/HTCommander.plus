@@ -20,12 +20,13 @@ Future<AprsGuidedDraft?> showAprsGuidedTemplateDialog(
   BuildContext context,{String initialRecipient=''},
 ) => showDialog<AprsGuidedDraft>(
   context:context,
-  builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient),
+  builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient,lockRecipient:lockRecipient),
 );
 
 class _AprsGuidedTemplateDialog extends StatefulWidget {
-  const _AprsGuidedTemplateDialog({required this.initialRecipient});
+  const _AprsGuidedTemplateDialog({required this.initialRecipient,required this.lockRecipient});
   final String initialRecipient;
+  final bool lockRecipient;
   @override State<_AprsGuidedTemplateDialog> createState()=>_AprsGuidedTemplateDialogState();
 }
 
@@ -103,7 +104,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             const Text('Open the existing weather request form. It prepares the request for the WXBOT APRS gateway.')
           else ...[
             if(_kind!=AprsGuidedTemplateKind.announcement)
-              TextField(controller:_recipient,textCapitalization:TextCapitalization.characters,decoration:const InputDecoration(labelText:'Recipient callsign')),
+              TextField(controller:_recipient,readOnly:widget.lockRecipient,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
             if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
               TextField(controller:_location,decoration:const InputDecoration(labelText:'Where is help needed?')),
               TextField(controller:_details,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'What assistance is needed?')),
