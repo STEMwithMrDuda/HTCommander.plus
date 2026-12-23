@@ -28,6 +28,7 @@ import '../radio/aprs_arbitration.dart';
 import '../radio/aprs_b_mode.dart';
 import '../radio/aprs_frequency.dart';
 import '../radio/vero_bridge_message.dart';
+import '../dialogs/customize_tabs_dialog.dart';
 import '../dialogs/fm_radio_dialog.dart';
 import '../dialogs/radio_channel_dialog.dart';
 import '../dialogs/aprs_configuration_dialog.dart';
@@ -1514,10 +1515,71 @@ class _VeroBasicViewState extends State<VeroBasicView> {
     );
   }
 
+  Future<void> _showPlusTabCustomization(Map<String, Object?> data) async {
+    const knownIcons = <String, IconData>{
+      'home': Icons.home_outlined,
+      'radio': Icons.radio,
+      'channels': Icons.view_list_outlined,
+      'aprs': Icons.public,
+      'messages': Icons.message_outlined,
+      'settings': Icons.settings_outlined,
+    };
+    final rawTabs = data['tabs'];
+    if (rawTabs is! List) return;
+    final tabs = <String, ({String label, Widget icon})>{};
+    for (final item in rawTabs) {
+      if (item is! Map) continue;
+      final id = item['id']?.toString() ?? '';
+      final label = item['name']?.toString().trim() ?? '';
+      if (!RegExp(r'^[a-z0-9-]{1,40}$').hasMatch(id) ||
+          label.isEmpty ||
+          tabs.containsKey(id)) {
+        continue;
+      }
+      tabs[id] = (
+        label: label,
+        icon: Icon(knownIcons[id] ?? Icons.circle_outlined, size: 20),
+      );
+    }
+    if (tabs.isEmpty) return;
+    final rawDefaults = data['defaultOrder'];
+    final defaultOrder = rawDefaults is List
+        ? rawDefaults.map((value) => value.toString())
+            .where(tabs.containsKey).toList()
+        : <String>[];
+    for (final id in tabs.keys) {
+      if (!defaultOrder.contains(id)) defaultOrder.add(id);
+    }
+    final rawHidden = data['hidden'];
+    final hidden = rawHidden is List
+        ? rawHidden.map((value) => value.toString())
+            .where(tabs.containsKey).toSet()
+        : <String>{};
+    final result = await showDialog<({List<String> order, Set<String> hidden})>(
+      context: context,
+      builder: (context) => CustomizeTabsDialog(
+        tabs: tabs,
+        defaultOrder: defaultOrder,
+        hidden: hidden,
+        available: tabs.keys.toSet(),
+      ),
+    );
+    if (!mounted || result == null || _controller == null) return;
+    final payload = jsonEncode({
+      'order': result.order,
+      'hidden': result.hidden.toList(),
+    });
+    await _controller!.runJavaScript('window.plusApplyTabPrefs($payload);');
+  }
+
   void _onBridgeMessage(JavaScriptMessage message) {
     try {
       final data = decodeVeroBridgePayload(message.message);
       final action = data['action'] as String?;
+      if (action == 'customizePlusTabs') {
+        unawaited(_showPlusTabCustomization(data));
+        return;
+      }
       if (action == 'classic') {
         widget.onClassic();
         return;
