@@ -13,6 +13,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     with AutomaticKeepAliveClientMixin, TabVisibilityStateMixin {
   static const _pressures=[1000,975,950,925,900,875,850,825,800,775,750,725,700,675,650,625,600,575,550,525,500,475,450,425,400,375,350,325,300,275,250,225,200,175,150,125,100,70,50,40,30,20,15,10];
   static final Map<String,_Forecast> _cache={};
+  static final Map<String,double> _elevationCache={};
   final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'100'),_max=TextEditingController(text:'1000'),_limit=TextEditingController(text:'20');
   List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_time=0;String? _error;
   @override bool get wantKeepAlive=>true;
@@ -63,11 +64,18 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     try{
       // A small terrain lookup lets us request only pressure levels spanning
       // the selected band; one forecast response then serves every height.
-      final er=await http.get(Uri.https('api.open-meteo.com','/v1/elevation',{'latitude':'${lat}','longitude':'${lon}'})).timeout(const Duration(seconds:15));
-      if(er.statusCode!=200)throw Exception('Terrain elevation lookup failed.');
-      final el=((jsonDecode(er.body) as Map)['elevation'] as List?)?.first;
-      if(el is! num)throw Exception('Terrain elevation is unavailable.');
-      final elev=el.toDouble(),loM=lo/3.28084,hiM=hi/3.28084,levels=_levels(loM,hiM,elev);
+      final locationKey='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}';
+      double? elevation=_elevationCache[locationKey];
+      if(elevation==null){
+        final er=await http.get(Uri.https('api.open-meteo.com','/v1/elevation',{'latitude':'${lat}','longitude':'${lon}'})).timeout(const Duration(seconds:15));
+        if(er.statusCode!=200)throw Exception('Terrain elevation lookup failed.');
+        final el=((jsonDecode(er.body) as Map)['elevation'] as List?)?.first;
+        if(el is! num)throw Exception('Terrain elevation is unavailable.');
+        elevation=el.toDouble();
+        if(_elevationCache.length>=32)_elevationCache.remove(_elevationCache.keys.first);
+        _elevationCache[locationKey]=elevation;
+      }
+      final elev=elevation,loM=lo/3.28084,hiM=hi/3.28084,levels=_levels(loM,hiM,elev);
       if(levels==null)throw Exception('The model cannot bracket this entire altitude range. Narrow the range and try again.');
       final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${lo.round()}:${hi.round()}:${levels.join(",")}';
       final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){if(mounted)setState(()=>_forecast=cached);return;}
