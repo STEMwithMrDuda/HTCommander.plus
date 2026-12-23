@@ -1821,93 +1821,81 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildAllStarDisplayPanel() {
     if (!_allStarInCall) {
       final l10n = AppLocalizations.of(context);
-      final String centerText =
+      final centerText =
           _allStarConnecting ? l10n.stateConnecting : l10n.stateDisconnected;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              centerText,
-              style: const TextStyle(
-                color: Color(0xFFD3D3D3),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
+        child: Center(
+          child: Text(
+            centerText,
+            style: const TextStyle(
+              color: Color(0xFFD3DDE4),
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-      );
-    }
-
-    final Color aColor = _activeVfoColor;
-    final AllStarNode node =
-        AllStarNode.fromMap(_allStarConnectedNode ?? const {});
-    final String aLabel = node.name.isNotEmpty ? node.name : node.nodeNumber;
-    final String aSub = node.effectiveHost;
-    final int? nodeNumber = int.tryParse(node.nodeNumber);
-
-    Widget vfoBlock(String label, String sub, Color color) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: 32,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
+            textAlign: TextAlign.center,
           ),
-          Text(sub, style: TextStyle(color: color, fontSize: 10)),
-        ],
+        ),
       );
     }
 
+    final node = AllStarNode.fromMap(_allStarConnectedNode ?? const {});
+    final label = node.name.isNotEmpty ? node.name : node.nodeNumber;
+    final sub = node.effectiveHost;
+    final nodeNumber = int.tryParse(node.nodeNumber);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.translate(
-            offset: const Offset(0, -20),
-            child: vfoBlock(aLabel, aSub, aColor),
+          Row(
+            children: [
+              const Text('A', style: TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w800)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFFFD166), fontSize: 30, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: Container(height: 1, color: const Color(0xFF999999)),
+          if (sub.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 28),
+              child: Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFFFD166), fontSize: 14),
+              ),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(height: 1, color: Color(0xFF52616B)),
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: vfoBlock('', '', aColor),
+          const Row(
+            children: [
+              Text('B', style: TextStyle(color: Color(0xFFE0E8EE), fontWeight: FontWeight.w800)),
+              SizedBox(width: 12),
+              Text('—', style: TextStyle(color: Color(0xFFE0E8EE), fontSize: 26)),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -12),
-            child: _buildAllStarBottomRow(nodeNumber),
-          ),
+          const SizedBox(height: 6),
+          _buildAllStarBottomRow(nodeNumber),
         ],
       ),
     );
@@ -1916,7 +1904,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Bottom row of the AllStarLink LCD: the connected node number on the left
   /// (gray) and the "Internet" mode label on the right.
   Widget _buildAllStarBottomRow(int? nodeNumber) {
-    final style = TextStyle(color: Colors.grey.shade500, fontSize: 10);
+    final style = TextStyle(color: Colors.grey.shade500, fontSize: 12);
     return Row(
       children: [
         if (nodeNumber != null) Text('#$nodeNumber', style: style),
@@ -2234,104 +2222,82 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// state, VFO B shows the station currently in QSO, and the bottom-right shows
   /// the "Internet" mode label.
   Widget _buildEchoLinkDisplayPanel() {
-    final bool inQso = _echoLinkInQso;
-
-    // When not connected to a station, mirror the physical radio's LCD which
-    // shows a centered "Disconnected" (or "Connecting...") message instead of
-    // the VFO layout. The node number and "Internet" label are only shown once
-    // connected, so nothing but the status text appears here.
-    if (!inQso) {
+    final station = _echoLinkConnected;
+    if (!_echoLinkInQso || station == null) {
       final l10n = AppLocalizations.of(context);
-      final bool connecting = _echoLinkState == 'Connecting';
-      final String centerText =
+      final connecting = _echoLinkState == 'Connecting';
+      final centerText =
           connecting ? l10n.stateConnecting : l10n.stateDisconnected;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              centerText,
-              style: const TextStyle(
-                color: Color(0xFFD3D3D3),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
+        child: Center(
+          child: Text(
+            centerText,
+            style: const TextStyle(
+              color: Color(0xFFD3DDE4),
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-      );
-    }
-
-    // Connected to a station: VFO A shows the station info in yellow and VFO B
-    // is left blank.
-    final Color aColor = _activeVfoColor;
-    final StationData? station = _echoLinkConnected;
-    final String aLabel = station?.callsign ?? '';
-    final String aSub = station?.description ?? '';
-    final int? nodeNumber =
-        (station != null && station.id > 0) ? station.id : null;
-
-    Widget vfoBlock(String label, String sub, Color color) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: 32,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
+            textAlign: TextAlign.center,
           ),
-          Text(sub, style: TextStyle(color: color, fontSize: 10)),
-        ],
+        ),
       );
     }
 
+    final nodeNumber = station.id > 0 ? station.id : null;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.translate(
-            offset: const Offset(0, -20),
-            child: vfoBlock(aLabel, aSub, aColor),
+          Row(
+            children: [
+              const Text('A', style: TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w800)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  station.callsign,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFFFD166), fontSize: 30, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: Container(height: 1, color: const Color(0xFF999999)),
+          if (station.description.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 28),
+              child: Text(
+                station.description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFFFD166), fontSize: 14),
+              ),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(height: 1, color: Color(0xFF52616B)),
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: vfoBlock('', '', aColor),
+          const Row(
+            children: [
+              Text('B', style: TextStyle(color: Color(0xFFE0E8EE), fontWeight: FontWeight.w800)),
+              SizedBox(width: 12),
+              Text('—', style: TextStyle(color: Color(0xFFE0E8EE), fontSize: 26)),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -12),
-            child: _buildEchoLinkBottomRow(nodeNumber),
-          ),
+          const SizedBox(height: 6),
+          _buildEchoLinkBottomRow(nodeNumber),
         ],
       ),
     );
