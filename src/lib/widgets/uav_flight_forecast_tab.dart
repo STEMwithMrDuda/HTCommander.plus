@@ -116,7 +116,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final rows=source.profiles.map((profile)=>feet.map((f){final value=_interpolate(profile,f/3.28084);return _Reading(f,value?.speed,value?.direction);}).toList()).toList();
     return _Forecast(source.times,source.profiles,rows,feet,source.gusts,source.temps,source.saved,source.elevation,source.utcOffsetSeconds);
   }
-  String _formatTime(DateTime utc,int offset)=>utc.add(Duration(seconds:offset)).toUtc().toString().replaceFirst('Z','');
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
   String _hourLabel(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
