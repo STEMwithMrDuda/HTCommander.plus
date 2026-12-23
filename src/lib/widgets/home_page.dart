@@ -126,9 +126,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _setAutoInterval(int minutes) {
+    final wasOff = _autoIntervalMinutes == 0;
     setState(() => _autoIntervalMinutes = minutes);
     _broker.dispatch(deviceId: 0, name: 'WxBotAutoIntervalMinutes', data: minutes);
-    if (minutes > 0 && _lastAutoRequestMs == null) {
+    if (minutes > 0 && (wasOff || _lastAutoRequestMs == null)) {
+      // Starting automatic requests begins a fresh interval; don't fire
+      // immediately because an older manual request happened long ago.
       _saveLastAutoRequest(DateTime.now());
     }
   }
