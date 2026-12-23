@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../aprs/aprs_link_policy.dart';
 
 enum AprsGuidedTemplateKind {
   privateMessage,
@@ -10,8 +11,9 @@ enum AprsGuidedTemplateKind {
 }
 
 class AprsGuidedDraft {
-  const AprsGuidedDraft(this.kind,{this.destination='',this.message=''});
+  const AprsGuidedDraft(this.kind,{this.destination='',this.message='',this.policy=AprsLinkPolicy.automatic});
   final AprsGuidedTemplateKind kind;
+  final AprsLinkPolicy policy;
   final String destination;
   final String message;
 }
@@ -20,13 +22,14 @@ Future<AprsGuidedDraft?> showAprsGuidedTemplateDialog(
   BuildContext context,{String initialRecipient=''},
 ) => showDialog<AprsGuidedDraft>(
   context:context,
-  builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient,lockRecipient:lockRecipient),
+  builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient,lockRecipient:lockRecipient,initialPolicy:initialPolicy),
 );
 
 class _AprsGuidedTemplateDialog extends StatefulWidget {
-  const _AprsGuidedTemplateDialog({required this.initialRecipient,required this.lockRecipient});
+  const _AprsGuidedTemplateDialog({required this.initialRecipient,required this.lockRecipient,required this.initialPolicy});
   final String initialRecipient;
   final bool lockRecipient;
+  final AprsLinkPolicy initialPolicy;
   @override State<_AprsGuidedTemplateDialog> createState()=>_AprsGuidedTemplateDialogState();
 }
 
@@ -36,10 +39,12 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
   final _location=TextEditingController();
   final _details=TextEditingController();
   AprsGuidedTemplateKind _kind=AprsGuidedTemplateKind.privateMessage;
+  late AprsLinkPolicy _policy;
 
   @override void initState(){
     super.initState();
     _recipient=TextEditingController(text:widget.initialRecipient);
+    _policy=widget.initialPolicy;
   }
   @override void dispose(){
     _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();super.dispose();
@@ -73,7 +78,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
       AprsGuidedTemplateKind.announcement=>_message.text.trim(),
       _=>'',
     };
-    return AprsGuidedDraft(_kind,destination:destination,message:body);
+    return AprsGuidedDraft(_kind,destination:destination,message:body,policy:_policy);
   }
 
   @override Widget build(BuildContext context){
@@ -98,6 +103,18 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             });},
           ),
           const SizedBox(height:12),
+          DropdownButtonFormField<AprsLinkPolicy>(
+            initialValue:_policy,
+            decoration:const InputDecoration(labelText:'Delivery route'),
+            items:const [
+              DropdownMenuItem(value:AprsLinkPolicy.automatic,child:Text('Automatic (recommended)')),
+              DropdownMenuItem(value:AprsLinkPolicy.rfOnly,child:Text('Radio only')),
+              DropdownMenuItem(value:AprsLinkPolicy.internetOnly,child:Text('Internet / APRS-IS only')),
+              DropdownMenuItem(value:AprsLinkPolicy.both,child:Text('Radio + Internet')),
+            ],
+            onChanged:(v){if(v!=null)setState(()=>_policy=v);},
+          ),
+          const SizedBox(height:12),
           if(_kind==AprsGuidedTemplateKind.positionReport)
             const Text('Send your configured APRS position beacon using the existing beacon settings and route. No packet syntax is required.')
           else if(_kind==AprsGuidedTemplateKind.weatherReport)
@@ -117,7 +134,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
       ))),
       actions:[
         TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Cancel')),
-        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind):_buildDraft()):null,child:Text(_isAction?'Continue':'Use draft')),
+        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind,policy:_policy):_buildDraft()):null,child:Text(_isAction?'Continue':'Use draft')),
       ],
     );
   }
