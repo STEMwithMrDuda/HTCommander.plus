@@ -84,6 +84,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       final res=await http.get(uri).timeout(const Duration(seconds:30));if(res.statusCode!=200)throw Exception('Forecast provider returned ${res.statusCode}.');
       final root=jsonDecode(res.body) as Map<String,dynamic>,h=root['hourly'] as Map<String,dynamic>?,times=h?['time'];
       if(h==null||times is! List||times.length<2)throw Exception('Forecast data is incomplete.');
+      final offsetSeconds=(root['utc_offset_seconds'] as num?)?.toInt()??0;
       final columns=levels.map((p){final s=h['wind_speed_${p}hPa'],d=h['wind_direction_${p}hPa'],z=h['geopotential_height_${p}hPa'];if(s is! List||d is! List||z is! List||s.length!=times.length||d.length!=times.length||z.length!=times.length)throw Exception('Missing data at ${p} hPa.');return(s:s,d:d,z:z);}).toList();
       final dates=<DateTime>[],readings=<List<_Reading>>[];
       for(var i=0;i<times.length;i++){
@@ -96,7 +97,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         readings.add(feet.map((f){final v=_interpolate(profile,f/3.28084);return _Reading(f,v?.speed,v?.direction);}).toList());
       }
       final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
-      final forecast=_Forecast(dates,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev);
+      final forecast=_Forecast(dates,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev,offsetSeconds);
       if(_cache.length>=8){final oldest=_cache.entries.reduce((a,b)=>a.value.saved.isBefore(b.value.saved)?a:b).key;_cache.remove(oldest);}_cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
     }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_loading=false);}
@@ -109,6 +110,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final x=uv(a),y=uv(b),u=x.$1+(y.$1-x.$1)*f,v=x.$2+(y.$2-x.$2)*f,spd=math.sqrt(u*u+v*v);
     return _Sample(target,spd,spd<1e-8?null:(math.atan2(-u,-v)*180/math.pi+360)%360);
   }
+  String _formatTime(DateTime utc,int offset)=>utc.add(Duration(seconds:offset)).toUtc().toString().replaceFirst('Z','');
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
   String _outlook(_Forecast f,double limit){
     final speeds=<double?>[];
@@ -162,7 +164,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('Vertical wind profile',style:theme.textTheme.titleMedium),
         if(f!=null)...[
-          Text('${f.times[idx].toLocal()} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
+          Text('Location local time: ${_formatTime(f.times[idx],f.utcOffsetSeconds)} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
           Text('Forecast time: §{f.times[idx].toLocal()}'),Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
           SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
           Text(_outlook(f,limit),style:theme.textTheme.bodyMedium),
@@ -178,7 +180,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
 class _Place{const _Place(this.label,this.lat,this.lon);final String label;final double lat,lon;factory _Place.fromJson(Map<String,dynamic> j)=>_Place([j['name'],j['admin1'],j['country']].whereType<String>().join(', '),(j['latitude'] as num).toDouble(),(j['longitude'] as num).toDouble());}
 class _Sample{const _Sample(this.height,this.speed,this.direction);final double height,speed;final double? direction;}
 class _Reading{const _Reading(this.altitude,this.speed,this.direction);final double altitude;final double? speed,direction;}
-class _Forecast{const _Forecast(this.times,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation);final List<DateTime> times;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;}
+class _Forecast{const _Forecast(this.times,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation,this.utcOffsetSeconds);final List<DateTime> times;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;final int utcOffsetSeconds;}
 class _ProfilePainter extends CustomPainter{
   _ProfilePainter(this.rows,this.minAlt,this.maxAlt,this.maxSpeed,this.limit,this.accent,this.text,this.grid);
   final List<_Reading> rows;final double minAlt,maxAlt,maxSpeed,limit;final Color accent,text,grid;
