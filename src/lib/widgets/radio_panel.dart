@@ -3179,7 +3179,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ? 'Keypad VFO mode is simplex-only (equal TX/RX) and has no tones. Save to memory to configure repeater offsets and CTCSS/DCS.'
           : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
       child: InkWell(
-        onTap: canEdit ? () => _showChannelDetails(channel!) : null,
+        onTap: canEdit ? () => _showChannelDetails(channel) : null,
         borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
