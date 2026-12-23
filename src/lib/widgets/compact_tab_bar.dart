@@ -95,6 +95,8 @@ class _CompactTabBarState extends State<CompactTabBar> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: scheme.surface,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
         systemNavigationBarIconBrightness: systemIconBrightness,
       ),
       child: Material(
