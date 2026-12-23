@@ -3045,6 +3045,18 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ),
         ],
         _buildRegionSelector(enabled),
+        _radioModeChip(
+          _freqModeActive ? 'MEM' : 'VFO',
+          _freqModeActive,
+          enabled,
+          () {
+            if (_freqModeActive) {
+              _broker.dispatch(deviceId: widget.deviceId, name: 'VfoExit', data: null, store: false);
+            } else {
+              showVfoFrequencyDialog(context, deviceId: widget.deviceId);
+            }
+          },
+        ),
         _radioPowerChip(enabled),
         _radioMonitorChip(enabled),
         _radioBandwidthChip(enabled),
