@@ -186,16 +186,16 @@ class _ProfilePainter extends CustomPainter{
     const l=48.0,r=14.0,t=14.0,b=28.0;final p=Rect.fromLTRB(l,t,s.width-r,s.height-b);if(p.width<=0||p.height<=0)return;
     final max=math.max(10,(maxSpeed/5).ceil()*5).toDouble(),tp=TextPainter(textDirection:TextDirection.ltr),style=TextStyle(color:text,fontSize:10);
     for(var i=0;i<=4;i++){final x=p.left+p.width*i/4;c.drawLine(Offset(x,p.top),Offset(x,p.bottom),Paint()..color=grid);tp.text=TextSpan(text:'${(max*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(x-tp.width/2,p.bottom+5));final y=p.bottom-p.height*i/4;c.drawLine(Offset(p.left,y),Offset(p.right,y),Paint()..color=grid);tp.text=TextSpan(text:'${(minAlt+(maxAlt-minAlt)*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(p.left-tp.width-6,y-tp.height/2));}
-    final lx=p.left+(limit/max).clamp(0.0,1.0)*p.width;c.drawLine(Offset(lx,p.top),Offset(lx,p.bottom),Paint()..color=Colors.redAccent..strokeWidth=1.5);
+    final lx=(p.left+(limit/max).clamp(0.0,1.0)*p.width).toDouble();c.drawLine(Offset(lx,p.top),Offset(lx,p.bottom),Paint()..color=Colors.redAccent..strokeWidth=1.5);
     final pts=<Offset?>[];
     for(final v in rows){
       if(v.speed==null){pts.add(null);continue;}
-      final x=p.left+(v.speed!/max).clamp(0.0,1.0)*p.width;
-      final y=p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height;
+      final x=(p.left+(v.speed!/max).clamp(0.0,1.0)*p.width).toDouble();
+      final y=(p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height).toDouble();
       final pt=Offset(x,y);pts.add(pt);
       c.drawCircle(pt,4,Paint()..color=v.speed!>=limit?Colors.redAccent:accent);
       tp.text=TextSpan(text:v.speed!.toStringAsFixed(1),style:style);tp.layout();
-      tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width),y-5));
+      tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width).toDouble(),y-5));
     }
     for(var i=1;i<pts.length;i++){
       final a=pts[i-1],b=pts[i];
