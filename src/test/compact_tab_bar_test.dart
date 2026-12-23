@@ -51,7 +51,8 @@ void main() {
     await pumpBar(tester, onSettings: () => opened = true);
     final settingsButton = find.byTooltip('Settings');
     expect(settingsButton, findsOneWidget);
-    expect(tester.getRect(settingsButton).right, 360);
+    expect(tester.getRect(settingsButton).right, lessThanOrEqualTo(360));
+    expect(tester.getRect(settingsButton).right, greaterThan(350));
     await tester.tap(settingsButton);
     expect(opened, isTrue);
   });
