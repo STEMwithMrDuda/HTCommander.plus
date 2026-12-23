@@ -1,9 +1,9 @@
 > [!NOTE]
 > Official upstream project website: [HTCommander documentation](https://ylianst.github.io/HTCommanderSite/).
 
-# HTCommander.plus
+# Reach
 
-**HTCommander.plus** is a fork of [Handi-Talky Commander (HTCommander)](https://github.com/Ylianst/HTCommander). It preserves the upstream application and adds an optional, VERO-inspired **Plus** interface alongside the original **Classic** interface.
+**Reach** is the product name for this evolution of [HTCommander.plus](https://github.com/STEMwithMrDuda/HTCommander.plus), a fork of [Handi-Talky Commander (HTCommander)](https://github.com/Ylianst/HTCommander). It preserves the upstream application and adds an optional, VERO-inspired **Plus** interface alongside the original **Classic** interface. The repository name and Android application ID remain unchanged to preserve development continuity and existing install identity.
 
 HTCommander is a multiplatform Amateur Radio tool for supported radios and services including EchoLink and AllStarLink. The upstream application supports a range of radios and platforms; actual radio, Bluetooth, audio, and feature availability depends on the device and platform.
 
@@ -11,7 +11,7 @@ An amateur-radio license is required to transmit where required by local regulat
 
 ![HTCommander application](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 
-## Plus feature inventory
+## Reach feature inventory
 
 The [Plus Feature Inventory](docs/PLUS-FEATURE-INVENTORY.md) is the canonical, continuously maintained record of Plus product requirements, implementation status, validation caveats, and deferred or rejected ideas. It is more detailed and current than this overview.
 
@@ -57,7 +57,7 @@ EchoLink and AllStarLink are also part of the upstream application's supported s
 
 ## Installation
 
-**HTCommander.plus installers are not published yet.** Download links will be added when this fork has its own tested release artifacts. Do not use upstream HTCommander downloads as if they were HTCommander.plus builds.
+**Reach test builds are produced by GitHub Actions; they are not yet a public release.** Download links will be added when this fork has its own tested release artifacts. Do not use upstream HTCommander downloads as if they were HTCommander.plus builds.
 
 For now, you can obtain the source code from this repository and build it using the development instructions. The upstream project's [HTCommander releases](https://github.com/Ylianst/HTCommander/releases) and [web version](https://ylianst.github.io/HTCommanderWeb/) are separate products and do not include or guarantee the Plus interface.
 
