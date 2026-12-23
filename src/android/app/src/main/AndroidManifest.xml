@@ -26,7 +26,7 @@
     -->
 
     <application
-        android:label="HTCommander.plus"
+        android:label="Reach.beta"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:localeConfig="@xml/locales_config">

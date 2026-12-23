@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - integration/htcommander-plus-complete-2026-12-22
+      - fix/reach-brand-and-build-artifacts-2026-12-22
+      - fix/reach-beta-branding-and-classic-ui-2026-12-23
+  pull_request:
+    branches:
+      - integration/htcommander-plus-complete-2026-12-22
   workflow_dispatch:
 
 permissions:
@@ -26,17 +31,35 @@ jobs:
           channel: stable
           flutter-version: 3.47.9
 
-      - name: Decode Android keystore
-        working-directory: src/android/app
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > upload-keystore.jks
-
-      - name: Create key.properties
-        working-directory: src/android
+      - name: Validate Android release signing key
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          set +e
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks" 2>/dev/null
+          if [ -s "$RUNNER_TEMP/upload-keystore.jks" ] && keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" -storepass "$ANDROID_STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Android release keystore is unavailable or invalid; building a debug APK for testing."
+          fi
+
+      - name: Configure Android release signing
+        if: steps.signing.outputs.release == 'true'
+        working-directory: src/android
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cp "$RUNNER_TEMP/upload-keystore.jks" app/upload-keystore.jks
           cat > key.properties <<EOF
-          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
 
@@ -45,26 +68,42 @@ jobs:
         run: flutter pub get
 
       - name: Build signed Android APK
+        if: steps.signing.outputs.release == 'true'
         working-directory: src
         run: flutter build apk --release
 
       - name: Build signed Android App Bundle
+        if: steps.signing.outputs.release == 'true'
         working-directory: src
         run: flutter build appbundle --release
 
-      - name: Clean up signing secrets
+      - name: Build Android test APK
+        if: steps.signing.outputs.release != 'true'
+        working-directory: src
+        run: flutter build apk --debug
+
+      - name: Clean up signing files
         if: always()
         working-directory: src/android
         run: rm -f key.properties app/upload-keystore.jks
 
-      - name: Upload Android APK
+      - name: Upload signed Android APK
+        if: steps.signing.outputs.release == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: android-apk
+          name: android-apk-release
           path: src/build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Upload Android AAB
+      - name: Upload signed Android App Bundle
+        if: steps.signing.outputs.release == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: android-aab
+          name: android-aab-release
           path: src/build/app/outputs/bundle/release/app-release.aab
+
+      - name: Upload Android test APK
+        if: steps.signing.outputs.release != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-apk-test-debug
+          path: src/build/app/outputs/flutter-apk/app-debug.apk
