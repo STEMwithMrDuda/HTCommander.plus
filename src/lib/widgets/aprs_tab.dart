@@ -4505,14 +4505,19 @@ class _AprsTabState extends State<AprsTab>
           ),
           const SizedBox(width: 8),
           // Send button
-          SizedBox(
-            height: 34,
-            child: ElevatedButton(
-              onPressed: _canSend ? _sendMessage : null,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+          Tooltip(
+            message: _allowTransmit
+                ? 'Send message'
+                : 'Enable Allow transmit in Settings to send messages',
+            child: SizedBox(
+              height: 34,
+              child: ElevatedButton(
+                onPressed: _canSend ? _sendMessage : null,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: const Icon(Icons.send, size: 18),
               ),
-              child: const Icon(Icons.send, size: 18),
             ),
           ),
         ],
