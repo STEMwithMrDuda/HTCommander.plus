@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:audio_decoder/audio_decoder.dart';
+import 'package:audio_decode/audio_decode.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -841,14 +841,12 @@ class _CommsTabState extends State<CommsTab>
       final bytes = await File(path).readAsBytes();
       final extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
       if (extension == 'mp3') {
-        pcm = await AudioDecoder.convertToWavBytes(
-          bytes,
-          formatHint: 'mp3',
-          sampleRate: 32000,
-          channels: 1,
-          bitDepth: 16,
-          includeHeader: false,
-        );
+        if (kIsWeb) {
+          throw UnsupportedError(
+            'MP3 decoding is not available in the browser build. Please use WAV.',
+          );
+        }
+        pcm = await compute(_decodeMp3ToPcm32k, bytes);
       } else {
         // Preserve Classic's existing WAV decoder and resampler.
         pcm = await compute(_decodeWavToPcm32k, bytes);
@@ -4423,6 +4421,19 @@ class _AudioTransmitOptions {
 /// 16-bit little-endian PCM (the format the radio expects). Runs on a
 /// background isolate via `compute`. Returns an empty list if the data is not
 /// a valid PCM/float WAV file.
+Uint8List _decodeMp3ToPcm32k(Uint8List bytes) {
+  final decoded = decodeMp3(bytes);
+  final mono = toMono(decoded);
+  final converted = resample(mono, 32000);
+  final samples = converted.samples;
+  final pcm = Uint8List(samples.length * 2);
+  final view = ByteData.sublistView(pcm);
+  for (var i = 0; i < samples.length; i++) {
+    view.setInt16(i * 2, samples[i], Endian.little);
+  }
+  return pcm;
+}
+
 Uint8List _decodeWavToPcm32k(Uint8List bytes) {
   const int targetSampleRate = 32000;
   if (bytes.length < 12) return Uint8List(0);
