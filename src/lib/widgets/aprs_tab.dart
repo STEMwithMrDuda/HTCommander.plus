@@ -1818,7 +1818,9 @@ class _AprsTabState extends State<AprsTab>
   }
 
   Future<void> _showGuidedTemplatePicker() async {
-    final initial = _selectedContact ?? _destinationController.text.trim();
+    final currentDestination = _destinationController.text.trim();
+    final initial = _selectedContact ??
+        (currentDestination.toUpperCase() == 'APRS' ? '' : currentDestination);
     final draft = await showAprsGuidedTemplateDialog(
       context,
       initialRecipient: initial,
