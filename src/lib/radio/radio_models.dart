@@ -1181,8 +1181,8 @@ int? selectVfoAChannelSlot({
 }
 /// Chooses a hidden VFO memory slot for channel B without overwriting VFO A.
 ///
-/// Reuse B's existing VFO slot when possible. Otherwise choose the highest
-/// hidden slot not assigned to A or already known to contain VFO data.
+/// Reuse B's existing non-keypad VFO slot when possible. Slot 252 is reserved
+/// for the radio's built-in keypad VFO A mode; B uses another unused hidden slot.
 int? selectVfoBChannelSlot({
   required int channelCount,
   required int channelA,
