@@ -1746,6 +1746,7 @@ class _AprsTabState extends State<AprsTab>
     final draft = await showAprsGuidedTemplateDialog(
       context,
       initialRecipient: initial,
+      lockRecipient: _selectedContact != null,
     );
     if (draft == null || !mounted) return;
     switch (draft.kind) {
