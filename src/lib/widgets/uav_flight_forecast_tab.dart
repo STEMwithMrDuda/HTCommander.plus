@@ -299,7 +299,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Forecast timeline',style:theme.textTheme.titleMedium),
           const SizedBox(height:4),
-          Text('${_dayLabel(f.times[hour],f.utcOffsetSeconds)} · ${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.titleSmall),
+          Text('${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.titleSmall),
           const SizedBox(height:4),
           const SizedBox(height:8),
           Wrap(spacing:12,runSpacing:6,children:[
