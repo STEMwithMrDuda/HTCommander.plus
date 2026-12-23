@@ -2974,24 +2974,28 @@ class _AprsTabState extends State<AprsTab>
             ),
           ),
           const SizedBox(height: 2),
-          Row(
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(right: 8),
-                child: Text('Source:', style: TextStyle(fontSize: 12)),
-              ),
-              for (final (filter, label) in sources)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(label),
-                    selected: _sourceFilter == filter,
-                    onSelected: (_) => _selectSourceFilter(filter),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Text('Source:', style: TextStyle(fontSize: 12)),
                 ),
-            ],
+                for (final (filter, label) in sources)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: _sourceFilter == filter,
+                      onSelected: (_) => _selectSourceFilter(filter),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
