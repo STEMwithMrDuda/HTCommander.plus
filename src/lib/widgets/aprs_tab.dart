@@ -314,10 +314,16 @@ class _AprsTabState extends State<AprsTab>
           data['policy'] == _pendingCompose!.policy.name) {
         _pendingComposeTimer?.cancel();
         if (_messageController.text == _pendingDraft) _messageController.clear();
+        final queuedOffline = _pendingCompose!.radioDeviceId < 0;
         setState(() {
           _pendingCompose = null;
           _pendingDraft = null;
         });
+        if (queuedOffline && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Queued — waiting for an Internet route.'),
+          ));
+        }
       }
     });
     _broker.subscribe(deviceId: 1, name: 'AprsSendError', callback: _onAprsSendError);
@@ -935,17 +941,24 @@ class _AprsTabState extends State<AprsTab>
   /// available on a connected radio or APRS-IS can carry the message, and both
   /// the destination and message fields are non-empty. In APRSSat mode transmit
   /// is allowed even without an APRS channel (the radio's APRS-satellite lock).
-  bool get _canSend =>
-      _pendingCompose == null &&
-      _allowTransmit &&
-      (_effectiveMessageLinkPolicy == AprsLinkPolicy.internetOnly
+  bool get _canSend {
+    final noRadioQueueAllowed =
+        _effectiveMessageLinkPolicy != AprsLinkPolicy.rfOnly &&
+        _radioForMessage(policy: _effectiveMessageLinkPolicy) == null &&
+        _callsign.trim().isNotEmpty;
+    final routeAvailable = _effectiveMessageLinkPolicy == AprsLinkPolicy.internetOnly
         ? _callsign.trim().isNotEmpty
         : ((_hasAprsChannel || _isAprsSatActive ||
-            (_effectiveMessageLinkPolicy == AprsLinkPolicy.automatic && _aprsIsTransmitAvailable)) &&
-          (!_isRadioLockedForOtherUsage || _isAprsSatActive))) &&
-      ((_selectedContact != null) ||
-          _destinationController.text.trim().isNotEmpty) &&
-      _messageController.text.trim().isNotEmpty;
+                (_effectiveMessageLinkPolicy == AprsLinkPolicy.automatic &&
+                    _aprsIsTransmitAvailable)) &&
+            (!_isRadioLockedForOtherUsage || _isAprsSatActive));
+    return _pendingCompose == null &&
+        _allowTransmit &&
+        (routeAvailable || noRadioQueueAllowed) &&
+        ((_selectedContact != null) ||
+            _destinationController.text.trim().isNotEmpty) &&
+        _messageController.text.trim().isNotEmpty;
+  }
 
   /// Rebuilds when the destination/message fields change so the send button
   /// enabled state stays in sync.
@@ -1761,11 +1774,24 @@ class _AprsTabState extends State<AprsTab>
       }
     }
 
-    final radioDeviceId = _radioForMessage(policy: _effectiveMessageLinkPolicy);
-    if (radioDeviceId == null) return;
+    final availableRadio = _radioForMessage(policy: _effectiveMessageLinkPolicy);
+    // A missing radio must not prevent composing or queueing. Preserve the
+    // existing persistent outbox and queue through APRS-IS until an Internet
+    // route becomes available. RF-only cannot be queued without an RF device.
+    if (availableRadio == null &&
+        _effectiveMessageLinkPolicy == AprsLinkPolicy.rfOnly) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('RF-only delivery needs a connected radio. Choose Automatic or Internet.'),
+      ));
+      return;
+    }
+    final radioDeviceId = availableRadio ?? -1;
+    final deliveryPolicy = availableRadio == null
+        ? AprsLinkPolicy.internetOnly
+        : _effectiveMessageLinkPolicy;
 
     final request = AprsSendMessageData(destination: destination, message: outgoing,
-      radioDeviceId: radioDeviceId, route: _routeForSending(), policy: _effectiveMessageLinkPolicy);
+      radioDeviceId: radioDeviceId, route: _routeForSending(), policy: deliveryPolicy);
     setState(() {
       _pendingCompose = request;
       _pendingDraft = text;
@@ -2259,6 +2285,23 @@ class _AprsTabState extends State<AprsTab>
       data: _showAprsIs ? 1 : 0,
     );
     _restartHistory();
+  }
+
+  /// Starts a new outgoing APRS message without requiring an existing contact
+  /// or conversation. The all-messages view exposes the normal recipient field,
+  /// templates, and composer even when the inbox is empty.
+  void _startNewMessage() {
+    _resetHistory();
+    _destinationController.clear();
+    _selectedDestination = '';
+    _broker.dispatch(deviceId: 0, name: 'AprsDestination', data: '');
+    setState(() {
+      _selectedBulletin = null;
+      _selectedContact = null;
+      _viewAllMessages = true;
+    });
+    _rebuildMessages();
+    _messageFocusNode.requestFocus();
   }
 
   void _openAllMessages() {
@@ -2910,7 +2953,10 @@ class _AprsTabState extends State<AprsTab>
   /// The selected content (all messages / a conversation): the chat feed with
   /// its optional missing-route banner, avatar overlay and input panel.
   Widget _buildConversationContent(BuildContext context) {
-    final showComposer = _allowTransmit && !_inBulletinView;
+    // The All Messages feed doubles as the blank compose view. Keep its
+    // composer visible even when transmission is disabled so users can draft
+    // messages before enabling sending; _canSend still enforces permissions.
+    final showComposer = !_inBulletinView && (_allowTransmit || _viewAllMessages);
     return Column(
       children: [
         if (_selectedContactRouteMissing) _buildMissingRouteBanner(),
@@ -4205,6 +4251,14 @@ class _AprsTabState extends State<AprsTab>
                   ),
                 ),
               const SizedBox(width: 8),
+              // Always provide a clear way to start a conversation, including
+              // when the contact list and message history are both empty.
+              if (!inContent)
+                IconButton(
+                  tooltip: 'New message',
+                  icon: const Icon(Icons.add_comment_outlined, size: 20),
+                  onPressed: _startNewMessage,
+                ),
               // Beacon active indicator - opens beacon settings on tap.
               IconButton(tooltip: l10n.aprsOutbox, icon: const Icon(Icons.outbox_outlined, size: 20),
                 onPressed: () => showAprsOutboxDialog(context)),
@@ -4451,14 +4505,19 @@ class _AprsTabState extends State<AprsTab>
           ),
           const SizedBox(width: 8),
           // Send button
-          SizedBox(
-            height: 34,
-            child: ElevatedButton(
-              onPressed: _canSend ? _sendMessage : null,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+          Tooltip(
+            message: _allowTransmit
+                ? 'Send message'
+                : 'Enable Allow transmit in Settings to send messages',
+            child: SizedBox(
+              height: 34,
+              child: ElevatedButton(
+                onPressed: _canSend ? _sendMessage : null,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: const Icon(Icons.send, size: 18),
               ),
-              child: const Icon(Icons.send, size: 18),
             ),
           ),
         ],

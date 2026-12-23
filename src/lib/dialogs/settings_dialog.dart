@@ -51,8 +51,9 @@ enum _LocationSource { gps, manual, phone }
 class SettingsDialog extends StatefulWidget {
   final int initialTab;
   final String? initialTabName;
+  final VoidCallback? onCustomizeTabs;
 
-  const SettingsDialog({super.key, this.initialTab = 0, this.initialTabName});
+  const SettingsDialog({super.key, this.initialTab = 0, this.initialTabName, this.onCustomizeTabs});
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -70,6 +71,14 @@ class _SettingsDialogState extends State<SettingsDialog>
   late AppSettings _settings;
   bool _phoneLocationDenied = false;
   bool _showLocationSettingsButton = false;
+  bool _hasAprsIsPosition = false;
+  bool _showTabNames = true;
+  bool _compactTabsOnRight = false;
+  bool _showStatusBar = false;
+  bool _showChannelFrequency = false;
+  bool _showAllChannels = false;
+  bool _tabsVisible = true;
+  bool _radioVisible = true;
 
   // Operator's own avatar for the License tab. Mirrors [_settings] and is
   // written back on save. A custom [_avatarImage] takes precedence over a
@@ -186,6 +195,7 @@ class _SettingsDialogState extends State<SettingsDialog>
   /// "Servers" tab is hidden. All tabs remain visible on desktop platforms.
   List<String> get _visibleTabs {
     const all = [
+      'Application',
       'License',
       'APRS',
       'Comms',
@@ -195,7 +205,6 @@ class _SettingsDialogState extends State<SettingsDialog>
       'Servers',
       'Map',
       'Limits',
-      'Application',
     ];
     if (kIsWeb) {
       return all
@@ -292,6 +301,25 @@ class _SettingsDialogState extends State<SettingsDialog>
 
     // Load settings from DataBroker
     _settings = AppSettings.loadFromDataBroker();
+    _hasAprsIsPosition =
+        (_broker.getValue<int>(0, 'AprsIsPositionValid', 0) ?? 0) == 1;
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AprsIsPositionValid',
+      callback: (_, _, value) {
+        if (!mounted) return;
+        setState(() => _hasAprsIsPosition = value == 1);
+      },
+    );
+    _showTabNames = (_broker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
+    _compactTabsOnRight = (_broker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
+    _showStatusBar = (_broker.getValue<int>(0, 'ShowStatusBar',
+          (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) ? 1 : 0) ??
+          ((kIsWeb || !(Platform.isAndroid || Platform.isIOS)) ? 1 : 0)) == 1;
+    _showChannelFrequency = (_broker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
+    _showAllChannels = (_broker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
+    _tabsVisible = (_broker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
+    _radioVisible = (_broker.getValue<int>(0, 'ShowRadio', 1) ?? 1) == 1;
     _avatarIcon = _settings.avatarIcon;
     _avatarImage = _settings.avatarImage;
 
@@ -1394,6 +1422,89 @@ class _SettingsDialogState extends State<SettingsDialog>
             ),
           ),
           const SizedBox(height: 16),
+          // Compact navigation and taskbar options are managed here rather
+          // than requiring users to discover them in the top menu.
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: _sectionDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Navigation & taskbar', style: _sectionTitleStyle()),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show compact tab bar'),
+                  value: _tabsVisible,
+                  onChanged: (value) {
+                    setState(() => _tabsVisible = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowTabs', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show radio panel (desktop)'),
+                  value: _radioVisible,
+                  onChanged: (value) {
+                    setState(() => _radioVisible = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowRadio', data: value ? 1 : 0);
+                  },
+                ),
+                TextButton.icon(
+                  onPressed: widget.onCustomizeTabs,
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Customize tabs'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show tab names'),
+                  value: _showTabNames,
+                  onChanged: (value) {
+                    setState(() => _showTabNames = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowTabNames', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Place compact tabs on the right'),
+                  value: _compactTabsOnRight,
+                  onChanged: (value) {
+                    setState(() => _compactTabsOnRight = value);
+                    _broker.dispatch(deviceId: 0, name: 'CompactTabsOnRight', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show status bar'),
+                  value: _showStatusBar,
+                  onChanged: (value) {
+                    setState(() => _showStatusBar = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowStatusBar', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show channel frequencies'),
+                  value: _showChannelFrequency,
+                  onChanged: (value) {
+                    setState(() => _showChannelFrequency = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowChannelFrequency', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show all channels'),
+                  value: _showAllChannels,
+                  onChanged: (value) {
+                    setState(() => _showAllChannels = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowAllChannels', data: value ? 1 : 0);
+                  },
+                ),
+                Text('The compact radio status bar already displays the live A/B channel frequencies when the radio is connected.', style: _hintStyle()),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           // Optional features
           Container(
             padding: const EdgeInsets.all(16),
@@ -1906,6 +2017,29 @@ class _SettingsDialogState extends State<SettingsDialog>
     });
   }
 
+  /// Enables APRS-IS and requests device/browser location when no other
+  /// location source has supplied a fix. The internet connection can still be
+  /// enabled if the user declines; the range filter warning explains the limit.
+  Future<void> _onAprsIsEnabledChanged(bool enabled) async {
+    if (!enabled) {
+      setState(() => _settings.aprsIsEnabled = false);
+      return;
+    }
+
+    final needsDeviceLocation =
+        LocationHandler.deviceGpsSupported &&
+        !_settings.manualLocationEnabled &&
+        !_settings.phoneLocationEnabled &&
+        !_hasAprsIsPosition;
+    if (needsDeviceLocation) {
+      // This call originates from the user's checkbox tap, allowing browsers
+      // to show their location permission prompt in the required user gesture.
+      await _onLocationSourceChanged(_LocationSource.phone);
+    }
+    if (!mounted) return;
+    setState(() => _settings.aprsIsEnabled = true);
+  }
+
   /// Small labelled read-only coordinate display used by the Location section.
   Widget _coordDisplay(String label, String value) {
     return Column(
@@ -2071,17 +2205,14 @@ class _SettingsDialogState extends State<SettingsDialog>
               Checkbox(
                 value: _settings.aprsIsEnabled,
                 onChanged: canToggle
-                    ? (value) => setState(
-                        () => _settings.aprsIsEnabled = value ?? false,
-                      )
+                    ? (value) => _onAprsIsEnabledChanged(value ?? false)
                     : null,
               ),
               Expanded(
                 child: GestureDetector(
                   onTap: canToggle
-                      ? () => setState(
-                          () => _settings.aprsIsEnabled =
-                              !_settings.aprsIsEnabled,
+                      ? () => _onAprsIsEnabledChanged(
+                          !_settings.aprsIsEnabled,
                         )
                       : null,
                   child: Text(l10n.settingsAprsIsEnable),
@@ -2089,6 +2220,45 @@ class _SettingsDialogState extends State<SettingsDialog>
               ),
             ],
           ),
+          if (_settings.aprsIsEnabled && !_hasAprsIsPosition) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 8, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _phoneLocationDenied
+                        ? 'Location permission was not granted. Allow '
+                              'location for this site in your browser '
+                              'permissions, then try again.'
+                        : 'No location fix yet. Reach cannot center the '
+                              'APRS-IS range filter or show your location on '
+                              'the map. Enable Device location or set a '
+                              'manual location under License → Location.',
+                    style: TextStyle(
+                      color: _phoneLocationDenied
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (LocationHandler.deviceGpsSupported &&
+                      !_settings.manualLocationEnabled) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          _onLocationSourceChanged(_LocationSource.phone),
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: Text(
+                        _phoneLocationDenied
+                            ? 'Try location permission again'
+                            : 'Enable device location',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

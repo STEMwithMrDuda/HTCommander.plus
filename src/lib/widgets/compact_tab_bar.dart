@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Compact bottom navigation that keeps every tab available through horizontal
 /// scrolling instead of hiding overflow tabs behind a menu.
@@ -12,6 +13,7 @@ class CompactTabBar extends StatefulWidget {
     required this.showNames,
     required this.onContextMenu,
     required this.keyboardVisible,
+    required this.onSettings,
   });
 
   final List<NavigationDestination> destinations;
@@ -23,6 +25,7 @@ class CompactTabBar extends StatefulWidget {
   final bool showNames;
   final void Function(int index, Offset position) onContextMenu;
   final bool keyboardVisible;
+  final VoidCallback onSettings;
 
   @override
   State<CompactTabBar> createState() => _CompactTabBarState();
@@ -32,7 +35,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
   final ScrollController _scrollController = ScrollController();
   late List<GlobalKey> _itemKeys;
 
-  double get _itemWidth => (widget.showNames ? 72.0 : 56.0) * 0.75;
+  double get _itemWidth => (widget.showNames ? 72.0 : 56.0);
 
   @override
   void initState() {
@@ -84,17 +87,30 @@ class _CompactTabBarState extends State<CompactTabBar> {
       return const SizedBox.shrink();
     }
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      child: SafeArea(
+    final systemIconBrightness = Theme.of(context).brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: scheme.surface,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: systemIconBrightness,
+      ),
+      child: Material(
+        color: scheme.surface,
+        child: SafeArea(
         top: false,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
           child: SizedBox(
-            height: (widget.showNames ? 64.0 : 48.0) * 0.75,
-            child: ListView.builder(
+            height: (widget.showNames ? 64.0 : 48.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListView.builder(
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               itemCount: widget.destinations.length,
@@ -125,30 +141,34 @@ class _CompactTabBarState extends State<CompactTabBar> {
                           child: Ink(
                             color: selected ? scheme.secondaryContainer : null,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 6,
+                              padding: EdgeInsets.symmetric(
+                                vertical: 4,
                                 horizontal: 3,
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Transform.scale(
-                                    scale: 0.75,
-                                    child: selected
-                                        ? destination.selectedIcon ??
-                                            destination.icon
-                                        : destination.icon,
+                                  SizedBox(
+                                    width: 32,
+                                    height: 32,
+                                    child: FittedBox(
+                                      fit: BoxFit.contain,
+                                      child: selected
+                                          ? destination.selectedIcon ??
+                                              destination.icon
+                                          : destination.icon,
+                                    ),
                                   ),
                                   if (widget.showNames) ...[
-                                    const SizedBox(height: 3),
+                                    SizedBox(height: 2),
                                     Text(
                                       destination.label,
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 7.5,
+                                        fontSize: 10,
                                         color: selected
                                             ? scheme.primary
                                             : scheme.onSurfaceVariant,
@@ -164,11 +184,23 @@ class _CompactTabBarState extends State<CompactTabBar> {
                     ),
                   ),
                 );
-              },
+                  },
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: widget.onSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(width: 44),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -67,6 +67,7 @@ class _HomePageState extends State<HomePage> {
       });
 
     // Restore the latest received weather packets from the existing APRS history.
+    _publishTaskbarWeather();
     _broker.dispatch(deviceId: 1, name: 'RequestAprsPackets', data: null, store: false);
     if (_autoIntervalMinutes > 0 && _lastAutoRequestMs == null) {
       _saveLastAutoRequest(DateTime.now());
@@ -88,13 +89,45 @@ class _HomePageState extends State<HomePage> {
     for (final item in data) {
       if (item is AprsPacket) _rememberWeather(item);
     }
+    _publishTaskbarWeather();
     if (mounted) setState(() {});
   }
 
   void _onAprsFrame(int deviceId, String name, Object? data) {
     if (data is! AprsFrameEventArgs || data.historical || !data.ax25Packet.incoming) return;
     _rememberWeather(data.aprsPacket);
+    _publishTaskbarWeather();
     if (mounted) setState(() {});
+  }
+
+  /// Publishes the newest received APRS weather report for the main taskbar.
+  /// The taskbar shows only a short reading; the tooltip retains the full data,
+  /// source and age so stale reports are not mistaken for live local weather.
+  void _publishTaskbarWeather() {
+    if (_weatherByStation.isEmpty) {
+      _broker.dispatch(
+        deviceId: 0,
+        name: 'WeatherTaskbarSummary',
+        data: null,
+      );
+      return;
+    }
+    final latest = _weatherByStation.values.reduce(
+      (a, b) => a.received.isAfter(b.received) ? a : b,
+    );
+    final details = latest.weather.toReadableString();
+    final compact = details.split(',').first.trim();
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'WeatherTaskbarSummary',
+      data: {
+        'station': latest.station,
+        'compact': compact.isEmpty ? 'WX' : compact,
+        'details': details,
+        'age': _ageLabel(latest.received),
+        'source': latest.fromAprsIs ? 'APRS-IS' : 'RF',
+      },
+    );
   }
 
   void _rememberWeather(AprsPacket packet) {

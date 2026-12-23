@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta v1.3'),
+              Text('reach.beta v1.7'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -1151,10 +1151,8 @@ class _MainFormState extends State<MainForm>
   // in compact mode; always shown when not in compact mode.
   bool _tabsVisible = true;
   bool _compactTabsOnRight = false;
-  bool _showAllChannels = false;
   // Whether channel tiles show the frequency under the name. Toggled from the
   // View menu to declutter the channel grid. Disabled by default.
-  bool _showChannelFrequency = false;
   // Default status bar visibility: off on mobile (Android/iOS), on elsewhere.
   static bool get _defaultShowStatusBar =>
       kIsWeb || !(Platform.isAndroid || Platform.isIOS);
@@ -1180,6 +1178,7 @@ class _MainFormState extends State<MainForm>
   // only exists in compact mode). Selected once the tab set is rebuilt.
   String? _pendingRestoreTab;
   String _statusText = '';
+  Map<String, dynamic>? _taskbarWeatherSummary;
   int _batteryPercentage =
       -1; // Battery percentage of the currently displayed radio (-1 = unknown)
   bool _dualWatchEnabled =
@@ -1380,6 +1379,17 @@ class _MainFormState extends State<MainForm>
 
     // Load settings from DataBroker
     _loadSettingsFromBroker();
+
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'WeatherTaskbarSummary',
+      callback: _onTaskbarWeatherChanged,
+    );
+    final savedWeather =
+        _broker.getValueDynamic(0, 'WeatherTaskbarSummary', null);
+    if (savedWeather is Map) {
+      _taskbarWeatherSummary = Map<String, dynamic>.from(savedWeather);
+    }
 
     // Subscribe to settings changes
     _broker.subscribeMultiple(
@@ -1696,10 +1706,7 @@ class _MainFormState extends State<MainForm>
     _radioVisible = (DataBroker.getValue<int>(0, 'ShowRadio', 1) ?? 1) == 1;
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
-    _showAllChannels =
-        (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
-    _showChannelFrequency =
-        (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
+    _tabsVisible = (DataBroker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
     _showStatusBar =
         (DataBroker.getValue<int>(
               0,
@@ -1793,6 +1800,15 @@ class _MainFormState extends State<MainForm>
     }
   }
 
+  void _onTaskbarWeatherChanged(int deviceId, String name, Object? data) {
+    if (!mounted) return;
+    setState(() {
+      _taskbarWeatherSummary = data is Map
+          ? Map<String, dynamic>.from(data)
+          : null;
+    });
+  }
+
   /// Handle settings changes from DataBroker.
   void _onSettingsChanged(int deviceId, String name, Object? data) {
     setState(() {
@@ -1814,12 +1830,6 @@ class _MainFormState extends State<MainForm>
           _winlinkPasswordSet = _readWinlinkPasswordSet();
           _rebuildTabList();
           break;
-        case 'ShowAllChannels':
-          _showAllChannels = (data as int?) == 1;
-          break;
-        case 'ShowChannelFrequency':
-          _showChannelFrequency = (data as int?) == 1;
-          break;
         case 'ShowStatusBar':
           _showStatusBar = (data as int?) == 1;
           break;
@@ -1831,6 +1841,9 @@ class _MainFormState extends State<MainForm>
           break;
         case 'ShowTabNames':
           _showTabNames = (data as int?) != 0;
+          break;
+        case 'ShowTabs':
+          _tabsVisible = (data as int?) != 0;
           break;
         case 'CheckForUpdates':
           _checkForUpdatesEnabled = (data as int?) == 1;
@@ -3439,6 +3452,7 @@ class _MainFormState extends State<MainForm>
     setState(() {
       _tabsVisible = !_tabsVisible;
     });
+    _broker.dispatch(deviceId: 0, name: 'ShowTabs', data: _tabsVisible ? 1 : 0);
   }
 
   void _updateCompactMode(bool isCompact) {
@@ -4073,7 +4087,12 @@ class _MainFormState extends State<MainForm>
             // (e.g. the APRS message input). iOS keeps bottom:false so the
             // status bar can draw to the physical edge (see _buildStatusBar's
             // rounded-corner handling which reads viewPadding.bottom).
-            bottom: !kIsWeb && Platform.isAndroid,
+            // In compact horizontal-tab mode, let the tab bar itself own the
+            // Android bottom safe area so its Material surface paints behind
+            // the gesture/navigation region instead of leaving a grey strip.
+            bottom: !kIsWeb &&
+                Platform.isAndroid &&
+                !(_isCompactMode && _tabsVisible && !_compactTabsOnRight),
             child: Column(
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
@@ -4308,6 +4327,13 @@ class _MainFormState extends State<MainForm>
               ),
             ],
           ),
+          // Latest APRS weather summary from the existing Weather tab.
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: _isCompactMode ? 44 : 8,
+            child: Center(child: _buildTaskbarWeatherIndicator()),
+          ),
           // Hosted web build: a tappable headphone indicator showing whether
           // the host's mirrored audio is playing in this browser. Overlaid on
           // the menu bar's empty right side so it never covers menu items.
@@ -4315,7 +4341,7 @@ class _MainFormState extends State<MainForm>
             Positioned(
               top: 0,
               bottom: 0,
-              right: _isCompactMode ? 44 : 8,
+              right: _isCompactMode ? 144 : 108,
               child: Center(
                 child: IconButton(
                   visualDensity: VisualDensity.compact,
@@ -4353,6 +4379,47 @@ class _MainFormState extends State<MainForm>
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTaskbarWeatherIndicator() {
+    final summary = _taskbarWeatherSummary;
+    final compact = summary?['compact'] as String?;
+    final station = summary?['station'] as String?;
+    final details = summary?['details'] as String?;
+    final age = summary?['age'] as String?;
+    final source = summary?['source'] as String?;
+    final hasReport = compact != null && compact.isNotEmpty;
+    final tooltip = hasReport
+        ? '${station ?? 'APRS weather'} · ${source ?? 'APRS'} · ${age ?? 'time unknown'}\\n${details ?? compact}'
+        : 'No APRS weather report received yet. Tap to open Weather.';
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () => _navigateToTab('Home'),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_outlined, size: 18,
+                color: hasReport ? Theme.of(context).colorScheme.primary : null),
+              const SizedBox(width: 3),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 66),
+                child: Text(
+                  hasReport ? compact : 'WX',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -4486,6 +4553,7 @@ class _MainFormState extends State<MainForm>
               moreLabel: AppLocalizations.of(context).chMore,
               showNames: _showTabNames,
               keyboardVisible: keyboardVisible,
+              onSettings: () => _onSettings(),
               onContextMenu: (index, position) =>
                   _showTabContextMenu(context, position, _currentTabs[index]),
             ),
@@ -5226,7 +5294,10 @@ class _MainFormState extends State<MainForm>
     _settingsDialogOpen = true;
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => SettingsDialog(initialTabName: initialTabName),
+      builder: (context) => SettingsDialog(
+        initialTabName: initialTabName,
+        onCustomizeTabs: _showCustomizeTabsDialog,
+      ),
     );
     _settingsDialogOpen = false;
     if (mounted && result == true) {
