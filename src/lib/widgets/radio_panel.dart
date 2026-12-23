@@ -2908,7 +2908,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ),
         child: Center(
           child: Text(
-            'RADIO NOT CONNECTED\\nConnect a radio to use the controls',
+            'RADIO NOT CONNECTED\nConnect a radio to use the controls',
             style: const TextStyle(
               color: Color(0xFFD3D3D3),
               fontSize: 16,
