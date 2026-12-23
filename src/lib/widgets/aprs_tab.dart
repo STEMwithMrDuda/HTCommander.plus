@@ -1743,6 +1743,14 @@ class _AprsTabState extends State<AprsTab>
   }
 
   void _sendGuidedBeacon({String? message,bool? includeLocation}) {
+    if (!_allowTransmit || _callsign.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(!_allowTransmit
+            ? 'Enable Allow transmit in Settings to send APRS beacons.'
+            : 'Set your callsign before sending an APRS beacon.'),
+      ));
+      return;
+    }
     var config = _softwareBeacon.copyWith(
       message: message,
       includeLocation: includeLocation,
