@@ -1142,6 +1142,38 @@ bool isVfoChannelId(int channelId, int channelCount) =>
 /// selecting it as channel A.
 const int kKeypadVfoChannelId = 252;
 
+/// Chooses a hidden VFO memory slot for channel A without overwriting VFO B.
+///
+/// Reuses A's current VFO slot when possible. Otherwise prefers the radio's
+/// observed keypad slot (252), then other unused hidden slots.
+int? selectVfoAChannelSlot({
+  required int channelCount,
+  required int channelA,
+  required int channelB,
+  Iterable<int> knownVfoSlots = const [],
+}) {
+  if (isVfoChannelId(channelA, channelCount) && channelA != channelB) {
+    return channelA;
+  }
+  final known = knownVfoSlots.toSet();
+  final candidates = <int>[kKeypadVfoChannelId, kVfoChannelIdLimit - 1];
+  for (
+    var candidate = kKeypadVfoChannelId - 1;
+    candidate >= channelCount;
+    candidate--
+  ) {
+    candidates.add(candidate);
+  }
+  for (final candidate in candidates) {
+    if (isVfoChannelId(candidate, channelCount) &&
+        candidate != channelB &&
+        !known.contains(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 /// Chooses a hidden VFO memory slot for channel B without overwriting VFO A.
 ///
 /// Reuse B's existing VFO slot when possible. Otherwise choose the highest
