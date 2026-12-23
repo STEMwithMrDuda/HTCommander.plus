@@ -7,21 +7,13 @@ import 'aprs_packet.dart';
 import 'message_data.dart';
 import 'packet_data_type.dart';
 
-/// Turns parsed APRS packet metadata into a short, plain-language explanation.
-///
-/// This describes only information present in the packet. A listed digipeater
-/// path is not proof that every listed station retransmitted the frame.
+/// Produces a short, plain-language summary of the useful information in an
+/// APRS packet. Raw packet and decoded protocol details remain available
+/// separately in the existing packet-details view.
 List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
   final details = <String>[];
-  final source = outgoing ? 'Your station' : packet.sourceCallsignWithId;
+  final source = outgoing ? 'You' : packet.sourceCallsignWithId;
   final destination = packet.messageData.addressee.trim();
-  final transport = packet.fromAprsIs
-      ? (outgoing
-            ? 'This copy was sent through APRS-IS, the Internet-connected APRS network.'
-            : 'This copy arrived through APRS-IS, the Internet-connected APRS network, rather than directly over your radio.')
-      : (outgoing
-            ? 'This copy was transmitted over RF (radio).'
-            : 'This copy was received over RF (radio).');
 
   switch (packet.dataType) {
     case PacketDataType.message:
@@ -29,38 +21,33 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
       if (message.msgType == MessageType.mtAck) {
         final id = message.seqId.trim();
         details.add(
-          '$source acknowledged APRS message ${id.isEmpty ? '(ID unavailable)' : id}. '
-          'An acknowledgment confirms the receiving station accepted the message at the protocol level; it does not prove a person read it.',
+          '$source acknowledged your APRS message'
+          '${id.isEmpty ? '.' : ' (ID $id).'}',
         );
       } else if (message.msgType == MessageType.mtRej) {
         final id = message.seqId.trim();
         details.add(
-          '$source rejected APRS message ${id.isEmpty ? '(ID unavailable)' : id}. '
-          'The receiving station did not accept the message.',
+          '$source rejected your APRS message'
+          '${id.isEmpty ? '.' : ' (ID $id).'}',
         );
       } else if (message.bulletin != null) {
         details.add(
-          '$source published an APRS ${message.bulletin!.kind.name} for ${message.addressee}.',
+          '$source posted an APRS ${message.bulletin!.kind.name} for ${message.addressee}.',
         );
       } else {
         final recipient = destination.isEmpty ? 'an APRS recipient' : destination;
         final body = message.msgText.trim();
-        details.add(outgoing
-            ? 'You sent an APRS message to $recipient${body.isEmpty ? '.' : ': $body'}'
-            : '$source sent an APRS message to $recipient${body.isEmpty ? '.' : ': $body'}');
+        details.add(
+          outgoing
+              ? 'You sent a message to $recipient${body.isEmpty ? '.' : ': $body'}'
+              : '$source sent a message to $recipient${body.isEmpty ? '.' : ': $body'}',
+        );
+        final id = message.seqId.trim();
+        if (id.isNotEmpty) details.add('Message ID: $id.');
         if (message.msgType == MessageType.mtNWS) {
           details.add('This is a National Weather Service message.');
         } else if (message.msgType == MessageType.mtAutoAnswer) {
           details.add('This is an automatic reply.');
-        }
-        if (destination.isNotEmpty) {
-          details.add('The packet is addressed to $destination.');
-        }
-        final id = message.seqId.trim();
-        if (id.isNotEmpty) {
-          details.add(
-            'Message ID $id lets APRS stations match delivery acknowledgments to this message.',
-          );
         }
       }
       break;
@@ -72,17 +59,15 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
       if (position.isValid()) {
         final lat = position.coordinateSet.latitude.value.toStringAsFixed(4);
         final lon = position.coordinateSet.longitude.value.toStringAsFixed(4);
-        details.add('$source reported its position at $lat, $lon.');
+        details.add('$source reported its position: $lat, $lon.');
       } else {
-        details.add(
-          '$source sent an APRS position report, but it did not contain a usable coordinate.',
-        );
+        details.add('$source sent a position report without usable coordinates.');
       }
       break;
     case PacketDataType.weatherReport:
       final weather = packet.weather;
       details.add(weather != null && weather.hasData
-          ? '$source sent a weather observation: ${weather.toReadableString()}'
+          ? '$source sent a weather report: ${weather.toReadableString()}'
           : '$source sent an APRS weather report.');
       break;
     case PacketDataType.status:
@@ -91,26 +76,24 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
           : packet.informationField;
       details.add(status.isEmpty
           ? '$source sent a station status update.'
-          : '$source sent this station status: $status');
+          : '$source station status: $status');
       break;
     case PacketDataType.telemetry:
-      details.add(
-        '$source sent telemetry readings from its connected equipment.',
-      );
+      details.add('$source sent equipment telemetry readings.');
       break;
     default:
-      final label = _dataTypeLabel(packet.dataType).toLowerCase();
-      final detail = packet.comment.isNotEmpty ? ' ${packet.comment}' : '';
-      details.add('$source sent an APRS $label packet.$detail');
+      details.add('$source sent an APRS ${_dataTypeLabel(packet.dataType).toLowerCase()} packet.');
       break;
   }
 
-  details.add(transport);
+  details.add(
+    packet.fromAprsIs
+        ? 'Received through APRS-IS (Internet).'
+        : 'Received over radio (RF).',
+  );
 
   if (packet.hasInternetPath) {
-    details.add(
-      'The route contains an Internet-gateway marker. An iGate (Internet gateway) passes APRS packets between radio and APRS-IS; this marker shows gateway routing was involved but does not establish the exact RF path.',
-    );
+    details.add('An Internet gateway (iGate) was involved.');
   }
 
   final addresses = packet.packet?.addresses ?? const [];
@@ -124,12 +107,7 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
         !RegExp(r'^QA[A-Z]$').hasMatch(upper);
   }).toList();
   if (usefulPath.isNotEmpty) {
-    details.add(
-      'The packet lists this digipeater route: ${usefulPath.join(' → ')}. '
-      'A digipeater is a radio station that can retransmit APRS packets to extend coverage; the listed route does not confirm which stations actually relayed this copy.',
-    );
-  } else {
-    details.add('No digipeater route is listed in this packet.');
+    details.add('Listed digipeater path: ${usefulPath.join(' → ')}.');
   }
 
   return details;
