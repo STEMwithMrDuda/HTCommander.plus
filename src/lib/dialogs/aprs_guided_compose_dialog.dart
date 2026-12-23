@@ -222,6 +222,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
             'Custom message',
             'Location update',
             'ETA update',
+            'Request location',
             'Request assistance',
           ],
         _ => const [],
@@ -237,6 +238,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
         'Signal report request' => 'Please send a signal report.',
         'Location update' => 'Location update.',
         'ETA update' => 'ETA: ',
+        'Request location' => 'Please send your current location.',
         'Request assistance' => 'Requesting assistance.',
         _ => _messageController.text,
       };
