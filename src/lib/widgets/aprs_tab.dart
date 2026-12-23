@@ -1741,6 +1741,25 @@ class _AprsTabState extends State<AprsTab>
     _messageFocusNode.requestFocus();
   }
 
+  void _sendGuidedBeacon({String? message,bool? includeLocation}) {
+    var config = _softwareBeacon.copyWith(
+      message: message,
+      includeLocation: includeLocation,
+      manual: _softwareBeacon.intervalSeconds == 0
+          ? true
+          : _softwareBeacon.manual,
+    );
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'SoftwareBeaconConfig',
+      data: jsonEncode(config.toJson()),
+      store: true,
+    );
+    // An active periodic beacon sends immediately when its config changes.
+    // Manual mode needs an explicit one-shot request.
+    if (config.intervalSeconds == 0) _sendSoftwareBeaconNow();
+  }
+
   Future<void> _showGuidedTemplatePicker() async {
     final initial = _selectedContact ?? _destinationController.text.trim();
     final draft = await showAprsGuidedTemplateDialog(
@@ -1753,13 +1772,15 @@ class _AprsTabState extends State<AprsTab>
     setState(() => _messageLinkPolicy = draft.policy);
     switch (draft.kind) {
       case AprsGuidedTemplateKind.positionReport:
-        _sendSoftwareBeaconNow();
+        _sendGuidedBeacon(includeLocation: true);
         return;
       case AprsGuidedTemplateKind.weatherReport:
         await _sendWeatherReport();
         return;
-      case AprsGuidedTemplateKind.privateMessage:
       case AprsGuidedTemplateKind.statusUpdate:
+        _sendGuidedBeacon(message: draft.message, includeLocation: draft.includeLocation);
+        return;
+      case AprsGuidedTemplateKind.privateMessage:
       case AprsGuidedTemplateKind.assistanceRequest:
       case AprsGuidedTemplateKind.announcement:
         if (_selectedContact == null) {
