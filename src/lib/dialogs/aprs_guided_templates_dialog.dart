@@ -11,9 +11,10 @@ enum AprsGuidedTemplateKind {
 }
 
 class AprsGuidedDraft {
-  const AprsGuidedDraft(this.kind,{this.destination='',this.message='',this.policy=AprsLinkPolicy.automatic});
+  const AprsGuidedDraft(this.kind,{this.destination='',this.message='',this.policy=AprsLinkPolicy.automatic,this.includeLocation=true});
   final AprsGuidedTemplateKind kind;
   final AprsLinkPolicy policy;
+  final bool includeLocation;
   final String destination;
   final String message;
 }
@@ -40,6 +41,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
   final _details=TextEditingController();
   AprsGuidedTemplateKind _kind=AprsGuidedTemplateKind.privateMessage;
   late AprsLinkPolicy _policy;
+  bool _includeLocation=true;
 
   @override void initState(){
     super.initState();
@@ -63,7 +65,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
   bool get _valid=>switch(_kind){
     AprsGuidedTemplateKind.positionReport||AprsGuidedTemplateKind.weatherReport=>true,
     AprsGuidedTemplateKind.privateMessage=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
-    AprsGuidedTemplateKind.statusUpdate=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.statusUpdate=>_message.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.assistanceRequest=>_recipient.text.trim().isNotEmpty&&_location.text.trim().isNotEmpty&&_details.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
   };
@@ -73,12 +75,12 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
       ?'BLN1':_recipient.text.trim().toUpperCase();
     final body=switch(_kind){
       AprsGuidedTemplateKind.privateMessage=>_message.text.trim(),
-      AprsGuidedTemplateKind.statusUpdate=>'Status update: '+_message.text.trim(),
+      AprsGuidedTemplateKind.statusUpdate=>_message.text.trim(),
       AprsGuidedTemplateKind.assistanceRequest=>'ASSISTANCE REQUEST: '+_details.text.trim()+' Location: '+_location.text.trim(),
       AprsGuidedTemplateKind.announcement=>_message.text.trim(),
       _=>'',
     };
-    return AprsGuidedDraft(_kind,destination:destination,message:body,policy:_policy);
+    return AprsGuidedDraft(_kind,destination:destination,message:body,policy:_policy,includeLocation:_includeLocation);
   }
 
   @override Widget build(BuildContext context){
@@ -120,13 +122,15 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
           else if(_kind==AprsGuidedTemplateKind.weatherReport)
             const Text('Open the existing weather request form. It prepares the request for the WXBOT APRS gateway.')
           else ...[
-            if(_kind!=AprsGuidedTemplateKind.announcement)
+            if(_kind!=AprsGuidedTemplateKind.announcement&&_kind!=AprsGuidedTemplateKind.statusUpdate)
               TextField(controller:_recipient,readOnly:widget.lockRecipient,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
+            if(_kind==AprsGuidedTemplateKind.statusUpdate)
+              CheckboxListTile(contentPadding:EdgeInsets.zero,value:_includeLocation,title:const Text('Include my current position'),subtitle:const Text('Uses the app’s existing GPS/manual position source.'),onChanged:(v)=>setState(()=>_includeLocation=v??false)),
             if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
               TextField(controller:_location,decoration:const InputDecoration(labelText:'Where is help needed?')),
               TextField(controller:_details,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'What assistance is needed?')),
             ]else
-              TextField(controller:_message,minLines:2,maxLines:5,decoration:InputDecoration(labelText:_kind==AprsGuidedTemplateKind.statusUpdate?'Your status update':'Message')),
+              TextField(controller:_message,minLines:2,maxLines:5,decoration:InputDecoration(labelText:_kind==AprsGuidedTemplateKind.statusUpdate?'Station status text':'Message')),
             if(_kind==AprsGuidedTemplateKind.announcement)
               const Text('This is addressed as the standard BLN1 APRS bulletin. Keep it brief and appropriate for a shared channel.',style:TextStyle(fontSize:12)),
           ],
