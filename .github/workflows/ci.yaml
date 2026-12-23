@@ -80,4 +80,4 @@ jobs:
 
       - name: Run unit tests
         working-directory: src
-        run: flutter test test/channel_share_test.dart test/firmware_test.dart test/wxbot_request_test.dart test/noaa_weather_radio_test.dart test/noaa_mode_test.dart test/aprs_arbitration_test.dart test/aprs_message_explainer_test.dart test/channel_power_test.dart
+        run: flutter test test/channel_share_test.dart test/firmware_test.dart test/wxbot_request_test.dart test/noaa_weather_radio_test.dart test/noaa_mode_test.dart test/aprs_arbitration_test.dart test/aprs_message_explainer_test.dart test/channel_power_test.dart test/vfo_b_slot_test.dart
