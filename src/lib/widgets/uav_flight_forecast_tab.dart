@@ -80,12 +80,12 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${levels.join(",")}';
       final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){final reused=_forAltitudes(cached,feet);if(mounted)setState(()=>_forecast=reused);return;}
       final variables=['temperature_2m','wind_gusts_10m','wind_speed_10m','wind_direction_10m',...levels.expand((p)=>['wind_speed_${p}hPa','wind_direction_${p}hPa','geopotential_height_${p}hPa'])];
-      final uri=Uri.https('api.open-meteo.com','/v1/gfs',{'latitude':'${lat}','longitude':'${lon}','hourly':variables.join(','),'forecast_days':'16','timezone':'auto','wind_speed_unit':'mph','temperature_unit':'fahrenheit','timeformat':'unixtime'});
+      final uri=Uri.https('api.open-meteo.com','/v1/gfs',{'latitude':'$lat','longitude':'$lon','hourly':variables.join(','),'forecast_days':'16','timezone':'auto','wind_speed_unit':'mph','temperature_unit':'fahrenheit','timeformat':'unixtime'});
       final res=await http.get(uri).timeout(const Duration(seconds:30));if(res.statusCode!=200)throw Exception('Forecast provider returned ${res.statusCode}.');
       final root=jsonDecode(res.body) as Map<String,dynamic>,h=root['hourly'] as Map<String,dynamic>?,times=h?['time'];
       if(h==null||times is! List||times.length<2)throw Exception('Forecast data is incomplete.');
       final offsetSeconds=(root['utc_offset_seconds'] as num?)?.toInt()??0;
-      final columns=levels.map((p){final s=h['wind_speed_${p}hPa'],d=h['wind_direction_${p}hPa'],z=h['geopotential_height_${p}hPa'];if(s is! List||d is! List||z is! List||s.length!=times.length||d.length!=times.length||z.length!=times.length)throw Exception('Missing data at ${p} hPa.');return(s:s,d:d,z:z);}).toList();
+      final columns=levels.map((p){final s=h['wind_speed_${p}hPa'],d=h['wind_direction_${p}hPa'],z=h['geopotential_height_${p}hPa'];if(s is! List||d is! List||z is! List||s.length!=times.length||d.length!=times.length||z.length!=times.length)throw Exception('Missing data at $p hPa.');return(s:s,d:d,z:z);}).toList();
       final dates=<DateTime>[],profiles=<List<_Sample>>[],readings=<List<_Reading>>[];
       for(var i=0;i<times.length;i++){
         final profile=<_Sample>[];
@@ -103,7 +103,9 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     finally{if(mounted)setState(()=>_loading=false);}
   }
   _Sample? _interpolate(List<_Sample> p,double target){
-    if(p.isEmpty)return null;final exact=p.where((s)=>(s.height-target).abs()<1).firstOrNull;if(exact!=null)return exact;
+    if(p.isEmpty){return null;}
+    final exact=p.where((s)=>(s.height-target).abs()<1).firstOrNull;
+    if(exact!=null){return exact;}
     _Sample? a,b;for(final s in p){if(s.height<target)a=s;else if(s.height>target){b=s;break;}}
     if(a==null||b==null)return null;final gap=b.height-a.height;if(gap<=0||gap>500)return null;final f=(target-a.height)/gap;
     (double,double) uv(_Sample s){if(s.speed==0||s.direction==null)return(0,0);final r=s.direction!*math.pi/180;return(-s.speed*math.sin(r),-s.speed*math.cos(r));}
@@ -126,25 +128,28 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     for(var i=0;i<speeds.length-1;i++){
       final a=speeds[i],b=speeds[i+1],t0=f.times[i],t1=f.times[i+1];
       final gap=t1.difference(t0).inMinutes;
-      if(a==null||b==null||gap<=0||gap>210)continue;
+      if(a==null||b==null||gap<=0||gap>210){continue;}
       final aSafe=a<limit,bSafe=b<limit;
-      if(!aSafe&&!bSafe)continue;
+      if(!aSafe&&!bSafe){continue;}
       final cross=aSafe&&bSafe?t1:t0.add(Duration(milliseconds:(t1.difference(t0).inMilliseconds*((limit-a)/(b-a))).round()));
       final start=aSafe?t0:cross,end=bSafe?t1:cross;
-      if(!end.isAfter(start))continue;
+      if(!end.isAfter(start)){continue;}
       if(windows.isNotEmpty&&windows.last[1]==start){windows.last[1]=end;}
       else{windows.add([start,end]);}
     }
-    if(windows.isEmpty)return 'No continuous below-limit period with complete altitude coverage was found.';
+    if(windows.isEmpty){return 'No continuous below-limit period with complete altitude coverage was found.';}
     final now=DateTime.now().toUtc();
     final current=windows.where((w)=>!w[0].isAfter(now)&&w[1].isAfter(now)).firstOrNull;
     final next=windows.where((w)=>w[0].isAfter(now)).firstOrNull;
     final longest=windows.reduce((a,b)=>a[1].difference(a[0])>=b[1].difference(b[0])?a:b);
-    String span(List<DateTime> w)=>_formatTime(w[0],f.utcOffsetSeconds)+' – '+_formatTime(w[1],f.utcOffsetSeconds);
+    String span(List<DateTime> w)=>'${_formatTime(w[0],f.utcOffsetSeconds)} – ${_formatTime(w[1],f.utcOffsetSeconds)}';
     final lines=<String>[];
-    if(current!=null)lines.add('Currently below your limit until '+_formatTime(current[1],f.utcOffsetSeconds)+'.');
-    else if(next!=null)lines.add('Next below-limit period: '+span(next)+'.');
-    lines.add('Longest period below your limit across the full altitude band: '+(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)+' hours · '+span(longest)+'.');
+    if(current!=null){
+      lines.add('Currently below your limit until ${_formatTime(current[1],f.utcOffsetSeconds)}.');
+    }else if(next!=null){
+      lines.add('Next below-limit period: ${span(next)}.');
+    }
+    lines.add('Longest period below your limit across the full altitude band: ${(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)} hours · ${span(longest)}.');
     return lines.join('\n');
   }
   @override Widget build(BuildContext context){
@@ -159,8 +164,8 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('Altitude range · feet AGL',style:theme.textTheme.titleMedium),Wrap(spacing:8,children:[SizedBox(width:130,child:TextField(controller:_min,decoration:const InputDecoration(labelText:'Minimum'))),SizedBox(width:130,child:TextField(controller:_max,decoration:const InputDecoration(labelText:'Maximum')))]),
         const SizedBox(height:8),SegmentedButton<bool>(segments:const[ButtonSegment(value:false,label:Text('Number of readings')),ButtonSegment(value:true,label:Text('Fixed spacing'))],selected:{_fixed},onSelectionChanged:(v)=>setState(()=>_fixed=v.first)),
-        if(!_fixed)Wrap(spacing:8,children:[5,10,20].map((v)=>ChoiceChip(label:Text('${v} readings'),selected:_count==v,onSelected:(_)=>setState(()=>_count=v))).toList())
-        else ...[Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every ${v} ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),const Text('Readings use the exact selected spacing; the final reading may fall short of the maximum altitude.',style:TextStyle(fontSize:12))],
+        if(!_fixed)Wrap(spacing:8,children:[5,10,20].map((v)=>ChoiceChip(label:Text('$v readings'),selected:_count==v,onSelected:(_)=>setState(()=>_count=v))).toList())
+        else ...[Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every $v ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),const Text('Readings use the exact selected spacing; the final reading may fall short of the maximum altitude.',style:TextStyle(fontSize:12))],
         SizedBox(width:180,child:TextField(controller:_limit,decoration:const InputDecoration(labelText:'Preferred wind limit · mph'),onChanged:(_)=>setState((){}))),
         Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:_loading?null:()=>_load(),child:const Text('Apply range'))),
       ]))),
@@ -169,7 +174,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Text('Vertical wind profile',style:theme.textTheme.titleMedium),
         if(f!=null)...[
           Text('Location local time: ${_formatTime(f.times[idx],f.utcOffsetSeconds)} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
-          Text('Forecast time: §{f.times[idx].toLocal()}'),Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
+          Slider(value:idx.toDouble(),min:0,max:(f.times.length-1).toDouble(),divisions:f.times.length-1,onChanged:(v)=>setState(()=>_time=v.round())),Text('Move the slider to inspect another forecast hour.',style:theme.textTheme.bodySmall),
           SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
           Text(_outlook(f,limit),style:theme.textTheme.bodyMedium),
           const SizedBox(height:8),
