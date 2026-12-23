@@ -45,7 +45,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     finally{if(mounted)setState(()=>_searching=false);}
   }
   Future<void> _current() async {
-    setState(()=>{_loading=true;_error=null;});
+    setState(() { _loading = true; _error = null; });
     try{
       if(!await Geolocator.isLocationServiceEnabled())throw Exception('Location services are turned off.');
       var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
@@ -60,14 +60,14 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     if(lat==null||lon==null||lat.abs()>90||lon.abs()>180){setState(()=>_error='Enter valid coordinates.');return;}
     if(lo==null||hi==null||lo<33||hi<=lo||hi>30000){setState(()=>_error='Altitude range must be 33–30,000 ft AGL.');return;}
     final feet=_altitudes(lo,hi);if(feet.length<2||feet.length>20){setState(()=>_error='Choose intervals that produce 2–20 readings.');return;}
-    setState(()=>_loading=true);
+    setState(() { _loading = true; _error = null; });
     try{
       // A small terrain lookup lets us request only pressure levels spanning
       // the selected band; one forecast response then serves every height.
       final locationKey='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}';
       double? elevation=_elevationCache[locationKey];
       if(elevation==null){
-        final er=await http.get(Uri.https('api.open-meteo.com','/v1/elevation',{'latitude':'${lat}','longitude':'${lon}'})).timeout(const Duration(seconds:15));
+        final er=await http.get(Uri.https('api.open-meteo.com','/v1/elevation',{'latitude':'$lat','longitude':'$lon'})).timeout(const Duration(seconds:15));
         if(er.statusCode!=200)throw Exception('Terrain elevation lookup failed.');
         final el=((jsonDecode(er.body) as Map)['elevation'] as List?)?.first;
         if(el is! num)throw Exception('Terrain elevation is unavailable.');
