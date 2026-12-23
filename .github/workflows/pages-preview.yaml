@@ -8,8 +8,12 @@ on:
       - 'src/**'
       - '.github/workflows/pages-preview.yaml'
   push:
+    # Deploy every active development/fix branch to the shared live preview.
+    # This means a normal commit to a task branch updates the browser preview
+    # without first merging that task into the integration branch.
     branches:
-      - feature/reach-beta-classic-integration-2026-12-23
+      - 'feature/**'
+      - 'fix/**'
     paths:
       - 'src/**'
       - '.github/workflows/pages-preview.yaml'
@@ -52,7 +56,6 @@ jobs:
           path: src/build/web
 
   deploy:
-    if: github.event_name != 'pull_request'
     # The default github-pages environment is restricted to the default
     # branch in this repository. Use a separate preview environment so this
     # development branch can deploy without changing repository settings.
@@ -68,3 +71,9 @@ jobs:
       - name: Publish preview
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Report published preview
+        if: success()
+        run: |
+          echo "## Reach.beta browser preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
