@@ -2636,6 +2636,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           );
         }
 
+        if (!_isConnected) {
+          // With no radio attached, let the front panel use the whole tab and
+          // make the disconnected state and connect action unmistakable.
+          return _buildIcomRadioFace();
+        }
         const faceHeight = 260.0;
         return Column(
           children: [
@@ -2672,7 +2677,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
               _buildConnectionBadge(
-                _isConnected ? 'CONNECTED' : _connectionState.toUpperCase(),
+                _isConnected ? 'CONNECTED' : 'NOT CONNECTED',
                 _isConnected,
               ),
               if (_isConnected && showPowerButton) _buildPowerToggleButton(),
@@ -2682,6 +2687,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _buildIcomStatusStrip(),
           const SizedBox(height: 6),
           Expanded(child: _buildDisplayPanel()),
+          if (!_isConnected) ...[
+            const SizedBox(height: 12),
+            _buildConnectPanel(),
+          ],
           if (_isConnected) ...[
             const SizedBox(height: 8),
             _buildSignalMeter(
@@ -2899,7 +2908,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ),
         child: Center(
           child: Text(
-            _connectionState,
+            'RADIO NOT CONNECTED\nConnect a radio to use the controls',
             style: const TextStyle(
               color: Color(0xFFD3D3D3),
               fontSize: 16,
