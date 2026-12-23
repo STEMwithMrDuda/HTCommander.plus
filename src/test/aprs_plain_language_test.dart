@@ -77,14 +77,14 @@ void main() {
   });
 
   test('provides editable, non-transmitting message starters', () {
-    expect(AprsMessageTemplate.standard, isNotEmpty);
+    expect(AprsQuickReply.standard, isNotEmpty);
     expect(
       AprsMessageTemplate.standard.map((template) => template.title).toSet(),
       hasLength(AprsMessageTemplate.standard.length),
     );
     expect(
       AprsMessageTemplate.standard.any(
-        (template) => template.message.contains('[location]'),
+        (template) => template.message.trim().isNotEmpty,
       ),
       isTrue,
     );

@@ -21,7 +21,7 @@ class AprsGuidedDraft {
 }
 
 Future<AprsGuidedDraft?> showAprsGuidedTemplateDialog(
-  BuildContext context,{String initialRecipient='',bool lockRecipient=false,AprsLinkPolicy initialPolicy=AprsLinkPolicy.automatic},
+  BuildContext context, {String initialRecipient='',bool lockRecipient=false,AprsLinkPolicy initialPolicy=AprsLinkPolicy.automatic}
 ) => showDialog<AprsGuidedDraft>(
   context:context,
   builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient,lockRecipient:lockRecipient,initialPolicy:initialPolicy),
