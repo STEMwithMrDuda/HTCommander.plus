@@ -23,6 +23,7 @@ import '../aprs/wxbot_request.dart';
 import '../dialogs/aprs_details_dialog.dart';
 import '../dialogs/aprs_sms_dialog.dart';
 import '../dialogs/aprs_weather_dialog.dart';
+import '../dialogs/aprs_guided_compose_dialog.dart';
 import '../dialogs/dialog_utils.dart';
 import '../dialogs/aprs_location_dialog.dart';
 import '../dialogs/edit_beacon_settings_dialog.dart';
@@ -43,9 +44,12 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_message_explainer.dart';
+import '../aprs/aprs_message_filter.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
+import '../gps/gps_data.dart';
 import '../models/radio_models.dart';
 import '../models/station_info.dart';
 import '../radio/radio_models.dart' as radio;
@@ -205,6 +209,8 @@ class _AprsTabState extends State<AprsTab>
   // a contact opens a per-contact conversation ([_selectedContact]). When both
   // are unset the conversation list is shown.
   bool _viewAllMessages = false;
+  AprsMessageFilter _messageFilter = AprsMessageFilter.all;
+  AprsSourceFilter _sourceFilter = AprsSourceFilter.both;
   // Selected conversation peer (uppercased callsign). Null shows the list.
   String? _selectedContact;
   String? _selectedBulletin;
@@ -358,6 +364,9 @@ class _AprsTabState extends State<AprsTab>
     // Plus manual requests reuse the existing WXBOT dialog and APRS sender.
     _broker.subscribe(deviceId: 1, name: 'RequestWxBotFromPlus', callback: (_, _, data) {
       if (data == true && mounted) _sendWeatherReport();
+    });
+    _broker.subscribe(deviceId: 1, name: 'RequestGuidedAprsFromPlus', callback: (_, _, data) {
+      if (data == true && mounted) _openGuidedComposer();
     });
     // Plus shortcuts reuse the existing native beacon and software-position dialogs.
     _broker.subscribe(deviceId: 1, name: 'RequestBeaconSettingsFromPlus', callback: (_, _, data) {
@@ -1360,7 +1369,26 @@ class _AprsTabState extends State<AprsTab>
       return e.peerCallsign != null &&
           e.peerCallsign!.toUpperCase() == _selectedContact;
     }
-    if (!e.visible) return false;
+    // Category chips can reveal the selected packet type even when the legacy
+    // Show All option is off. APRS-IS visibility remains authoritative.
+    if (!e.visible) {
+      final hiddenByShowTelemetry =
+          !_showAllMessages && !e.sender && e.messageType != PacketDataType.message;
+      final categoryCanReveal = _viewAllMessages &&
+          _messageFilter != AprsMessageFilter.all &&
+          hiddenByShowTelemetry &&
+          !(e.aprsPacket.fromAprsIs && !_showAprsIs);
+      if (!categoryCanReveal) return false;
+    }
+    if (_viewAllMessages &&
+        (!aprsPacketMatchesFilter(
+          e.aprsPacket,
+          _messageFilter,
+          senderCallsign: e.senderCallsign,
+        ) ||
+        !aprsPacketMatchesSource(e.aprsPacket, _sourceFilter))) {
+      return false;
+    }
     return true;
   }
 
@@ -1859,15 +1887,24 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
-  void _sendMessage() {
+  void _sendMessage({
+    String? destinationOverride,
+    String? messageOverride,
+    AprsLinkPolicy? policyOverride,
+  }) {
     if (_pendingCompose != null) return;
-    final text = _messageController.text;
+    final text = messageOverride ?? _messageController.text;
     if (text.trim().isEmpty) return;
 
-    final (destination: destination, message: outgoing) = _composePayload(text);
+    final payload = destinationOverride == null
+        ? _composePayload(text)
+        : (destination: destinationOverride, message: text);
+    final destination = payload.destination;
+    final outgoing = payload.message;
     if (destination.isEmpty) return;
+    final policy = policyOverride ?? _effectiveMessageLinkPolicy;
 
-    if (_inOtaConversation) {
+    if (_inOtaConversation && destinationOverride == null) {
       final l10n = AppLocalizations.of(context);
       final destinations = _broker.getValueDynamic(1, 'AprsAuthenticatedDestinations', []);
       try {
@@ -1895,11 +1932,18 @@ class _AprsTabState extends State<AprsTab>
       }
     }
 
-    final radioDeviceId = _radioForMessage(policy: _effectiveMessageLinkPolicy);
+    final radioDeviceId = _radioForMessage(policy: policy);
     if (radioDeviceId == null) return;
 
-    final request = AprsSendMessageData(destination: destination, message: outgoing,
-      radioDeviceId: radioDeviceId, route: _routeForSending(), policy: _effectiveMessageLinkPolicy);
+    final request = AprsSendMessageData(
+      destination: destination,
+      message: outgoing,
+      radioDeviceId: radioDeviceId,
+      route: destinationOverride == null || destinationOverride == _selectedContact
+          ? _routeForSending()
+          : _getSelectedRoute(),
+      policy: policy,
+    );
     setState(() {
       _pendingCompose = request;
       _pendingDraft = text;
@@ -1919,8 +1963,65 @@ class _AprsTabState extends State<AprsTab>
       data: request,
       store: false,
     );
-    // Return focus to the input so the user can keep typing.
     _messageFocusNode.requestFocus();
+  }
+
+  Future<void> _openGuidedComposer() async {
+    if (_inOtaConversation ||
+        _inWinlinkConversation ||
+        (_selectedContact != null && _isSmsPeer(_selectedContact!))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Use the existing conversation controls for OTA, Winlink, and SMS messages.',
+          ),
+        ),
+      );
+      return;
+    }
+    final rawGps = _broker.getValueDynamic(_aprsDeviceId, 'GpsData');
+    GpsData? gps;
+    if (rawGps is GpsData) {
+      gps = rawGps;
+    } else if (rawGps is Map) {
+      gps = GpsData.fromJson(rawGps.cast<String, dynamic>());
+    }
+    final manualLat = _broker.getValue<double>(0, 'ManualLatitude', 0.0) ?? 0.0;
+    final manualLon = _broker.getValue<double>(0, 'ManualLongitude', 0.0) ?? 0.0;
+    final radioId = _getPreferredAprsRadioDeviceId();
+    final rawBattery = radioId > 0
+        ? _broker.getValueDynamic(radioId, 'BatteryAsPercentage')
+        : null;
+    final batteryPercent = rawBattery is int ? rawBattery : null;
+
+    final result = await showAprsGuidedComposeDialog(
+      context,
+      initialDestination: _selectedContact ?? '',
+      initialPolicy: _messageLinkPolicy,
+      gps: gps,
+      manualLatitude: (manualLat != 0 || manualLon != 0) ? manualLat : null,
+      manualLongitude: (manualLat != 0 || manualLon != 0) ? manualLon : null,
+      batteryPercent: batteryPercent,
+    );
+    if (result == null || !mounted) return;
+    if (result.requestWeather) {
+      _sendWeatherReport();
+      return;
+    }
+    if (result.policy == AprsLinkPolicy.internetOnly &&
+        !_aprsIsTransmitAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('APRS-IS must be enabled and configured to send email.'),
+        ),
+      );
+      return;
+    }
+    _sendMessage(
+      destinationOverride: result.destination,
+      messageOverride: result.message,
+      policyOverride: result.policy,
+    );
   }
 
   /// Opens the SMS dialog and, on confirmation, sends a specially crafted APRS
@@ -2109,8 +2210,16 @@ class _AprsTabState extends State<AprsTab>
   /// Builds the name/value detail rows for an APRS entry, mirroring the C#
   /// `AprsDetailsForm.SetMessage` logic.
   List<AprsDetailItem> _buildDetailItems(_AprsEntry e) {
-    final items = <AprsDetailItem>[];
-    items.add(AprsDetailItem('Time', e.time.toString()));
+    final items = <AprsDetailItem>[
+      AprsDetailItem(
+        'Plain-language interpretation',
+        explainAprsMessage(e.aprsPacket, outgoing: e.sender).join(' '),
+      ),
+      AprsDetailItem('Time', e.time.toString()),
+    ];
+    if (e.aprsPacket.rawPacket.isNotEmpty) {
+      items.add(AprsDetailItem('Original APRS packet', e.aprsPacket.rawPacket));
+    }
 
     var i = 1;
     for (final addr in e.packet.addresses) {
@@ -2813,13 +2922,94 @@ class _AprsTabState extends State<AprsTab>
     });
   }
 
+  void _selectMessageFilter(AprsMessageFilter filter) {
+    if (_messageFilter == filter) return;
+    setState(() => _messageFilter = filter);
+    _rebuildMessages();
+  }
+
+  void _selectSourceFilter(AprsSourceFilter filter) {
+    if (_sourceFilter == filter) return;
+    setState(() => _sourceFilter = filter);
+    _rebuildMessages();
+  }
+
+  Widget _buildAprsMessageFilter() {
+    final l10n = AppLocalizations.of(context);
+    final filters = <(AprsMessageFilter, String)>[
+      (AprsMessageFilter.all, l10n.mapFilterAll),
+      (AprsMessageFilter.directMessages, l10n.meshDirectMessage),
+      (AprsMessageFilter.weather, l10n.riWeather),
+      (AprsMessageFilter.positions, 'Position reports'),
+      (AprsMessageFilter.telemetry, l10n.meshTelemetry),
+      (AprsMessageFilter.status, l10n.settingsStatus),
+      (AprsMessageFilter.other, l10n.rpbOtherCountry),
+    ];
+    final sources = <(AprsSourceFilter, String)>[
+      (AprsSourceFilter.both, 'Both'),
+      (AprsSourceFilter.rf, 'RF only'),
+      (AprsSourceFilter.internet, 'Internet only'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (filter, label) in filters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: _messageFilter == filter,
+                      onSelected: (_) => _selectMessageFilter(filter),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Text('Source:', style: TextStyle(fontSize: 12)),
+              ),
+              for (final (filter, label) in sources)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label),
+                    selected: _sourceFilter == filter,
+                    onSelected: (_) => _selectSourceFilter(filter),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget? _buildHistoryHeader() {
-    if (!_historyLoading && _historyError == null && !_hasOlderMessages) {
+    final showFilter = _viewAllMessages;
+    if (!showFilter &&
+        !_historyLoading &&
+        _historyError == null &&
+        !_hasOlderMessages) {
       return null;
     }
     final l10n = AppLocalizations.of(context);
     return Column(
       children: [
+        if (showFilter) _buildAprsMessageFilter(),
         if (_historyError != null)
           Padding(
             padding: const EdgeInsets.all(8),
@@ -2927,6 +3117,17 @@ class _AprsTabState extends State<AprsTab>
             children: [const SizedBox(width: 20), Text(l10n.aprsWeatherReport)],
           ),
         ),
+        PopupMenuItem<String>(
+          value: 'guidedCompose',
+          height: menuItemHeight,
+          padding: menuItemPadding,
+          enabled: _allowTransmit &&
+              (_hasAprsChannel || _aprsIsTransmitAvailable || _isAprsSatActive) &&
+              (!_isRadioLockedForOtherUsage || _isAprsSatActive),
+          child: const Row(
+            children: [SizedBox(width: 20), Text('Guided APRS message')],
+          ),
+        ),
         const PopupMenuDivider(height: 8),
         PopupMenuItem<String>(
           value: 'beaconSettings',
@@ -3021,6 +3222,9 @@ class _AprsTabState extends State<AprsTab>
           break;
         case 'weatherReport':
           _sendWeatherReport();
+          break;
+        case 'guidedCompose':
+          _openGuidedComposer();
           break;
         case 'beaconSettings':
           if (context.mounted) showEditBeaconSettingsDialog(context);
