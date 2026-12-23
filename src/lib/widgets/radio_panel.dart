@@ -3046,22 +3046,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ],
         _buildRegionSelector(enabled),
         _radioModeChip(
-          _freqModeActive ? 'VFO' : 'MEM',
+          'MEM',
+          !_freqModeActive,
+          enabled && _freqModeActive,
+          () => _broker.dispatch(deviceId: widget.deviceId, name: 'VfoExit', data: null, store: false),
+        ),
+        _radioModeChip(
+          'VFO',
           _freqModeActive,
           enabled && (_freqModeActive || _canOpenVfoDialog),
-          () {
-            if (_freqModeActive) {
-              _broker.dispatch(deviceId: widget.deviceId, name: 'VfoExit', data: null, store: false);
-            } else {
-              showVfoFrequencyDialog(context, deviceId: widget.deviceId);
-            }
-          },
+          () => showVfoFrequencyDialog(context, deviceId: widget.deviceId),
         ),
         _radioPowerChip(enabled),
         _radioMonitorChip(enabled),
         _radioBandwidthChip(enabled),
         _radioToneChip(enabled),
-        if (_freqModeActive) _radioSaveMemoryChip(enabled),
         Tooltip(
           message: 'Transmit lock',
           child: _radioModeChip('PTT', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
@@ -3187,77 +3186,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           child: const Text('TONE / RPT', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
         ),
       ),
-    );
-  }
-
-  Widget _radioSaveMemoryChip(bool enabled) => Tooltip(
-    message: 'Save the current keypad VFO frequency into a memory channel',
-    child: InkWell(
-      onTap: enabled ? _saveVfoToMemory : null,
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-        decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
-        child: const Text('SAVE', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
-      ),
-    ),
-  );
-
-  Future<void> _saveVfoToMemory() async {
-    final slot = _currentSettings?.channelA ?? -1;
-    final source = _vfoChannels[slot];
-    final frequency = _freqModeFreqHz > 0 ? _freqModeFreqHz : (source?.rxFreq ?? 0);
-    final channels = (_currentChannels ?? const <RadioChannelInfo>[])
-        .where((channel) => !(_fullChannels[channel.channelId]?.fixedFreq ?? false))
-        .toList();
-    if (frequency <= 0 || channels.isEmpty || !mounted) return;
-    final target = await showDialog<RadioChannelInfo>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Save VFO to memory'),
-        content: SizedBox(
-          width: 360,
-          height: math.min(420.0, channels.length * 54.0),
-          child: ListView.builder(
-            itemCount: channels.length,
-            itemBuilder: (context, index) {
-              final channel = channels[index];
-              final title = channel.name.trim().isNotEmpty
-                  ? channel.name
-                  : 'Channel ${channel.channelId + 1}';
-              final subtitle = channel.rxFreq > 0
-                  ? '${channel.frequencyDisplay} MHz · overwrite memory'
-                  : 'Empty memory slot';
-              return ListTile(
-                dense: true,
-                title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(subtitle),
-                onTap: () => Navigator.of(dialogContext).pop(channel),
-              );
-            },
-          ),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel'))],
-      ),
-    );
-    if (target == null || !mounted) return;
-    final base = _fullChannels[target.channelId] ?? radio.RadioChannelInfo(channelId: target.channelId);
-    final proposed = base.copyWith(
-      name: target.name,
-      rxFreq: frequency,
-      txFreq: frequency,
-      rxMod: source?.rxMod == RadioModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
-      txMod: source?.txMod == RadioModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
-      rxSubAudio: 0,
-      txSubAudio: 0,
-      bandwidth: source?.bandwidth == RadioBandwidthType.wide ? radio.RadioBandwidthType.wide : radio.RadioBandwidthType.narrow,
-    );
-    showRadioChannelDialog(
-      context,
-      deviceId: widget.deviceId,
-      channelId: target.channelId,
-      radioName: _friendlyName,
-      proposedChannel: proposed,
     );
   }
 
