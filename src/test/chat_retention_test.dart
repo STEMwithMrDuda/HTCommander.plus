@@ -384,7 +384,10 @@ void main() {
     await tester.tap(find.byTooltip('Automatic'));
     await tester.pumpAndSettle();
     for (final label in ['RF only', 'Internet only', 'RF + internet']) {
-      expect(find.text(label), findsOneWidget);
+      expect(
+        find.widgetWithText(CheckedPopupMenuItem<AprsLinkPolicy>, label),
+        findsOneWidget,
+      );
     }
     await tester.tap(find.widgetWithText(CheckedPopupMenuItem<AprsLinkPolicy>, 'Internet only'));
     await tester.pumpAndSettle();
