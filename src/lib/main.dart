@@ -4491,6 +4491,7 @@ class _MainFormState extends State<MainForm>
       child: RadioPanelControl(
         deviceId: _currentRadioDeviceId,
         onConnectPressed: _usesWebRadioPicker ? _onConnect : null,
+        onDisconnectPressed: _onDisconnect,
       ),
     );
   }
@@ -4897,6 +4898,7 @@ class _MainFormState extends State<MainForm>
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
           onConnectPressed: _usesWebRadioPicker ? _onConnect : null,
+          onDisconnectPressed: _onDisconnect,
         );
       case 'Comms':
         return const CommsTab();
