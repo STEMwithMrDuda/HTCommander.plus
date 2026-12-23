@@ -77,8 +77,8 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       }
       final elev=elevation,loM=lo/3.28084,hiM=hi/3.28084,levels=_levels(loM,hiM,elev);
       if(levels==null)throw Exception('The model cannot bracket this entire altitude range. Narrow the range and try again.');
-      final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${lo.round()}:${hi.round()}:${levels.join(",")}:${feet.join(",")}';
-      final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){if(mounted)setState(()=>_forecast=cached);return;}
+      final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${levels.join(",")}';
+      final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){final reused=_forAltitudes(cached,feet);if(mounted)setState(()=>_forecast=reused);return;}
       final variables=['temperature_2m','wind_gusts_10m','wind_speed_10m','wind_direction_10m',...levels.expand((p)=>['wind_speed_${p}hPa','wind_direction_${p}hPa','geopotential_height_${p}hPa'])];
       final uri=Uri.https('api.open-meteo.com','/v1/gfs',{'latitude':'${lat}','longitude':'${lon}','hourly':variables.join(','),'forecast_days':'16','timezone':'auto','wind_speed_unit':'mph','temperature_unit':'fahrenheit','timeformat':'unixtime'});
       final res=await http.get(uri).timeout(const Duration(seconds:30));if(res.statusCode!=200)throw Exception('Forecast provider returned ${res.statusCode}.');
@@ -86,18 +86,18 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       if(h==null||times is! List||times.length<2)throw Exception('Forecast data is incomplete.');
       final offsetSeconds=(root['utc_offset_seconds'] as num?)?.toInt()??0;
       final columns=levels.map((p){final s=h['wind_speed_${p}hPa'],d=h['wind_direction_${p}hPa'],z=h['geopotential_height_${p}hPa'];if(s is! List||d is! List||z is! List||s.length!=times.length||d.length!=times.length||z.length!=times.length)throw Exception('Missing data at ${p} hPa.');return(s:s,d:d,z:z);}).toList();
-      final dates=<DateTime>[],readings=<List<_Reading>>[];
+      final dates=<DateTime>[],profiles=<List<_Sample>>[],readings=<List<_Reading>>[];
       for(var i=0;i<times.length;i++){
         final profile=<_Sample>[];
         final s10=(h['wind_speed_10m'] as List?)?[i],d10=(h['wind_direction_10m'] as List?)?[i];
         if(s10 is num&&d10 is num)profile.add(_Sample(10,s10.toDouble(),d10.toDouble()));
         for(final c in columns){final s=c.s[i],d=c.d[i],z=c.z[i];if(s is num&&z is num&&(s==0||d is num)){final agl=z.toDouble()-elev;if(agl>0)profile.add(_Sample(agl,s.toDouble(),s==0?null:(d as num).toDouble()));}}
-        profile.sort((a,b)=>a.height.compareTo(b.height));
+        profile.sort((a,b)=>a.height.compareTo(b.height));profiles.add(profile);
         dates.add(DateTime.fromMillisecondsSinceEpoch((times[i] as num).toInt()*1000,isUtc:true));
         readings.add(feet.map((f){final v=_interpolate(profile,f/3.28084);return _Reading(f,v?.speed,v?.direction);}).toList());
       }
       final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
-      final forecast=_Forecast(dates,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev,offsetSeconds);
+      final forecast=_Forecast(dates,profiles,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev,offsetSeconds);
       if(_cache.length>=8){final oldest=_cache.entries.reduce((a,b)=>a.value.saved.isBefore(b.value.saved)?a:b).key;_cache.remove(oldest);}_cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
     }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_loading=false);}
@@ -109,6 +109,10 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     (double,double) uv(_Sample s){if(s.speed==0||s.direction==null)return(0,0);final r=s.direction!*math.pi/180;return(-s.speed*math.sin(r),-s.speed*math.cos(r));}
     final x=uv(a),y=uv(b),u=x.$1+(y.$1-x.$1)*f,v=x.$2+(y.$2-x.$2)*f,spd=math.sqrt(u*u+v*v);
     return _Sample(target,spd,spd<1e-8?null:(math.atan2(-u,-v)*180/math.pi+360)%360);
+  }
+  _Forecast _forAltitudes(_Forecast source,List<double> feet){
+    final rows=source.profiles.map((profile)=>feet.map((f){final value=_interpolate(profile,f/3.28084);return _Reading(f,value?.speed,value?.direction);}).toList()).toList();
+    return _Forecast(source.times,source.profiles,rows,feet,source.gusts,source.temps,source.saved,source.elevation,source.utcOffsetSeconds);
   }
   String _formatTime(DateTime utc,int offset)=>utc.add(Duration(seconds:offset)).toUtc().toString().replaceFirst('Z','');
   String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
@@ -180,7 +184,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
 class _Place{const _Place(this.label,this.lat,this.lon);final String label;final double lat,lon;factory _Place.fromJson(Map<String,dynamic> j)=>_Place([j['name'],j['admin1'],j['country']].whereType<String>().join(', '),(j['latitude'] as num).toDouble(),(j['longitude'] as num).toDouble());}
 class _Sample{const _Sample(this.height,this.speed,this.direction);final double height,speed;final double? direction;}
 class _Reading{const _Reading(this.altitude,this.speed,this.direction);final double altitude;final double? speed,direction;}
-class _Forecast{const _Forecast(this.times,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation,this.utcOffsetSeconds);final List<DateTime> times;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;final int utcOffsetSeconds;}
+class _Forecast{const _Forecast(this.times,this.profiles,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation,this.utcOffsetSeconds);final List<DateTime> times;final List<List<_Sample>> profiles;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;final int utcOffsetSeconds;}
 class _ProfilePainter extends CustomPainter{
   _ProfilePainter(this.rows,this.minAlt,this.maxAlt,this.maxSpeed,this.limit,this.accent,this.text,this.grid);
   final List<_Reading> rows;final double minAlt,maxAlt,maxSpeed,limit;final Color accent,text,grid;
