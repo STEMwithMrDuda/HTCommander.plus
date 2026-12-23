@@ -268,7 +268,10 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Forecast timeline',style:theme.textTheme.titleMedium),
           const SizedBox(height:4),
-          const SizedBox(height:4),
+          Text(
+            '${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height:8),
           Wrap(spacing:12,runSpacing:6,children:[
             _windLegend(Colors.green,'Good'),
@@ -277,7 +280,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           ]),
           const Divider(height:20),
           Row(children:[
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Wind outlook at selected hour',style:theme.textTheme.titleSmall),Text('${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.bodySmall)])),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Wind outlook at selected hour',style:theme.textTheme.titleSmall)])),
             Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:_windColor(peak,limit).withValues(alpha:0.14),borderRadius:BorderRadius.circular(16)),child:Text(_windRank(peak,limit),style:TextStyle(color:_windColor(peak,limit),fontWeight:FontWeight.w600))),
           ]),
           const SizedBox(height:4),
