@@ -52,6 +52,27 @@ void main() {
     );
     await tester.pump();
 
+    // Radio regions are the radio's channel groups. Verify the Radio tab
+    // exposes the existing region selector and dispatches the chosen index.
+    int? selectedRegion;
+    broker.subscribe(
+      deviceId: deviceId,
+      name: 'SetRegion',
+      callback: (_, _, data) => selectedRegion = data as int?,
+    );
+    broker.dispatch(
+      deviceId: deviceId,
+      name: 'RegionNames',
+      data: ['Local', 'Repeaters'],
+    );
+    await tester.pump();
+    expect(find.text('Local'), findsOneWidget);
+    await tester.tap(find.byTooltip('Select channel group'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repeaters').last);
+    await tester.pump();
+    expect(selectedRegion, 1);
+
     final satPanel = find.byKey(const ValueKey('radioSatellitePanel'));
     expect(find.text('Channel 3'), findsOneWidget);
     expect(satPanel, findsNothing);
