@@ -214,6 +214,8 @@ The first group of message-type workflows to support is:
 
 - **Weather:** WXBOT forecast requests and relevant weather reports/observations.
 - **Email and Internet services:** email gateway messaging, existing Winlink integration, and other Internet/APRS-IS messaging or service requests where Classic and the relevant service actually support them.
+  - The guided email path uses the established `EMAIL-2` APRS-IS gateway convention: the email address is the first word of the message body, followed by the message. Use the normal numbered APRS message/acknowledgement flow; email gateway delivery is interactive, not a blind automated send. Reference: https://www.aprs-is.net/email.aspx.
+  - Winlink remains in Classic's existing `WLNK` conversation and retains its existing authentication and message workflow; do not create a second Winlink implementation.
 - **Station messaging:** direct messages, replies, group messages, check-ins/status, and signal-report requests where supported.
 - **Location and assistance:** send or request location, location with a description, ETA/travel updates, and assistance or priority messages where supported.
 
@@ -223,6 +225,7 @@ These are guided workflows, not permission to invent non-standard packet formats
 
 - Offer relevant opt-in checkboxes such as current location, battery voltage, battery percentage, altitude, speed/course, heading, temperature, weather data, station comment, or timestamp, as applicable to the selected message type.
 - Only show/use a reading when the connected radio or phone actually provides it. Identify the source accurately. Do not infer voltage from battery percentage or treat those values as interchangeable.
+- The first guided-composer pass exposes only readings already available in Classic: GPS/saved station coordinates, GPS altitude/speed/heading, radio battery percentage, and current UTC time. Classic does not currently expose a verified battery-voltage or temperature reading through this APRS composer, so those options remain hidden rather than fabricated.
 - Location and other personal/device information must never be included silently; each must be explicitly opted into.
 - Retain the operator's checkbox choices as appropriate, while making the included information visible in the preview.
 - Use only options relevant to the selected message type. Avoid cluttering every form with every possible field.
@@ -237,6 +240,7 @@ These are guided workflows, not permission to invent non-standard packet formats
 - Do not create a second APRS transmitter or duplicate WXBOT message logic.
 - Make the schedule visible and controllable from Home.
 - Do not transmit when the radio/APRS connection is unavailable or the existing send path cannot safely send. Report skipped or failed requests clearly and avoid building an uncontrolled backlog.
+- The current in-app scheduler runs while HTCommander remains active. Android may delay it when the app is backgrounded or closed; do not claim guaranteed background delivery unless a platform scheduler is later implemented and verified.
 - Manual WXBOT access and scheduled requests are distinct capabilities; the manual Home shortcut already present in the current implementation is not the scheduler.
 
 ### 12.5 Implementation order and scope
