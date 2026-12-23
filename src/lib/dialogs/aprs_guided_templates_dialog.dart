@@ -39,6 +39,9 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
   final _message=TextEditingController();
   final _location=TextEditingController();
   final _details=TextEditingController();
+  final _conditions=TextEditingController();
+  final _temperature=TextEditingController();
+  final _wind=TextEditingController();
   AprsGuidedTemplateKind _kind=AprsGuidedTemplateKind.privateMessage;
   late AprsLinkPolicy _policy;
   bool _includeLocation=false;
@@ -47,7 +50,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     super.initState();
     _recipient=TextEditingController(text:widget.initialRecipient);
     _policy=widget.initialPolicy;
-    for(final controller in [_recipient,_message,_location,_details]){
+    for(final controller in [_recipient,_message,_location,_details,_conditions,_temperature,_wind]){
       controller.addListener(_onFieldChanged);
     }
   }
@@ -56,14 +59,15 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     for(final controller in [_recipient,_message,_location,_details]){
       controller.removeListener(_onFieldChanged);
     }
-    _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();super.dispose();
+    _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();_conditions.dispose();_temperature.dispose();_wind.dispose();super.dispose();
   }
 
-  bool get _isAction=>_kind==AprsGuidedTemplateKind.positionReport||_kind==AprsGuidedTemplateKind.weatherReport;
+  bool get _isAction=>_kind==AprsGuidedTemplateKind.positionReport;
   bool get _valid=>switch(_kind){
-    AprsGuidedTemplateKind.positionReport||AprsGuidedTemplateKind.weatherReport=>true,
+    AprsGuidedTemplateKind.positionReport=>true,
     AprsGuidedTemplateKind.privateMessage=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.statusUpdate=>_message.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.weatherReport=>_recipient.text.trim().isNotEmpty&&_conditions.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.assistanceRequest=>_recipient.text.trim().isNotEmpty&&_location.text.trim().isNotEmpty&&_details.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
   };
@@ -74,6 +78,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     final body=switch(_kind){
       AprsGuidedTemplateKind.privateMessage=>_message.text.trim(),
       AprsGuidedTemplateKind.statusUpdate=>_message.text.trim(),
+      AprsGuidedTemplateKind.weatherReport=>'Weather: '+_conditions.text.trim()+( _temperature.text.trim().isEmpty?'':' Temperature: '+_temperature.text.trim())+( _wind.text.trim().isEmpty?'':' Wind: '+_wind.text.trim()),
       AprsGuidedTemplateKind.assistanceRequest=>'ASSISTANCE REQUEST: '+_details.text.trim()+' Location: '+_location.text.trim(),
       AprsGuidedTemplateKind.announcement=>_message.text.trim(),
       _=>'',
@@ -119,13 +124,16 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
           const SizedBox(height:12),
           if(_kind==AprsGuidedTemplateKind.positionReport)
             const Text('Send a position beacon using your existing APRS beacon route. It uses the configured radio and APRS-IS path.')
-          else if(_kind==AprsGuidedTemplateKind.weatherReport)
-            const Text('Open the existing weather request form. It prepares the request for the WXBOT APRS gateway.')
           else if(_kind==AprsGuidedTemplateKind.statusUpdate)
             const Text('Send a station status packet using your existing APRS beacon route. You can choose whether to include your current position.')
           else ...[
             if(_kind!=AprsGuidedTemplateKind.announcement&&_kind!=AprsGuidedTemplateKind.statusUpdate)
               TextField(controller:_recipient,readOnly:widget.lockRecipient,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
+            if(_kind==AprsGuidedTemplateKind.weatherReport)...[
+              TextField(controller:_conditions,decoration:const InputDecoration(labelText:'Weather conditions')),
+              TextField(controller:_temperature,decoration:const InputDecoration(labelText:'Temperature (optional)')),
+              TextField(controller:_wind,decoration:const InputDecoration(labelText:'Wind (optional)')),
+            ],
             if(_kind==AprsGuidedTemplateKind.privateMessage||_kind==AprsGuidedTemplateKind.statusUpdate)
               CheckboxListTile(contentPadding:EdgeInsets.zero,value:_includeLocation,title:const Text('Include my current position'),subtitle:const Text('Uses the current GPS fix when one is available.'),onChanged:(v)=>setState(()=>_includeLocation=v??false)),
             if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
@@ -140,7 +148,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
       ))),
       actions:[
         TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Cancel')),
-        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind,policy:_policy):_buildDraft()):null,child:Text(_kind==AprsGuidedTemplateKind.positionReport?'Send position report':_kind==AprsGuidedTemplateKind.weatherReport?'Continue':_kind==AprsGuidedTemplateKind.statusUpdate?'Send status update':'Use draft')),
+        FilledButton(onPressed:_valid?()=>Navigator.of(context).pop(_isAction?AprsGuidedDraft(_kind,policy:_policy):_buildDraft()):null,child:Text(_kind==AprsGuidedTemplateKind.positionReport?'Send position report':_kind==AprsGuidedTemplateKind.statusUpdate?'Send status update':'Use draft')),
       ],
     );
   }
