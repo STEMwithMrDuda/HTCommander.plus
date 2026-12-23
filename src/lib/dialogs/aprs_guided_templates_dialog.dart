@@ -139,7 +139,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             if(_kind==AprsGuidedTemplateKind.assistanceRequest)...[
               TextField(controller:_location,decoration:const InputDecoration(labelText:'Where is help needed?')),
               TextField(controller:_details,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'What assistance is needed?')),
-            ]else
+            ]else if(_kind!=AprsGuidedTemplateKind.weatherReport)
               TextField(controller:_message,minLines:2,maxLines:5,maxLength:_kind==AprsGuidedTemplateKind.statusUpdate?60:null,decoration:InputDecoration(labelText:_kind==AprsGuidedTemplateKind.statusUpdate?'Station status text':'Message',counterText:_kind==AprsGuidedTemplateKind.statusUpdate?'':null)),
             if(_kind==AprsGuidedTemplateKind.announcement)
               const Text('This is addressed as the standard BLN1 APRS bulletin. Keep it brief and appropriate for a shared channel.',style:TextStyle(fontSize:12)),
