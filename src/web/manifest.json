@@ -1,11 +1,11 @@
 {
-    "name": "HTCommander",
-    "short_name": "HTCommander",
+    "name": "Reach.beta",
+    "short_name": "Reach.beta",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Reach.beta — radio control, APRS messaging, maps, and situational awareness.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
