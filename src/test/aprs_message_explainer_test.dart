@@ -53,6 +53,7 @@ void main() {
 
       expect(explanation, contains('acknowledged your APRS message'));
       expect(explanation, contains('ID 42'));
+      expect(explanation, contains('not a read receipt'));
     });
 
     test('explains rejected messages', () {
