@@ -1225,7 +1225,16 @@ class _AprsTabState extends State<AprsTab>
       return e.peerCallsign != null &&
           e.peerCallsign!.toUpperCase() == _selectedContact;
     }
-    if (!e.visible) return false;
+    // The category chips can reveal a selected packet type even when the
+    // legacy "Show Telemetry" option is off. The APRS-IS visibility setting
+    // remains authoritative and is never bypassed by a category selection.
+    if (e.aprsPacket.fromAprsIs && !_showAprsIs) return false;
+    final hiddenByShowTelemetry =
+        !_showAllMessages && !e.sender && e.messageType != PacketDataType.message;
+    if (hiddenByShowTelemetry &&
+        !(_viewAllMessages && _messageFilter != AprsMessageFilter.all)) {
+      return false;
+    }
     if (_viewAllMessages &&
         !aprsPacketMatchesFilter(e.aprsPacket, _messageFilter)) {
       return false;
