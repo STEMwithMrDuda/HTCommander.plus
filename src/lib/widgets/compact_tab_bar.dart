@@ -12,6 +12,8 @@ class CompactTabBar extends StatefulWidget {
     required this.showNames,
     required this.onContextMenu,
     required this.keyboardVisible,
+    required this.sizeScale,
+    required this.onSettings,
   });
 
   final List<NavigationDestination> destinations;
@@ -23,6 +25,8 @@ class CompactTabBar extends StatefulWidget {
   final bool showNames;
   final void Function(int index, Offset position) onContextMenu;
   final bool keyboardVisible;
+  final double sizeScale;
+  final VoidCallback onSettings;
 
   @override
   State<CompactTabBar> createState() => _CompactTabBarState();
@@ -32,7 +36,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
   final ScrollController _scrollController = ScrollController();
   late List<GlobalKey> _itemKeys;
 
-  double get _itemWidth => (widget.showNames ? 72.0 : 56.0) * 0.75;
+  double get _itemWidth => (widget.showNames ? 72.0 : 56.0) * widget.sizeScale;
 
   @override
   void initState() {
@@ -93,8 +97,11 @@ class _CompactTabBarState extends State<CompactTabBar> {
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
           child: SizedBox(
-            height: (widget.showNames ? 64.0 : 48.0) * 0.75,
-            child: ListView.builder(
+            height: (widget.showNames ? 64.0 : 48.0) * widget.sizeScale,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListView.builder(
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               itemCount: widget.destinations.length,
@@ -133,12 +140,16 @@ class _CompactTabBarState extends State<CompactTabBar> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Transform.scale(
-                                    scale: 0.75,
-                                    child: selected
-                                        ? destination.selectedIcon ??
-                                            destination.icon
-                                        : destination.icon,
+                                  SizedBox(
+                                    width: 32 * widget.sizeScale,
+                                    height: 32 * widget.sizeScale,
+                                    child: FittedBox(
+                                      fit: BoxFit.contain,
+                                      child: selected
+                                          ? destination.selectedIcon ??
+                                              destination.icon
+                                          : destination.icon,
+                                    ),
                                   ),
                                   if (widget.showNames) ...[
                                     const SizedBox(height: 3),
@@ -148,7 +159,7 @@ class _CompactTabBarState extends State<CompactTabBar> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 7.5,
+                                        fontSize: 10 * widget.sizeScale,
                                         color: selected
                                             ? scheme.primary
                                             : scheme.onSurfaceVariant,
@@ -164,7 +175,18 @@ class _CompactTabBarState extends State<CompactTabBar> {
                     ),
                   ),
                 );
-              },
+                  },
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: widget.onSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(width: 44),
+                ),
+              ],
             ),
           ),
         ),
