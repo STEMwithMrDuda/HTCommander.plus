@@ -261,7 +261,7 @@ Branch: `work/aprs-guided-messaging-decisions-2026-12-22`, based on the current 
 Implemented in this follow-up:
 - Added a guided APRS composer entry in the existing APRS menu and routed completed messages through the existing `SendAprsMessage` pipeline.
 - Added guided message types for direct station messages, APRS-IS email through `EMAIL-2`, location/ETA updates, QST announcements, and the existing WXBOT request dialog.
-- Added short check-in, on-the-way, signal-report, location-update, ETA, and assistance templates.
+- Added short check-in, on-the-way, signal-report, location-update, ETA, location-request, and assistance templates.
 - Added opt-in checkboxes for only the data Classic currently exposes to this workflow: GPS/saved coordinates, GPS altitude/speed/heading, radio battery percentage, and current UTC time. Voltage and temperature are not exposed because no verified source is currently available in this path.
 - Kept Winlink in its existing `WLNK` conversation and authentication workflow.
 - Simplified packet explanations to short summaries while preserving raw packet and decoded details in the existing details view.
