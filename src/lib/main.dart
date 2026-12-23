@@ -1698,6 +1698,7 @@ class _MainFormState extends State<MainForm>
     _radioVisible = (DataBroker.getValue<int>(0, 'ShowRadio', 1) ?? 1) == 1;
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
+    _tabsVisible = (DataBroker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
     _showAllChannels =
         (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
     _showChannelFrequency =
@@ -3441,6 +3442,7 @@ class _MainFormState extends State<MainForm>
     setState(() {
       _tabsVisible = !_tabsVisible;
     });
+    _broker.dispatch(deviceId: 0, name: 'ShowTabs', data: _tabsVisible ? 1 : 0);
   }
 
   void _updateCompactMode(bool isCompact) {
@@ -3894,104 +3896,7 @@ class _MainFormState extends State<MainForm>
             ),
           ],
         ),
-      // View menu (renamed on macOS to avoid automatic system items like "Show Tab Bar")
-      AppSubmenu(
-        label: l10n.menuView,
-        macOSLabel: l10n.menuMacDisplay,
-        children: [
-          // Only show Radio toggle when not in compact mode
-          if (!_isCompactMode)
-            AppMenuAction(
-              label: l10n.menuRadio,
-              onPressed: () => _broker.dispatch(
-                deviceId: 0,
-                name: 'ShowRadio',
-                data: _radioVisible ? 0 : 1,
-              ),
-              checked: _radioVisible,
-            ),
-          // Only show Tabs toggle when in compact mode
-          if (_isCompactMode)
-            AppMenuAction(
-              label: l10n.menuTabs,
-              onPressed: _toggleTabsVisible,
-              checked: _tabsVisible,
-            ),
-          if (_isCompactMode)
-            AppMenuAction(
-              label: l10n.menuTabsOnRight,
-              onPressed: () => _broker.dispatch(
-                deviceId: 0,
-                name: 'CompactTabsOnRight',
-                data: _compactTabsOnRight ? 0 : 1,
-              ),
-              checked: _compactTabsOnRight,
-            ),
-          AppMenuAction(
-            label: l10n.menuTabNames,
-            onPressed: () {
-              setState(() {
-                _showTabNames = !_showTabNames;
-              });
-              _broker.dispatch(
-                deviceId: 0,
-                name: 'ShowTabNames',
-                data: _showTabNames ? 1 : 0,
-              );
-            },
-            checked: _showTabNames,
-          ),
-          AppMenuAction(
-            label: l10n.menuCustomizeTabs,
-            onPressed: _showCustomizeTabsDialog,
-          ),
-          AppMenuAction(
-            label: l10n.menuAllChannels,
-            onPressed: () {
-              final newValue = !_showAllChannels;
-              setState(() {
-                _showAllChannels = newValue;
-              });
-              _broker.dispatch(
-                deviceId: 0,
-                name: 'ShowAllChannels',
-                data: newValue ? 1 : 0,
-              );
-            },
-            checked: _showAllChannels,
-          ),
-          AppMenuAction(
-            label: l10n.menuChannelFrequency,
-            onPressed: () {
-              final newValue = !_showChannelFrequency;
-              setState(() {
-                _showChannelFrequency = newValue;
-              });
-              _broker.dispatch(
-                deviceId: 0,
-                name: 'ShowChannelFrequency',
-                data: newValue ? 1 : 0,
-              );
-            },
-            checked: _showChannelFrequency,
-          ),
-          AppMenuAction(
-            label: l10n.menuStatusBar,
-            onPressed: () {
-              final newValue = !_showStatusBar;
-              setState(() {
-                _showStatusBar = newValue;
-              });
-              _broker.dispatch(
-                deviceId: 0,
-                name: 'ShowStatusBar',
-                data: newValue ? 1 : 0,
-              );
-            },
-            checked: _showStatusBar,
-          ),
-        ],
-      ),
+      // Navigation and display preferences are now grouped in Settings.
       // Help/About menu
       AppSubmenu(
         label: l10n.menuHelp,
@@ -5230,7 +5135,10 @@ class _MainFormState extends State<MainForm>
     _settingsDialogOpen = true;
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => SettingsDialog(initialTabName: initialTabName),
+      builder: (context) => SettingsDialog(
+        initialTabName: initialTabName,
+        onCustomizeTabs: _showCustomizeTabsDialog,
+      ),
     );
     _settingsDialogOpen = false;
     if (mounted && result == true) {
