@@ -3167,7 +3167,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ? 'Keypad VFO mode does not support CTCSS/DCS tones; use a memory channel.'
           : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
       child: InkWell(
-        onTap: canEdit ? () => _showChannelDetails(channel) : null,
+        onTap: canEdit ? () => _showChannelDetails(channel!) : null,
         borderRadius: BorderRadius.circular(4),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
