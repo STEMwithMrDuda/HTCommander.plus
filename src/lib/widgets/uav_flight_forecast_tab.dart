@@ -14,7 +14,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   static const _pressures=[1000,975,950,925,900,875,850,825,800,775,750,725,700,675,650,625,600,575,550,525,500,475,450,425,400,375,350,325,300,275,250,225,200,175,150,125,100,70,50,40,30,20,15,10];
   static final Map<String,_Forecast> _cache={};
   static final Map<String,double> _elevationCache={};
-  final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'400'),_max=TextEditingController(text:'1000'),_limit=TextEditingController(text:'20');
+  final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'33'),_max=TextEditingController(text:'400'),_limit=TextEditingController(text:'20');
   List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_selectedHour=0;String? _error;
   @override bool get wantKeepAlive=>true;
   @override void dispose(){_place.dispose();_lat.dispose();_lon.dispose();_min.dispose();_max.dispose();_limit.dispose();super.dispose();}
@@ -152,22 +152,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     lines.add('Longest period below your limit across the full altitude band: ${(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)} hours · ${span(longest)}.');
     return lines.join('\n');
   }
-  String _dayKey(DateTime utc,int offset) {
-    final d=utc.add(Duration(seconds:offset));
-    return '${d.year}-${d.month}-${d.day}';
-  }
-  String _dayLabel(DateTime utc,int offset) {
-    final d=utc.add(Duration(seconds:offset));
-    final now=DateTime.now().toUtc().add(Duration(seconds:offset));
-    final today=DateTime.utc(now.year,now.month,now.day);
-    final date=DateTime.utc(d.year,d.month,d.day);
-    final diff=date.difference(today).inDays;
-    if(diff==0)return 'Today';
-    if(diff==1)return 'Tomorrow';
-    const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return '${weekdays[d.weekday - 1]} ${months[d.month - 1]} ${d.day}';
-  }
   String _hourLabel(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
     final h=d.hour;
@@ -292,14 +276,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     super.build(context);
     final f=_forecast,limit=double.tryParse(_limit.text)??20,theme=Theme.of(context);
     final hour=f==null?0:_selectedHour.clamp(0,f.times.length-1).toInt();
-    final dayStarts=<int>[];
-    if(f!=null){
-      for(var i=0;i<f.times.length;i++){
-        if(i==0||_dayKey(f.times[i],f.utcOffsetSeconds)!=_dayKey(f.times[i-1],f.utcOffsetSeconds)){
-          dayStarts.add(i);
-        }
-      }
-    }
     final readings=f==null?< _Reading>[]:f.readings[hour];
     final available=readings.where((r)=>r.speed!=null).toList();
     final peak=available.isEmpty?null:available.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b);
@@ -325,25 +301,6 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           const SizedBox(height:4),
           Text('${_dayLabel(f.times[hour],f.utcOffsetSeconds)} · ${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.titleSmall),
           const SizedBox(height:4),
-          Slider(
-            value:hour.toDouble(),min:0,max:(f.times.length-1).toDouble(),
-            divisions:f.times.length-1,
-            label:'${_dateLabel(f.times[hour],f.utcOffsetSeconds)} ${_hourLabel(f.times[hour],f.utcOffsetSeconds)}',
-            onChanged:(v)=>setState(()=>_selectedHour=v.round()),
-          ),
-          SizedBox(height:42,child:ListView.separated(
-            scrollDirection:Axis.horizontal,itemCount:dayStarts.length,
-            separatorBuilder:(_,_)=>const SizedBox(width:6),
-            itemBuilder:(context,index){
-              final i=dayStarts[index];
-              final selected=_dayKey(f.times[hour],f.utcOffsetSeconds)==_dayKey(f.times[i],f.utcOffsetSeconds);
-              return ChoiceChip(
-                label:Text(_dayLabel(f.times[i],f.utcOffsetSeconds)),
-                selected:selected,
-                onSelected:(_)=>setState(()=>_selectedHour=i),
-              );
-            },
-          )),
           const SizedBox(height:8),
           Wrap(spacing:12,runSpacing:6,children:[
             _windLegend(Colors.green,'Good'),
@@ -361,6 +318,16 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         ]))),
         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: ${f.elevation.round()} m · Updated ${f.saved.toLocal()} · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
       ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Choose a location and load a forecast.'))),
+      if(f!=null) ...[
+        const SizedBox(height:12),
+        Text('Forecast time',style:theme.textTheme.titleSmall),
+        Slider(
+          value:hour.toDouble(),min:0,max:(f.times.length-1).toDouble(),
+          divisions:f.times.length-1,
+          label:'${_dateLabel(f.times[hour],f.utcOffsetSeconds)} ${_hourLabel(f.times[hour],f.utcOffsetSeconds)}',
+          onChanged:(v)=>setState(()=>_selectedHour=v.round()),
+        ),
+      ],
       Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
     ]))));
   }
