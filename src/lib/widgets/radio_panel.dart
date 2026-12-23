@@ -3047,8 +3047,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
