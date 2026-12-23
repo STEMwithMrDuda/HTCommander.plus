@@ -168,8 +168,6 @@ void main() {
     expect(html, contains("stationInfoName').textContent=String(name??'')"));
     expect(html, contains("function htmlEscape(value)"));
     expect(html, contains('safeImageData(item.data)'));
-    expect(html, contains('function downloadSSTVImage(i){let item=sstvGallery[i];if(!item)return;let data=safeImageData(item.data)'));
-    expect(html, contains('function storeSSTVImage(data,name){const safeData=safeImageData(data)'));
     expect(html, contains('window.__veroFlushDiagnostics'));
     expect(html, contains("action:'webviewDiagnostic'"));
     expect(html, contains("window.addEventListener('unhandledrejection'"));
@@ -184,6 +182,12 @@ void main() {
     expect(html, contains("0 / 67 bytes"));
     expect(html, contains("67-byte message limit"));
     expect(html, contains("window.openComms=function(){send('openDtmf');}"));
+    expect(html, contains("send('openTab',{tab:'Comms'})"));
+    expect(html, isNot(contains('id="page-sstv"')));
+    expect(html, isNot(contains('function simulateSSTVReceive')));
+    expect(html, isNot(contains('renderBandPlan')));
+    expect(html, isNot(contains('145.800')));
+    expect(html, isNot(contains('145.825')));
     expect(html, contains("go('settings')"));
     expect(html, contains('@media(max-width:1199px),(pointer:coarse)'));
     expect(html, contains('header{padding:2px 8px}'));
