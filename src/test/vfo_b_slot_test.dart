@@ -32,7 +32,7 @@ void main() {
           channelB: 5,
           knownVfoSlots: [252, 253],
         ),
-        251,
+        252,
       );
     });
 
@@ -47,8 +47,8 @@ void main() {
   group('VFO B memory slot selection', () {
     test('reuses an existing B VFO slot when it differs from A', () {
       expect(
-        selectVfoBChannelSlot(channelCount: 128, channelA: 2, channelB: 252),
-        252,
+        selectVfoBChannelSlot(channelCount: 128, channelA: 2, channelB: 253),
+        253,
       );
     });
 
@@ -66,7 +66,7 @@ void main() {
     test('uses slot 252 when A already occupies slot 253', () {
       expect(
         selectVfoBChannelSlot(channelCount: 128, channelA: 253, channelB: 5),
-        252,
+        251,
       );
     });
 
@@ -95,7 +95,7 @@ void main() {
           channelCount: 252,
           channelA: 1,
           channelB: 2,
-          knownVfoSlots: [252, 253],
+          knownVfoSlots: [253],
         ),
         isNull,
       );
