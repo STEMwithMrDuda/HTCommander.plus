@@ -882,9 +882,15 @@ class Radio implements FirmwareRadio {
         mute: false,
       ),
     );
-    if (settings!.channelA != slot) {
-      writeSettings(settings!.toByteArrayWith(channelA: slot));
-    }
+    // Reassert A when tuning so a temporary dual-watch receive on B does not
+    // retain focus after the user edits A. Preserve single-channel mode.
+    final doubleChannel = settings!.doubleChannel == 0 ? 0 : 1;
+    writeSettings(
+      settings!.toByteArrayWith(
+        channelA: slot,
+        doubleChannel: doubleChannel,
+      ),
+    );
     return true;
   }
 
@@ -947,11 +953,11 @@ class Radio implements FirmwareRadio {
         mute: false,
       ),
     );
-    if (settings!.channelB != slot || settings!.doubleChannel != 2) {
-      writeSettings(
-        settings!.toByteArrayWith(channelB: slot, doubleChannel: 2),
-      );
-    }
+    // Reassert B even if it was already selected so a temporary dual-watch
+    // receive on A does not retain focus after the user edits B.
+    writeSettings(
+      settings!.toByteArrayWith(channelB: slot, doubleChannel: 2),
+    );
     return true;
   }
 
