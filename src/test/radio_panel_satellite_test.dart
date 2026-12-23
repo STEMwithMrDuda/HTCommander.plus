@@ -58,7 +58,9 @@ void main() {
     broker.subscribe(
       deviceId: deviceId,
       name: 'SetRegion',
-      callback: (_, _, data) => selectedRegion = data as int?,
+      callback: (deviceId, name, data) {
+        selectedRegion = data as int?;
+      },
     );
     broker.dispatch(
       deviceId: deviceId,
