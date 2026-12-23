@@ -39,7 +39,6 @@ class HomePage extends StatelessWidget {
               onPrimary: () => onNavigate('Map'),
               secondaryLabel: 'APRS weather report',
               onSecondary: () => onNavigate('APRS'),
-              prominent: true,
             ),
             const SizedBox(height: 20),
             Text('Quick access', style: theme.textTheme.titleLarge),
@@ -52,12 +51,6 @@ class HomePage extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: [
-                _HomeShortcut(
-                  icon: Icons.radio,
-                  title: 'Radio',
-                  subtitle: 'Connect and control',
-                  onTap: () => onNavigate('Radio'),
-                ),
                 _HomeShortcut(
                   icon: Icons.forum_outlined,
                   title: 'APRS',
@@ -106,7 +99,6 @@ class _HomeFeatureCard extends StatelessWidget {
     required this.onPrimary,
     required this.secondaryLabel,
     required this.onSecondary,
-    this.prominent = false,
   });
 
   final IconData icon;
@@ -116,7 +108,6 @@ class _HomeFeatureCard extends StatelessWidget {
   final VoidCallback onPrimary;
   final String secondaryLabel;
   final VoidCallback onSecondary;
-  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
