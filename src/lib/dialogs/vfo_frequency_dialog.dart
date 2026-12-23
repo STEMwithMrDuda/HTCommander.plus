@@ -373,6 +373,14 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
       (json) => RadioChannelInfo.fromJson(json),
     );
     if (channels == null || channels.isEmpty) return;
+    // Fixed-frequency memories cannot accept a keypad VFO frequency.
+    final writableChannels = channels.where((channel) => !channel.fixedFreq).toList();
+    if (writableChannels.isEmpty) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('No writable memory channels are available.')),
+      );
+      return;
+    }
 
     final selected = await showDialog<RadioChannelInfo>(
       context: context,
@@ -382,9 +390,9 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
           width: 360,
           height: 420,
           child: ListView.builder(
-            itemCount: channels.length,
+            itemCount: writableChannels.length,
             itemBuilder: (context, index) {
-              final channel = channels[index];
+              final channel = writableChannels[index];
               final label = channel.name.isNotEmpty
                   ? channel.name
                   : 'Channel ${channel.channelId + 1}';
