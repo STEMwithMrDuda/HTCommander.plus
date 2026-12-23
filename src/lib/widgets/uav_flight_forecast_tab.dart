@@ -232,7 +232,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
             final gust=f.gusts[i],temp=f.temps[i];
             return Card(margin:const EdgeInsets.symmetric(vertical:3),child:ExpansionTile(
               key:ValueKey('forecast-hour-'+i.toString()),initiallyExpanded:_expandedHour==i,
-              onExpansionChanged:(expanded)=>setState(()=>{if(expanded){_expandedHour=i;_time=i;}else if(_expandedHour==i){_expandedHour=null;}}),
+              onExpansionChanged:(expanded){setState((){if(expanded){_expandedHour=i;_time=i;}else if(_expandedHour==i){_expandedHour=null;}});},
               leading:Icon(peak==null?Icons.help_outline:(peak>=limit?Icons.warning_amber_rounded:Icons.check_circle_outline),color:peak==null?theme.colorScheme.onSurfaceVariant:(peak>=limit?theme.colorScheme.error:theme.colorScheme.primary)),
               title:Text(_hourLabel(f.times[i],f.utcOffsetSeconds),style:theme.textTheme.titleSmall),
               subtitle:Text('Winds aloft max: '+(peak==null?'Unavailable':peak.toStringAsFixed(1)+' mph')+' · Gust: '+(gust==null?'—':gust.round().toString()+' mph')+' · '+(temp==null?'—':temp.round().toString()+' °F')),
