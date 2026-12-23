@@ -1741,7 +1741,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       builder: (context, constraints) {
         final faceHeight = math.min(
           260.0,
-          math.max(250.0, constraints.maxHeight * 0.48),
+          math.min(constraints.maxHeight, math.max(190.0, constraints.maxHeight * 0.55)),
         );
         return Column(
           children: [
@@ -1791,9 +1791,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final text = Text(
       'AllStarLink',
       style: TextStyle(
-        color: Colors.grey.shade500,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+        color: const Color(0xFFE7EDF2),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
       ),
     );
     if (!hasMultiple) return text;
@@ -2144,7 +2144,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       builder: (context, constraints) {
         final faceHeight = math.min(
           260.0,
-          math.max(220.0, constraints.maxHeight * 0.48),
+          math.min(constraints.maxHeight, math.max(190.0, constraints.maxHeight * 0.55)),
         );
         return Column(
           children: [
@@ -2307,7 +2307,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// number on the left (gray) and the "Internet" mode label on the right,
   /// mirroring the physical radio's display.
   Widget _buildEchoLinkBottomRow(int? nodeNumber) {
-    final style = TextStyle(color: Colors.grey.shade500, fontSize: 10);
+    final style = TextStyle(color: Colors.grey.shade500, fontSize: 12);
     return Row(
       children: [
         if (nodeNumber != null) Text('#$nodeNumber', style: style),
@@ -2930,15 +2930,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     // Connected panel with VFO info.
     //
-    // The rows are laid out with a plain Column and explicit gap spacers rather
-    // than Transform.translate. Transform.translate desynchronises a widget's
-    // paint position from its layout box: a row painted above its layout box
-    // (and, for VFO 1, sitting under the container's top padding) cannot be hit
-    // tested at the pixels where it is drawn, creating an invisible dead zone
-    // over the top of the tappable VFO labels. The gap values below reproduce
-    // the exact spacing the old translate offsets (-20/-14/-14/-12) produced
-    // (consecutive gaps are the differences of those offsets), while keeping
-    // paint == layout so the whole VFO A / VFO B labels are clickable.
+    // The VFO rows use ordinary layout so the entire frequency area remains
+    // accurately hit-testable for selection and tuning.
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
