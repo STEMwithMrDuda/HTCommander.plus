@@ -395,6 +395,7 @@ class RadioSettings {
     int? wxMode,
     bool? autoRelayEn,
     int? autoShareLocCh,
+    bool? pttLock,
   }) {
     if (autoRelayEn != null && rawData.length < 8) {
       throw StateError('Settings block is too short to change Audio Relay');
@@ -420,6 +421,9 @@ class RadioSettings {
     if (autoShareLocCh != null) {
       data[5] = (data[5] & 0xE0) | (autoShareLocCh & 0x1F);
       data[11] = (data[11] & 0xF8) | ((autoShareLocCh >> 5) & 0x07);
+    }
+    if (pttLock != null && data.length > 7) {
+      data[7] = (data[7] & ~0x04) | (pttLock ? 0x04 : 0);
     }
     // Weather mode (0=off, 1=monitor, 2=alert) is the top 2 bits of raw byte
     // 15, i.e. index 10 of the header-stripped write buffer.
