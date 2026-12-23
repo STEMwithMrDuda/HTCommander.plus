@@ -1250,6 +1250,8 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
 (function(){
  const KEY='htcPlusLayoutV1';
  const defaults=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'settings',name:'Settings'}];
+ const navTabs=[{id:'home',name:'Home'},{id:'radio',name:'Radio'},{id:'channels',name:'Channels'},{id:'aprs',name:'APRS'},{id:'messages',name:'Messages'},{id:'settings',name:'Settings'}];
+ let tabPrefs=navTabs.map(t=>({id:t.id,enabled:true}));
  const widgets=[
   {id:'home-weather',name:'Live local APRS weather',page:'home',selector:'#homeWeatherCard'},
   {id:'home-map',name:'Nearby APRS map shortcut',page:'home',selector:'#homeMapCard'},
