@@ -73,18 +73,29 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
   };
 
-  AprsGuidedDraft _buildDraft(){
-    final destination=_kind==AprsGuidedTemplateKind.announcement
-      ?'BLN1':_recipient.text.trim().toUpperCase();
-    final body=switch(_kind){
-      AprsGuidedTemplateKind.privateMessage=>_message.text.trim(),
-      AprsGuidedTemplateKind.statusUpdate=>_message.text.trim(),
-      AprsGuidedTemplateKind.weatherReport => 'Weather: ${_conditions.text.trim()}${_temperature.text.trim().isEmpty ? '' : ' Temperature: ${_temperature.text.trim()}'}${_wind.text.trim().isEmpty ? '' : ' Wind: ${_wind.text.trim()}',
-      AprsGuidedTemplateKind.assistanceRequest => 'ASSISTANCE REQUEST: ${_details.text.trim()} Location: ${_location.text.trim()}',
-      AprsGuidedTemplateKind.announcement=>_message.text.trim(),
-      _=>'',
+  AprsGuidedDraft _buildDraft() {
+    final destination = _kind == AprsGuidedTemplateKind.announcement
+        ? 'BLN1'
+        : _recipient.text.trim().toUpperCase();
+    final body = switch (_kind) {
+      AprsGuidedTemplateKind.privateMessage => _message.text.trim(),
+      AprsGuidedTemplateKind.statusUpdate => _message.text.trim(),
+      AprsGuidedTemplateKind.weatherReport =>
+        'Weather: ${_conditions.text.trim()}'
+        '${_temperature.text.trim().isEmpty ? '' : ' Temperature: ${_temperature.text.trim()}'}'
+        '${_wind.text.trim().isEmpty ? '' : ' Wind: ${_wind.text.trim()}'}',
+      AprsGuidedTemplateKind.assistanceRequest =>
+        'ASSISTANCE REQUEST: ${_details.text.trim()} Location: ${_location.text.trim()}',
+      AprsGuidedTemplateKind.announcement => _message.text.trim(),
+      _ => '',
     };
-    return AprsGuidedDraft(_kind,destination:destination,message:body,policy:_policy,includeLocation:_includeLocation);
+    return AprsGuidedDraft(
+      _kind,
+      destination: destination,
+      message: body,
+      policy: _policy,
+      includeLocation: _includeLocation,
+    );
   }
 
   @override Widget build(BuildContext context){
@@ -103,12 +114,16 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsGuidedTemplateKind.assistanceRequest,child:Text('Assistance request')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
             ],
-            onChanged: (v) {
-                  _kind = v;
-                  _includeLocation = v == AprsGuidedTemplateKind.statusUpdate;
-                  if (v == AprsGuidedTemplateKind.announcement && _recipient.text.isEmpty) {
-                });
-              }
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _kind = value;
+                _includeLocation = value == AprsGuidedTemplateKind.statusUpdate;
+                if (value == AprsGuidedTemplateKind.announcement &&
+                    _recipient.text.isEmpty) {
+                  _recipient.text = 'BLN1';
+                }
+              });
             },
           ),
           const SizedBox(height:12),

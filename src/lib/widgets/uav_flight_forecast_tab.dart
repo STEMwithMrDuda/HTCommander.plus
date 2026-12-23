@@ -173,30 +173,106 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final h=d.hour;
     return '${h % 12 == 0 ? 12 : h % 12}:${d.minute.toString().padLeft(2, '0')}${h < 12 ? ' AM' : ' PM'}';
   }
-  Widget _hourDetails(BuildContext context,_Forecast f,int i,double limit) {
-    final theme=Theme.of(context);
-    final rows=f.readings[i];
-    final available=rows.where((r)=>r.speed!=null).length;
-    final surface = f.profiles[i].isNotEmpty ? '${f.profiles[i].first.speed.toStringAsFixed(1)} mph' : '—';
+  Widget _hourDetails(BuildContext context, _Forecast f, int i, double limit) {
+    final theme = Theme.of(context);
+    final rows = f.readings[i];
+    final available = rows.where((r) => r.speed != null).length;
+    final surface = f.profiles[i].isNotEmpty
+        ? '${f.profiles[i].first.speed.toStringAsFixed(1)} mph'
+        : '—';
     final gust = f.gusts[i] == null ? '—' : '${f.gusts[i]!.round()} mph';
     final temp = f.temps[i] == null ? '—' : '${f.temps[i]!.round()} °F';
-    return Padding(padding:const EdgeInsets.fromLTRB(12,0,12,14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Wrap(spacing:16,runSpacing:6,children:[Text('Surface wind: $surface'),Text('Surface gust: $gust'),Text('Temperature: $temp'),Text('$available of ${rows.length} heights available')]),
-      const SizedBox(height:8),
-      Table(columnWidths:const {0:FlexColumnWidth(1.1),1:FlexColumnWidth(1.2),2:FlexColumnWidth(1)},children:[
-        TableRow(decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerHighest),children:[
-          for(final label in ['Altitude','Wind speed','Direction']) Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(label,style:theme.textTheme.labelMedium)),
-        ]),
-        ...rows.map((r)=>TableRow(children:[
-          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text('${r.altitude.round()} ft')), 
-          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'Unavailable':'${r.speed!.toStringAsFixed(1)} mph',style:TextStyle(fontWeight:FontWeight.w600,color:r.speed!=null&&r.speed!>=limit?theme.colorScheme.error:null))),
-          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'—':_dir(r.direction))),
-        ])),
-      ]),
-      const SizedBox(height:8),
-      Text(rows.any((r)=>r.speed==null)?'Some heights have no usable model data.':(rows.any((r)=>r.speed!>=limit)?'At least one altitude reaches or exceeds your wind limit.':'All selected altitudes are below your wind limit.'),style:theme.textTheme.bodyMedium),
-    ]));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              Text('Surface wind: $surface'),
+              Text('Surface gust: $gust'),
+              Text('Temperature: $temp'),
+              Text('$available of ${rows.length} heights available'),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Table(
+            columnWidths: const {
+              0: FlexColumnWidth(1.1),
+              1: FlexColumnWidth(1.2),
+              2: FlexColumnWidth(1),
+            },
+            children: [
+              TableRow(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                ),
+                children: [
+                  for (final label in ['Altitude', 'Wind speed', 'Direction'])
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      child: Text(label, style: theme.textTheme.labelMedium),
+                    ),
+                ],
+              ),
+              ...rows.map(
+                (r) => TableRow(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      child: Text('${r.altitude.round()} ft'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      child: Text(
+                        r.speed == null
+                            ? 'Unavailable'
+                            : '${r.speed!.toStringAsFixed(1)} mph',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: r.speed != null && r.speed! >= limit
+                              ? theme.colorScheme.error
+                              : null,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      child: Text(r.speed == null ? '—' : _dir(r.direction)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            rows.any((r) => r.speed == null)
+                ? 'Some heights have no usable model data.'
+                : (rows.any((r) => r.speed! >= limit)
+                    ? 'At least one altitude reaches or exceeds your wind limit.'
+                    : 'All selected altitudes are below your wind limit.'),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
   }
+
   @override Widget build(BuildContext context){
     super.build(context);
     final f=_forecast,limit=double.tryParse(_limit.text)??20,theme=Theme.of(context);
@@ -224,7 +300,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       if(f!=null)...[
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Choose a day',style:theme.textTheme.titleMedium),const SizedBox(height:8),
-           SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:keys.length,separatorBuilder:(_,_)=>const SizedBox(width:6),itemBuilder:(context,index)=>ChoiceChip(label:Text(_dayLabel(f.times[groups[keys[index]]!.first],f.utcOffsetSeconds)),selected:index==day,onSelected:(_)=>setState(()=>_selectedDay=index)))), 
+           SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:keys.length,separatorBuilder: (_, _) => const SizedBox(width: 6),itemBuilder:(context,index)=>ChoiceChip(label:Text(_dayLabel(f.times[groups[keys[index]]!.first],f.utcOffsetSeconds)),selected:index==day,onSelected:(_)=>setState(()=>_selectedDay=index)))), 
            const SizedBox(height:10),Text('${_dayLabel(f.times[hours.first],f.utcOffsetSeconds)} · ${hours.length} hourly forecast periods',style:theme.textTheme.bodySmall),
           ...hours.map((i){
             final readings=f.readings[i].where((r)=>r.speed!=null).toList();
@@ -235,7 +311,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
               onExpansionChanged:(expanded){setState((){if(expanded){_expandedHour=i;}else if(_expandedHour==i){_expandedHour=null;}});},
               leading:Icon(peak==null?Icons.help_outline:(peak>=limit?Icons.warning_amber_rounded:Icons.check_circle_outline),color:peak==null?theme.colorScheme.onSurfaceVariant:(peak>=limit?theme.colorScheme.error:theme.colorScheme.primary)),
               title:Text(_hourLabel(f.times[i],f.utcOffsetSeconds),style:theme.textTheme.titleSmall),
-               subtitle:Text('Winds aloft max: ${peak == null ? 'Unavailable' : '${peak.toStringAsFixed(1)} mph'} · Gust: ${gust == null ? '—' : '${gust.round()} mph'} · ${temp == null ? '—' : '${temp.round()} °F'}'),
+               subtitle: Text('Winds aloft max: ${peak == null ? 'Unavailable' : '${peak.toStringAsFixed(1)} mph'} · Gust: ${gust == null ? '—' : '${gust.round()} mph'} · ${temp == null ? '—' : '${temp.round()} °F'}'),
               children:[_hourDetails(context,f,i,limit)],
             ));
           }),
