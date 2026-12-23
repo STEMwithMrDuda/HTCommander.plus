@@ -809,6 +809,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
     _lockStatus =
         _broker.getValue<String>(widget.deviceId, 'LockStatus') ?? '';
+    if (_isConnected) {
+      _broker.dispatch(deviceId: widget.deviceId, name: 'GetVolume', data: null, store: false);
+    }
 
     _audioPathActive =
         _broker.getValue<bool>(widget.deviceId, 'AudioPathActive') ?? false;
