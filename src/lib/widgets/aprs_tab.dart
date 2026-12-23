@@ -1688,14 +1688,14 @@ class _AprsTabState extends State<AprsTab>
     _messageFocusNode.requestFocus();
   }
 
+  /// Returns an available radio id, -1 for an Internet route, or null when
+  /// no route is currently available. Keep this lookup side-effect free: it is
+  /// also used while computing the Send button's enabled state.
   int? _radioForMessage({AprsLinkPolicy? policy}) {
     final selectedPolicy = policy ?? _messageLinkPolicy;
     if (selectedPolicy == AprsLinkPolicy.internetOnly) return -1;
     final id = _getPreferredAprsRadioDeviceId();
     if (id > 0 || (selectedPolicy == AprsLinkPolicy.automatic && _aprsIsTransmitAvailable)) return id;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(AppLocalizations.of(context).aprsNoChannel),
-      duration: const Duration(seconds: 2)));
     return null;
   }
 
