@@ -2193,10 +2193,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final bool hasMultiple = _connectedRadios().length >= 2;
     final text = Text(
       'EchoLink',
-      style: TextStyle(
-        color: Colors.grey.shade500,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+      style: const TextStyle(
+        color: Color(0xFFE7EDF2),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
       ),
     );
     if (!hasMultiple) return text;
@@ -2721,32 +2721,35 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       if (_gpsEnabled) _gpsStatus.isNotEmpty ? _gpsStatus.toUpperCase() : 'GPS',
     ];
     if (labels.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      children: [
-        for (final label in labels)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF35434D),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(
-                color: Color(0xFFD5E0E7),
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final label in labels)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF35434D),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Color(0xFFD5E0E7),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
-
   Widget _buildConnectionBadge(String label, bool active) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
