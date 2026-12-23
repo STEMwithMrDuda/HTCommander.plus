@@ -306,7 +306,8 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           ...hours.map((i){
             final readings=f.readings[i].where((r)=>r.speed!=null).toList();
             final peak=readings.isEmpty?null:readings.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b);
-    final gust = f.gusts[i] == null ? '—' : '${f.gusts[i]!.round()} mph';
+            final gust = f.gusts[i];
+            final temp = f.temps[i];
             return Card(margin:const EdgeInsets.symmetric(vertical:3),child:ExpansionTile(
                key:ValueKey('forecast-hour-$i'),initiallyExpanded:_expandedHour==i,
               onExpansionChanged:(expanded){setState((){if(expanded){_expandedHour=i;}else if(_expandedHour==i){_expandedHour=null;}});},
