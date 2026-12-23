@@ -77,7 +77,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       }
       final elev=elevation,loM=lo/3.28084,hiM=hi/3.28084,levels=_levels(loM,hiM,elev);
       if(levels==null)throw Exception('The model cannot bracket this entire altitude range. Narrow the range and try again.');
-      final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${lo.round()}:${hi.round()}:${levels.join(",")}';
+      final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${lo.round()}:${hi.round()}:${levels.join(",")}:${feet.join(",")}';
       final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){if(mounted)setState(()=>_forecast=cached);return;}
       final variables=['temperature_2m','wind_gusts_10m','wind_speed_10m','wind_direction_10m',...levels.expand((p)=>['wind_speed_${p}hPa','wind_direction_${p}hPa','geopotential_height_${p}hPa'])];
       final uri=Uri.https('api.open-meteo.com','/v1/gfs',{'latitude':'${lat}','longitude':'${lon}','hourly':variables.join(','),'forecast_days':'16','timezone':'auto','wind_speed_unit':'mph','temperature_unit':'fahrenheit','timeformat':'unixtime'});
@@ -156,7 +156,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         if(!_fixed)Wrap(spacing:8,children:[5,10,20].map((v)=>ChoiceChip(label:Text('${v} readings'),selected:_count==v,onSelected:(_)=>setState(()=>_count=v))).toList())
         else ...[Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every ${v} ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),const Text('Readings use the exact selected spacing; the final reading may fall short of the maximum altitude.',style:TextStyle(fontSize:12))],
         SizedBox(width:180,child:TextField(controller:_limit,decoration:const InputDecoration(labelText:'Preferred wind limit · mph'),onChanged:(_)=>setState((){}))),
-        Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:_loading?null:()=>_load(refresh:true),child:const Text('Apply range'))),
+        Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:_loading?null:()=>_load(),child:const Text('Apply range'))),
       ]))),
       if(_error!=null)Card(color:theme.colorScheme.errorContainer,child:Padding(padding:const EdgeInsets.all(12),child:Text(_error!,style:TextStyle(color:theme.colorScheme.onErrorContainer)))),
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
