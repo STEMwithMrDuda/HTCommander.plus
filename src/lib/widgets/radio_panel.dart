@@ -31,13 +31,17 @@ class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
 
-  /// Callback when the connect button is pressed
+  /// Callback when the connect action is requested.
   final VoidCallback? onConnectPressed;
+
+  /// Callback when the currently connected radio should be disconnected.
+  final VoidCallback? onDisconnectPressed;
 
   const RadioPanelControl({
     super.key,
     this.deviceId = -1,
     this.onConnectPressed,
+    this.onDisconnectPressed,
   });
 
   @override
@@ -2807,14 +2811,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                           ))
                     : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
-              if (!_isConnected)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _buildConnectPanel(),
-                ),
-              if (hasChannels)
+remove compact connect overlay              if (hasChannels)
                 Positioned(
                   top: 4,
                   right: 4,
@@ -2831,8 +2828,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         }
 
         if (!_isConnected) {
-          // With no radio attached, let the front panel use the whole tab and
-          // make the disconnected state and connect action unmistakable.
+          // With no radio attached, the tappable status in the front-panel
+          // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
         const faceHeight = 320.0;
@@ -2872,9 +2869,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           Row(
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
-              _buildConnectionBadge(
-                _isConnected ? 'CONNECTED' : 'NOT CONNECTED',
-                _isConnected,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (_isConnected || _isConnecting) {
+                    widget.onDisconnectPressed?.call();
+                  } else {
+                    _onConnect();
+                  }
+                },
+                child: _buildConnectionBadge(
+                  _isConnected
+                      ? 'TAP TO DISCONNECT'
+                      : (_isConnecting ? 'CONNECTING…' : 'TAP TO CONNECT'),
+                  _isConnected,
+                ),
               ),
               if (_isConnected && showPowerButton) _buildPowerToggleButton(),
             ],
@@ -2883,11 +2892,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _buildIcomStatusStrip(),
           const SizedBox(height: 6),
           Expanded(child: _buildDisplayPanel()),
-          if (!_isConnected) ...[
-            const SizedBox(height: 12),
-            _buildConnectPanel(),
-          ],
-          if (_isConnected) ...[
+remove large connect panel from face          if (_isConnected) ...[
             const SizedBox(height: 8),
             _buildSignalMeter(
               _isTransmitting,
