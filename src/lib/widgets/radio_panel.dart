@@ -3048,7 +3048,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _radioModeChip(
           _freqModeActive ? 'MEM' : 'VFO',
           _freqModeActive,
-          enabled,
+          enabled && (_freqModeActive || _canOpenVfoDialog),
           () {
             if (_freqModeActive) {
               _broker.dispatch(deviceId: widget.deviceId, name: 'VfoExit', data: null, store: false);
@@ -3207,7 +3207,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final slot = _currentSettings?.channelA ?? -1;
     final source = _vfoChannels[slot];
     final frequency = _freqModeFreqHz > 0 ? _freqModeFreqHz : (source?.rxFreq ?? 0);
-    final channels = _currentChannels ?? const <RadioChannelInfo>[];
+    final channels = (_currentChannels ?? const <RadioChannelInfo>[])
+        .where((channel) => !(_fullChannels[channel.channelId]?.fixedFreq ?? false))
+        .toList();
     if (frequency <= 0 || channels.isEmpty || !mounted) return;
     final target = await showDialog<RadioChannelInfo>(
       context: context,
