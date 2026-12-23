@@ -1432,3 +1432,11 @@ These entries supersede older open-status notes above where the implementation h
 - Tapping an inactive A/B panel now dispatches the native `SwitchVfo` path through the existing bridge rather than changing only the WebView's local selection.
 - The Radio page now reports VFO vs memory mode from native settings and offers a direct Radio memories shortcut to the existing channel library, where saved channels can be loaded into A or B.
 - Added regression coverage for recognizing fixed keypad VFO slots before channel-table hydration and for the UI bridge/mode affordances. Android device/radio retest remains required; the report is the first real-device evidence of the integration issue.
+
+
+## 2026-12-22 — Keep SSTV in the existing Comms workflow
+
+- Removed the redundant Plus-only SSTV page and its simulated receive/gallery workspace. Plus navigation now opens HTCommander's existing **Comms** tab directly; native Comms remains responsible for automatic SSTV detection, reception, image viewing, and signal details.
+- Removed the obsolete band-plan renderer and its customization entry, including the stale ISS frequency presets. The curated channel presets and RepeaterBook workflow remain.
+- Added bundled-HTML regression assertions for the native Comms handoff and absence of the duplicate SSTV/band-plan UI.
+- Validation required against the exact commit: Flutter analysis, full configured tests, and Android debug APK build. Hardware radio behavior remains a separate field test.
