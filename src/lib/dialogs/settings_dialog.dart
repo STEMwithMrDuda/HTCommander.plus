@@ -2237,20 +2237,39 @@ class _SettingsDialogState extends State<SettingsDialog>
           if (_settings.aprsIsEnabled && !_hasAprsIsPosition) ...[
             Padding(
               padding: const EdgeInsets.only(left: 12, right: 8, bottom: 8),
-              child: Text(
-                _phoneLocationDenied
-                    ? 'Location permission was not granted. Allow location '
-                          'for this site in your browser permissions, then '
-                          'choose Device location under License → Location.'
-                    : 'No location fix yet. Reach cannot center the APRS-IS '
-                          'range filter or show your location on the map. '
-                          'Enable Device location or set a manual location '
-                          'under License → Location.',
-                style: TextStyle(
-                  color: _phoneLocationDenied
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _phoneLocationDenied
+                        ? 'Location permission was not granted. Allow '
+                              'location for this site in your browser '
+                              'permissions, then try again.'
+                        : 'No location fix yet. Reach cannot center the '
+                              'APRS-IS range filter or show your location on '
+                              'the map. Enable Device location or set a '
+                              'manual location under License → Location.',
+                    style: TextStyle(
+                      color: _phoneLocationDenied
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (LocationHandler.deviceGpsSupported &&
+                      !_settings.manualLocationEnabled) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          _onLocationSourceChanged(_LocationSource.phone),
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: Text(
+                        _phoneLocationDenied
+                            ? 'Try location permission again'
+                            : 'Enable device location',
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
