@@ -52,6 +52,29 @@ void main() {
     );
     await tester.pump();
 
+    // Radio regions are the radio's channel groups. Verify the Radio tab
+    // exposes the existing region selector and dispatches the chosen index.
+    int? selectedRegion;
+    broker.subscribe(
+      deviceId: deviceId,
+      name: 'SetRegion',
+      callback: (deviceId, name, data) {
+        selectedRegion = data as int?;
+      },
+    );
+    broker.dispatch(
+      deviceId: deviceId,
+      name: 'RegionNames',
+      data: ['Local', 'Repeaters'],
+    );
+    await tester.pump();
+    expect(find.text('Local'), findsOneWidget);
+    await tester.tap(find.byTooltip('Select channel group'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repeaters').last);
+    await tester.pump();
+    expect(selectedRegion, 1);
+
     final satPanel = find.byKey(const ValueKey('radioSatellitePanel'));
     expect(find.text('Channel 3'), findsOneWidget);
     expect(satPanel, findsNothing);
@@ -123,4 +146,50 @@ void main() {
     expect(satPanel, findsNothing);
     expect(find.text('Channel 3'), findsOneWidget);
   });
+
+  testWidgets('Radio quick controls fit a narrow phone width', (tester) async {
+    const deviceId = 9501;
+    tester.view.physicalSize = const Size(296, 800);
+    tester.view.devicePixelRatio = 1;
+    DataBroker.clearDevice(deviceId);
+    final broker = DataBrokerClient();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      broker.dispose();
+      DataBroker.clearDevice(deviceId);
+      tester.view.reset();
+    });
+    broker.dispatch(deviceId: deviceId, name: 'State', data: 'Connected');
+    broker.dispatch(
+      deviceId: deviceId,
+      name: 'Channels',
+      data: [
+        wire.RadioChannelInfo(
+          channelId: 0,
+          name: 'Local',
+          rxFreq: 146520000,
+          txFreq: 146520000,
+        ).toJson(),
+      ],
+    );
+    broker.dispatch(
+      deviceId: deviceId,
+      name: 'RegionNames',
+      data: ['Local', 'Repeaters'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(body: RadioPanelControl(deviceId: deviceId)),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byTooltip('Select channel group'), findsOneWidget);
+    expect(find.text('MORE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

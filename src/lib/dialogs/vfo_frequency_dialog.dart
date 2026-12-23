@@ -101,6 +101,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   void initState() {
     super.initState();
     _loadState();
+    _stepHz = _broker.getValue<int>(0, 'VfoTuningStepHz', 12500) ?? 12500;
     _loadSaved();
     _initFields();
     _freqController.addListener(() => setState(() {}));
@@ -363,6 +364,89 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     );
   }
 
+  Future<void> _saveToMemory() async {
+    final hz = _enteredHz;
+    if (hz == null || !_allowed(hz) || !_active) return;
+    final channels = _broker.getJsonListValue<RadioChannelInfo>(
+      widget.deviceId,
+      'Channels',
+      (json) => RadioChannelInfo.fromJson(json),
+    );
+    if (channels == null || channels.isEmpty) return;
+    // Fixed-frequency memories cannot accept a keypad VFO frequency.
+    final writableChannels = channels.where((channel) => !channel.fixedFreq).toList();
+    if (writableChannels.isEmpty) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('No writable memory channels are available.')),
+      );
+      return;
+    }
+
+    final selected = await showDialog<RadioChannelInfo>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Save VFO to memory'),
+        content: SizedBox(
+          width: 360,
+          height: 420,
+          child: ListView.builder(
+            itemCount: writableChannels.length,
+            itemBuilder: (context, index) {
+              final channel = writableChannels[index];
+              final label = channel.name.isNotEmpty
+                  ? channel.name
+                  : 'Channel ${channel.channelId + 1}';
+              return ListTile(
+                dense: true,
+                title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: channel.rxFreq > 0
+                    ? Text('${_formatMhz(channel.rxFreq)} MHz')
+                    : const Text('Empty memory'),
+                onTap: () => Navigator.of(dialogContext).pop(channel),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) return;
+
+    if (selected.rxFreq > 0 || selected.name.isNotEmpty) {
+      final confirmed = await DialogHelper.showConfirmDialog(
+        context,
+        title: 'Overwrite channel?',
+        message: 'Replace ${selected.name.isEmpty ? 'Channel ${selected.channelId + 1}' : selected.name} with the current VFO configuration?',
+      );
+      if (!confirmed || !mounted) return;
+    }
+
+    final updated = selected.copyWith(
+      name: selected.name.isEmpty ? '${_formatMhz(hz)} MHz' : selected.name,
+      rxFreq: hz,
+      txFreq: hz,
+      rxSubAudio: 0,
+      txSubAudio: 0,
+      rxMod: _mod,
+      txMod: _mod,
+      bandwidth: _wide ? RadioBandwidthType.wide : RadioBandwidthType.narrow,
+    );
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: updated,
+      store: false,
+    );
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text('Saved to ${updated.name}')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -476,14 +560,14 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
           const SizedBox(width: 8),
           _toggleButton(l10n.vfoDialogStep, _formatStep(_stepHz), () {
             final i = _stepOptionsHz.indexOf(_stepHz);
-            setState(
-              () => _stepHz = _stepOptionsHz[(i + 1) % _stepOptionsHz.length],
-            );
+            final next = _stepOptionsHz[(i + 1) % _stepOptionsHz.length];
+            setState(() => _stepHz = next);
+            _broker.dispatch(deviceId: 0, name: 'VfoTuningStepHz', data: next, store: true);
           }),
         ],
       ),
       const SizedBox(height: 4),
-      _buildSavedHeader(context, valid),
+      _buildSavedHeader(context, valid, _active),
     ];
 
     return LayoutBuilder(
@@ -527,7 +611,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
     );
   }
 
-  Widget _buildSavedHeader(BuildContext context, bool canSave) {
+  Widget _buildSavedHeader(BuildContext context, bool canSave, bool canSaveToMemory) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Row(
@@ -542,6 +626,11 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
           tooltip: l10n.vfoDialogSaveTooltip,
           icon: const Icon(Icons.add_circle, color: Colors.blue),
           onPressed: canSave ? _addSaved : null,
+        ),
+        IconButton(
+          tooltip: 'Save current VFO to a radio memory channel',
+          icon: const Icon(Icons.save_alt),
+          onPressed: canSaveToMemory && canSave ? _saveToMemory : null,
         ),
       ],
     );

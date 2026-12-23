@@ -2,6 +2,12 @@ name: Build Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/reach-uav-flight-forecast-2026-12-23
+    paths:
+      - 'src/**'
+      - '.github/workflows/build-windows.yaml'
 
 permissions:
   contents: read

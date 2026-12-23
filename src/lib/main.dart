@@ -124,10 +124,10 @@ import 'widgets/compact_tab_bar.dart';
 import 'widgets/audio_tab.dart';
 import 'widgets/aprs_tab.dart';
 import 'widgets/meshcore_tab.dart';
-import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
 import 'widgets/map_tab.dart';
 import 'widgets/satellite_tab.dart';
+import 'widgets/uav_flight_forecast_tab.dart';
 import 'widgets/mail_tab.dart';
 import 'widgets/terminal_tab.dart';
 import 'widgets/contacts_tab.dart';
@@ -178,19 +178,41 @@ class _StartupApp extends StatelessWidget {
       ),
       themeMode: ThemeMode.system,
       home: const Scaffold(
+        backgroundColor: Color(0xFF05193A),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Image(
                 image: AssetImage('assets/images/AppIcon.png'),
-                width: 56,
-                height: 56,
+                width: 144,
+                height: 144,
               ),
-              SizedBox(height: 20),
-              Text('reach.beta v1.7'),
-              SizedBox(height: 20),
-              CircularProgressIndicator(),
+              SizedBox(height: 28),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Reach',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextSpan(
+                      text: '.beta',
+                      style: TextStyle(
+                        color: Color(0xFFFFBE19),
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 28),
+              CircularProgressIndicator(color: Color(0xFFFFBE19)),
             ],
           ),
         ),
@@ -1159,6 +1181,9 @@ class _MainFormState extends State<MainForm>
   // Whether the bottom status bar is shown. Toggled from the View menu.
   // Defaults on for desktop/web, off on mobile (Android/iOS).
   bool _showStatusBar = _defaultShowStatusBar;
+  // Mirror channel-grid display preferences for the restored View menu.
+  bool _showAllChannels = false;
+  bool _showChannelFrequency = false;
   // Whether the app checks for updates in the background (on start and when the
   // menu item is toggled on). Enabled by default.
   bool _checkForUpdatesEnabled = true;
@@ -1298,23 +1323,20 @@ class _MainFormState extends State<MainForm>
   static const List<_TabInfo> _defaultTabs = [
     _TabInfo('Radio', null, Icons.radio),
     _TabInfo('Home', null, Icons.cloud_outlined),
-    _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
-    _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
-    _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
+    _TabInfo('Comms', null, Icons.groups_outlined),
+    _TabInfo('Audio', null, Icons.mic_none),
+    _TabInfo('APRS', null, Icons.rss_feed),
     _TabInfo('MeshCore', null, Icons.hub),
-    _TabInfo('Map', 'assets/images/tabs/map.png', Icons.public),
-    _TabInfo(
-      'Satellite',
-      'assets/images/tabs/satellite.png',
-      Icons.satellite_alt,
-    ),
-    _TabInfo('Mail', 'assets/images/tabs/email.png', Icons.mail),
-    _TabInfo('Terminal', 'assets/images/tabs/terminal.png', Icons.terminal),
-    _TabInfo('Contacts', 'assets/images/tabs/contacts.png', Icons.contacts),
-    _TabInfo('BBS', 'assets/images/tabs/bbs.png', Icons.forum),
-    _TabInfo('Torrent', 'assets/images/tabs/torrent.png', Icons.swap_horiz),
-    _TabInfo('Packets', 'assets/images/tabs/packets.png', Icons.search),
-    _TabInfo('Debug', 'assets/images/tabs/debug.png', Icons.info),
+    _TabInfo('Map', null, Icons.map_outlined),
+    _TabInfo('Satellite', null, Icons.satellite_alt),
+    _TabInfo('UAV Forecast', null, Icons.flight),
+    _TabInfo('Mail', null, Icons.mail_outline),
+    _TabInfo('Terminal', null, Icons.terminal),
+    _TabInfo('Contacts', null, Icons.contacts_outlined),
+    _TabInfo('BBS', null, Icons.forum_outlined),
+    _TabInfo('Torrent', null, Icons.swap_horiz),
+    _TabInfo('Packets', null, Icons.search),
+    _TabInfo('Debug', null, Icons.info_outline),
   ];
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
@@ -1707,6 +1729,10 @@ class _MainFormState extends State<MainForm>
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
     _tabsVisible = (DataBroker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
+    _showAllChannels =
+        (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
+    _showChannelFrequency =
+        (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
     _showStatusBar =
         (DataBroker.getValue<int>(
               0,
@@ -1829,6 +1855,12 @@ class _MainFormState extends State<MainForm>
         case HostBridge.hostCredentialsValue:
           _winlinkPasswordSet = _readWinlinkPasswordSet();
           _rebuildTabList();
+          break;
+        case 'ShowAllChannels':
+          _showAllChannels = (data as int?) == 1;
+          break;
+        case 'ShowChannelFrequency':
+          _showChannelFrequency = (data as int?) == 1;
           break;
         case 'ShowStatusBar':
           _showStatusBar = (data as int?) == 1;
@@ -4481,6 +4513,7 @@ class _MainFormState extends State<MainForm>
       child: RadioPanelControl(
         deviceId: _currentRadioDeviceId,
         onConnectPressed: _usesWebRadioPicker ? _onConnect : null,
+        onDisconnectPressed: _onDisconnect,
       ),
     );
   }
@@ -4887,6 +4920,7 @@ class _MainFormState extends State<MainForm>
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
           onConnectPressed: _usesWebRadioPicker ? _onConnect : null,
+          onDisconnectPressed: _onDisconnect,
         );
       case 'Comms':
         return const CommsTab();
@@ -4900,6 +4934,8 @@ class _MainFormState extends State<MainForm>
         return const MapTab();
       case 'Satellite':
         return const SatelliteTab();
+      case 'UAV Forecast':
+        return const UavFlightForecastTab();
       case 'Mail':
         return const MailTab();
       case 'Terminal':
@@ -5400,7 +5436,6 @@ class _TabInfo {
 
   Widget buildIcon({Color? color}) {
     final path = assetPath;
-    if (label == 'MeshCore') return const MeshCoreTabIcon();
     if (path == null) return Icon(fallbackIcon, size: 32, color: color);
     return Image.asset(
       path,

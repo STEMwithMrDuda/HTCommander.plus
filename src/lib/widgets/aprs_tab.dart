@@ -22,11 +22,13 @@ import '../aprs/aprs_link_policy.dart';
 import '../dialogs/aprs_details_dialog.dart';
 import '../dialogs/aprs_sms_dialog.dart';
 import '../dialogs/aprs_weather_dialog.dart';
+import '../dialogs/aprs_guided_templates_dialog.dart';
 import '../dialogs/dialog_utils.dart';
 import '../dialogs/aprs_location_dialog.dart';
 import '../dialogs/edit_beacon_settings_dialog.dart';
 import '../dialogs/software_beacon_dialog.dart';
 import '../handlers/software_beacon_config.dart';
+import '../gps/gps_data.dart';
 import '../handlers/software_beacon_handler.dart';
 import '../dialogs/digipeater_dialog.dart';
 import '../dialogs/meshcore_emoji_picker.dart';
@@ -121,6 +123,7 @@ class _AprsConversation {
   final String callsign;
   final String? name;
   final String lastMessage;
+  final String lastType;
   final DateTime? lastTime;
   final bool lastFromMe;
 
@@ -129,6 +132,7 @@ class _AprsConversation {
     required this.callsign,
     required this.name,
     required this.lastMessage,
+    this.lastType = '',
     required this.lastTime,
     required this.lastFromMe,
   });
@@ -1688,14 +1692,14 @@ class _AprsTabState extends State<AprsTab>
     _messageFocusNode.requestFocus();
   }
 
+  /// Returns an available radio id, -1 for an Internet route, or null when
+  /// no route is currently available. Keep this lookup side-effect free: it is
+  /// also used while computing the Send button's enabled state.
   int? _radioForMessage({AprsLinkPolicy? policy}) {
     final selectedPolicy = policy ?? _messageLinkPolicy;
     if (selectedPolicy == AprsLinkPolicy.internetOnly) return -1;
     final id = _getPreferredAprsRadioDeviceId();
     if (id > 0 || (selectedPolicy == AprsLinkPolicy.automatic && _aprsIsTransmitAvailable)) return id;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(AppLocalizations.of(context).aprsNoChannel),
-      duration: const Duration(seconds: 2)));
     return null;
   }
 
@@ -1710,7 +1714,7 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
-  Future<void> _applyMessageTemplate(AprsMessageTemplate template) async {
+  Future<void> _applyMessageTemplate(AprsQuickReply template) async {
     if (_messageController.text.trim().isNotEmpty) {
       final replaceDraft = await showDialog<bool>(
         context: context,
@@ -1736,6 +1740,143 @@ class _AprsTabState extends State<AprsTab>
       selection: TextSelection.collapsed(offset: template.message.length),
     );
     _messageFocusNode.requestFocus();
+  }
+
+  void _sendGuidedBeacon({String? message,bool? includeLocation}) {
+    if (!_allowTransmit || _callsign.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(!_allowTransmit
+            ? 'Enable Allow transmit in Settings to send APRS beacons.'
+            : 'Set your callsign before sending an APRS beacon.'),
+      ));
+      return;
+    }
+    var config = _softwareBeacon.copyWith(
+      message: message,
+      includeLocation: includeLocation,
+      manual: _softwareBeacon.intervalSeconds == 0
+          ? true
+          : _softwareBeacon.manual,
+    );
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'SoftwareBeaconConfig',
+      data: jsonEncode(config.toJson()),
+      store: true,
+    );
+    // An active periodic beacon sends immediately when its config changes.
+    // Manual mode needs an explicit one-shot request.
+    if (config.intervalSeconds == 0) _sendSoftwareBeaconNow();
+  }
+
+  GpsData? _currentGpsForGuidedMessage() {
+    final rawGps = _broker.getValueDynamic(1, 'GpsData', null);
+    GpsData? gps;
+    if (rawGps is GpsData) {
+      gps = rawGps;
+    } else if (rawGps is Map) {
+      gps = GpsData.fromJson(Map<String, dynamic>.from(rawGps));
+    }
+    if (gps != null && gps.isFixed &&
+        !(gps.latitude == 0 && gps.longitude == 0) &&
+        gps.latitude.abs() <= 90 && gps.longitude.abs() <= 180) {
+      return gps;
+    }
+
+    // Match the existing software-beacon location fallback: use a locked
+    // radio position when the phone/app GPS fix is unavailable.
+    final connected = _broker.getValueDynamic(1, 'ConnectedRadios', null);
+    if (connected is List) {
+      for (final item in connected) {
+        if (item is! Map || item['DeviceId'] is! int) continue;
+        final position = _broker.getValueDynamic(
+          item['DeviceId'] as int,
+          'Position',
+          null,
+        );
+        if (position is! Map) continue;
+        final radioPosition = RadioPosition.fromJson(
+          Map<String, dynamic>.from(position),
+        );
+        if (!radioPosition.locked ||
+            (radioPosition.latitude == 0 && radioPosition.longitude == 0) ||
+            radioPosition.latitude.abs() > 90 ||
+            radioPosition.longitude.abs() > 180) {
+          continue;
+        }
+        return GpsData(
+          latitude: radioPosition.latitude,
+          longitude: radioPosition.longitude,
+          altitude: radioPosition.altitude,
+          fixQuality: 1,
+          isFixed: true,
+          gpsTime: radioPosition.timestamp ?? DateTime.now().toUtc(),
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<void> _showGuidedTemplatePicker() async {
+    final currentDestination = _destinationController.text.trim();
+    final initial = _selectedContact ??
+        (currentDestination.toUpperCase() == 'APRS' ? '' : currentDestination);
+    final draft = await showAprsGuidedTemplateDialog(
+      context,
+      initialRecipient: initial,
+      lockRecipient: _selectedContact != null,
+      initialPolicy: _messageLinkPolicy,
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _messageLinkPolicy = draft.policy);
+    if (draft.kind == AprsGuidedTemplateKind.announcement &&
+        _selectedContact != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Open the main APRS composer to send a bulletin.'),
+      ));
+      return;
+    }
+    switch (draft.kind) {
+      case AprsGuidedTemplateKind.positionReport:
+        _sendGuidedBeacon(includeLocation: true);
+        return;
+      case AprsGuidedTemplateKind.statusUpdate:
+        _sendGuidedBeacon(message: draft.message, includeLocation: draft.includeLocation);
+        return;
+      case AprsGuidedTemplateKind.privateMessage:
+      case AprsGuidedTemplateKind.weatherReport:
+      case AprsGuidedTemplateKind.assistanceRequest:
+      case AprsGuidedTemplateKind.announcement:
+        var message = draft.message;
+        if (draft.kind == AprsGuidedTemplateKind.privateMessage &&
+            draft.includeLocation) {
+          final gps = _currentGpsForGuidedMessage();
+          if (gps == null || !gps.isFixed ||
+              gps.latitude.abs() > 90 || gps.longitude.abs() > 180) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('No current GPS fix is available. Turn off location sharing or wait for a fix.'),
+            ));
+            return;
+          }
+          message += '\nPosition: ${gps.latitude.toStringAsFixed(5)}, ${gps.longitude.toStringAsFixed(5)}';
+        }
+        if (_selectedContact == null) {
+          _destinationController.text = draft.destination;
+          _selectedDestination = draft.destination;
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'AprsDestination',
+            data: draft.destination,
+          );
+        }
+        _messageController.value = TextEditingValue(
+          text: message,
+          selection: TextSelection.collapsed(offset: message.length),
+        );
+        _messageFocusNode.requestFocus();
+        if (mounted) setState(() {});
+        return;
+    }
   }
 
   void _sendMessage() {
@@ -1868,6 +2009,7 @@ class _AprsTabState extends State<AprsTab>
     AprsDetailsDialog.show(
       context,
       items: _buildDetailItems(entry),
+      rawPacket: entry.packet.toString(),
       explanation: AprsPlainLanguage.explain(
         packet: entry.aprsPacket,
         sent: entry.sender,
@@ -2035,6 +2177,30 @@ class _AprsTabState extends State<AprsTab>
     }
 
     return items;
+  }
+
+  /// Short inbox label for the kind of APRS information in a conversation.
+  String _messageSummaryType(AprsPacket packet) {
+    if (packet.dataType == PacketDataType.message) {
+      return switch (packet.messageData.msgType) {
+        MessageType.mtAck => 'Acknowledgment',
+        MessageType.mtRej => 'Message rejection',
+        MessageType.mtBulletin => 'Public bulletin',
+        MessageType.mtAnnouncement => 'Public announcement',
+        MessageType.mtNWS => 'Weather alert',
+        MessageType.mtAutoAnswer => 'Automatic reply',
+        MessageType.mtUnknown || MessageType.mtGeneral => 'Private message',
+      };
+    }
+    if (packet.weather != null && packet.weather!.hasData) return 'Weather report';
+    if (packet.position.isValid()) return 'Position report';
+    return switch (packet.dataType) {
+      PacketDataType.status => 'Station status',
+      PacketDataType.telemetry => 'Telemetry report',
+      PacketDataType.query => 'APRS query',
+      PacketDataType.object || PacketDataType.item => 'Map object',
+      _ => _dataTypeLabel(packet.dataType),
+    };
   }
 
   /// Returns a human-readable label for an APRS [PacketDataType].
@@ -3690,6 +3856,7 @@ class _AprsTabState extends State<AprsTab>
           callsign: entry.key,
           name: _contactNames[entry.key],
           lastMessage: e.messageText.trim(),
+          lastType: _messageSummaryType(e.aprsPacket),
           lastTime: e.time,
           lastFromMe: e.sender,
         ),
@@ -3855,7 +4022,7 @@ class _AprsTabState extends State<AprsTab>
     final title = _contactDisplayName(c.callsign);
     final preview = c.lastMessage.isEmpty
         ? ''
-        : (c.lastFromMe ? '→ ${c.lastMessage}' : c.lastMessage);
+        : '${c.lastType.isEmpty ? '' : '${c.lastType} · '}${c.lastFromMe ? '→ ' : ''}${c.lastMessage}';
     final avatar = _avatarDataFor(c.callsign);
     return ListTile(
       selected:
@@ -3874,7 +4041,7 @@ class _AprsTabState extends State<AprsTab>
       ),
       subtitle: preview.isEmpty
           ? null
-          : Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: c.lastTime == null
           ? null
           : Text(
@@ -4482,17 +4649,27 @@ class _AprsTabState extends State<AprsTab>
           SizedBox(
             width: 34,
             height: 34,
-            child: PopupMenuButton<AprsMessageTemplate>(
-              tooltip: 'Message templates',
+            child: PopupMenuButton<Object>(
+              tooltip: 'Guided templates and quick replies',
               padding: EdgeInsets.zero,
-              iconSize: 18,
-              icon: const Icon(Icons.text_snippet_outlined),
-              onSelected: _applyMessageTemplate,
+              iconSize: 19,
+              icon: const Icon(Icons.edit_note),
+              onSelected: (item) {
+                if (item == 'guided') {
+                  _showGuidedTemplatePicker();
+                } else if (item is AprsQuickReply) {
+                  _applyMessageTemplate(item);
+                }
+              },
               itemBuilder: (context) => [
-                for (final template in AprsMessageTemplate.standard)
-                  PopupMenuItem<AprsMessageTemplate>(
-                    value: template,
-                    child: Text(template.title),
+                const PopupMenuItem<Object>(
+                  value: 'guided',
+                  child: Text('Guided APRS templates'),
+                ),
+                for (final reply in AprsQuickReply.standard)
+                  PopupMenuItem<Object>(
+                    value: reply,
+                    child: Text(reply.title),
                   ),
               ],
             ),

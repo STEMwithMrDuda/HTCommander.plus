@@ -51,7 +51,8 @@ class _CompactTabBarState extends State<CompactTabBar> {
       _itemKeys = List.generate(widget.destinations.length, (_) => GlobalKey());
     }
     if (oldWidget.selectedIndex != widget.selectedIndex ||
-        oldWidget.destinations.length != widget.destinations.length) {
+        oldWidget.destinations.length != widget.destinations.length ||
+        oldWidget.showNames != widget.showNames) {
       _scheduleSelectedTabIntoView();
     }
   }
@@ -59,19 +60,31 @@ class _CompactTabBarState extends State<CompactTabBar> {
   void _scheduleSelectedTabIntoView() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
+          !_scrollController.hasClients ||
           widget.selectedIndex < 0 ||
-          widget.selectedIndex >= _itemKeys.length) {
+          widget.selectedIndex >= widget.destinations.length) {
         return;
       }
-      final context = _itemKeys[widget.selectedIndex].currentContext;
-      if (context != null) {
-        Scrollable.ensureVisible(
-          context,
-          alignment: 0.5,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-        );
-      }
+
+      // ListView.builder lazily builds visible children only. An initially
+      // selected off-screen tab therefore has no BuildContext for
+      // ensureVisible; calculate its scroll offset from the fixed item extent.
+      final position = _scrollController.position;
+      final itemStart = widget.selectedIndex * _itemWidth;
+      final itemEnd = itemStart + _itemWidth;
+      final visibleStart = position.pixels;
+      final visibleEnd = visibleStart + position.viewportDimension;
+      if (itemStart >= visibleStart && itemEnd <= visibleEnd) return;
+
+      final target = (itemStart -
+              (position.viewportDimension - _itemWidth) / 2)
+          .clamp(0.0, position.maxScrollExtent)
+          .toDouble();
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
     });
   }
 

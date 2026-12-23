@@ -31,13 +31,17 @@ class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
 
-  /// Callback when the connect button is pressed
+  /// Callback when the connect action is requested.
   final VoidCallback? onConnectPressed;
+
+  /// Callback when the currently connected radio should be disconnected.
+  final VoidCallback? onDisconnectPressed;
 
   const RadioPanelControl({
     super.key,
     this.deviceId = -1,
     this.onConnectPressed,
+    this.onDisconnectPressed,
   });
 
   @override
@@ -71,6 +75,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // freqModeStatusChanged status flags (curr channel id is not reliable).
   bool _freqModeActive = false;
   List<RadioChannelInfo>? _currentChannels;
+  // Radio regions are the radio's channel groups; names arrive from the
+  // existing READ_REGION_NAME service and the active index is in HtStatus.
+  List<String?> _regionNames = const [];
   // Keypad VFO ("any frequency" mode) memory slots keyed by channel id (e.g.
   // 252), selected as channel A/B in place of a regular channel.
   Map<int, RadioChannelInfo> _vfoChannels = {};
@@ -141,6 +148,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // radio is powered on, so this starts true; tapping the button sends the
   // opposite SET_HT_ON_OFF command.
   bool _powerOn = true;
+  int _radioVolume = 0;
+  int _squelchLevel = 0;
+  int _radioTuningStepHz = 12500;
+  int? _monitorPreviousSquelch;
+  bool _monitorHeld = false;
 
 
   // Icom-inspired front-panel colors. The display is rendered from live radio
@@ -411,6 +423,46 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Handles the audio-path receive-level meter: a paired radio-pipeline Audio
   /// Receive Device publishes 'RxLevel' (0..1) on this radio while it replays
   /// the radio's audio. Quantized like the radio's 0..15 RSSI to limit rebuilds.
+  void _onVfoTuningStepChanged(int deviceId, String name, Object? data) {
+    if (data is! int || !mounted) return;
+    setState(() => _radioTuningStepHz = data);
+  }
+
+  void _cycleVfoTuningStep() {
+    const steps = [5000, 6250, 10000, 12500, 25000, 100000];
+    final index = steps.indexOf(_radioTuningStepHz);
+    final next = steps[(index < 0 ? 3 : index + 1) % steps.length];
+    setState(() => _radioTuningStepHz = next);
+    _broker.dispatch(deviceId: 0, name: 'VfoTuningStepHz', data: next, store: true);
+  }
+
+  void _stepVfoFrequency(int direction) {
+    if (!_freqModeActive || _freqModeFreqHz <= 0) return;
+    final channelId = _currentSettings?.channelA ?? -1;
+    final channel = _vfoChannels[channelId];
+    final next = _freqModeFreqHz + direction * _radioTuningStepHz;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'VfoTune',
+      data: {
+        'freqHz': next,
+        'am': channel?.rxMod == RadioModulationType.am,
+        'wide': channel?.bandwidth == RadioBandwidthType.wide,
+      },
+      store: false,
+    );
+  }
+
+  String get _radioTuningStepLabel {
+    final khz = _radioTuningStepHz / 1000;
+    return 'STEP ${khz == khz.roundToDouble() ? khz.toStringAsFixed(0) : khz.toStringAsFixed(3)}';
+  }
+
+  String get _radioTuningStepCompactLabel {
+    final khz = _radioTuningStepHz / 1000;
+    return '${khz == khz.roundToDouble() ? khz.toStringAsFixed(0) : khz.toStringAsFixed(2)}k';
+  }
+
   void _onRadioRxLevel(int deviceId, String name, Object? data) {
     if (!mounted) return;
     final double raw = (data is num) ? data.toDouble() : 0.0;
@@ -638,6 +690,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _freqModeFreqHz = 0;
     _freqModeActive = false;
     _currentChannels = null;
+    _regionNames = const [];
     _vfoChannels = {};
     _fullChannels = {};
     _friendlyName = '';
@@ -714,10 +767,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         'State',
         'HtStatus',
         'Settings',
+        'Volume',
         'FmRadioStatus',
         'FreqModeFreq',
         'FreqModeActive',
         'Channels',
+        'RegionNames',
         'VfoChannels',
         'FriendlyName',
         'GpsEnabled',
@@ -732,6 +787,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // When a paired radio-pipeline Audio Receive Device replays this radio's
     // audio, it publishes a 0..1 receive level and an active flag so the RSSI
     // bar can rise with the audio amplitude (like EchoLink / AllStarLink).
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'VfoTuningStepHz',
+      callback: _onVfoTuningStepChanged,
+    );
     _broker.subscribe(
       deviceId: widget.deviceId,
       name: 'RxLevel',
@@ -762,6 +822,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Settings',
       (json) => RadioSettings.fromJson(json),
     );
+    _radioVolume = (_broker.getValue<int>(widget.deviceId, 'Volume', 0) ?? 0).clamp(0, 15);
+    _radioTuningStepHz = _broker.getValue<int>(0, 'VfoTuningStepHz', 12500) ?? 12500;
+    _squelchLevel = (_currentSettings?.squelchLevel ?? 0).clamp(0, 15);
     _fmRadioStatus = _broker.getJsonValue<RadioFmRadioStatus>(
       widget.deviceId,
       'FmRadioStatus',
@@ -776,6 +839,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Channels',
       (json) => RadioChannelInfo.fromJson(json),
     );
+    final regionNames = _broker.getValueDynamic(widget.deviceId, 'RegionNames');
+    _regionNames = regionNames is List
+        ? regionNames.map((e) => e is String ? e : null).toList()
+        : const [];
     _vfoChannels = parseVfoChannels(
       _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
     );
@@ -804,6 +871,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
     _lockStatus =
         _broker.getValue<String>(widget.deviceId, 'LockStatus') ?? '';
+    if (_isConnected) {
+      _broker.dispatch(deviceId: widget.deviceId, name: 'GetVolume', data: null, store: false);
+    }
 
     _audioPathActive =
         _broker.getValue<bool>(widget.deviceId, 'AudioPathActive') ?? false;
@@ -977,7 +1047,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         case 'Settings':
           if (data is Map<String, dynamic>) {
             _currentSettings = RadioSettings.fromJson(data);
+            _squelchLevel = (_currentSettings?.squelchLevel ?? _squelchLevel).clamp(0, 15);
           }
+          break;
+        case 'Volume':
+          if (data is num) _radioVolume = data.toInt().clamp(0, 15);
           break;
         case 'FmRadioStatus':
           if (data is Map<String, dynamic>) {
@@ -1001,6 +1075,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 (e['channelId'] as int? ?? e['channel_id'] as int? ?? 0):
                     radio.RadioChannelInfo.fromJson(e),
             };
+          }
+          break;
+        case 'RegionNames':
+          if (data is List) {
+            _regionNames = data.map((e) => e is String ? e : null).toList();
           }
           break;
         case 'VfoChannels':
@@ -1445,6 +1524,150 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // VFO B turns yellow while selected or receiving.
     if (_isVfo2Active) return _activeVfoColor;
     return _inactiveColor;
+  }
+
+  RadioChannelInfo? get _activeMemoryChannel {
+    final useB = _isDualChannel && _selectedVfo == 2;
+    final selected = useB ? _channelB : _channelA;
+    if (selected != null) return selected;
+    final slot = useB ? (_currentSettings?.channelB ?? -1) : (_currentSettings?.channelA ?? -1);
+    return _vfoChannels[slot];
+  }
+
+  radio.RadioChannelInfo? get _activeFullChannel {
+    final channel = _activeMemoryChannel;
+    if (channel == null) return null;
+    return _fullChannels[channel.channelId];
+  }
+
+  String get _activePowerLabel {
+    final channel = _activeFullChannel;
+    if (channel == null) return 'PWR —';
+    if (channel.txAtMaxPower) return 'PWR H';
+    if (channel.txAtMedPower) return 'PWR M';
+    return 'PWR L';
+  }
+
+  void _cycleTransmitPower() {
+    final channel = _activeFullChannel;
+    if (channel == null || channel.fixedTxPower || (_lockState?.isLocked ?? false)) return;
+    final next = channel.txAtMaxPower ? 1 : (channel.txAtMedPower ? 2 : 0);
+    final updated = channel.copyWith(
+      txAtMaxPower: next == 0,
+      txAtMedPower: next == 1,
+    );
+    _fullChannels[channel.channelId] = updated;
+    if (mounted) setState(() {});
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: updated,
+      store: false,
+    );
+  }
+
+  Widget _radioPowerChip(bool enabled) {
+    final channel = _activeFullChannel;
+    final canChange = enabled && channel != null && !channel.fixedTxPower;
+    return Tooltip(
+      message: canChange ? 'Tap to cycle transmit power' : 'Transmit power is fixed or unavailable',
+      child: Material(
+        color: const Color(0xFF35434D),
+        borderRadius: BorderRadius.circular(4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: canChange ? _cycleTransmitPower : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(
+              _activePowerLabel,
+              style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _beginMonitor() {
+    if (_monitorHeld || !_isConnected || (_lockState?.isLocked ?? false)) return;
+    _monitorPreviousSquelch = _squelchLevel;
+    _monitorHeld = true;
+    _setRadioSquelch(0);
+  }
+
+  void _endMonitor() {
+    if (!_monitorHeld) return;
+    final restore = _monitorPreviousSquelch;
+    _monitorPreviousSquelch = null;
+    _monitorHeld = false;
+    if (restore != null) _setRadioSquelch(restore);
+  }
+
+  void _setRadioSquelch(int level) {
+    final value = level.clamp(0, 15);
+    if (mounted) setState(() => _squelchLevel = value);
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'SetSquelchLevel',
+      data: value,
+      store: false,
+    );
+  }
+
+  void _stepMemoryChannel(int direction) {
+    final channels = _visibleChannels;
+    final vfoIndex = _isDualChannel && _selectedVfo == 2 ? 2 : 1;
+    final current = vfoIndex == 2 ? _channelB : _channelA;
+    if (current == null || channels.isEmpty) return;
+    final index = channels.indexWhere((channel) => channel.channelId == current.channelId);
+    final next = index + direction;
+    if (index < 0 || next < 0 || next >= channels.length) return;
+    if (vfoIndex == 2) {
+      _setChannelB(channels[next].channelId);
+    } else {
+      _setChannelA(channels[next].channelId);
+    }
+  }
+
+  Future<void> _showVfoChannelPicker(int vfoIndex) async {
+    // Long-press is the full memory picker: include empty slots as well as
+    // programmed channels in the currently selected radio region/group.
+    final channels = _currentChannels ?? const <RadioChannelInfo>[];
+    if (channels.isEmpty || !mounted) return;
+    final selectedId = vfoIndex == 1 ? _channelA?.channelId : _channelB?.channelId;
+    final selected = await showDialog<RadioChannelInfo>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Select channel for VFO $vfoIndex'),
+        content: SizedBox(
+          width: 360,
+          height: math.min(420.0, channels.length * 54.0),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: channels.length,
+            itemBuilder: (context, index) {
+              final channel = channels[index];
+              final name = channel.name.isNotEmpty ? channel.name : 'Channel ${channel.channelId + 1}';
+              return ListTile(
+                dense: true,
+                title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: channel.rxFreq > 0 ? Text('${channel.frequencyDisplay} MHz') : null,
+                trailing: channel.channelId == selectedId ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(dialogContext).pop(channel),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel'))],
+      ),
+    );
+    if (selected == null || !mounted) return;
+    if (vfoIndex == 1) {
+      _setChannelA(selected.channelId);
+    } else {
+      _setChannelB(selected.channelId);
+    }
   }
 
   void _showChannelDetails(RadioChannelInfo channel) {
@@ -2586,15 +2809,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                             constraints.maxWidth,
                             maxHeight,
                           ))
-                    : _buildIcomRadioFace(showPowerButton: false),
+                    : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
-              if (!_isConnected)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _buildConnectPanel(),
-                ),
               if (hasChannels)
                 Positioned(
                   top: 4,
@@ -2612,11 +2828,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         }
 
         if (!_isConnected) {
-          // With no radio attached, let the front panel use the whole tab and
-          // make the disconnected state and connect action unmistakable.
+          // With no radio attached, the tappable status in the front-panel
+          // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
-        const faceHeight = 260.0;
+        const faceHeight = 320.0;
         return Column(
           children: [
             SizedBox(
@@ -2640,20 +2856,34 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Radio front-panel presentation inspired by Icom transceivers. It uses the
   /// live radio data and existing controls; no product photograph is required.
-  Widget _buildIcomRadioFace({bool showPowerButton = true}) {
+  Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
     return Container(
-      margin: const EdgeInsets.all(8),
+      // The disconnected front panel fills the available tab; connected mode
+      // retains its existing spacing above the channel/control panel.
+      margin: _isConnected ? const EdgeInsets.all(8) : EdgeInsets.zero,
       padding: const EdgeInsets.all(12),
-      decoration: _icomFaceDecoration,
+      decoration: _isConnected ? null : const BoxDecoration(color: _faceColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
-              _buildConnectionBadge(
-                _isConnected ? 'CONNECTED' : 'NOT CONNECTED',
-                _isConnected,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (_isConnected || _isConnecting) {
+                    widget.onDisconnectPressed?.call();
+                  } else {
+                    _onConnect();
+                  }
+                },
+                child: _buildConnectionBadge(
+                  _isConnected
+                      ? 'TAP TO DISCONNECT'
+                      : (_isConnecting ? 'CONNECTING…' : 'TAP TO CONNECT'),
+                  _isConnected,
+                ),
               ),
               if (_isConnected && showPowerButton) _buildPowerToggleButton(),
             ],
@@ -2662,16 +2892,16 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _buildIcomStatusStrip(),
           const SizedBox(height: 6),
           Expanded(child: _buildDisplayPanel()),
-          if (!_isConnected) ...[
-            const SizedBox(height: 12),
-            _buildConnectPanel(),
-          ],
           if (_isConnected) ...[
             const SizedBox(height: 8),
             _buildSignalMeter(
               _isTransmitting,
               _audioPathActive ? _audioPathRxLevel : _rssi / 15,
             ),
+            if (showQuickControls) ...[
+              const SizedBox(height: 4),
+              _buildRadioQuickControls(),
+            ],
           ],
         ],
       ),
@@ -2750,6 +2980,528 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ),
     );
   }
+  Widget _buildRadioQuickControls() {
+    final enabled = _isConnected && !(_lockState?.isLocked ?? false);
+
+    Widget levelControl(
+      String label,
+      int value,
+      int max,
+      ValueChanged<double> onChanged,
+      ValueChanged<double> onCommit,
+    ) {
+      return Expanded(
+        child: Row(
+          children: [
+            SizedBox(
+              width: 48,
+              child: Text(
+                '$label $value',
+                maxLines: 1,
+                style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 10),
+              ),
+            ),
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 2,
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                ),
+                child: Slider(
+                  value: value.toDouble(),
+                  min: 0,
+                  max: max.toDouble(),
+                  divisions: max,
+                  onChanged: enabled ? onChanged : null,
+                  onChangeEnd: enabled ? onCommit : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On narrow phones, keep the front panel to two compact control rows
+        // and move less-frequently-used actions into More rather than allowing
+        // the controls to push the VFO display out of its fixed-height face.
+        final compact = constraints.maxWidth < 350;
+        return Column(
+          children: [
+            Row(
+              children: [
+                levelControl(
+                  'VOL',
+                  _radioVolume,
+                  15,
+                  (v) => setState(() => _radioVolume = v.round()),
+                  (v) {
+                    final level = v.round().clamp(0, 15);
+                    _broker.dispatch(
+                      deviceId: widget.deviceId,
+                      name: 'SetVolumeLevel',
+                      data: level,
+                      store: false,
+                    );
+                    _broker.dispatch(
+                      deviceId: widget.deviceId,
+                      name: 'Volume',
+                      data: level,
+                    );
+                  },
+                ),
+                const SizedBox(width: 10),
+                levelControl(
+                  'SQL',
+                  _squelchLevel,
+                  15,
+                  (v) => setState(() => _squelchLevel = v.round()),
+                  (v) {
+                    final level = v.round().clamp(0, 15);
+                    _broker.dispatch(
+                      deviceId: widget.deviceId,
+                      name: 'SetSquelchLevel',
+                      data: level,
+                      store: false,
+                    );
+                  },
+                ),
+              ],
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: compact ? 3 : 4,
+              runSpacing: 0,
+              children: [
+                if (_freqModeActive) ...[
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Tune down one step',
+                    icon: const Icon(Icons.remove, size: 18, color: Color(0xFFD5E0E7)),
+                    onPressed: enabled && _freqModeFreqHz > 0
+                        ? () => _stepVfoFrequency(-1)
+                        : null,
+                  ),
+                  Tooltip(
+                    message: 'Tap to change tuning step',
+                    child: InkWell(
+                      onTap: enabled ? _cycleVfoTuningStep : null,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Text(
+                          compact ? _radioTuningStepCompactLabel : _radioTuningStepLabel,
+                          style: const TextStyle(
+                            color: Color(0xFFD5E0E7),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Tune up one step',
+                    icon: const Icon(Icons.add, size: 18, color: Color(0xFFD5E0E7)),
+                    onPressed: enabled && _freqModeFreqHz > 0
+                        ? () => _stepVfoFrequency(1)
+                        : null,
+                  ),
+                ] else ...[
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Previous channel',
+                    icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
+                    onPressed: enabled ? () => _stepMemoryChannel(-1) : null,
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Next channel',
+                    icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
+                    onPressed: enabled ? () => _stepMemoryChannel(1) : null,
+                  ),
+                ],
+                _buildRegionSelector(enabled, compact: compact),
+                _radioModeChip(
+                  'MEM',
+                  !_freqModeActive,
+                  enabled && _freqModeActive,
+                  () => _broker.dispatch(
+                    deviceId: widget.deviceId,
+                    name: 'VfoExit',
+                    data: null,
+                    store: false,
+                  ),
+                  compact: compact,
+                ),
+                _radioModeChip(
+                  'VFO',
+                  _freqModeActive,
+                  enabled && (_freqModeActive || _canOpenVfoDialog),
+                  () => showVfoFrequencyDialog(context, deviceId: widget.deviceId),
+                  compact: compact,
+                ),
+                if (!compact) _radioPowerChip(enabled),
+              ],
+            ),
+            if (compact)
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 0,
+                children: [
+                  _radioPowerChip(enabled),
+                  _radioMonitorChip(enabled),
+                  _radioMoreMenu(enabled),
+                ],
+              )
+            else
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 0,
+                children: [
+                  _radioMonitorChip(enabled),
+                  _radioBandwidthChip(enabled),
+                  _radioToneChip(enabled),
+                  Tooltip(
+                    message: 'Transmit lock',
+                    child: _radioModeChip(
+                      'PTT',
+                      _currentSettings?.pttLock ?? false,
+                      enabled && _currentSettings != null,
+                      _togglePttLock,
+                    ),
+                  ),
+                  _radioModeChip(
+                    'DUAL',
+                    _isDualChannel,
+                    enabled,
+                    () => _broker.dispatch(
+                      deviceId: widget.deviceId,
+                      name: 'DualWatch',
+                      data: !_isDualChannel,
+                      store: false,
+                    ),
+                  ),
+                  _radioModeChip(
+                    'SCAN',
+                    _isScanning,
+                    enabled,
+                    () => _broker.dispatch(
+                      deviceId: widget.deviceId,
+                      name: 'Scan',
+                      data: !_isScanning,
+                      store: false,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _togglePttLock() {
+    final settings = _currentSettings;
+    if (settings == null || (_lockState?.isLocked ?? false)) return;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'PttLock',
+      data: !settings.pttLock,
+      store: false,
+    );
+  }
+
+  Widget _radioMoreMenu(bool enabled) {
+    final channel = _activeMemoryChannel;
+    final inVfo = _freqModeActive ||
+        (channel != null && _isVfoSlot(channel.channelId));
+    final full = channel == null ? null : _fullChannels[channel.channelId];
+    final canEditTones = channel != null && !inVfo;
+    final canChangeBandwidth = channel != null &&
+        (inVfo || (full != null && !full.fixedBandwidth));
+    return PopupMenuButton<String>(
+      enabled: enabled,
+      tooltip: 'More radio controls',
+      onSelected: (action) {
+        switch (action) {
+          case 'bandwidth':
+            _toggleRadioBandwidth();
+            break;
+          case 'tones':
+            if (canEditTones) {
+              _showChannelDetails(channel);
+            }
+            break;
+          case 'ptt':
+            _togglePttLock();
+            break;
+          case 'dual':
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'DualWatch',
+              data: !_isDualChannel,
+              store: false,
+            );
+            break;
+          case 'scan':
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'Scan',
+              data: !_isScanning,
+              store: false,
+            );
+            break;
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'bandwidth',
+          enabled: canChangeBandwidth,
+          child: const Text('Wide / narrow bandwidth'),
+        ),
+        PopupMenuItem<String>(
+          value: 'tones',
+          enabled: canEditTones,
+          child: const Text('CTCSS/DCS and repeater TX/RX'),
+        ),
+        PopupMenuItem<String>(
+          value: 'ptt',
+          enabled: _currentSettings != null,
+          child: Text(
+            (_currentSettings?.pttLock ?? false)
+                ? 'Unlock transmit'
+                : 'Lock transmit',
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'dual',
+          child: Text(_isDualChannel ? 'Turn Dual Watch off' : 'Turn Dual Watch on'),
+        ),
+        PopupMenuItem<String>(
+          value: 'scan',
+          child: Text(_isScanning ? 'Stop scan' : 'Start scan'),
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF35434D),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: const Text(
+          'MORE',
+          style: TextStyle(
+            color: Color(0xFFD5E0E7),
+            fontSize: 9,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRegionSelector(bool enabled, {bool compact = false}) {
+    if (_regionNames.length < 2) return const SizedBox.shrink();
+    final current = (_currentHtStatus?.currRegion ?? 0).clamp(0, _regionNames.length - 1);
+    String labelFor(int index) {
+      final name = _regionNames[index]?.trim() ?? '';
+      return name.isEmpty ? 'Group ${index + 1}' : name;
+    }
+    return PopupMenuButton<int>(
+      enabled: enabled,
+      tooltip: 'Select channel group',
+      onSelected: (index) => _broker.dispatch(
+        deviceId: widget.deviceId,
+        name: 'SetRegion',
+        data: index,
+        store: false,
+      ),
+      itemBuilder: (context) => [
+        for (var i = 0; i < _regionNames.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            child: Row(children: [
+              if (i == current) const Icon(Icons.check, size: 16),
+              if (i == current) const SizedBox(width: 8),
+              Text(labelFor(i)),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 7, vertical: compact ? 4 : 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF35434D),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.folder_open, size: 13, color: Color(0xFFD5E0E7)),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: compact ? 45 : 60),
+            child: Text(
+              labelFor(current),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const Icon(Icons.arrow_drop_down, size: 14, color: Color(0xFFD5E0E7)),
+        ]),
+      ),
+    );
+  }
+
+  void _toggleRadioBandwidth() {
+    final channel = _activeMemoryChannel;
+    if (channel == null) return;
+    final inVfo = _freqModeActive || _isVfoSlot(channel.channelId);
+    final wide = channel.bandwidth == RadioBandwidthType.wide;
+    if (inVfo) {
+      _broker.dispatch(
+        deviceId: widget.deviceId,
+        name: 'VfoTune',
+        data: {
+          'freqHz': _freqModeFreqHz > 0 ? _freqModeFreqHz : channel.rxFreq,
+          'am': channel.rxMod == RadioModulationType.am,
+          'wide': !wide,
+        },
+        store: false,
+      );
+      return;
+    }
+    final full = _fullChannels[channel.channelId];
+    if (full == null || full.fixedBandwidth) return;
+    final updated = full.copyWith(
+      bandwidth: wide
+          ? radio.RadioBandwidthType.narrow
+          : radio.RadioBandwidthType.wide,
+    );
+    _fullChannels[channel.channelId] = updated;
+    if (mounted) setState(() {});
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: updated,
+      store: false,
+    );
+  }
+
+  Widget _radioBandwidthChip(bool enabled) {
+    final channel = _activeMemoryChannel;
+    if (channel == null) return const SizedBox.shrink();
+    final inVfo = _freqModeActive || _isVfoSlot(channel.channelId);
+    final full = _fullChannels[channel.channelId];
+    final fixed = !inVfo && (full?.fixedBandwidth ?? false);
+    final wide = inVfo
+        ? channel.bandwidth == RadioBandwidthType.wide
+        : (full?.bandwidth ?? radio.RadioBandwidthType.narrow) ==
+            radio.RadioBandwidthType.wide;
+    return Tooltip(
+      message: fixed
+          ? 'Bandwidth is fixed for this channel'
+          : 'Tap to toggle wide / narrow bandwidth',
+      child: InkWell(
+        onTap: enabled && !fixed ? _toggleRadioBandwidth : null,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF35434D),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            wide ? 'WIDE' : 'NARROW',
+            style: const TextStyle(
+              color: Color(0xFFD5E0E7),
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _radioToneChip(bool enabled) {
+    final channel = _activeMemoryChannel;
+    final inVfo = _freqModeActive || (channel != null && _isVfoSlot(channel.channelId));
+    final canEdit = enabled && channel != null && !inVfo;
+    return Tooltip(
+      message: inVfo
+          ? 'Keypad VFO mode is simplex-only (equal TX/RX) and has no tones. Save to memory to configure repeater offsets and CTCSS/DCS.'
+          : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
+      child: InkWell(
+        onTap: canEdit ? () => _showChannelDetails(channel) : null,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
+          child: const Text('TONE / RPT', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+  }
+
+  Widget _radioMonitorChip(bool enabled) {
+    return Tooltip(
+      message: 'Press and hold to temporarily open squelch',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _beginMonitor() : null,
+        onTapUp: enabled ? (_) => _endMonitor() : null,
+        onTapCancel: enabled ? _endMonitor : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: _monitorHeld ? const Color(0xFF315A4A) : const Color(0xFF35434D),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            'MON',
+            style: TextStyle(
+              color: _monitorHeld ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _radioModeChip(String label, bool active, bool enabled, VoidCallback onTap, {bool compact = false}) {
+    return Material(
+      color: active ? const Color(0xFF315A4A) : const Color(0xFF35434D),
+      borderRadius: BorderRadius.circular(4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8, vertical: compact ? 3 : 4),
+          child: Text(label, style: TextStyle(color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+  }
+
   Widget _buildConnectionBadge(String label, bool active) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -2874,23 +3626,53 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   Widget _buildDisplayPanel() {
     if (!_isConnected) {
-      // Show connection state when not connected
+      // Keep the familiar dual-VFO layout visible even before a radio is
+      // connected, so the front panel doesn't look empty or hide its display.
+      Widget disconnectedVfo(String label, Color color) => Expanded(
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'NOT CONNECTED',
+                      style: TextStyle(
+                        color: Color(0xFFD3DDE4),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Center(
-          child: Text(
-            'RADIO NOT CONNECTED\nConnect a radio to use the controls',
-            style: const TextStyle(
-              color: Color(0xFFD3D3D3),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-          ),
+        child: Column(
+          children: [
+            disconnectedVfo('A', _activeVfoColor),
+            const Divider(color: Color(0xFF66737D), height: 1),
+            disconnectedVfo('B', _inactiveColor),
+          ],
         ),
       );
     }
@@ -2933,36 +3715,51 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     // Connected panel with VFO info.
     //
-    // The VFO rows use ordinary layout so the entire frequency area remains
-    // accurately hit-testable for selection and tuning.
+    // Keep the complete VFO display (including voice/GPS status) visible in
+    // the fixed-height front-panel area. On compact layouts, scale the whole
+    // display uniformly rather than allowing its Column to overflow.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF52616B)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 2),
-          _buildVfo1Row(),
-          const SizedBox(height: 6),
-          // Divider line.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: Container(height: 1, color: const Color(0xFF999999)),
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 2),
+                _buildVfo1Row(),
+                const SizedBox(height: 6),
+                // Divider line.
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  child: Container(
+                    height: 1,
+                    color: const Color(0xFF999999),
+                  ),
+                ),
+                _buildVfo2Row(),
+                const SizedBox(height: 2),
+                // Bottom row: Voice indicator and GPS status.
+                _buildStatusRow(),
+              ],
+            ),
           ),
-          _buildVfo2Row(),
-          const SizedBox(height: 2),
-          // Bottom row: Voice indicator and GPS status.
-          _buildStatusRow(),
-        ],
+        ),
       ),
     );
   }
-
   /// The large VFO channel-name label. In dual-channel mode a fixed leading
   /// slot is reserved so both VFO labels stay aligned, and a small red
   /// right-pointing triangle is painted in that slot for the highlighted
@@ -2973,7 +3770,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 42,
+      height: 32,
       child: Row(
         children: [
           Container(
@@ -3068,6 +3865,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
+          onLongPress: () => _showVfoChannelPicker(1),
+          onDoubleTap: () { if (_channelA != null) _showChannelDetails(_channelA!); },
           child: content,
         ),
       );
@@ -3189,6 +3988,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _switchToVfo(2),
+          onLongPress: () => _showVfoChannelPicker(2),
+          onDoubleTap: () { if (_channelB != null) _showChannelDetails(_channelB!); },
           child: content,
         ),
       );
@@ -3235,35 +4036,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       }
       // Show channels panel when connected
       return _buildChannelsPanel(panelWidth, maxHeight);
-    } else {
-      // Show connect button when disconnected
-      return _buildConnectPanel();
     }
-  }
-
-  Widget _buildConnectPanel() {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      child: SizedBox(
-        width: double.infinity,
-        height: 44,
-        child: ElevatedButton(
-          onPressed: _onConnect,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: scheme.surface,
-            foregroundColor: scheme.onSurface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          child: Text(
-            _isConnecting ? l10n.commonDisconnect : l10n.commonConnect,
-          ),
-        ),
-      ),
-    );
+    return const SizedBox.shrink();
   }
 
   /// Live satellite tracking info shown instead of the channel grid while the
@@ -3358,7 +4132,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildSatelliteTile(String label, String value, Color bgColor) {
     final palette = ChannelPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(2),
@@ -3366,7 +4140,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final valueSize = (constraints.maxHeight * 0.42).clamp(10.0, 28.0);
+          final valueSize = (constraints.maxHeight * 0.38).clamp(10.0, 28.0);
           final showLabel = constraints.maxHeight >= 28;
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
