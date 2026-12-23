@@ -26,7 +26,7 @@ Uint8List normalizePcm16ForRadio(
   final out = ByteData.sublistView(output);
   for (var offset = 0; offset < pcm.length; offset += 2) {
     final sample = data.getInt16(offset, Endian.little);
-    final adjusted = (sample * gain).round().clamp(-32768, 32767);
+    final adjusted = (sample * gain).round().clamp(-32768, 32767).toInt();
     out.setInt16(offset, adjusted, Endian.little);
   }
   return output;
