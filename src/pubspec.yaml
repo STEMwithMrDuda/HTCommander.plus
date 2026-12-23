@@ -59,6 +59,8 @@ dependencies:
   fast_gbk: ^1.0.0
   flutter_pcm_sound: ^3.1.6
   audioplayers: ^6.7.1
+  # Native/browser decoding to radio-ready PCM for MP3 transmission.
+  audio_decoder: ^0.9.1
   intl: ^0.20.2
   desktop_drop: ^0.7.1
   libserialport: ^0.3.0+1
