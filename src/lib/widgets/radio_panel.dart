@@ -71,6 +71,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // freqModeStatusChanged status flags (curr channel id is not reliable).
   bool _freqModeActive = false;
   List<RadioChannelInfo>? _currentChannels;
+  // Radio regions are the radio's channel groups; names arrive from the
+  // existing READ_REGION_NAME service and the active index is in HtStatus.
+  List<String?> _regionNames = const [];
   // Keypad VFO ("any frequency" mode) memory slots keyed by channel id (e.g.
   // 252), selected as channel A/B in place of a regular channel.
   Map<int, RadioChannelInfo> _vfoChannels = {};
@@ -678,6 +681,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _freqModeFreqHz = 0;
     _freqModeActive = false;
     _currentChannels = null;
+    _regionNames = const [];
     _vfoChannels = {};
     _fullChannels = {};
     _friendlyName = '';
@@ -759,6 +763,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         'FreqModeFreq',
         'FreqModeActive',
         'Channels',
+        'RegionNames',
         'VfoChannels',
         'FriendlyName',
         'GpsEnabled',
@@ -825,6 +830,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Channels',
       (json) => RadioChannelInfo.fromJson(json),
     );
+    final regionNames = _broker.getValueDynamic(widget.deviceId, 'RegionNames');
+    _regionNames = regionNames is List
+        ? regionNames.map((e) => e is String ? e : null).toList()
+        : const [];
     _vfoChannels = parseVfoChannels(
       _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
     );
@@ -1057,6 +1066,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 (e['channelId'] as int? ?? e['channel_id'] as int? ?? 0):
                     radio.RadioChannelInfo.fromJson(e),
             };
+          }
+          break;
+        case 'RegionNames':
+          if (data is List) {
+            _regionNames = data.map((e) => e is String ? e : null).toList();
           }
           break;
         case 'VfoChannels':
@@ -1503,8 +1517,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return _inactiveColor;
   }
 
+  RadioChannelInfo? get _activeMemoryChannel =>
+      _isDualChannel && _selectedVfo == 2 ? _channelB : _channelA;
+
   radio.RadioChannelInfo? get _activeFullChannel {
-    final channel = _isDualChannel && _selectedVfo == 2 ? _channelB : _channelA;
+    final channel = _activeMemoryChannel;
     if (channel == null) return null;
     return _fullChannels[channel.channelId];
   }
@@ -1600,7 +1617,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Future<void> _showVfoChannelPicker(int vfoIndex) async {
-    final channels = _visibleChannels;
+    // Long-press is the full memory picker: include empty slots as well as
+    // programmed channels in the currently selected radio region/group.
+    final channels = _currentChannels ?? const <RadioChannelInfo>[];
     if (channels.isEmpty || !mounted) return;
     final selectedId = vfoIndex == 1 ? _channelA?.channelId : _channelB?.channelId;
     final selected = await showDialog<RadioChannelInfo>(
@@ -2968,7 +2987,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _broker.dispatch(deviceId: widget.deviceId, name: 'SetSquelchLevel', data: level, store: false);
         }),
       ]),
-      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+      Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
         if (_freqModeActive) ...[
           IconButton(
             visualDensity: VisualDensity.compact,
@@ -3015,10 +3039,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             onPressed: enabled ? () => _stepMemoryChannel(1) : null,
           ),
         ],
+        _buildRegionSelector(enabled),
         _radioPowerChip(enabled),
-        const SizedBox(width: 6),
         _radioMonitorChip(enabled),
-        const Spacer(),
+        _radioBandwidthChip(enabled),
+        _radioToneChip(enabled),
+        if (_freqModeActive) _radioSaveMemoryChip(enabled),
         Tooltip(
           message: 'Transmit lock',
           child: _radioModeChip('PTT', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
@@ -3026,12 +3052,194 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
           }),
         ),
-        const SizedBox(width: 6),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
-        const SizedBox(width: 6),
         _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
-      ]),
+      ],
+      ),
     ]);
+  }
+
+  Widget _buildRegionSelector(bool enabled) {
+    if (_regionNames.length < 2) return const SizedBox.shrink();
+    final current = (_currentHtStatus?.currRegion ?? 0).clamp(0, _regionNames.length - 1);
+    String labelFor(int index) {
+      final name = _regionNames[index]?.trim() ?? '';
+      return name.isEmpty ? 'Group ${index + 1}' : name;
+    }
+    return PopupMenuButton<int>(
+      enabled: enabled,
+      tooltip: 'Select channel group',
+      onSelected: (index) => _broker.dispatch(
+        deviceId: widget.deviceId,
+        name: 'SetRegion',
+        data: index,
+        store: false,
+      ),
+      itemBuilder: (context) => [
+        for (var i = 0; i < _regionNames.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            child: Row(children: [
+              if (i == current) const Icon(Icons.check, size: 16),
+              if (i == current) const SizedBox(width: 8),
+              Text(labelFor(i)),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF35434D),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.folder_open, size: 13, color: Color(0xFFD5E0E7)),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 82),
+            child: Text(
+              labelFor(current),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const Icon(Icons.arrow_drop_down, size: 14, color: Color(0xFFD5E0E7)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _radioBandwidthChip(bool enabled) {
+    final channel = _activeMemoryChannel;
+    if (channel == null) return const SizedBox.shrink();
+    final inVfo = _freqModeActive || _isVfoSlot(channel.channelId);
+    final full = _fullChannels[channel.channelId];
+    final fixed = !inVfo && (full?.fixedBandwidth ?? false);
+    final wide = inVfo
+        ? channel.bandwidth == BandwidthType.wide
+        : (full?.bandwidth ?? radio.RadioBandwidthType.narrow) == radio.RadioBandwidthType.wide;
+    return Tooltip(
+      message: fixed ? 'Bandwidth is fixed for this channel' : 'Tap to toggle wide / narrow bandwidth',
+      child: InkWell(
+        onTap: enabled && !fixed ? () {
+          if (inVfo) {
+            _broker.dispatch(
+              deviceId: widget.deviceId,
+              name: 'VfoTune',
+              data: {
+                'freqHz': _freqModeFreqHz > 0 ? _freqModeFreqHz : channel.rxFreq,
+                'am': channel.rxMod == ModulationType.am,
+                'wide': !wide,
+              },
+              store: false,
+            );
+          } else if (full != null) {
+            final updated = full.copyWith(
+              bandwidth: wide ? radio.RadioBandwidthType.narrow : radio.RadioBandwidthType.wide,
+            );
+            _fullChannels[channel.channelId] = updated;
+            setState(() {});
+            _broker.dispatch(deviceId: widget.deviceId, name: 'WriteChannel', data: updated, store: false);
+          }
+        } : null,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
+          child: Text(wide ? 'WIDE' : 'NARROW', style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+  }
+
+  Widget _radioToneChip(bool enabled) {
+    final channel = _activeMemoryChannel;
+    final inVfo = _freqModeActive || (channel != null && _isVfoSlot(channel.channelId));
+    final canEdit = enabled && channel != null && !inVfo;
+    return Tooltip(
+      message: inVfo
+          ? 'Keypad VFO mode does not support CTCSS/DCS tones; use a memory channel.'
+          : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
+      child: InkWell(
+        onTap: canEdit ? () => _showChannelDetails(channel) : null,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+          decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
+          child: const Text('TONE / TX', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+        ),
+      ),
+    );
+  }
+
+  Widget _radioSaveMemoryChip(bool enabled) => Tooltip(
+    message: 'Save the current keypad VFO frequency into a memory channel',
+    child: InkWell(
+      onTap: enabled ? _saveVfoToMemory : null,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
+        child: const Text('SAVE', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+      ),
+    ),
+  );
+
+  Future<void> _saveVfoToMemory() async {
+    final slot = _currentSettings?.channelA ?? -1;
+    final source = _vfoChannels[slot];
+    final frequency = _freqModeFreqHz > 0 ? _freqModeFreqHz : (source?.rxFreq ?? 0);
+    final channels = _currentChannels ?? const <RadioChannelInfo>[];
+    if (frequency <= 0 || channels.isEmpty || !mounted) return;
+    final target = await showDialog<RadioChannelInfo>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Save VFO to memory'),
+        content: SizedBox(
+          width: 360,
+          height: math.min(420.0, channels.length * 54.0),
+          child: ListView.builder(
+            itemCount: channels.length,
+            itemBuilder: (context, index) {
+              final channel = channels[index];
+              final title = channel.name.trim().isNotEmpty
+                  ? channel.name
+                  : 'Channel ${channel.channelId + 1}';
+              final subtitle = channel.rxFreq > 0
+                  ? '${channel.frequencyDisplay} MHz · overwrite memory'
+                  : 'Empty memory slot';
+              return ListTile(
+                dense: true,
+                title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(subtitle),
+                onTap: () => Navigator.of(dialogContext).pop(channel),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel'))],
+      ),
+    );
+    if (target == null || !mounted) return;
+    final base = _fullChannels[target.channelId] ?? radio.RadioChannelInfo(channelId: target.channelId);
+    final proposed = base.copyWith(
+      name: target.name,
+      rxFreq: frequency,
+      txFreq: frequency,
+      rxMod: source?.rxMod == ModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
+      txMod: source?.txMod == ModulationType.am ? radio.RadioModulationType.am : radio.RadioModulationType.fm,
+      rxSubAudio: 0,
+      txSubAudio: 0,
+      bandwidth: source?.bandwidth == BandwidthType.wide ? radio.RadioBandwidthType.wide : radio.RadioBandwidthType.narrow,
+    );
+    showRadioChannelDialog(
+      context,
+      deviceId: widget.deviceId,
+      channelId: target.channelId,
+      radioName: _friendlyName,
+      proposedChannel: proposed,
+    );
   }
 
   Widget _radioMonitorChip(bool enabled) {
@@ -3688,7 +3896,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildSatelliteTile(String label, String value, Color bgColor) {
     final palette = ChannelPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(2),
@@ -3696,7 +3904,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final valueSize = (constraints.maxHeight * 0.42).clamp(10.0, 28.0);
+          final valueSize = (constraints.maxHeight * 0.38).clamp(10.0, 28.0);
           final showLabel = constraints.maxHeight >= 28;
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
