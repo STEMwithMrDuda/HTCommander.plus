@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:audio_decoder/audio_decoder.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:audio_decoder/audio_decoder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -47,9 +47,9 @@ import '../handlers/speech_to_text_engine.dart';
 import '../models/radio_models.dart';
 import '../radio/radio_models.dart' as radio;
 import '../utils/channel_share.dart';
+import '../utils/audio_transmit_utils.dart';
 import '../utils/comms_export.dart';
 import '../utils/format_utils.dart';
-import '../utils/audio_transmit_utils.dart';
 import '../echolink/echolink_client.dart' show echoLinkDeviceId;
 import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart'
@@ -4407,20 +4407,22 @@ Uint8List _encodeSstvPcm(Map<String, Object?> args) {
 }
 
 /// Decodes WAV file [bytes] and converts the audio to 32000 Hz mono signed
-/// 16-bit little-endian PCM (the format the radio expects). Runs on a
-/// background isolate via `compute`. Returns an empty list if the data is not
-/// a valid PCM/float WAV file.
 class _AudioTransmitOptions {
   const _AudioTransmitOptions({
     required this.repeatCount,
     required this.loop,
     required this.volumePercent,
   });
+
   final int repeatCount;
   final bool loop;
   final int volumePercent;
 }
 
+/// Decodes WAV file [bytes] and converts it to 32000 Hz mono signed
+/// 16-bit little-endian PCM (the format the radio expects). Runs on a
+/// background isolate via `compute`. Returns an empty list if the data is not
+/// a valid PCM/float WAV file.
 Uint8List _decodeWavToPcm32k(Uint8List bytes) {
   const int targetSampleRate = 32000;
   if (bytes.length < 12) return Uint8List(0);
