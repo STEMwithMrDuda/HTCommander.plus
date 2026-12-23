@@ -231,19 +231,75 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
  main{padding-left:6px;padding-right:6px;padding-bottom:calc(52px + env(safe-area-inset-bottom))}
 }
 @media(min-width:900px){.bottomnav{display:none!important}}
+
+/* Compact Icom-inspired radio chrome: keep both live frequencies on one line
+   in the existing top bar; the full radio controls remain on the Radio page. */
+.compact-top{align-items:center;flex-wrap:nowrap;gap:8px}
+.compact-top .vfo-strip{position:static;flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:5px;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.compact-top .vfo-mini{display:inline-flex;flex:0 0 auto;align-items:center;gap:4px;white-space:nowrap;padding:2px 3px;border-radius:6px;font-size:11px}
+.compact-top .vfo-mini b{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.15px}
+.compact-top .vfo-mini .pill{min-width:0;padding:0;background:transparent;border:0;border-radius:0;color:var(--muted);font-size:10px;line-height:1.3;cursor:pointer}
+.compact-top .vfo-mini .pill.active{color:var(--accent2)}
+.compact-top .vfo-mini .muted,.compact-top .mini-status{display:none!important}
+.compact-top #miniCardB:before{content:"|";color:var(--muted);font-weight:400;margin-right:2px}
+.compact-top .vfo-mini.rx-active{background:#1d6b4c55;outline:1px solid var(--good)}
+.compact-top .vfo-mini.monitored:not(.rx-active){box-shadow:inset 0 0 0 1px #52b7a555}
+.compact-top .vfo-mini:focus-visible,.compact-top .vfo-mini b:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.freq-card{background:linear-gradient(165deg,color-mix(in srgb,var(--panel2) 94%,var(--accent) 6%),var(--panel));border-radius:13px}
+.freq-card.selected-vfo{border:1px solid var(--accent2);padding:13px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 32%,transparent),0 5px 16px #0002}
+.freq-card .freq-head b{font-size:13px;letter-spacing:.045em}
+.vfo-freq{font-size:clamp(34px,6.2vw,44px);font-weight:700;letter-spacing:-1.35px;line-height:1.08;color:var(--text);text-shadow:0 1px 0 #0003}
+.freq-card.selected-vfo .vfo-freq{color:var(--accent2)}
+.freq-card .meta .tag{background:color-mix(in srgb,var(--bg) 82%,var(--panel2));border-color:var(--line);border-radius:6px}
+@media(max-width:600px){
+ .compact-top{align-items:center;flex-wrap:nowrap}
+ .compact-top .brand{flex:0 0 auto}
+ .compact-top .vfo-strip{gap:2px;justify-content:center}
+ .compact-top .vfo-mini{gap:3px;padding:2px 1px;font-size:10px}
+ .compact-top .vfo-mini b{font-size:10px}
+ .compact-top .vfo-mini .pill{font-size:9px;padding:1px 3px}
+ .compact-top .status{margin-left:0;flex:0 0 auto;gap:4px}
+ .compact-top .status button{width:28px;height:28px}
+}
+
+
+/* Wide landscape mirrors Classic: the full radio console stays pinned on the
+   left while the selected destination occupies the right-hand workspace. */
+@media(orientation:landscape) and (min-width:800px) and (max-height:600px){
+ main{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:9px;height:calc(100dvh - 88px - env(safe-area-inset-bottom));max-width:none;margin:4px 0 0;padding:0 8px 4px;overflow:hidden}
+ #topnav{grid-column:2;grid-row:1;min-width:0}
+ #page-radio{display:block!important;grid-column:1;grid-row:1/3;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
+ #page-radio .radio-layout{grid-template-columns:1fr;gap:8px}
+ #page-radio .radio-vfos{grid-template-columns:1fr}
+ #page-radio .radio-side{grid-template-columns:1fr}
+ .page.active:not(#page-radio){grid-column:2;grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px 0}
+ #topnav [data-page="radio"],.bottomnav [data-page="radio"]{display:none!important}
+}
+
+
+.vfo-details{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px;min-height:0}
+.vfo-detail-chip{padding:3px 7px;border-radius:6px;font-size:10px;line-height:1.25;background:color-mix(in srgb,var(--bg) 78%,var(--panel2));border:1px solid var(--line);color:var(--muted)}
+.vfo-detail-chip:not(:disabled){cursor:pointer;color:var(--text)}
+.vfo-detail-chip:disabled{opacity:.72;cursor:default}
+.freq-head b[onclick]{cursor:pointer}
+
+
+.freq-card.memory-channel .freq-head b{font-size:16px;letter-spacing:0;font-weight:750}
+.freq-card.memory-channel .vfo-freq{font-size:clamp(22px,4vw,28px);letter-spacing:-.55px;line-height:1.15}
+
 </style>
 </head>
 <body>
 <header><div class="top compact-top">
   <div class="brand"><div class="logo">HT+</div></div>
+  <div class="vfo-strip" id="vfoStrip" aria-label="Current A and B radio frequencies">
+   <div class="vfo-mini" id="miniCardA"><span class="pill active" id="miniA" role="button" tabindex="0" aria-label="Select VFO A" onclick="selectVFO('A')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('A')">A</span><b id="miniAf" role="button" tabindex="0" aria-label="Edit VFO A frequency" onclick="event.stopPropagation();openKeypadFor('A',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('A',true)}">—</b></div>
+   <div class="vfo-mini" id="miniCardB"><span class="pill" id="miniB" role="button" tabindex="0" aria-label="Select VFO B" onclick="selectVFO('B')" onkeydown="if(event.key==='Enter'||event.key===' ')selectVFO('B')">B</span><b id="miniBf" role="button" tabindex="0" aria-label="Edit VFO B frequency" onclick="event.stopPropagation();openKeypadFor('B',true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openKeypadFor('B',true)}">—</b></div>
+   <div class="row mini-status"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
+  </div>
   <div class="status"><span class="dot" id="btDot" title="Radio disconnected"></span><span id="btStatus" class="sr-only">Radio disconnected</span><button class="small icon-button" onclick="toggleBT()" id="btBtn" aria-label="Connect radio" title="Bluetooth radio connection">BT</button><button class="small icon-button" onclick="go('settings')" aria-label="Settings" title="Settings">⚙</button></div>
 </div></header>
 <main>
-<div class="vfo-strip" id="vfoStrip">
-  <div class="vfo-mini" id="miniCardA" onclick="selectVFO('A')"><span class="pill active" id="miniA">A</span><b id="miniAf">—</b><span class="muted">MHz</span></div>
-  <div class="vfo-mini" id="miniCardB" onclick="selectVFO('B')"><span class="pill" id="miniB">B</span><b id="miniBf">—</b><span class="muted">MHz</span></div>
-  <div class="row"><span class="pill" id="txMini">TX: A</span><span class="pill" id="watchMini">DW off</span><span class="pill" id="aprsTopIndicator">APRS · B</span></div>
-</div>
 <nav id="topnav">
 <button class="active" data-page="home" onclick="go('home')">⌂ Home</button>
 <button data-page="radio" onclick="go('radio')">◉ Radio</button>
@@ -306,8 +362,9 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
   </div>
   <div class="radio-vfos">
    <div class="freq-card radio-vfo selected-vfo" id="freqCardA" onclick="selectVFO('A')">
-    <div class="freq-head"><div class="row"><b>VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
+    <div class="freq-head"><div class="row"><b id="aTitle" onclick="event.stopPropagation();editVfoChannel('A')">VFO A</b><span class="pill" id="aRole">Selected · TX</span></div><button class="small vfo-power" id="powerA" onclick="event.stopPropagation();cyclePower('A')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqA" onclick="event.stopPropagation();openKeypadFor('A')" oncontextmenu="event.preventDefault();openKeypadFor('A',true)">—</div>
+     <div class="vfo-details" id="channelDetailsA" aria-label="VFO A channel details"></div>
     <div class="meta"><span class="tag">VHF · FM</span><span class="tag" id="powerMetaA">Power setting unavailable</span><button class="small vfo-talkaround" id="talkAroundA" onclick="event.stopPropagation();toggleTalkAround('A')" disabled>TA —</button></div>
     <div class="vfo-inline-tuning">
      <div class="vfo-frequency-entry"><input id="freqEntryA" inputmode="decimal" type="text" aria-label="VFO A frequency in MHz" onfocus="selectVFO('A')" onclick="event.stopPropagation()" placeholder="146.520"><button class="small primary" onclick="event.stopPropagation();applyFrequencyFor('A')">Set</button><button class="small" aria-label="Open VFO A frequency keypad" onclick="event.stopPropagation();openKeypadFor('A',true)">⌗</button></div>
@@ -315,8 +372,9 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
     </div>
    </div>
    <div class="freq-card radio-vfo" id="freqCardB" onclick="selectVFO('B')">
-    <div class="freq-head"><div class="row"><b id="bTitle">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
+    <div class="freq-head"><div class="row"><b id="bTitle" onclick="event.stopPropagation();editVfoChannel('B')">VFO B</b><span class="pill" id="bRole">Standby</span><span class="pill aprs-mode-label">APRS</span></div><button class="small vfo-power" id="powerB" onclick="event.stopPropagation();cyclePower('B')">—<small>Not connected</small></button></div>
     <div class="vfo-freq" id="freqB" onclick="event.stopPropagation();openKeypadFor('B')" oncontextmenu="event.preventDefault();openKeypadFor('B',true)">—</div>
+     <div class="vfo-details" id="channelDetailsB" aria-label="VFO B channel details"></div>
     <div class="row wrap" style="margin-top:4px"><button class="small" id="aprsDefaultB" hidden onclick="event.stopPropagation();selectVFO('B');setAprsDefaultFrequency()">Set to default frequency</button></div>
     <div class="meta"><span class="tag">VHF/UHF · FM</span><span class="tag" id="powerMetaB">Power setting unavailable</span><button class="small vfo-talkaround" id="talkAroundB" onclick="event.stopPropagation();toggleTalkAround('B')" disabled>TA —</button></div>
     <div class="vfo-inline-tuning">
@@ -427,7 +485,7 @@ main{width:100%;max-width:1100px;margin:4px auto 0;padding:0 8px calc(58px + env
 <section class="page" id="page-settings">
 <div class="grid">
  <div class="stack">
-  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequency strip across screens</label></div><div style="margin-top:12px"><button class="small" onclick="openLayoutEditor()">Edit Plus layout</button></div></div>
+  <div class="card"><h2>Display preferences</h2><div class="checkrow"><input type="checkbox" id="showVfoStrip" checked onchange="toggleVfoStrip(this.checked)"><label for="showVfoStrip">Show compact A/B frequencies in the top bar</label></div><div style="margin-top:12px"><button class="small" onclick="openLayoutEditor()">Edit Plus layout</button></div></div>
   <div class="card"><h2>Appearance</h2><div class="field"><label for="themeSelect">Plus interface theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="traditional">Traditional Amateur Radio · Default</option><option value="time-circuits">Time Circuits · 1980s Sci-Fi</option><option value="tactical">Modern Tactical</option><option value="cyberpunk">Cyberpunk Radio</option><option value="industrial">Industrial Hardware</option><option value="spacecraft">Modern Spacecraft</option></select></div><p class="notice">Choose a look for the Plus interface. Your selection is saved on this device and does not change Classic mode.</p></div>
   <div class="card"><h2>Transmit-follow behavior</h2><div class="checkrow"><input type="checkbox" id="followSetting" onchange="setFollowEnabled(this.checked)"><label for="followSetting">TX follows last received VFO</label></div><div class="field" style="margin-top:10px"><label>Receive-follow hold duration</label><select id="hold" onchange="setFollowHold(this.value)"><option value="0.5" selected>0.5 seconds (default)</option><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div><div class="notice">When Dual Watch receives on the other VFO, that VFO becomes the temporary transmit selection. Manual A/B selection overrides it. After reception ends, the selected VFO returns after the hold period.</div></div>
   <div class="card"><h2>Radio connection</h2><div class="statusline warn" id="settingsBT">Radio disconnected</div><div class="row wrap" style="margin-top:10px"><button id="connectionButton" onclick="toggleBT()">Connect</button><button onclick="openClassicRadio()">Connection options</button></div><p class="notice">Connection, device selection, and advanced radio settings are managed by HTCommander. Open the existing radio controls to connect, disconnect, or switch radios.</p></div>
@@ -478,8 +536,44 @@ if(persistentPtt){
 let selected='A',tx='A',dw=false,connected=false,pttAvailable=false,pttActive=false,pttDraining=false,pttStatusReason='Connect a radio first.',audioEnabled=false,microphoneSupported=false,theme='dark',editingFreq='A',inboxFilter='all',lastRx=null,lastRxAt=0,follow=false,holdSeconds=0.5,followTimer=null,scanOn=false;
 let channels=[];
 let inbox=[];
+let activeChannelInfo={A:null,B:null};
+let activeChannelIsMemory={A:false,B:false};
 function go(page){const target=$('page-'+page);if(!target){toast('This page is not available yet.');return}document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));target.classList.add('active');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});}
 function fmt(n){return Number(n).toFixed(5).replace(/(\.\d{3,}?)0+$/,'$1')}
+function fmtMini(n){return Number(n)>0?Number(n).toFixed(5).replace(/(\.\d{3})0+$/,'$1'):'—'}
+function subAudioLabel(value){
+ const code=Number(value)||0;
+ if(code<=0)return 'Off';
+ if(code>=1000)return (code/100).toFixed(1)+' Hz';
+ return 'DCS '+String(Math.round(code)).padStart(3,'0');
+}
+function renderVfoDetails(v){
+ const channel=activeChannelInfo[v],host=$('channelDetails'+v),title=$(v==='A'?'aTitle':'bTitle');
+ if(!host)return;
+ host.replaceChildren();
+ const name=String(channel?.name||'').trim();
+ if(title)title.textContent=name||('VFO '+v);
+ const card=$('freqCard'+v);if(card)card.classList.toggle('memory-channel',activeChannelIsMemory[v]);
+ if(!channel)return;
+ const addChip=label=>{
+  const button=document.createElement('button');button.type='button';button.className='vfo-detail-chip';button.textContent=label;
+  button.disabled=!activeChannelIsMemory[v];
+  button.title=activeChannelIsMemory[v]?'Tap to edit this memory channel':'Advanced VFO settings are managed by the radio';
+  button.addEventListener('click',event=>{event.stopPropagation();window.editVfoChannel(v);});
+  host.append(button);
+ };
+ const rx=Number(channel.rxFreq||0),tx=Number(channel.txFreq||0);
+ if(rx>0&&tx>0&&Math.abs(rx-tx)>1){addChip('RX '+fmtMini(rx/1000000));addChip('TX '+fmtMini(tx/1000000));}
+ const txTone=subAudioLabel(channel.txSubAudio),rxTone=subAudioLabel(channel.rxSubAudio);
+ if(txTone!=='Off'&&rxTone!=='Off'&&txTone===rxTone)addChip('TX/RX '+txTone);
+ else{if(txTone!=='Off')addChip('TX '+txTone);if(rxTone!=='Off')addChip('RX '+rxTone);}
+ const modes=['FM','AM','DMR','Reserved'];
+ const mode=modes[Number(channel.rxMod)||0]||'FM';
+ const bandwidth=Number(channel.bandwidth)===1?'Wide':'Narrow';
+ addChip(mode+' · '+bandwidth);
+ if(channel.scan===true)addChip('Scan');
+ if(channel.txDisable===true)addChip('TX disabled');
+}
 function updateRadio(){
  $('freqA').textContent=fmt(fa);$('freqB').textContent=fmt(fb);
  for(const v of ['A','B']){
@@ -490,7 +584,7 @@ function updateRadio(){
   const p=2,bandName=(v==='A'?fa:fb)<300?'VHF':'UHF',watts=bandName==='VHF'?'50 W':'40 W';
   $('power'+v).innerHTML=['L','M','H'][p]+'<small>'+watts+'</small>';$('powerMeta'+v).textContent=['Low','Medium','High'][p]+' · '+watts+' nominal';
  }
- $('miniAf').textContent=fmt(fa);$('miniBf').textContent=fmt(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
+ $('miniAf').textContent=fmtMini(fa);$('miniBf').textContent=fmtMini(fb);$('txMini').textContent='TX: '+tx;$('watchMini').textContent='DW '+(dw?'on':'off');
  for(const v of ['A','B']){const entry=$('freqEntry'+v),value=v==='A'?fa:fb;if(entry&&document.activeElement!==entry)entry.value=value>0?fmt(value):'';}
  $('dwBtn').textContent='Dual Watch: '+(dw?'On':'Off');$('followBtn').textContent='TX Follows Last Received: '+(follow?'On':'Off');$('followSetting').checked=follow;
  $('txNotice').textContent='Voice TX VFO: '+tx+'.';
@@ -666,10 +760,12 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
       renderChannels();
     }
     if(s.noaaSupported!==undefined||s.noaaChannel!==undefined||s.weatherMode!==undefined)renderNoaaWeather(s);
-    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=s.freqA==null?'—':fmt(fa);}
-    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=s.freqB==null?'—':fmt(fb);}
+    if(s.freqA!==undefined){fa=s.freqA==null?0:Number(s.freqA);$('freqA').textContent=s.freqA==null?'—':fmt(fa);$('miniAf').textContent=fmtMini(fa);}
+    if(s.freqB!==undefined){fb=s.freqB==null?0:Number(s.freqB);$('freqB').textContent=s.freqB==null?'—':fmt(fb);$('miniBf').textContent=fmtMini(fb);}
     if(s.radioMode!==undefined)$('radioMode').textContent=String(s.radioMode);
-    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent=aprsOnB?'APRS':'B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
+     if(s.channelAInfo!==undefined){activeChannelInfo.A=s.channelAInfo||null;activeChannelIsMemory.A=s.channelAIsMemory===true;renderVfoDetails('A');}
+     if(s.channelBInfo!==undefined){activeChannelInfo.B=s.channelBInfo||null;activeChannelIsMemory.B=s.channelBIsMemory===true;renderVfoDetails('B');}
+    if(s.aprsOnB!==undefined){aprsOnB=s.aprsOnB===true;$('freqCardB').classList.toggle('aprs-mode',aprsOnB);$('aprsTopIndicator').classList.toggle('active',aprsOnB);$('bTitle').textContent=aprsOnB?'APRS CHANNEL':'VFO B';$('miniB').textContent='B';const reset=$('aprsDefaultB');if(reset)reset.hidden=!aprsOnB;const mode=$('aprsModeBtn');if(mode){mode.disabled=s.aprsModeAvailable!==true;mode.textContent=aprsOnB?'APRS on B: On · Turn off':'APRS on B: Off · Enable';mode.classList.toggle('primary',aprsOnB);}}
     if(s.aprsDefaultFrequency!==undefined){const field=$('aprsDefaultFrequency');if(field&&document.activeElement!==field)field.value=fmt(s.aprsDefaultFrequency);}
     if(s.selected){selected=s.selected;tx=selected;updateRadio();}
     if(s.dualWatch!==undefined){dw=!!s.dualWatch;updateRadio();}
@@ -1104,8 +1200,25 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
   send('setFollow',{enabled:follow,holdMs:Math.round(holdSeconds*1000)});
 
 
-  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
-  window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
+  window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}if(page==='radio'&&window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches)return;const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+   let wasLandscapeSplit=window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches;
+   let restoreRadioPage=false;
+   window.addEventListener('resize',()=>{
+     const split=window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches;
+     if(split&&!wasLandscapeSplit&&$('page-radio').classList.contains('active')){
+       restoreRadioPage=true;window.go('home');
+     }else if(!split&&wasLandscapeSplit&&restoreRadioPage){
+       restoreRadioPage=false;window.go('radio');
+     }
+     wasLandscapeSplit=split;
+   },{passive:true});
+   window.addEventListener('orientationchange',()=>setTimeout(()=>window.dispatchEvent(new Event('resize')),100),{passive:true});
+  window.editVfoChannel=function(v){
+ const channel=activeChannelInfo[v];
+ if(!channel||!activeChannelIsMemory[v]){toast('Advanced settings are editable from Plus for saved memory channels.');return;}
+ send('editChannel',{channelId:Number(channel.channelId)});
+};
+window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequencyFor=function(v){
     if(selected!==v)window.selectVFO(v);
     const value=Number($('freqEntry'+v)?.value);

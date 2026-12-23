@@ -763,6 +763,10 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         'freqB': null,
         'txFreqA': null,
         'txFreqB': null,
+        'channelAInfo': null,
+        'channelBInfo': null,
+        'channelAIsMemory': false,
+        'channelBIsMemory': false,
         'selected': 'A',
         'dualWatch': false,
         'scanning': false,
@@ -894,6 +898,12 @@ class _VeroBasicViewState extends State<VeroBasicView> {
       'freqB': freqBHz == null || freqBHz <= 0 ? null : freqBHz / 1000000,
       'txFreqA': a == null || a.txFreq <= 0 ? null : a.txFreq / 1000000,
       'txFreqB': b == null || b.txFreq <= 0 ? null : b.txFreq / 1000000,
+      // Full per-VFO channel data powers the Plus radio readout. Editing is
+      // delegated to the existing native channel editor for memory channels.
+      'channelAInfo': a?.toJson(),
+      'channelBInfo': b?.toJson(),
+      'channelAIsMemory': aIsMemoryChannel,
+      'channelBIsMemory': bIsMemoryChannel,
       // The APRS radar treatment is enabled only when the actual B memory slot
       // is named APRS; a saved preference or frequency alone is not proof.
       'aprsOnB': b?.name == 'APRS',
@@ -1808,6 +1818,28 @@ class _VeroBasicViewState extends State<VeroBasicView> {
         return;
       }
       switch (action) {
+        case 'editChannel':
+          final channelId = parseVeroBridgeInteger(
+            data['channelId'], minimum: 0, maximum: 2147483647,
+          );
+          if (channelId == null) return;
+          final channels = _broker.getJsonListValue<radio.RadioChannelInfo>(
+            widget.deviceId, 'Channels', radio.RadioChannelInfo.fromJson,
+          );
+          if (channels == null ||
+              !channels.any((channel) => channel.channelId == channelId)) {
+            _showMessage('That memory channel is no longer available. Refresh the channel list and try again.');
+            break;
+          }
+          unawaited(showRadioChannelDialog(
+            context,
+            deviceId: widget.deviceId,
+            channelId: channelId,
+            radioName: _broker.getValue<String>(
+              widget.deviceId, 'Name', '',
+            ),
+          ));
+          break;
         case 'savePreset':
           final name = (data['name'] as String?)?.trim() ?? '';
           final freqHz = parseVeroBridgeFrequencyHz(data['freqHz']);
