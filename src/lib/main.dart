@@ -128,6 +128,7 @@ import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
 import 'widgets/map_tab.dart';
 import 'widgets/satellite_tab.dart';
+import 'widgets/uav_flight_forecast_tab.dart';
 import 'widgets/mail_tab.dart';
 import 'widgets/terminal_tab.dart';
 import 'widgets/contacts_tab.dart';
@@ -188,7 +189,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta v1.7'),
+              Text('reach.beta v1.8'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -1308,6 +1309,7 @@ class _MainFormState extends State<MainForm>
       'assets/images/tabs/satellite.png',
       Icons.satellite_alt,
     ),
+    _TabInfo('UAV Forecast', null, Icons.flight),
     _TabInfo('Mail', 'assets/images/tabs/email.png', Icons.mail),
     _TabInfo('Terminal', 'assets/images/tabs/terminal.png', Icons.terminal),
     _TabInfo('Contacts', 'assets/images/tabs/contacts.png', Icons.contacts),
@@ -4900,6 +4902,8 @@ class _MainFormState extends State<MainForm>
         return const MapTab();
       case 'Satellite':
         return const SatelliteTab();
+      case 'UAV Forecast':
+        return const UavFlightForecastTab();
       case 'Mail':
         return const MailTab();
       case 'Terminal':
