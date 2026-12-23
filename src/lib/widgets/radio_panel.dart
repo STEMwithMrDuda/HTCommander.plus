@@ -3021,7 +3021,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         // On narrow phones, keep the front panel to two compact control rows
         // and move less-frequently-used actions into More rather than allowing
         // the controls to push the VFO display out of its fixed-height face.
-        final compact = constraints.maxWidth < 320;
+        final compact = constraints.maxWidth < 350;
         return Column(
           children: [
             Row(
