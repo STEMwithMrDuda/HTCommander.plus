@@ -95,20 +95,20 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>HTCommander needs Bluetooth to connect to your radio.</string>
+	<string>Reach needs Bluetooth to connect to your radio.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>HTCommander needs Bluetooth to connect to your radio.</string>
+	<string>Reach needs Bluetooth to connect to your radio.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>HTCommander uses speech recognition to transcribe received radio audio into text.</string>
+	<string>Reach uses speech recognition to transcribe received radio audio into text.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>HTCommander needs access to your photo library so you can select and send images.</string>
+	<string>Reach needs access to your photo library so you can select and send images.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>HTCommander needs camera access so you can capture and send photos.</string>
+	<string>Reach needs camera access so you can capture and send photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>HTCommander uses the microphone to capture audio and display a live audio spectrogram.</string>
+	<string>Reach uses the microphone to capture audio and display a live audio spectrogram.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>HTCommander uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
+	<string>Reach uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>HTCommander uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
+	<string>Reach uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
 </dict>
 </plist>
