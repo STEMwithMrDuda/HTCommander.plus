@@ -45,6 +45,7 @@ class AprsHandler {
   final Set<String> _receivedAnswers = {};
   Future<void> _work = Future.value();
   Timer? _retryTimer;
+  Timer? _weatherRequestTimer;
   bool _outboxReady = false;
   bool _tickQueued = false;
   Future<void> get ready async {
@@ -151,6 +152,15 @@ class AprsHandler {
       callback: _onCallsignOrStationIdChanged,
     );
     _updateLocalCallsignWithId();
+
+    // Automatic WXBOT requests are owned by the APRS handler, not the Home
+    // widget, so the interval continues while the user is on another tab.
+    if (!HostBridge.isHosted) {
+      _weatherRequestTimer = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => _processWeatherRequestSchedule(),
+      );
+    }
 
     if (!HostBridge.isHosted) {
       _broker.subscribe(deviceId: 1, name: 'AprsFrame', callback: _observeDelivery);
@@ -267,6 +277,76 @@ class AprsHandler {
     while (_aprsFrames.length > _maxFrameHistory) {
       _aprsFrames.removeAt(0);
     }
+  }
+
+  void _processWeatherRequestSchedule() {
+    if (_disposed || HostBridge.isHosted || !_outboxReady) return;
+    final interval = _broker.getValue<int>(0, 'WxBotAutoIntervalMinutes', 0) ?? 0;
+    if (![30, 60, 120, 240].contains(interval)) return;
+    if ((_broker.getValue<int>(0, 'AllowTransmit', 1) ?? 1) == 0) return;
+    final callsign = _localCallsignWithId ?? '';
+    if (callsign.trim().isEmpty) return;
+    final location = (_broker.getValue<String>(0, 'WxBotLocation', '') ?? '').trim();
+    if (location.isEmpty) return;
+
+    final now = _clock();
+    final last = _broker.getValue<int>(0, 'WxBotLastAutoRequest', null);
+    if (last == null) {
+      _broker.dispatch(deviceId: 0, name: 'WxBotLastAutoRequest',
+        data: now.millisecondsSinceEpoch);
+      return;
+    }
+    if (now.isBefore(DateTime.fromMillisecondsSinceEpoch(last)
+        .add(Duration(minutes: interval)))) return;
+
+    final radioId = _availableWeatherRadio();
+    // RF only: if the radio is disconnected, busy, or has no APRS channel,
+    // leave the request due and retry on a later scheduler tick.
+    if (radioId == null) return;
+
+    const times = [
+      'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
+      'monday night', 'tuesday', 'tuesday night', 'wednesday',
+      'wednesday night', 'thursday', 'thursday night', 'friday',
+      'friday night', 'saturday', 'saturday night', 'sunday', 'sunday night',
+    ];
+    const reports = ['brief', 'full', 'current', 'metar', 'cwop'];
+    final timeIndex = (_broker.getValue<int>(0, 'WxBotTime', 0) ?? 0)
+        .clamp(0, times.length - 1).toInt();
+    final reportIndex = (_broker.getValue<int>(0, 'WxBotReport', 0) ?? 0)
+        .clamp(0, reports.length - 1).toInt();
+    final message = '$location ${times[timeIndex]} ${reports[reportIndex]}';
+
+    _broker.dispatch(deviceId: 0, name: 'WxBotLastAutoRequest',
+      data: now.millisecondsSinceEpoch);
+    _onSendAprsMessage(1, 'SendAprsMessage', AprsSendMessageData(
+      destination: 'WXBOT',
+      message: message,
+      radioDeviceId: radioId,
+      policy: AprsLinkPolicy.rfOnly,
+    ));
+  }
+
+  int? _availableWeatherRadio() {
+    final raw = _broker.getValueDynamic(_aprsDeviceId, 'ConnectedRadios', null);
+    if (raw is! List) return null;
+    // Prefer an APRS satellite-locked radio, then a radio with an APRS channel.
+    for (final satellitePass in [true, false]) {
+      for (final item in raw) {
+        if (item is! Map || item['DeviceId'] is! int) continue;
+        final id = item['DeviceId'] as int;
+        if (_broker.getValue<String>(id, 'State') != 'Connected') continue;
+        final lock = _broker.getValueDynamic(id, 'LockState', null);
+        final locked = lock is Map &&
+            (lock['isLocked'] ?? lock['IsLocked']) == true;
+        final usage = lock is Map ? (lock['usage'] ?? lock['Usage']) : null;
+        final satellite = locked && usage == 'APRSSat';
+        if (satellitePass != satellite) continue;
+        if (locked && usage != 'APRSSat' && usage != 'Digipeater') continue;
+        if (satellite || _getAprsChannelId(id) >= 0) return id;
+      }
+    }
+    return null;
   }
 
   void _onSendAprsMessage(int deviceId, String name, Object? data) {
@@ -1022,6 +1102,7 @@ class AprsHandler {
     if (_disposed) return;
     _disposed = true;
     _retryTimer?.cancel();
+    _weatherRequestTimer?.cancel();
     _broker.dispose();
     _aprsFrames.clear();
   }
