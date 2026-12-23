@@ -203,10 +203,7 @@ class _HomePageState extends State<HomePage> {
       ..sort((a, b) => b.received.compareTo(a.received));
     final newest = reports.take(4).toList();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720;
-        return ListView(
+    return ListView(
           padding: const EdgeInsets.all(20),
           children: [
             Text('Welcome to Reach.beta', style: theme.textTheme.headlineMedium),
@@ -293,69 +290,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Text('Quick access', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: wide ? 3 : 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: wide ? 2.0 : 1.55,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                _HomeShortcut(icon: Icons.forum_outlined, title: 'APRS',
-                  subtitle: 'Messages and stations', onTap: () => widget.onNavigate('APRS')),
-                _HomeShortcut(icon: Icons.map_outlined, title: 'Map',
-                  subtitle: 'Stations and radar layers', onTap: () => widget.onNavigate('Map')),
-                _HomeShortcut(icon: Icons.graphic_eq, title: 'Audio',
-                  subtitle: 'Audio tools', onTap: () => widget.onNavigate('Audio')),
-                _HomeShortcut(icon: Icons.receipt_long_outlined, title: 'Packets',
-                  subtitle: 'Packet activity', onTap: () => widget.onNavigate('Packets')),
-                _HomeShortcut(icon: Icons.contacts_outlined, title: 'Contacts',
-                  subtitle: 'Your address book', onTap: () => widget.onNavigate('Contacts')),
-              ],
-            ),
           ],
-        );
-      },
-    );
-  }
-}
-
-class _HomeShortcut extends StatelessWidget {
-  const _HomeShortcut({required this.icon, required this.title,
-    required this.subtitle, required this.onTap});
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: scheme.primary, size: 25),
-              const SizedBox(height: 8),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 2),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
