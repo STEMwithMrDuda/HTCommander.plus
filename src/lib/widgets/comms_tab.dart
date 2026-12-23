@@ -877,6 +877,8 @@ class _CommsTabState extends State<CommsTab>
         if (deviceId != _currentRadioDeviceId ||
             !_isCurrentRadioConnected ||
             !_audioEnabled ||
+            !_allowTransmit ||
+            _isVfoAAprs ||
             _isRadioLocked ||
             _isTransmitting) {
           messenger?.showSnackBar(const SnackBar(
