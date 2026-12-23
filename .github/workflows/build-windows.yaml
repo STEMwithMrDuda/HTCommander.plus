@@ -115,8 +115,8 @@ jobs:
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
-          $appDisplayName = "Reach"
-          $appName = "Reach"
+          $appDisplayName = "Reach.beta"
+          $appName = "Reach.beta"
           $exeName = "htcommander.exe"
           $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
@@ -226,5 +226,5 @@ jobs:
       - name: Upload Windows artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: reach-windows-build-${{ matrix.arch }}
+          name: reach-beta-windows-build-${{ matrix.arch }}
           path: Reach.beta-${{ matrix.arch }}.msi
