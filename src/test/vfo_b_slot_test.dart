@@ -2,6 +2,48 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:htcommander/radio/radio_models.dart';
 
 void main() {
+  group('VFO A memory slot selection', () {
+    test('reuses A's existing VFO slot when it differs from B', () {
+      expect(
+        selectVfoAChannelSlot(channelCount: 128, channelA: 252, channelB: 5),
+        252,
+      );
+    });
+
+    test('prefers the keypad slot when it is free', () {
+      expect(
+        selectVfoAChannelSlot(channelCount: 128, channelA: 1, channelB: 5),
+        252,
+      );
+    });
+
+    test('uses another slot when B occupies the keypad slot', () {
+      expect(
+        selectVfoAChannelSlot(channelCount: 128, channelA: 1, channelB: 252),
+        253,
+      );
+    });
+
+    test('does not reuse a slot already known to contain VFO data', () {
+      expect(
+        selectVfoAChannelSlot(
+          channelCount: 128,
+          channelA: 1,
+          channelB: 5,
+          knownVfoSlots: [252, 253],
+        ),
+        251,
+      );
+    });
+
+    test('does not reuse B slot when A and B currently share it', () {
+      expect(
+        selectVfoAChannelSlot(channelCount: 128, channelA: 252, channelB: 252),
+        253,
+      );
+    });
+  });
+
   group('VFO B memory slot selection', () {
     test('reuses an existing B VFO slot when it differs from A', () {
       expect(
