@@ -286,8 +286,10 @@ Categories:
 - Status
 - Other
 
-Classification uses the parsed APRS packet type and decoded weather fields. Weather data takes precedence over position when a weather station includes both readings and coordinates in one packet. The existing dedicated Bulletins feed remains separate and unchanged.
+A second compact source selector offers **Both**, **RF only**, and **Internet only**. The default is Both. The existing APRS-IS visibility preference remains authoritative, so Internet traffic is still hidden when the operator has disabled APRS-IS visibility in the existing menu. The established visual distinction between RF and Internet message bubbles is retained.
 
-Selecting a category can reveal that packet category even when the legacy Show Telemetry option is off. The existing APRS-IS visibility preference remains authoritative, and focused station conversations retain their existing behavior.
+Classification uses the parsed APRS packet type, decoded weather fields, and the station callsign for WXBOT messages. WXBOT requests (messages addressed to WXBOT) and replies/reports (messages sent by WXBOT) are always classified as Weather, regardless of direction. Weather data takes precedence over position when a weather station includes both readings and coordinates in one packet. The existing dedicated Bulletins feed remains separate and unchanged.
 
-A focused unit-test suite covers the packet-category classifier and is included in CI.
+Selecting a category can reveal that packet category even when the legacy Show All option is off. Focused station conversations retain their existing behavior. The source selector and category filter apply only to the combined All APRS Messages feed.
+
+Focused unit tests cover packet categories, WXBOT requests/replies, and RF/APRS-IS source selection; they are included in CI.

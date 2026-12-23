@@ -203,6 +203,7 @@ class _AprsTabState extends State<AprsTab>
   // are unset the conversation list is shown.
   bool _viewAllMessages = false;
   AprsMessageFilter _messageFilter = AprsMessageFilter.all;
+  AprsSourceFilter _sourceFilter = AprsSourceFilter.both;
   // Selected conversation peer (uppercased callsign). Null shows the list.
   String? _selectedContact;
   String? _selectedBulletin;
@@ -1238,7 +1239,12 @@ class _AprsTabState extends State<AprsTab>
       if (!categoryCanReveal) return false;
     }
     if (_viewAllMessages &&
-        !aprsPacketMatchesFilter(e.aprsPacket, _messageFilter)) {
+        (!aprsPacketMatchesFilter(
+          e.aprsPacket,
+          _messageFilter,
+          senderCallsign: e.senderCallsign,
+        ) ||
+        !aprsPacketMatchesSource(e.aprsPacket, _sourceFilter))) {
       return false;
     }
     return true;
@@ -2700,10 +2706,14 @@ class _AprsTabState extends State<AprsTab>
 
   void _selectMessageFilter(AprsMessageFilter filter) {
     if (_messageFilter == filter) return;
-    _resetHistory();
     setState(() => _messageFilter = filter);
     _rebuildMessages();
-    _startHistory();
+  }
+
+  void _selectSourceFilter(AprsSourceFilter filter) {
+    if (_sourceFilter == filter) return;
+    setState(() => _sourceFilter = filter);
+    _rebuildMessages();
   }
 
   Widget _buildAprsMessageFilter() {
@@ -2717,25 +2727,55 @@ class _AprsTabState extends State<AprsTab>
       (AprsMessageFilter.status, l10n.settingsStatus),
       (AprsMessageFilter.other, l10n.rpbOtherCountry),
     ];
+    final sources = <(AprsSourceFilter, String)>[
+      (AprsSourceFilter.both, 'Both'),
+      (AprsSourceFilter.rf, 'RF only'),
+      (AprsSourceFilter.internet, 'Internet only'),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final (filter, label) in filters)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(label),
-                  selected: _messageFilter == filter,
-                  onSelected: (_) => _selectMessageFilter(filter),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (filter, label) in filters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: _messageFilter == filter,
+                      onSelected: (_) => _selectMessageFilter(filter),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Text('Source:', style: TextStyle(fontSize: 12)),
               ),
-          ],
-        ),
+              for (final (filter, label) in sources)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label),
+                    selected: _sourceFilter == filter,
+                    onSelected: (_) => _selectSourceFilter(filter),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
