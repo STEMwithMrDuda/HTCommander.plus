@@ -275,6 +275,18 @@ class _AprsTabState extends State<AprsTab>
         _sendWeatherReport();
       },
     );
+    _broker.subscribe(
+      deviceId: _aprsDeviceId,
+      name: 'SendScheduledWxBotFromHome',
+      callback: (_, _, data) => _handleScheduledWxBotRequest(data),
+    );
+    final pendingScheduledWxBot =
+        _broker.getValueDynamic(_aprsDeviceId, 'SendScheduledWxBotFromHome');
+    if (pendingScheduledWxBot is Map) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleScheduledWxBotRequest(pendingScheduledWxBot);
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           _broker.getValueDynamic(_aprsDeviceId, 'RequestWxBotFromHome') == true) {
@@ -1865,6 +1877,80 @@ class _AprsTabState extends State<AprsTab>
       ),
       store: false,
     );
+  }
+
+  void _handleScheduledWxBotRequest(Object? data) {
+    if (data is! Map || !mounted) return;
+    final message = data['message'];
+    final createdAt = data['createdAt'];
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'SendScheduledWxBotFromHome',
+      data: null,
+      store: true,
+    );
+    if (message is! String || message.isEmpty || createdAt is! int) return;
+    final age = DateTime.now().difference(
+      DateTime.fromMillisecondsSinceEpoch(createdAt),
+    );
+    if (age.isNegative || age > const Duration(minutes: 5)) {
+      _setWxBotScheduleStatus('Skipped: scheduled request expired while APRS was unavailable.');
+      return;
+    }
+    _sendScheduledWeatherReport(message);
+  }
+
+  void _setWxBotScheduleStatus(String status) {
+    _broker.dispatch(
+      deviceId: 0,
+      name: 'WxBotScheduleStatus',
+      data: status,
+    );
+  }
+
+  void _sendScheduledWeatherReport(String message) {
+    if (!_allowTransmit) {
+      _setWxBotScheduleStatus('Skipped: APRS transmission is disabled.');
+      return;
+    }
+    final policy = _messageLinkPolicy;
+    final radioDeviceId = policy == AprsLinkPolicy.internetOnly
+        ? -1
+        : _getPreferredAprsRadioDeviceId();
+    final hasInternet = _aprsIsTransmitAvailable;
+    if (policy == AprsLinkPolicy.internetOnly && !hasInternet) {
+      _setWxBotScheduleStatus('Skipped: APRS-IS is not available.');
+      return;
+    }
+    if (policy == AprsLinkPolicy.both && !hasInternet) {
+      _setWxBotScheduleStatus('Skipped: the selected RF + Internet route is unavailable.');
+      return;
+    }
+    if (policy != AprsLinkPolicy.internetOnly &&
+        radioDeviceId <= 0 &&
+        !(policy == AprsLinkPolicy.automatic && hasInternet)) {
+      _setWxBotScheduleStatus('Skipped: no APRS radio or permitted APRS-IS route is available.');
+      return;
+    }
+    if (radioDeviceId > 0 &&
+        _isRadioLockedForOtherUsage &&
+        !_isAprsSatActive) {
+      _setWxBotScheduleStatus('Skipped: the radio is in use by another function.');
+      return;
+    }
+    _broker.dispatch(
+      deviceId: _aprsDeviceId,
+      name: 'SendAprsMessage',
+      data: AprsSendMessageData(
+        destination: 'WXBOT',
+        message: message,
+        radioDeviceId: radioDeviceId,
+        route: _getSelectedRoute(),
+        policy: policy,
+      ),
+      store: false,
+    );
+    _setWxBotScheduleStatus('Request submitted to the existing APRS send pipeline.');
   }
 
   /// Shows the APRS packet details dialog for a double-tapped message.
