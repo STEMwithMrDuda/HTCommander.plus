@@ -70,6 +70,12 @@ class _SettingsDialogState extends State<SettingsDialog>
   late AppSettings _settings;
   bool _phoneLocationDenied = false;
   bool _showLocationSettingsButton = false;
+  double _compactTabBarScale = 0.75;
+  bool _showTabNames = true;
+  bool _compactTabsOnRight = false;
+  bool _showStatusBar = false;
+  bool _showChannelFrequency = false;
+  bool _showAllChannels = false;
 
   // Operator's own avatar for the License tab. Mirrors [_settings] and is
   // written back on save. A custom [_avatarImage] takes precedence over a
@@ -292,6 +298,12 @@ class _SettingsDialogState extends State<SettingsDialog>
 
     // Load settings from DataBroker
     _settings = AppSettings.loadFromDataBroker();
+    _compactTabBarScale = (DataBroker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0);
+    _showTabNames = (DataBroker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
+    _compactTabsOnRight = (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
+    _showStatusBar = (DataBroker.getValue<int>(0, 'ShowStatusBar', 0) ?? 0) == 1;
+    _showChannelFrequency = (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
+    _showAllChannels = (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
     _avatarIcon = _settings.avatarIcon;
     _avatarImage = _settings.avatarImage;
 
@@ -1390,6 +1402,78 @@ class _SettingsDialogState extends State<SettingsDialog>
                 ),
                 const SizedBox(height: 8),
                 Text(l10n.settingsThemeModeHint, style: _hintStyle()),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Compact navigation and taskbar options are managed here rather
+          // than requiring users to discover them in the top menu.
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: _sectionDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Navigation & taskbar', style: _sectionTitleStyle()),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show tab names'),
+                  value: _showTabNames,
+                  onChanged: (value) {
+                    setState(() => _showTabNames = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowTabNames', data: value ? 1 : 0);
+                  },
+                ),
+                Text('Bottom tab bar size: ${(_compactTabBarScale * 100).round()}%'),
+                Slider(
+                  value: _compactTabBarScale,
+                  min: 0.5,
+                  max: 1.0,
+                  divisions: 10,
+                  label: '${(_compactTabBarScale * 100).round()}%',
+                  onChanged: (value) {
+                    setState(() => _compactTabBarScale = value);
+                    _broker.dispatch(deviceId: 0, name: 'CompactTabBarScale', data: value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Place compact tabs on the right'),
+                  value: _compactTabsOnRight,
+                  onChanged: (value) {
+                    setState(() => _compactTabsOnRight = value);
+                    _broker.dispatch(deviceId: 0, name: 'CompactTabsOnRight', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show status bar'),
+                  value: _showStatusBar,
+                  onChanged: (value) {
+                    setState(() => _showStatusBar = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowStatusBar', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show channel frequencies'),
+                  value: _showChannelFrequency,
+                  onChanged: (value) {
+                    setState(() => _showChannelFrequency = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowChannelFrequency', data: value ? 1 : 0);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show all channels'),
+                  value: _showAllChannels,
+                  onChanged: (value) {
+                    setState(() => _showAllChannels = value);
+                    _broker.dispatch(deviceId: 0, name: 'ShowAllChannels', data: value ? 1 : 0);
+                  },
+                ),
+                Text('The compact radio status bar already displays the live A/B channel frequencies when the radio is connected.', style: _hintStyle()),
               ],
             ),
           ),
