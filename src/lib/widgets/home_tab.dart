@@ -330,6 +330,55 @@ class _HomeTabState extends State<HomeTab>
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Automatic WXBOT requests'),
+                  subtitle: const Text(
+                    'Repeat the saved forecast request while HTCommander is running.',
+                  ),
+                  value: _wxBotScheduleEnabled,
+                  onChanged: _setWxBotScheduleEnabled,
+                ),
+                if (_wxBotScheduleEnabled) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Request interval')),
+                      DropdownButton<int>(
+                        value: _wxBotScheduleIntervalMinutes,
+                        items: const [
+                          DropdownMenuItem(value: 15, child: Text('15 min')),
+                          DropdownMenuItem(value: 30, child: Text('30 min')),
+                          DropdownMenuItem(value: 60, child: Text('1 hour')),
+                          DropdownMenuItem(value: 180, child: Text('3 hours')),
+                          DropdownMenuItem(value: 360, child: Text('6 hours')),
+                          DropdownMenuItem(value: 720, child: Text('12 hours')),
+                        ],
+                        onChanged: _setWxBotScheduleInterval,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    _wxBotScheduleStatus,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Android may delay requests while the app is backgrounded or closed.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
         if (_forecasts.isNotEmpty) ...[
           const SizedBox(height: 12),
           Card(
