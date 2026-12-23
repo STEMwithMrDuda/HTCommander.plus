@@ -1148,6 +1148,18 @@ updateRadio();renderStarterPresets();renderChannels();renderInbox();try{let vis=
 
 
   window.go=function(page){if(page==='fm'){send('fmRadio');return;}if(page==='classicRadio'){openClassicRadio();return;}if(page==='radio'&&window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches)return;const tabs={aprs:'APRS'};if(page==='advancedSettings'){send('openSettings');return;}if(tabs[page]){send('openTab',{tab:tabs[page]});return;}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=$('page-'+page);if(target)target.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);};
+   let wasLandscapeSplit=window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches;
+   let restoreRadioPage=false;
+   window.addEventListener('resize',()=>{
+     const split=window.matchMedia('(orientation:landscape) and (min-width:800px) and (max-height:600px)').matches;
+     if(split&&!wasLandscapeSplit&&$('page-radio').classList.contains('active')){
+       restoreRadioPage=true;window.go('home');
+     }else if(!split&&wasLandscapeSplit&&restoreRadioPage){
+       restoreRadioPage=false;window.go('radio');
+     }
+     wasLandscapeSplit=split;
+   },{passive:true});
+   window.addEventListener('orientationchange',()=>setTimeout(()=>window.dispatchEvent(new Event('resize')),100),{passive:true});
   window.selectVFO=function(v){selected=v;tx=v;updateRadio();send('selectVfo',{vfo:v});};
   window.applyFrequencyFor=function(v){
     if(selected!==v)window.selectVFO(v);
