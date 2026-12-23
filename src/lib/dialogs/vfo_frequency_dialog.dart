@@ -101,6 +101,7 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
   void initState() {
     super.initState();
     _loadState();
+    _stepHz = _broker.getValue<int>(0, 'VfoTuningStepHz', 12500) ?? 12500;
     _loadSaved();
     _initFields();
     _freqController.addListener(() => setState(() {}));
@@ -551,9 +552,9 @@ class _VfoFrequencyDialogState extends State<_VfoFrequencyDialog> {
           const SizedBox(width: 8),
           _toggleButton(l10n.vfoDialogStep, _formatStep(_stepHz), () {
             final i = _stepOptionsHz.indexOf(_stepHz);
-            setState(
-              () => _stepHz = _stepOptionsHz[(i + 1) % _stepOptionsHz.length],
-            );
+            final next = _stepOptionsHz[(i + 1) % _stepOptionsHz.length];
+            setState(() => _stepHz = next);
+            _broker.dispatch(deviceId: 0, name: 'VfoTuningStepHz', data: next, store: true);
           }),
         ],
       ),

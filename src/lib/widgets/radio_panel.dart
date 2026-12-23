@@ -143,6 +143,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   bool _powerOn = true;
   int _radioVolume = 0;
   int _squelchLevel = 0;
+  int _radioTuningStepHz = 12500;
   int? _monitorPreviousSquelch;
   bool _monitorHeld = false;
 
@@ -415,6 +416,41 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Handles the audio-path receive-level meter: a paired radio-pipeline Audio
   /// Receive Device publishes 'RxLevel' (0..1) on this radio while it replays
   /// the radio's audio. Quantized like the radio's 0..15 RSSI to limit rebuilds.
+  void _onVfoTuningStepChanged(int deviceId, String name, Object? data) {
+    if (data is! int || !mounted) return;
+    setState(() => _radioTuningStepHz = data);
+  }
+
+  void _cycleVfoTuningStep() {
+    const steps = [5000, 6250, 10000, 12500, 25000, 100000];
+    final index = steps.indexOf(_radioTuningStepHz);
+    final next = steps[(index < 0 ? 3 : index + 1) % steps.length];
+    setState(() => _radioTuningStepHz = next);
+    _broker.dispatch(deviceId: 0, name: 'VfoTuningStepHz', data: next, store: true);
+  }
+
+  void _stepVfoFrequency(int direction) {
+    if (!_freqModeActive || _freqModeFreqHz <= 0) return;
+    final channelId = _currentSettings?.channelA ?? -1;
+    final channel = _vfoChannels[channelId];
+    final next = _freqModeFreqHz + direction * _radioTuningStepHz;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'VfoTune',
+      data: {
+        'freqHz': next,
+        'am': channel?.rxMod == RadioModulationType.am,
+        'wide': channel?.bandwidth == RadioBandwidthType.wide,
+      },
+      store: false,
+    );
+  }
+
+  String get _radioTuningStepLabel {
+    final khz = _radioTuningStepHz / 1000;
+    return 'STEP ${khz == khz.roundToDouble() ? khz.toStringAsFixed(0) : khz.toStringAsFixed(3)}';
+  }
+
   void _onRadioRxLevel(int deviceId, String name, Object? data) {
     if (!mounted) return;
     final double raw = (data is num) ? data.toDouble() : 0.0;
@@ -738,6 +774,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // audio, it publishes a 0..1 receive level and an active flag so the RSSI
     // bar can rise with the audio amplitude (like EchoLink / AllStarLink).
     _broker.subscribe(
+      deviceId: 0,
+      name: 'VfoTuningStepHz',
+      callback: _onVfoTuningStepChanged,
+    );
+    _broker.subscribe(
       deviceId: widget.deviceId,
       name: 'RxLevel',
       callback: _onRadioRxLevel,
@@ -768,6 +809,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       (json) => RadioSettings.fromJson(json),
     );
     _radioVolume = (_broker.getValue<int>(widget.deviceId, 'Volume', 0) ?? 0).clamp(0, 15);
+    _radioTuningStepHz = _broker.getValue<int>(0, 'VfoTuningStepHz', 12500) ?? 12500;
     _squelchLevel = (_currentSettings?.squelchLevel ?? 0).clamp(0, 15);
     _fmRadioStatus = _broker.getJsonValue<RadioFmRadioStatus>(
       widget.deviceId,
@@ -2927,22 +2969,52 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         }),
       ]),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
-          padding: EdgeInsets.zero,
-          tooltip: 'Previous channel',
-          icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
-          onPressed: enabled ? () => _stepMemoryChannel(-1) : null,
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
-          padding: EdgeInsets.zero,
-          tooltip: 'Next channel',
-          icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
-          onPressed: enabled ? () => _stepMemoryChannel(1) : null,
-        ),
+        if (_freqModeActive) ...[
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            padding: EdgeInsets.zero,
+            tooltip: 'Tune down one step',
+            icon: const Icon(Icons.remove, size: 18, color: Color(0xFFD5E0E7)),
+            onPressed: enabled && _freqModeFreqHz > 0 ? () => _stepVfoFrequency(-1) : null,
+          ),
+          Tooltip(
+            message: 'Tap to change tuning step',
+            child: InkWell(
+              onTap: enabled ? _cycleVfoTuningStep : null,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                child: Text(_radioTuningStepLabel, style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            padding: EdgeInsets.zero,
+            tooltip: 'Tune up one step',
+            icon: const Icon(Icons.add, size: 18, color: Color(0xFFD5E0E7)),
+            onPressed: enabled && _freqModeFreqHz > 0 ? () => _stepVfoFrequency(1) : null,
+          ),
+        ] else ...[
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            padding: EdgeInsets.zero,
+            tooltip: 'Previous channel',
+            icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
+            onPressed: enabled ? () => _stepMemoryChannel(-1) : null,
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            padding: EdgeInsets.zero,
+            tooltip: 'Next channel',
+            icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
+            onPressed: enabled ? () => _stepMemoryChannel(1) : null,
+          ),
+        ],
         _radioPowerChip(enabled),
         const SizedBox(width: 6),
         _radioMonitorChip(enabled),
