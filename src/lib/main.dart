@@ -942,7 +942,7 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
   Future<void> _setWindowTitle() async {
     try {
       await windowManager.ensureInitialized();
-      await windowManager.setTitle('Handi-Talkie Commander - $tabTitle');
+      await windowManager.setTitle('reach.beta - $tabTitle');
       await windowManager.setMinimumSize(const Size(550, 600));
       // Intercept the close so we can cleanly detach from the host's data
       // broker BEFORE this window's engine is torn down. Skipping this lets the
@@ -997,7 +997,7 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
             return MaterialApp(
-              title: 'Handi-Talkie Commander - $tabTitle',
+              title: 'reach.beta - $tabTitle',
               debugShowCheckedModeBanner: false,
               locale: locale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
