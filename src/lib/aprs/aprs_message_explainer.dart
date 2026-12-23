@@ -112,7 +112,7 @@ List<String> explainAprsMessage(AprsPacket packet, {required bool outgoing}) {
         !RegExp(r'^QA[A-Z]$').hasMatch(upper);
   }).toList();
   if (usefulPath.isNotEmpty) {
-    details.add('Listed digipeater path: ${usefulPath.join(' → ')}.');
+    details.add('Listed radio relay path (digipeaters): ${usefulPath.join(' → ')}.');
   }
 
   return details;
