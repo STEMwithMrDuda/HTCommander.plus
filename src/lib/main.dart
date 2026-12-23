@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('Handi-Talky Commander'),
+              Text('reach.beta'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -229,7 +229,7 @@ class _StartupFailureApp extends StatelessWidget {
                   const Icon(Icons.error_outline, size: 56),
                   const SizedBox(height: 20),
                   Text(
-                    'Handi-Talky Commander could not start',
+                    'reach.beta could not start',
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
