@@ -96,7 +96,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         dates.add(DateTime.fromMillisecondsSinceEpoch((times[i] as num).toInt()*1000,isUtc:true));
         readings.add(feet.map((f){final v=_interpolate(profile,f/3.28084);return _Reading(f,v?.speed,v?.direction);}).toList());
       }
-      final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
+    final gust = f.gusts[i] == null ? '—' : '${f.gusts[i]!.round()} mph';
       final forecast=_Forecast(dates,profiles,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev,offsetSeconds);
       if(_cache.length>=8){final oldest=_cache.entries.reduce((a,b)=>a.value.saved.isBefore(b.value.saved)?a:b).key;_cache.remove(oldest);}_cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
     }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
@@ -154,7 +154,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   }
   String _dayKey(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
-    return d.year.toString()+'-'+d.month.toString()+'-'+d.day.toString();
+    return '${d.year}-${d.month}-${d.day}';
   }
   String _dayLabel(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
@@ -166,30 +166,30 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     if(diff==1)return 'Tomorrow';
     const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
     const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return weekdays[d.weekday-1]+' '+months[d.month-1]+' '+d.day.toString();
+    return '${weekdays[d.weekday - 1]} ${months[d.month - 1]} ${d.day}';
   }
   String _hourLabel(DateTime utc,int offset) {
     final d=utc.add(Duration(seconds:offset));
     final h=d.hour;
-    return (h%12==0?12:h%12).toString()+':'+d.minute.toString().padLeft(2,'0')+(h<12?' AM':' PM');
+    return '${h % 12 == 0 ? 12 : h % 12}:${d.minute.toString().padLeft(2, '0')}${h < 12 ? ' AM' : ' PM'}';
   }
   Widget _hourDetails(BuildContext context,_Forecast f,int i,double limit) {
     final theme=Theme.of(context);
     final rows=f.readings[i];
     final available=rows.where((r)=>r.speed!=null).length;
-    final surface=f.profiles[i].isNotEmpty?f.profiles[i].first.speed.toStringAsFixed(1)+' mph':'—';
-    final gust=f.gusts[i]==null?'—':f.gusts[i]!.round().toString()+' mph';
-    final temp=f.temps[i]==null?'—':f.temps[i]!.round().toString()+' °F';
+    final surface = f.profiles[i].isNotEmpty ? '${f.profiles[i].first.speed.toStringAsFixed(1)} mph' : '—';
+    final gust = f.gusts[i] == null ? '—' : '${f.gusts[i]!.round()} mph';
+    final temp = f.temps[i] == null ? '—' : '${f.temps[i]!.round()} °F';
     return Padding(padding:const EdgeInsets.fromLTRB(12,0,12,14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Wrap(spacing:16,runSpacing:6,children:[Text('Surface wind: '+surface),Text('Surface gust: '+gust),Text('Temperature: '+temp),Text(available.toString()+' of '+rows.length.toString()+' heights available')]),
+      Wrap(spacing:16,runSpacing:6,children:[Text('Surface wind: $surface'),Text('Surface gust: $gust'),Text('Temperature: $temp'),Text('$available of ${rows.length} heights available')]),
       const SizedBox(height:8),
       Table(columnWidths:const {0:FlexColumnWidth(1.1),1:FlexColumnWidth(1.2),2:FlexColumnWidth(1)},children:[
         TableRow(decoration:BoxDecoration(color:theme.colorScheme.surfaceContainerHighest),children:[
           for(final label in ['Altitude','Wind speed','Direction']) Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(label,style:theme.textTheme.labelMedium)),
         ]),
         ...rows.map((r)=>TableRow(children:[
-          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.altitude.round().toString()+' ft')),
-          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'Unavailable':r.speed!.toStringAsFixed(1)+' mph',style:TextStyle(fontWeight:FontWeight.w600,color:r.speed!=null&&r.speed!>=limit?theme.colorScheme.error:null))),
+          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text('${r.altitude.round()} ft')), 
+          Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'Unavailable':'${r.speed!.toStringAsFixed(1)} mph',style:TextStyle(fontWeight:FontWeight.w600,color:r.speed!=null&&r.speed!>=limit?theme.colorScheme.error:null))),
           Padding(padding:const EdgeInsets.symmetric(vertical:9,horizontal:6),child:Text(r.speed==null?'—':_dir(r.direction))),
         ])),
       ]),
@@ -224,23 +224,23 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       if(f!=null)...[
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Choose a day',style:theme.textTheme.titleMedium),const SizedBox(height:8),
-          SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:keys.length,separatorBuilder:(_,__)=>const SizedBox(width:6),itemBuilder:(context,index)=>ChoiceChip(label:Text(_dayLabel(f.times[groups[keys[index]]!.first],f.utcOffsetSeconds)),selected:index==day,onSelected:(_)=>setState(()=>_selectedDay=index)))),
-          const SizedBox(height:10),Text(_dayLabel(f.times[hours.first],f.utcOffsetSeconds)+' · '+hours.length.toString()+' hourly forecast periods',style:theme.textTheme.bodySmall),
+           SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:keys.length,separatorBuilder:(_,_)=>const SizedBox(width:6),itemBuilder:(context,index)=>ChoiceChip(label:Text(_dayLabel(f.times[groups[keys[index]]!.first],f.utcOffsetSeconds)),selected:index==day,onSelected:(_)=>setState(()=>_selectedDay=index)))), 
+           const SizedBox(height:10),Text('${_dayLabel(f.times[hours.first],f.utcOffsetSeconds)} · ${hours.length} hourly forecast periods',style:theme.textTheme.bodySmall),
           ...hours.map((i){
             final readings=f.readings[i].where((r)=>r.speed!=null).toList();
             final peak=readings.isEmpty?null:readings.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b);
-            final gust=f.gusts[i],temp=f.temps[i];
+    final gust = f.gusts[i] == null ? '—' : '${f.gusts[i]!.round()} mph';
             return Card(margin:const EdgeInsets.symmetric(vertical:3),child:ExpansionTile(
-              key:ValueKey('forecast-hour-'+i.toString()),initiallyExpanded:_expandedHour==i,
+               key:ValueKey('forecast-hour-$i'),initiallyExpanded:_expandedHour==i,
               onExpansionChanged:(expanded){setState((){if(expanded){_expandedHour=i;}else if(_expandedHour==i){_expandedHour=null;}});},
               leading:Icon(peak==null?Icons.help_outline:(peak>=limit?Icons.warning_amber_rounded:Icons.check_circle_outline),color:peak==null?theme.colorScheme.onSurfaceVariant:(peak>=limit?theme.colorScheme.error:theme.colorScheme.primary)),
               title:Text(_hourLabel(f.times[i],f.utcOffsetSeconds),style:theme.textTheme.titleSmall),
-              subtitle:Text('Winds aloft max: '+(peak==null?'Unavailable':peak.toStringAsFixed(1)+' mph')+' · Gust: '+(gust==null?'—':gust.round().toString()+' mph')+' · '+(temp==null?'—':temp.round().toString()+' °F')),
+               subtitle:Text('Winds aloft max: ${peak == null ? 'Unavailable' : '${peak.toStringAsFixed(1)} mph'} · Gust: ${gust == null ? '—' : '${gust.round()} mph'} · ${temp == null ? '—' : '${temp.round()} °F'}'),
               children:[_hourDetails(context,f,i,limit)],
             ));
           }),
         ]))),
-        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: '+f.elevation.round().toString()+' m · Updated '+f.saved.toLocal().toString()+' · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
+         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: ${f.elevation.round()} m · Updated ${f.saved.toLocal()} · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
       ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Choose a location and load a forecast.'))),
       Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
     ]))));

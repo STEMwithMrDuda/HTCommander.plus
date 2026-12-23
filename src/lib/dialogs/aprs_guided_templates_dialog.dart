@@ -68,8 +68,8 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     AprsGuidedTemplateKind.positionReport=>true,
     AprsGuidedTemplateKind.privateMessage=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.statusUpdate=>_message.text.trim().isNotEmpty,
-    AprsGuidedTemplateKind.weatherReport=>_recipient.text.trim().isNotEmpty&&_conditions.text.trim().isNotEmpty,
-    AprsGuidedTemplateKind.assistanceRequest=>_recipient.text.trim().isNotEmpty&&_location.text.trim().isNotEmpty&&_details.text.trim().isNotEmpty,
+      AprsGuidedTemplateKind.weatherReport => 'Weather: ${_conditions.text.trim()}${_temperature.text.trim().isEmpty ? '' : ' Temperature: ${_temperature.text.trim()}'}${_wind.text.trim().isEmpty ? '' : ' Wind: ${_wind.text.trim()}',
+      AprsGuidedTemplateKind.assistanceRequest => 'ASSISTANCE REQUEST: ${_details.text.trim()} Location: ${_location.text.trim()}',
     AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
   };
 
@@ -79,8 +79,8 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     final body=switch(_kind){
       AprsGuidedTemplateKind.privateMessage=>_message.text.trim(),
       AprsGuidedTemplateKind.statusUpdate=>_message.text.trim(),
-      AprsGuidedTemplateKind.weatherReport=>'Weather: '+_conditions.text.trim()+( _temperature.text.trim().isEmpty?'':' Temperature: '+_temperature.text.trim())+( _wind.text.trim().isEmpty?'':' Wind: '+_wind.text.trim()),
-      AprsGuidedTemplateKind.assistanceRequest=>'ASSISTANCE REQUEST: '+_details.text.trim()+' Location: '+_location.text.trim(),
+      AprsGuidedTemplateKind.weatherReport => 'Weather: ${_conditions.text.trim()}${_temperature.text.trim().isEmpty ? '' : ' Temperature: ${_temperature.text.trim()}'}${_wind.text.trim().isEmpty ? '' : ' Wind: ${_wind.text.trim()}',
+      AprsGuidedTemplateKind.assistanceRequest => 'ASSISTANCE REQUEST: ${_details.text.trim()} Location: ${_location.text.trim()}',
       AprsGuidedTemplateKind.announcement=>_message.text.trim(),
       _=>'',
     };
@@ -103,11 +103,13 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsGuidedTemplateKind.assistanceRequest,child:Text('Assistance request')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
             ],
-            onChanged:(v){if(v!=null)setState((){
-              _kind=v;
-              _includeLocation = v == AprsGuidedTemplateKind.statusUpdate;
-              if(v==AprsGuidedTemplateKind.announcement&&_recipient.text.isEmpty)_recipient.text='BLN1';
-            });},
+            onChanged: (v) {
+                  _kind = v;
+                  _includeLocation = v == AprsGuidedTemplateKind.statusUpdate;
+                  if (v == AprsGuidedTemplateKind.announcement && _recipient.text.isEmpty) {
+                });
+              }
+            },
           ),
           const SizedBox(height:12),
           if(_kind!=AprsGuidedTemplateKind.positionReport&&_kind!=AprsGuidedTemplateKind.statusUpdate)
@@ -120,7 +122,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsLinkPolicy.internetOnly,child:Text('Internet / APRS-IS only')),
               DropdownMenuItem(value:AprsLinkPolicy.both,child:Text('Radio + Internet')),
             ],
-            onChanged:(v){if(v!=null)setState(()=>_policy=v);},
+            onChanged: (v) {
           ),
           const SizedBox(height:12),
           if(_kind==AprsGuidedTemplateKind.positionReport)
