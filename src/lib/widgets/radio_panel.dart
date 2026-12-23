@@ -1461,6 +1461,61 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return _inactiveColor;
   }
 
+  radio.RadioChannelInfo? get _activeFullChannel {
+    final channel = _isDualChannel && _selectedVfo == 2 ? _channelB : _channelA;
+    if (channel == null) return null;
+    return _fullChannels[channel.channelId];
+  }
+
+  String get _activePowerLabel {
+    final channel = _activeFullChannel;
+    if (channel == null) return 'PWR —';
+    if (channel.txAtMaxPower) return 'PWR H';
+    if (channel.txAtMedPower) return 'PWR M';
+    return 'PWR L';
+  }
+
+  void _cycleTransmitPower() {
+    final channel = _activeFullChannel;
+    if (channel == null || channel.fixedTxPower || (_lockState?.isLocked ?? false)) return;
+    final next = channel.txAtMaxPower ? 1 : (channel.txAtMedPower ? 2 : 0);
+    final updated = channel.copyWith(
+      txAtMaxPower: next == 0,
+      txAtMedPower: next == 1,
+    );
+    _fullChannels[channel.channelId] = updated;
+    if (mounted) setState(() {});
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: updated,
+      store: false,
+    );
+  }
+
+  Widget _radioPowerChip(bool enabled) {
+    final channel = _activeFullChannel;
+    final canChange = enabled && channel != null && !channel.fixedTxPower;
+    return Tooltip(
+      message: canChange ? 'Tap to cycle transmit power' : 'Transmit power is fixed or unavailable',
+      child: Material(
+        color: const Color(0xFF35434D),
+        borderRadius: BorderRadius.circular(4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: canChange ? _cycleTransmitPower : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(
+              _activePowerLabel,
+              style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _beginMonitor() {
     if (_monitorHeld || !_isConnected || (_lockState?.isLocked ?? false)) return;
     _monitorPreviousSquelch = _squelchLevel;
@@ -2888,6 +2943,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
           onPressed: enabled ? () => _stepMemoryChannel(1) : null,
         ),
+        _radioPowerChip(enabled),
+        const SizedBox(width: 6),
         _radioMonitorChip(enabled),
         const Spacer(),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
