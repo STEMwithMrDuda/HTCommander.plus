@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta v1.18'),
+              Text('reach.beta v1.19'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
