@@ -71,6 +71,19 @@ void main() {
   int vfoReads() =>
       transport.sent.where((f) => f.contains(_readVfoSlot)).length;
 
+  test('PTT lock overlay changes only the PTT lock setting bit', () {
+    final raw = Uint8List(22)..[12] = 0xA9;
+    final settings = RadioSettings.fromBytes(raw);
+
+    final locked = settings.toByteArrayWith(pttLock: true);
+    expect(locked[7] & 0x04, 0x04);
+    expect(locked[7] & 0xFB, 0xA9 & 0xFB);
+
+    final unlocked = settings.toByteArrayWith(pttLock: false);
+    expect(unlocked[7] & 0x04, 0);
+    expect(unlocked[7] & 0xFB, 0xA9 & 0xFB);
+  });
+
   test('slot ids between the channel table and 254 are VFO slots', () {
     expect(isVfoChannelId(252, 32), isTrue);
     expect(isVfoChannelId(253, 32), isTrue);
