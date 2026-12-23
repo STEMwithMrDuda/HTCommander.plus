@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../aprs/aprs_conversation.dart';
@@ -22,6 +24,11 @@ class _HomeTabState extends State<HomeTab>
   final Map<String, Map<String, Object?>> _weatherReports = {};
   final List<Map<String, Object?>> _forecasts = [];
   String _localCallsign = '';
+  Timer? _wxBotTimer;
+  bool _wxBotScheduleEnabled = false;
+  int _wxBotScheduleIntervalMinutes = 60;
+  DateTime? _lastScheduledWxBotRequest;
+  String _wxBotScheduleStatus = 'Off';
 
   @override
   bool get wantKeepAlive => true;
@@ -72,6 +79,35 @@ class _HomeTabState extends State<HomeTab>
     );
     _requestRfHistory();
     _requestInternetHistory();
+
+    _wxBotScheduleEnabled =
+        (_broker.getValue<int>(0, 'WxBotScheduleEnabled', 0) ?? 0) != 0;
+    final savedInterval =
+        _broker.getValue<int>(0, 'WxBotScheduleIntervalMinutes', 60) ?? 60;
+    _wxBotScheduleIntervalMinutes =
+        const [15, 30, 60, 180, 360, 720].contains(savedInterval)
+            ? savedInterval
+            : 60;
+    final lastRequest =
+        _broker.getValue<int>(0, 'WxBotLastScheduledRequest', 0) ?? 0;
+    if (lastRequest > 0) {
+      _lastScheduledWxBotRequest =
+          DateTime.fromMillisecondsSinceEpoch(lastRequest);
+    }
+    _wxBotScheduleStatus = _wxBotScheduleEnabled ? 'Scheduled' : 'Off';
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'WxBotScheduleStatus',
+      callback: (_, _, data) {
+        if (data is String && mounted) {
+          setState(() => _wxBotScheduleStatus = data);
+        }
+      },
+    );
+    _wxBotTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _checkWxBotSchedule(),
+    );
   }
 
   void _requestRfHistory() {
@@ -217,6 +253,7 @@ class _HomeTabState extends State<HomeTab>
 
   @override
   void dispose() {
+    _wxBotTimer?.cancel();
     _broker.dispose();
     super.dispose();
   }
