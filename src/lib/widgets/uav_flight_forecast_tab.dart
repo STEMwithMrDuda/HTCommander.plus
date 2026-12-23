@@ -171,7 +171,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
           const Divider(),Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),Text('Terrain elevation: ${f.elevation.round()} m'),Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
         ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Text('Choose a location and load a forecast.'),
       ]))),
-      Text('Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
+      Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
     ]))));
   }
 }
