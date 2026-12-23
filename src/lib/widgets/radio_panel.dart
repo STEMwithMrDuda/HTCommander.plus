@@ -2630,10 +2630,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           );
         }
 
-        final faceHeight = math.min(
-          260.0,
-          math.max(250.0, maxHeight * 0.40),
-        );
+        const faceHeight = 260.0;
         return Column(
           children: [
             SizedBox(
@@ -2641,9 +2638,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               child: _buildIcomRadioFace(),
             ),
             Expanded(
-              child: _buildBottomPanel(
-                constraints.maxWidth,
-                maxHeight - faceHeight,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _buildBottomPanel(
+                  constraints.maxWidth,
+                  maxHeight - faceHeight,
+                ),
               ),
             ),
           ],
