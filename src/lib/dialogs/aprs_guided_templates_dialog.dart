@@ -68,8 +68,8 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     AprsGuidedTemplateKind.positionReport=>true,
     AprsGuidedTemplateKind.privateMessage=>_recipient.text.trim().isNotEmpty&&_message.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.statusUpdate=>_message.text.trim().isNotEmpty,
-      AprsGuidedTemplateKind.weatherReport => 'Weather: ${_conditions.text.trim()}${_temperature.text.trim().isEmpty ? '' : ' Temperature: ${_temperature.text.trim()}'}${_wind.text.trim().isEmpty ? '' : ' Wind: ${_wind.text.trim()}',
-      AprsGuidedTemplateKind.assistanceRequest => 'ASSISTANCE REQUEST: ${_details.text.trim()} Location: ${_location.text.trim()}',
+    AprsGuidedTemplateKind.weatherReport => _recipient.text.trim().isNotEmpty && _conditions.text.trim().isNotEmpty,
+    AprsGuidedTemplateKind.assistanceRequest => _recipient.text.trim().isNotEmpty && _location.text.trim().isNotEmpty && _details.text.trim().isNotEmpty,
     AprsGuidedTemplateKind.announcement=>_message.text.trim().isNotEmpty,
   };
 

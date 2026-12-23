@@ -96,8 +96,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
         dates.add(DateTime.fromMillisecondsSinceEpoch((times[i] as num).toInt()*1000,isUtc:true));
         readings.add(feet.map((f){final v=_interpolate(profile,f/3.28084);return _Reading(f,v?.speed,v?.direction);}).toList());
       }
-            final gust = f.gusts[i];
-            final temp = f.temps[i];
+      final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
       final forecast=_Forecast(dates,profiles,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev,offsetSeconds);
       if(_cache.length>=8){final oldest=_cache.entries.reduce((a,b)=>a.value.saved.isBefore(b.value.saved)?a:b).key;_cache.remove(oldest);}_cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
     }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
