@@ -1857,9 +1857,8 @@ class _AprsTabState extends State<AprsTab>
               content: Text('No current GPS fix is available. Turn off location sharing or wait for a fix.'),
             ));
             return;
+          message += '\nPosition: ${gps.latitude.toStringAsFixed(5)}, ${gps.longitude.toStringAsFixed(5)}';
           }
-          message += '\nPosition: '  + gps.latitude.toStringAsFixed(5) +
-              ', ' + gps.longitude.toStringAsFixed(5);
         }
         if (_selectedContact == null) {
           _destinationController.text = draft.destination;
