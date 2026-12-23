@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta'),
+              Text('reach.beta v1.3'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -1173,7 +1173,7 @@ class _MainFormState extends State<MainForm>
   late List<_TabInfo> _orderedTabs;
   Set<String> _hiddenTabs = {};
   // When false, the Satellite tab is hidden and satellite tracking is off.
-  bool _satelliteSupport = false;
+  bool _satelliteSupport = true;
   bool _meshCoreSupport = false;
   bool _isCompactMode = false;
   // A saved tab label that wasn't available at startup (e.g. "Radio", which
@@ -1689,7 +1689,7 @@ class _MainFormState extends State<MainForm>
       DataBroker.getValue<String>(0, 'RepeaterBookToken', '') ?? '',
     );
     _satelliteSupport =
-        (DataBroker.getValue<int>(0, 'SatelliteSupport', 0) ?? 0) == 1;
+        (DataBroker.getValue<int>(0, 'SatelliteSupport', 1) ?? 1) == 1;
     _meshCoreSupport =
         (DataBroker.getValue<int>(0, 'MeshCoreSupport', 0) ?? 0) == 1;
     _showTabNames = (DataBroker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
