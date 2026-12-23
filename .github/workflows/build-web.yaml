@@ -1,6 +1,9 @@
 name: Build Web
 
 on:
+  push:
+    branches:
+      - integration/htcommander-plus-complete-2026-12-22
   workflow_dispatch:
     inputs:
       deploy:
@@ -38,7 +41,7 @@ jobs:
           path: src/build/web/
 
       - name: Deploy to HTCommanderWeb
-        if: ${{ inputs.deploy == true }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
         run: |
           git clone https://x-access-token:${{ secrets.HTCOMMANDERWEB_TOKEN }}@github.com/Ylianst/HTCommanderWeb.git deploy
           cd deploy
