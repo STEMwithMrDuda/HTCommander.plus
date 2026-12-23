@@ -71,6 +71,7 @@ class _SettingsDialogState extends State<SettingsDialog>
   late AppSettings _settings;
   bool _phoneLocationDenied = false;
   bool _showLocationSettingsButton = false;
+  bool _hasAprsIsPosition = false;
   double _compactTabBarScale = 0.75;
   bool _showTabNames = true;
   bool _compactTabsOnRight = false;
@@ -301,6 +302,16 @@ class _SettingsDialogState extends State<SettingsDialog>
 
     // Load settings from DataBroker
     _settings = AppSettings.loadFromDataBroker();
+    _hasAprsIsPosition =
+        (_broker.getValue<int>(0, 'AprsIsPositionValid', 0) ?? 0) == 1;
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'AprsIsPositionValid',
+      callback: (_, _, value) {
+        if (!mounted) return;
+        setState(() => _hasAprsIsPosition = value == 1);
+      },
+    );
     _compactTabBarScale = (_broker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0).toDouble();
     _showTabNames = (_broker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
     _compactTabsOnRight = (_broker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
@@ -2020,6 +2031,29 @@ class _SettingsDialogState extends State<SettingsDialog>
     });
   }
 
+  /// Enables APRS-IS and requests device/browser location when no other
+  /// location source has supplied a fix. The internet connection can still be
+  /// enabled if the user declines; the range filter warning explains the limit.
+  Future<void> _onAprsIsEnabledChanged(bool enabled) async {
+    if (!enabled) {
+      setState(() => _settings.aprsIsEnabled = false);
+      return;
+    }
+
+    final needsDeviceLocation =
+        LocationHandler.deviceGpsSupported &&
+        !_settings.manualLocationEnabled &&
+        !_settings.phoneLocationEnabled &&
+        !_hasAprsIsPosition;
+    if (needsDeviceLocation) {
+      // This call originates from the user's checkbox tap, allowing browsers
+      // to show their location permission prompt in the required user gesture.
+      await _onLocationSourceChanged(_LocationSource.phone);
+    }
+    if (!mounted) return;
+    setState(() => _settings.aprsIsEnabled = true);
+  }
+
   /// Small labelled read-only coordinate display used by the Location section.
   Widget _coordDisplay(String label, String value) {
     return Column(
@@ -2185,17 +2219,14 @@ class _SettingsDialogState extends State<SettingsDialog>
               Checkbox(
                 value: _settings.aprsIsEnabled,
                 onChanged: canToggle
-                    ? (value) => setState(
-                        () => _settings.aprsIsEnabled = value ?? false,
-                      )
+                    ? (value) => _onAprsIsEnabledChanged(value ?? false)
                     : null,
               ),
               Expanded(
                 child: GestureDetector(
                   onTap: canToggle
-                      ? () => setState(
-                          () => _settings.aprsIsEnabled =
-                              !_settings.aprsIsEnabled,
+                      ? () => _onAprsIsEnabledChanged(
+                          !_settings.aprsIsEnabled,
                         )
                       : null,
                   child: Text(l10n.settingsAprsIsEnable),
@@ -2203,6 +2234,17 @@ class _SettingsDialogState extends State<SettingsDialog>
               ),
             ],
           ),
+          if (_settings.aprsIsEnabled && !_hasAprsIsPosition) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 8, bottom: 8),
+              child: Text(
+                'No location fix yet. Reach cannot center the APRS-IS range '
+                'filter or show your location on the map. Enable Device '
+                'location or set a manual location under License → Location.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
