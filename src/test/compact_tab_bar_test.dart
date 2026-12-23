@@ -7,7 +7,9 @@ void main() {
     WidgetTester tester, {
     double width = 360,
     bool showNames = true,
+    double sizeScale = 0.75,
     int selectedIndex = 0,
+    VoidCallback? onSettings,
     ValueChanged<int>? onSelected,
     void Function(int, Offset)? onContextMenu,
   }) async {
@@ -34,6 +36,8 @@ void main() {
                 showNames: showNames,
                 moreLabel: 'More',
                 keyboardVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
+                sizeScale: sizeScale,
+                onSettings: onSettings ?? () {},
               ),
             ),
           ),
@@ -41,6 +45,24 @@ void main() {
       ),
     );
   }
+
+  testWidgets('Settings shortcut stays fixed at the right edge', (tester) async {
+    var opened = false;
+    await pumpBar(tester, onSettings: () => opened = true);
+    final settingsButton = find.byTooltip('Settings');
+    expect(settingsButton, findsOneWidget);
+    expect(tester.getRect(settingsButton).right, 360);
+    await tester.tap(settingsButton);
+    expect(opened, isTrue);
+  });
+
+  testWidgets('tab bar size follows the configured scale', (tester) async {
+    await pumpBar(tester, sizeScale: 0.75);
+    final compactHeight = tester.getSize(find.byType(CompactTabBar)).height;
+    await pumpBar(tester, sizeScale: 1.0);
+    final fullHeight = tester.getSize(find.byType(CompactTabBar)).height;
+    expect(fullHeight, greaterThan(compactHeight));
+  });
 
   testWidgets('all tabs are available by horizontal scrolling', (tester) async {
     int? selected;
@@ -77,6 +99,8 @@ void main() {
               showNames: true,
               moreLabel: 'More',
               keyboardVisible: false,
+              sizeScale: 0.75,
+              onSettings: () {},
             ),
           ),
         ),
