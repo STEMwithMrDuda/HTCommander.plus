@@ -42,6 +42,8 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_plain_language.dart';
+import '../aprs/aprs_message_templates.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
@@ -1678,6 +1680,34 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
+  Future<void> _applyMessageTemplate(AprsMessageTemplate template) async {
+    if (_messageController.text.trim().isNotEmpty) {
+      final replaceDraft = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Use message template?'),
+          content: Text('Replace the current draft with “${template.title}”?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Use template'),
+            ),
+          ],
+        ),
+      );
+      if (replaceDraft != true || !mounted) return;
+    }
+    _messageController.value = TextEditingValue(
+      text: template.message,
+      selection: TextSelection.collapsed(offset: template.message.length),
+    );
+    _messageFocusNode.requestFocus();
+  }
+
   void _sendMessage() {
     if (_pendingCompose != null) return;
     final text = _messageController.text;
@@ -1792,9 +1822,16 @@ class _AprsTabState extends State<AprsTab>
   void _onMessageDoubleTap(ChatMessage message) {
     final tag = message.tag;
     if (tag is! _AprsEntry) return;
+    final tracked = _trackedPart(tag);
     AprsDetailsDialog.show(
       context,
       items: _buildDetailItems(tag),
+      explanation: AprsPlainLanguage.explain(
+        packet: tag.aprsPacket,
+        sent: tag.sender,
+        senderCallsign: tag.senderCallsign,
+        delivery: tracked?.part.state,
+      ),
       latitude: message.latitude,
       longitude: message.longitude,
       locationTitle: message.senderCallsign,
@@ -4364,6 +4401,18 @@ class _AprsTabState extends State<AprsTab>
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
+          ),
+          PopupMenuButton<AprsMessageTemplate>(
+            tooltip: 'Message templates',
+            icon: const Icon(Icons.text_snippet_outlined),
+            onSelected: _applyMessageTemplate,
+            itemBuilder: (context) => [
+              for (final template in AprsMessageTemplate.standard)
+                PopupMenuItem<AprsMessageTemplate>(
+                  value: template,
+                  child: Text(template.title),
+                ),
+            ],
           ),
           IconButton(
             key: _emojiButtonKey,
