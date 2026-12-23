@@ -20,7 +20,7 @@ class AprsGuidedDraft {
 }
 
 Future<AprsGuidedDraft?> showAprsGuidedTemplateDialog(
-  BuildContext context,{String initialRecipient=''},
+  BuildContext context,{String initialRecipient='',bool lockRecipient=false,AprsLinkPolicy initialPolicy=AprsLinkPolicy.automatic},
 ) => showDialog<AprsGuidedDraft>(
   context:context,
   builder:(_)=>_AprsGuidedTemplateDialog(initialRecipient:initialRecipient,lockRecipient:lockRecipient,initialPolicy:initialPolicy),
@@ -94,7 +94,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             items:const [
               DropdownMenuItem(value:AprsGuidedTemplateKind.privateMessage,child:Text('Private message')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.positionReport,child:Text('Position report')),
-              DropdownMenuItem(value:AprsGuidedTemplateKind.statusUpdate,child:Text('Status update to a contact')),
+              DropdownMenuItem(value:AprsGuidedTemplateKind.statusUpdate,child:Text('Station status update')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.weatherReport,child:Text('Weather report request')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.assistanceRequest,child:Text('Assistance request')),
               DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
@@ -105,7 +105,8 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
             });},
           ),
           const SizedBox(height:12),
-          DropdownButtonFormField<AprsLinkPolicy>(
+          if(_kind!=AprsGuidedTemplateKind.positionReport&&_kind!=AprsGuidedTemplateKind.statusUpdate)
+            DropdownButtonFormField<AprsLinkPolicy>(
             initialValue:_policy,
             decoration:const InputDecoration(labelText:'Delivery route'),
             items:const [
@@ -118,9 +119,11 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
           ),
           const SizedBox(height:12),
           if(_kind==AprsGuidedTemplateKind.positionReport)
-            const Text('Send your configured APRS position beacon using the existing beacon settings and route. No packet syntax is required.')
+            const Text('Send a position beacon using your existing APRS beacon route. It uses the configured radio and APRS-IS path.')
           else if(_kind==AprsGuidedTemplateKind.weatherReport)
             const Text('Open the existing weather request form. It prepares the request for the WXBOT APRS gateway.')
+          else if(_kind==AprsGuidedTemplateKind.statusUpdate)
+            const Text('Send a station status packet using your existing APRS beacon route. You can choose whether to include your current position.')
           else ...[
             if(_kind!=AprsGuidedTemplateKind.announcement&&_kind!=AprsGuidedTemplateKind.statusUpdate)
               TextField(controller:_recipient,readOnly:widget.lockRecipient,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'Recipient callsign',helperText:widget.lockRecipient?'This conversation is already addressed to the selected contact.':null)),
