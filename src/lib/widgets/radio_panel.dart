@@ -2888,21 +2888,40 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
           onPressed: enabled ? () => _stepMemoryChannel(1) : null,
         ),
-        Tooltip(
-          message: 'Press and hold to temporarily open squelch',
-          child: GestureDetector(
-            onTapDown: enabled ? (_) => _beginMonitor() : null,
-            onTapUp: enabled ? (_) => _endMonitor() : null,
-            onTapCancel: enabled ? _endMonitor : null,
-            child: _radioModeChip('MON', _monitorHeld, enabled, () {}),
-          ),
-        ),
+        _radioMonitorChip(enabled),
         const Spacer(),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
         const SizedBox(width: 6),
         _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
       ]),
     ]);
+  }
+
+  Widget _radioMonitorChip(bool enabled) {
+    return Tooltip(
+      message: 'Press and hold to temporarily open squelch',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _beginMonitor() : null,
+        onTapUp: enabled ? (_) => _endMonitor() : null,
+        onTapCancel: enabled ? _endMonitor : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: _monitorHeld ? const Color(0xFF315A4A) : const Color(0xFF35434D),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            'MON',
+            style: TextStyle(
+              color: _monitorHeld ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _radioModeChip(String label, bool active, bool enabled, VoidCallback onTap) {
