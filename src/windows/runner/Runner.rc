@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.meshcentral" "\0"
-            VALUE "FileDescription", "htcommander" "\0"
+            VALUE "FileDescription", "Reach.beta" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "htcommander" "\0"
             VALUE "LegalCopyright", "Open Source, Apache 2.0 License" "\0"
             VALUE "OriginalFilename", "htcommander.exe" "\0"
-            VALUE "ProductName", "htcommander" "\0"
+            VALUE "ProductName", "Reach.beta" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
