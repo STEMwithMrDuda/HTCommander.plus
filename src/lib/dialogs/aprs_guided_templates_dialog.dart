@@ -41,7 +41,7 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
   final _details=TextEditingController();
   AprsGuidedTemplateKind _kind=AprsGuidedTemplateKind.privateMessage;
   late AprsLinkPolicy _policy;
-  bool _includeLocation=true;
+  bool _includeLocation=false;
 
   @override void initState(){
     super.initState();
