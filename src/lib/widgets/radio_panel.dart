@@ -26,7 +26,7 @@ import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart';
 import '../satellite/satellite_models.dart' show SatelliteTrackParams;
 
-/// Radio panel control widget - displays radio image, VFO frequencies, and status
+/// Radio panel control widget - displays an Icom-inspired VFO screen and status
 class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
@@ -1636,7 +1636,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget build(BuildContext context) {
     if (widget.deviceId == echoLinkDeviceId) {
       return Container(
-        color: const Color(0xFF808080), // 50% gray
+        color: const Color(0xFF151B20), // dark radio-console background
         child: _buildEchoLinkPanel(),
       );
     }
@@ -2789,7 +2789,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
-              value: transmitting ? 1 : level.clamp(0.0, 1.0),
+              value: transmitting ? 1.0 : level.clamp(0.0, 1.0).toDouble(),
               minHeight: 7,
               backgroundColor: const Color(0xFF101820),
               valueColor: AlwaysStoppedAnimation<Color>(
