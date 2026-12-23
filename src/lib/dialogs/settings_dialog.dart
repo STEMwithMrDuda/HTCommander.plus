@@ -72,7 +72,6 @@ class _SettingsDialogState extends State<SettingsDialog>
   bool _phoneLocationDenied = false;
   bool _showLocationSettingsButton = false;
   bool _hasAprsIsPosition = false;
-  double _compactTabBarScale = 0.75;
   bool _showTabNames = true;
   bool _compactTabsOnRight = false;
   bool _showStatusBar = false;
@@ -312,7 +311,6 @@ class _SettingsDialogState extends State<SettingsDialog>
         setState(() => _hasAprsIsPosition = value == 1);
       },
     );
-    _compactTabBarScale = (_broker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0).toDouble();
     _showTabNames = (_broker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
     _compactTabsOnRight = (_broker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
     _showStatusBar = (_broker.getValue<int>(0, 'ShowStatusBar',
@@ -1464,18 +1462,6 @@ class _SettingsDialogState extends State<SettingsDialog>
                   onChanged: (value) {
                     setState(() => _showTabNames = value);
                     _broker.dispatch(deviceId: 0, name: 'ShowTabNames', data: value ? 1 : 0);
-                  },
-                ),
-                Text('Bottom tab bar size: ${(_compactTabBarScale * 100).round()}%'),
-                Slider(
-                  value: _compactTabBarScale,
-                  min: 0.5,
-                  max: 1.0,
-                  divisions: 10,
-                  label: '${(_compactTabBarScale * 100).round()}%',
-                  onChanged: (value) {
-                    setState(() => _compactTabBarScale = value);
-                    _broker.dispatch(deviceId: 0, name: 'CompactTabBarScale', data: value);
                   },
                 ),
                 SwitchListTile(
