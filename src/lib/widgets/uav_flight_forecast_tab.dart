@@ -14,8 +14,8 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   static const _pressures=[1000,975,950,925,900,875,850,825,800,775,750,725,700,675,650,625,600,575,550,525,500,475,450,425,400,375,350,325,300,275,250,225,200,175,150,125,100,70,50,40,30,20,15,10];
   static final Map<String,_Forecast> _cache={};
   static final Map<String,double> _elevationCache={};
-  final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'100'),_max=TextEditingController(text:'1000'),_limit=TextEditingController(text:'20');
-  List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_selectedDay=0;int? _expandedHour;String? _error;
+  final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'400'),_max=TextEditingController(text:'1000'),_limit=TextEditingController(text:'20');
+  List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_selectedHour=0;String? _error;
   @override bool get wantKeepAlive=>true;
   @override void dispose(){_place.dispose();_lat.dispose();_lon.dispose();_min.dispose();_max.dispose();_limit.dispose();super.dispose();}
   double _height(int p)=>((1-math.pow(p/1013.25,1/5.25588))/2.25577e-5).toDouble();
@@ -173,6 +173,23 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final h=d.hour;
     return '${h % 12 == 0 ? 12 : h % 12}:${d.minute.toString().padLeft(2, '0')}${h < 12 ? ' AM' : ' PM'}';
   }
+  String _dateLabel(DateTime utc,int offset) {
+    final d=utc.add(Duration(seconds:offset));
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return '${months[d.month-1]} ${d.day}, ${d.year}';
+  }
+  Color _windColor(double? speed,double limit) {
+    if(speed==null)return Colors.grey;
+    if(speed<limit*0.7)return Colors.green;
+    if(speed<limit)return Colors.orange;
+    return Colors.red;
+  }
+  String _windRank(double? speed,double limit) {
+    if(speed==null)return 'Unavailable';
+    if(speed<limit*0.7)return 'Good';
+    if(speed<limit)return 'Caution';
+    return 'Above limit';
+  }
   Widget _hourDetails(BuildContext context, _Forecast f, int i, double limit) {
     final theme = Theme.of(context);
     final rows = f.readings[i];
@@ -241,9 +258,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
                             : '${r.speed!.toStringAsFixed(1)} mph',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: r.speed != null && r.speed! >= limit
-                              ? theme.colorScheme.error
-                              : null,
+                          color: _windColor(r.speed, limit),
                         ),
                       ),
                     ),
@@ -276,11 +291,18 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
   @override Widget build(BuildContext context){
     super.build(context);
     final f=_forecast,limit=double.tryParse(_limit.text)??20,theme=Theme.of(context);
-    final groups=<String,List<int>>{};
-    if(f!=null){for(var i=0;i<f.times.length;i++){groups.putIfAbsent(_dayKey(f.times[i],f.utcOffsetSeconds),()=>[]).add(i);}}
-    final keys=groups.keys.toList();
-    final day=keys.isEmpty?0:_selectedDay.clamp(0,keys.length-1).toInt();
-    final hours=keys.isEmpty?<int>[]:groups[keys[day]]!;
+    final hour=f==null?0:_selectedHour.clamp(0,f.times.length-1).toInt();
+    final dayStarts=<int>[];
+    if(f!=null){
+      for(var i=0;i<f.times.length;i++){
+        if(i==0||_dayKey(f.times[i],f.utcOffsetSeconds)!=_dayKey(f.times[i-1],f.utcOffsetSeconds)){
+          dayStarts.add(i);
+        }
+      }
+    }
+    final readings=f==null?< _Reading>[]:f.readings[hour];
+    final available=readings.where((r)=>r.speed!=null).toList();
+    final peak=available.isEmpty?null:available.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b);
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('UAV flight forecast',style:theme.textTheme.titleLarge),const Text('Wind by altitude · NOAA GFS · up to 16 days'),const SizedBox(height:10),
@@ -298,30 +320,56 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       ]))),
       if(_error!=null)Card(color:theme.colorScheme.errorContainer,child:Padding(padding:const EdgeInsets.all(12),child:Text(_error!,style:TextStyle(color:theme.colorScheme.onErrorContainer)))),
       if(f!=null)...[
-        Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text('Choose a day',style:theme.textTheme.titleMedium),const SizedBox(height:8),
-           SizedBox(height:42,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:keys.length,separatorBuilder: (_, _) => const SizedBox(width: 6),itemBuilder:(context,index)=>ChoiceChip(label:Text(_dayLabel(f.times[groups[keys[index]]!.first],f.utcOffsetSeconds)),selected:index==day,onSelected:(_)=>setState(()=>_selectedDay=index)))), 
-           const SizedBox(height:10),Text('${_dayLabel(f.times[hours.first],f.utcOffsetSeconds)} · ${hours.length} hourly forecast periods',style:theme.textTheme.bodySmall),
-          ...hours.map((i){
-            final readings=f.readings[i].where((r)=>r.speed!=null).toList();
-            final peak=readings.isEmpty?null:readings.map((r)=>r.speed!).reduce((a,b)=>a>b?a:b);
-            final gust = f.gusts[i];
-            final temp = f.temps[i];
-            return Card(margin:const EdgeInsets.symmetric(vertical:3),child:ExpansionTile(
-               key:ValueKey('forecast-hour-$i'),initiallyExpanded:_expandedHour==i,
-              onExpansionChanged:(expanded){setState((){if(expanded){_expandedHour=i;}else if(_expandedHour==i){_expandedHour=null;}});},
-              leading:Icon(peak==null?Icons.help_outline:(peak>=limit?Icons.warning_amber_rounded:Icons.check_circle_outline),color:peak==null?theme.colorScheme.onSurfaceVariant:(peak>=limit?theme.colorScheme.error:theme.colorScheme.primary)),
-              title:Text(_hourLabel(f.times[i],f.utcOffsetSeconds),style:theme.textTheme.titleSmall),
-               subtitle: Text('Winds aloft max: ${peak == null ? 'Unavailable' : '${peak.toStringAsFixed(1)} mph'} · Gust: ${gust == null ? '—' : '${gust.round()} mph'} · ${temp == null ? '—' : '${temp.round()} °F'}'),
-              children:[_hourDetails(context,f,i,limit)],
-            ));
-          }),
+        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text('Forecast timeline',style:theme.textTheme.titleMedium),
+          const SizedBox(height:4),
+          Text('${_dayLabel(f.times[hour],f.utcOffsetSeconds)} · ${_dateLabel(f.times[hour],f.utcOffsetSeconds)} · ${_hourLabel(f.times[hour],f.utcOffsetSeconds)} local time',style:theme.textTheme.titleSmall),
+          const SizedBox(height:4),
+          Slider(
+            value:hour.toDouble(),min:0,max:(f.times.length-1).toDouble(),
+            divisions:f.times.length-1,
+            label:'${_dateLabel(f.times[hour],f.utcOffsetSeconds)} ${_hourLabel(f.times[hour],f.utcOffsetSeconds)}',
+            onChanged:(v)=>setState(()=>_selectedHour=v.round()),
+          ),
+          SizedBox(height:42,child:ListView.separated(
+            scrollDirection:Axis.horizontal,itemCount:dayStarts.length,
+            separatorBuilder:(_,_)=>const SizedBox(width:6),
+            itemBuilder:(context,index){
+              final i=dayStarts[index];
+              final selected=_dayKey(f.times[hour],f.utcOffsetSeconds)==_dayKey(f.times[i],f.utcOffsetSeconds);
+              return ChoiceChip(
+                label:Text(_dayLabel(f.times[i],f.utcOffsetSeconds)),
+                selected:selected,
+                onSelected:(_)=>setState(()=>_selectedHour=i),
+              );
+            },
+          )),
+          const SizedBox(height:8),
+          Wrap(spacing:12,runSpacing:6,children:[
+            _windLegend(Colors.green,'Good'),
+            _windLegend(Colors.orange,'Caution'),
+            _windLegend(Colors.red,'Above limit'),
+          ]),
+          const Divider(height:20),
+          Row(children:[
+            Expanded(child:Text('Wind outlook at selected hour',style:theme.textTheme.titleSmall)),
+            Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:_windColor(peak,limit).withValues(alpha:0.14),borderRadius:BorderRadius.circular(16)),child:Text(_windRank(peak,limit),style:TextStyle(color:_windColor(peak,limit),fontWeight:FontWeight.w600))),
+          ]),
+          const SizedBox(height:4),
+          Text('Maximum wind across selected heights: ${peak==null?'Unavailable':'${peak.toStringAsFixed(1)} mph'} · ${available.length} of ${readings.length} heights available',style:theme.textTheme.bodySmall),
+          _hourDetails(context,f,hour,limit),
         ]))),
-         Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: ${f.elevation.round()} m · Updated ${f.saved.toLocal()} · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
+        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Flight outlook',style:theme.textTheme.titleMedium),Text(_outlook(f,limit)),const SizedBox(height:8),Text('Terrain elevation: ${f.elevation.round()} m · Updated ${f.saved.toLocal()} · cached for 3 hours',style:theme.textTheme.bodySmall)]))),
       ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Choose a location and load a forecast.'))),
       Text('Weather data via Open-Meteo · NOAA GFS · CC BY 4.0. Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
     ]))));
   }
+
+  Widget _windLegend(Color color,String label)=>Row(mainAxisSize:MainAxisSize.min,children:[
+    Container(width:9,height:9,decoration:BoxDecoration(color:color,shape:BoxShape.circle)),
+    const SizedBox(width:5),Text(label,style:Theme.of(context).textTheme.bodySmall),
+  ]);
+
 }
 class _Place{const _Place(this.label,this.lat,this.lon);final String label;final double lat,lon;factory _Place.fromJson(Map<String,dynamic> j)=>_Place([j['name'],j['admin1'],j['country']].whereType<String>().join(', '),(j['latitude'] as num).toDouble(),(j['longitude'] as num).toDouble());}
 class _Sample{const _Sample(this.height,this.speed,this.direction);final double height,speed;final double? direction;}
