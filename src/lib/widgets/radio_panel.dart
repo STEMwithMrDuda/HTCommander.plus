@@ -3080,7 +3080,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
         ],
       ),
-      ),
     ]);
   }
 
