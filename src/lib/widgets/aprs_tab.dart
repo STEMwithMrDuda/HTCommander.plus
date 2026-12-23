@@ -3028,7 +3028,7 @@ class _AprsTabState extends State<AprsTab>
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           )
-        else
+        else if (_hasOlderMessages || _historyError != null)
           TextButton(
             onPressed: _loadOlderHistory,
             child: Text(
