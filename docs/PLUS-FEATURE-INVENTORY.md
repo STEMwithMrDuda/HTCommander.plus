@@ -379,49 +379,52 @@ A focused source audit identified the following integration constraints. These a
 
 ### Task 4 — Run and obtain a fully green CI workflow
 
-**User phone smoke-test finding (2026-12-22):** The user installed the APK from Android CI run 51065351632. The app launches and defaults to Plus, and the Classic handoff is visible/available, but the Plus content area is blank. The user has not yet verified Classic functionality. This is a confirmed failure of Task 6's Plus-screen check; do not count the phone smoke test as passed.
+**Status: Completed on source commit `801d580c88aaef2ccd3b24e725df83ebe929e5b7`.** Post-merge confirmation on the feature branch is also running.
 
-**Corrective source change (awaiting CI and phone retest):** Android Plus now opts into the official webview_flutter_android Hybrid Composition path instead of the default Texture Layer Hybrid Composition. The upstream package documents that the texture-based path has a SurfaceTexture rendering limitation and that Hybrid Composition avoids it, with a performance tradeoff. This is a targeted rendering compatibility fix consistent with the reported symptom, not a confirmed root cause until the user retests the new APK. The Android implementation package is now an explicit dependency. Current validation is tracked by Flutter CI run [51068564980](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51068564980) and Android build run [51068565019](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51068565019), both testing commit `1bbe2f35e9797149642921ac68f68cbe74b42e75`.
+- Flutter CI push run [51226737686](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51226737686) and PR run [51226741035](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51226741035) both passed on the exact source commit `801d580c88aaef2ccd3b24e725df83ebe929e5b7`. The full-suite log reports **2,401 tests passed and 5 skipped**.
+- Legacy CI run [51226741068](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51226741068) passed analysis, localization parity, and its targeted unit tests. Its analyzer now uses `--no-fatal-infos` to match the main Flutter workflow; existing info-level lints were not mass-cleaned as unrelated work.
+- Android Debug APK run [51226737775](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51226737775) passed dependency resolution, APK build, and artifact upload.
+- The completed integration PR #16 was merged into `feature/vero-basic-interface` as merge commit `1a0dabc31f310de72b0eb08ad801eb696801cd61`. `main` was not changed.
+- Post-merge Flutter CI run [51228236727](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51228236727) and Android build run [51228236409](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51228236409) are running against that merge commit; record their final outcomes when complete.
 
-- Run the complete workflow after Tasks 1–3 are complete.
-- Require dependency resolution, Flutter static analysis, the complete Flutter test suite, Android debug APK build, and artifact upload to succeed.
-- If any step fails, inspect the actual logs, fix the cause, and rerun the workflow. Do not rely on an older green run to validate newer commits.
-- Record the final run URL, commit SHA, analysis result, and exact test count.
-
-**Latest automated verification evidence (2026-12-22):**
-- Flutter CI [run 50965324103](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/50965324103) passed dependency resolution, `flutter analyze --no-pub --no-fatal-infos`, and the complete Flutter test suite on commit `514e2e4d4d0c2d570c16e9156eeda68fad655958`. The job log reports **2,339 tests passed and 5 skipped**.
-- Android Debug APK CI [run 51065351632](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51065351632) completed successfully on descendant commit `dbc0051f3d98d03ba337f499c18f5536401d18c7`. A GitHub compare confirms that the only change between the Flutter-tested commit and this Android-build commit was `.github/workflows/android-debug.yml`; no application source changed between the two verification runs. Dependency resolution, APK build, and artifact upload all succeeded.
-- Uploaded artifact: `htcommander-plus-android-debug`, artifact ID `17549682797`, size **112,885,744 bytes**, SHA-256 `8f13369da243341f3b1b39d04e3ad058f8925183f41cf4aa76b1530d79ec3259`. The artifact contains `app-debug.apk` (200,332,716 bytes uncompressed) and expires **2026-12-29 13:16 UTC**.
-- The artifact ZIP was downloaded and its contents inspected; the APK file was confirmed present. This is build/package evidence only, not an install, runtime, or radio-compatibility test.
-- The earlier failing XARA run `50909737957` remains historical and is superseded by the later full-suite success above.
-
-**Completion evidence:** A current run for the final pre-hardware code is green, including the Android build and artifact upload.
+**Completion evidence:** The complete Flutter suite, analyzer, localization parity, targeted CI tests, Android debug build, and artifact upload all passed on the exact integrated source commit. The post-merge runs are a final branch-level confirmation, not a substitute for phone or radio testing.
 
 ### Task 5 — Verify and retain the Android debug APK artifact
 
-- Confirm the APK artifact from the successful CI run is present and downloadable.
-- Record the exact workflow run and artifact details in this inventory.
-- Treat this as an Android packaging check, not proof of radio compatibility.
+**Status: Completed — verified APK artifact available.**
 
-**Completion evidence:** The APK artifact is accessible from the recorded successful workflow run.
+- Successful workflow: [Android Debug APK run 51226737775](https://github.com/STEMwithMrDuda/HTCommander.plus/actions/runs/51226737775), built from source commit `801d580c88aaef2ccd3b24e725df83ebe929e5b7`.
+- Artifact: `htcommander-plus-android-debug`, ID `17618609105`, ZIP size **113,195,747 bytes**, SHA-256 `c3ba73d127e1460dd41341920cc8c05b4072740e026f6bccd1e3457eb61eaa3d`. It expires **2026-12-30 02:26 UTC**.
+- The ZIP was downloaded and inspected. It contains `app-debug.apk`, **200,792,545 bytes**, SHA-256 `7e4e464c16469455c3a326f4187b8498d369fe030c812d9d5699552fdd3eb700`.
+- This is a debug-signed test build using the existing application ID. If Android reports a signature mismatch with an existing installation, uninstalling the previous app may be required; that clears its local app data. Back up anything important first.
+- This is packaging evidence only; it does not prove phone runtime behavior or radio compatibility.
+
+**Completion evidence:** The APK artifact is accessible from the successful workflow run and its contents and hashes were verified after download.
 
 ### Task 6 — Install and smoke-test the APK on the Android phone without a radio
 
+**Status: Pending user phone smoke test. Do not mark complete from CI alone.**
+
+- The user previously installed APK run 51065351632 and reported that the app launched in Plus mode but the Plus content area was blank. This remains an unresolved phone-runtime finding until retested.
+- A targeted Android WebView Hybrid Composition change is included in the current integrated source and in the APK from run 51226737775. It addresses the reported rendering symptom, but the fix is **not confirmed** until the user verifies the new APK on their phone.
 - Perform a clean install, first launch, and permission-prompt check.
-- Confirm Plus/Home startup and no-radio states.
-- Navigate through Home, Radio, APRS, and Weather.
-- Check available APRS/history dashboard data, map/station selection, message handoffs, page/widget customization and reset, and available RepeaterBook/SSTV/FM/audio/settings handoffs.
+- Confirm Plus/Home renders rather than showing a blank content area; navigate through Home, Radio, APRS, and Weather.
+- Check available APRS/history dashboard data, map/station selection, guided message handoffs, filter controls, RepeaterBook/SSTV/FM/audio/settings handoffs, and available page/widget customization.
 - Confirm unavailable radio operations are clearly disabled or handed off to Classic rather than pretending to succeed.
 - Do not pair or connect the VR-N7500 during this task.
 
 **Completion evidence:** The app installs, launches, and completes the phone-only smoke checks; record the Android version/device and any defects found.
 
+**Outstanding launcher artwork:** The exact previously approved icon artwork was not available in the repository or accessible conversation/Library files. The existing launcher icon has intentionally been retained rather than substituting different artwork. Supply/retrieve that exact asset before considering the icon request complete.
+
 ### Task 7 — Record final evidence and approve the hardware-test handoff
 
-- Update this inventory with the final CI run, commit SHA, analysis result, test count, APK artifact link, and phone-only smoke-test result.
-- Resolve or explicitly record every remaining phone-only defect.
+**Status: Pending Task 6 phone smoke test.**
+
+- The CI, source commit, merge commit, and APK artifact evidence are recorded above.
+- Resolve or explicitly record every remaining phone-only defect, especially the previously reported blank Plus content area.
 - Confirm Section 9.3 contains the physical-radio test sequence and that no radio-dependent behavior has been incorrectly marked as passed.
-- Only after Tasks 1–6 are complete, declare the app ready to connect to the VR-N7500.
+- Only after Task 6 is complete, declare the app ready to connect to the VR-N7500.
 
 **Completion evidence:** This document contains the evidence for Tasks 1–6 and an explicit hardware-test handoff decision.
 
