@@ -136,9 +136,9 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final current=windows.where((w)=>!w[0].isAfter(now)&&w[1].isAfter(now)).firstOrNull;
     final next=windows.where((w)=>w[0].isAfter(now)).firstOrNull;
     final longest=windows.reduce((a,b)=>a[1].difference(a[0])>=b[1].difference(b[0])?a:b);
-    String span(List<DateTime> w)=>w[0].toLocal().toString()+' – '+w[1].toLocal().toString();
+    String span(List<DateTime> w)=>_formatTime(w[0],f.utcOffsetSeconds)+' – '+_formatTime(w[1],f.utcOffsetSeconds);
     final lines=<String>[];
-    if(current!=null)lines.add('Currently below your limit until '+current[1].toLocal().toString()+'.');
+    if(current!=null)lines.add('Currently below your limit until '+_formatTime(current[1],f.utcOffsetSeconds)+'.');
     else if(next!=null)lines.add('Next below-limit period: '+span(next)+'.');
     lines.add('Longest period below your limit across the full altitude band: '+(longest[1].difference(longest[0]).inMinutes/60).toStringAsFixed(1)+' hours · '+span(longest)+'.');
     return lines.join('\n');
