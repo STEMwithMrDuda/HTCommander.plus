@@ -35,7 +35,6 @@ class AprsGuidedComposeResult {
 
 Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
   BuildContext context, {
-  required String callsign,
   String initialDestination = '',
   GpsData? gps,
   double? manualLatitude,
@@ -46,7 +45,6 @@ Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
     context: context,
     barrierDismissible: false,
     builder: (context) => _AprsGuidedComposeDialog(
-      callsign: callsign,
       initialDestination: initialDestination,
       gps: gps,
       manualLatitude: manualLatitude,
@@ -58,7 +56,6 @@ Future<AprsGuidedComposeResult?> showAprsGuidedComposeDialog(
 
 class _AprsGuidedComposeDialog extends StatefulWidget {
   const _AprsGuidedComposeDialog({
-    required this.callsign,
     required this.initialDestination,
     required this.gps,
     required this.manualLatitude,
@@ -66,7 +63,6 @@ class _AprsGuidedComposeDialog extends StatefulWidget {
     required this.batteryPercent,
   });
 
-  final String callsign;
   final String initialDestination;
   final GpsData? gps;
   final double? manualLatitude;
@@ -200,7 +196,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
         GuidedAprsMessageType.direct =>
           'Send a normal APRS message to one station.',
         GuidedAprsMessageType.email =>
-          'Send a short email through the APRS-IS EMAIL-2 gateway. The email address is placed first in the message, as required by the gateway.',
+          'Send a short email through the APRS-IS EMAIL-2 gateway. This requires an Internet/APRS-IS route and the normal numbered-message acknowledgement exchange.',
         GuidedAprsMessageType.location =>
           'Send a location or travel update to another station. Current coordinates and available radio/GPS readings are optional.',
         GuidedAprsMessageType.announcement =>
