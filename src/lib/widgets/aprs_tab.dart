@@ -121,6 +121,7 @@ class _AprsConversation {
   final String callsign;
   final String? name;
   final String lastMessage;
+  final String lastType;
   final DateTime? lastTime;
   final bool lastFromMe;
 
@@ -129,6 +130,7 @@ class _AprsConversation {
     required this.callsign,
     required this.name,
     required this.lastMessage,
+    this.lastType = '',
     required this.lastTime,
     required this.lastFromMe,
   });
@@ -1868,6 +1870,7 @@ class _AprsTabState extends State<AprsTab>
     AprsDetailsDialog.show(
       context,
       items: _buildDetailItems(entry),
+      rawPacket: entry.packet.toString(),
       explanation: AprsPlainLanguage.explain(
         packet: entry.aprsPacket,
         sent: entry.sender,
@@ -2035,6 +2038,30 @@ class _AprsTabState extends State<AprsTab>
     }
 
     return items;
+  }
+
+  /// Short inbox label for the kind of APRS information in a conversation.
+  String _messageSummaryType(AprsPacket packet) {
+    if (packet.dataType == PacketDataType.message) {
+      return switch (packet.messageData.msgType) {
+        MessageType.mtAck => 'Acknowledgment',
+        MessageType.mtRej => 'Message rejection',
+        MessageType.mtBulletin => 'Public bulletin',
+        MessageType.mtAnnouncement => 'Public announcement',
+        MessageType.mtNWS => 'Weather alert',
+        MessageType.mtAutoAnswer => 'Automatic reply',
+        MessageType.mtUnknown || MessageType.mtGeneral => 'Private message',
+      };
+    }
+    if (packet.weather != null && packet.weather!.hasData) return 'Weather report';
+    if (packet.position.isValid()) return 'Position report';
+    return switch (packet.dataType) {
+      PacketDataType.status => 'Station status',
+      PacketDataType.telemetry => 'Telemetry report',
+      PacketDataType.query => 'APRS query',
+      PacketDataType.object || PacketDataType.item => 'Map object',
+      _ => _dataTypeLabel(packet.dataType),
+    };
   }
 
   /// Returns a human-readable label for an APRS [PacketDataType].
@@ -3690,6 +3717,7 @@ class _AprsTabState extends State<AprsTab>
           callsign: entry.key,
           name: _contactNames[entry.key],
           lastMessage: e.messageText.trim(),
+          lastType: _messageSummaryType(e.aprsPacket),
           lastTime: e.time,
           lastFromMe: e.sender,
         ),
@@ -3855,7 +3883,7 @@ class _AprsTabState extends State<AprsTab>
     final title = _contactDisplayName(c.callsign);
     final preview = c.lastMessage.isEmpty
         ? ''
-        : (c.lastFromMe ? '→ ${c.lastMessage}' : c.lastMessage);
+        : '${c.lastType.isEmpty ? '' : '${c.lastType} · '}${c.lastFromMe ? '→ ' : ''}${c.lastMessage}';
     final avatar = _avatarDataFor(c.callsign);
     return ListTile(
       selected:
@@ -3874,7 +3902,7 @@ class _AprsTabState extends State<AprsTab>
       ),
       subtitle: preview.isEmpty
           ? null
-          : Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: c.lastTime == null
           ? null
           : Text(
