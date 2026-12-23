@@ -269,6 +269,20 @@ class _AprsWeatherDialogState extends State<_AprsWeatherDialog> {
                   if (value != null) setState(() => _reportIndex = value);
                 },
               ),
+              const SizedBox(height: 16),
+              Text(
+                'APRS message preview',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text('To: WXBOT\\n${_buildAprsMessage()}'),
+              ),
             ],
           ),
         ),
