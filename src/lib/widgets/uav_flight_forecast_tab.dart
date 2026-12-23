@@ -134,7 +134,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     return lines.join('\n');
   }
   @override Widget build(BuildContext context){
-    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,(a,b)=>math.max(a,b).toDouble());
+    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1).toInt(),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,(a,b)=>math.max(a,b).toDouble());
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('UAV flight forecast',style:theme.textTheme.titleLarge),const Text('Wind by altitude · NOAA GFS · up to 16 days'),const SizedBox(height:10),
@@ -179,8 +179,20 @@ class _ProfilePainter extends CustomPainter{
     final max=math.max(10,(maxSpeed/5).ceil()*5).toDouble(),tp=TextPainter(textDirection:TextDirection.ltr),style=TextStyle(color:text,fontSize:10);
     for(var i=0;i<=4;i++){final x=p.left+p.width*i/4;c.drawLine(Offset(x,p.top),Offset(x,p.bottom),Paint()..color=grid);tp.text=TextSpan(text:'${(max*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(x-tp.width/2,p.bottom+5));final y=p.bottom-p.height*i/4;c.drawLine(Offset(p.left,y),Offset(p.right,y),Paint()..color=grid);tp.text=TextSpan(text:'${(minAlt+(maxAlt-minAlt)*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(p.left-tp.width-6,y-tp.height/2));}
     final lx=p.left+(limit/max).clamp(0.0,1.0)*p.width;c.drawLine(Offset(lx,p.top),Offset(lx,p.bottom),Paint()..color=Colors.redAccent..strokeWidth=1.5);
-    final pts=<Offset>[];for(final v in rows){if(v.speed==null)continue;final x=p.left+(v.speed!/max).clamp(0.0,1.0)*p.width,y=p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height,pt=Offset(x,y);pts.add(pt);c.drawCircle(pt,4,Paint()..color=v.speed!>=limit?Colors.redAccent:accent);tp.text=TextSpan(text:v.speed!.toStringAsFixed(1),style:style);tp.layout();tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width),y-5));}
-    if(pts.length>1){final path=Path()..moveTo(pts.first.dx,pts.first.dy);for(final v in pts.skip(1))path.lineTo(v.dx,v.dy);c.drawPath(path,Paint()..color=accent..strokeWidth=2.4..style=PaintingStyle.stroke);}
+    final pts=<Offset?>[];
+    for(final v in rows){
+      if(v.speed==null){pts.add(null);continue;}
+      final x=p.left+(v.speed!/max).clamp(0.0,1.0)*p.width;
+      final y=p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height;
+      final pt=Offset(x,y);pts.add(pt);
+      c.drawCircle(pt,4,Paint()..color=v.speed!>=limit?Colors.redAccent:accent);
+      tp.text=TextSpan(text:v.speed!.toStringAsFixed(1),style:style);tp.layout();
+      tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width),y-5));
+    }
+    for(var i=1;i<pts.length;i++){
+      final a=pts[i-1],b=pts[i];
+      if(a!=null&&b!=null)c.drawLine(a,b,Paint()..color=accent..strokeWidth=2.4);
+    }
     tp.text=TextSpan(text:'Wind speed · mph',style:style.copyWith(fontWeight:FontWeight.bold));tp.layout();tp.paint(c,Offset(p.left,s.height-14));
   }
   @override bool shouldRepaint(covariant _ProfilePainter old)=>old.rows!=rows||old.minAlt!=minAlt||old.maxAlt!=maxAlt||old.maxSpeed!=maxSpeed||old.limit!=limit||old.accent!=accent||old.text!=text||old.grid!=grid;
