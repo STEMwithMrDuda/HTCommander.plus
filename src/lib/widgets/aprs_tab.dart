@@ -1747,8 +1747,10 @@ class _AprsTabState extends State<AprsTab>
       context,
       initialRecipient: initial,
       lockRecipient: _selectedContact != null,
+      initialPolicy: _messageLinkPolicy,
     );
     if (draft == null || !mounted) return;
+    setState(() => _messageLinkPolicy = draft.policy);
     switch (draft.kind) {
       case AprsGuidedTemplateKind.positionReport:
         _sendSoftwareBeaconNow();
