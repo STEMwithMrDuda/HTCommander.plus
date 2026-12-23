@@ -47,6 +47,9 @@ class AprsDetailsDialog extends StatelessWidget {
   final String? symbolTable;
   final String? symbolCode;
 
+  /// Plain-language explanation shown before the technical packet fields.
+  final String? explanation;
+
   const AprsDetailsDialog({
     super.key,
     required this.items,
@@ -56,6 +59,7 @@ class AprsDetailsDialog extends StatelessWidget {
     this.symbolTable,
     this.symbolCode,
     this.title,
+    this.explanation,
   });
 
   /// Shows the dialog. [items] are the name/value pairs to display.
@@ -68,6 +72,7 @@ class AprsDetailsDialog extends StatelessWidget {
     String? symbolTable,
     String? symbolCode,
     String? title,
+    String? explanation,
   }) {
     return showDialog<void>(
       context: context,
@@ -79,6 +84,7 @@ class AprsDetailsDialog extends StatelessWidget {
         symbolTable: symbolTable,
         symbolCode: symbolCode,
         title: title,
+        explanation: explanation,
       ),
     );
   }
@@ -235,6 +241,34 @@ class AprsDetailsDialog extends StatelessWidget {
               const SizedBox(height: 12),
               if (_hasSymbol) ...[
                 _buildSymbolHeader(scheme),
+                const SizedBox(height: 12),
+              ],
+              if (explanation != null && explanation!.trim().isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'In plain English',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        explanation!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
               ],
               // Detail list.
