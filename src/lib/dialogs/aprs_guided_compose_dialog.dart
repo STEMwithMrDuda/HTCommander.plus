@@ -301,18 +301,22 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
   }
 
   Widget _optionalInformation() {
+    final detailed = _type == GuidedAprsMessageType.direct ||
+        _type == GuidedAprsMessageType.location;
     final options = <Widget>[];
     if (_hasLocation) {
       options.add(CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
         value: _includeLocation,
-        title: const Text('Current coordinates'),
+        title: Text(widget.gps?.isFixed == true
+            ? 'GPS coordinates'
+            : 'Saved station coordinates'),
         onChanged: (value) =>
             setState(() => _includeLocation = value ?? false),
       ));
     }
-    if (_hasBattery) {
+    if (detailed && _hasBattery) {
       options.add(CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
@@ -322,7 +326,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
             setState(() => _includeBattery = value ?? false),
       ));
     }
-    if (_hasAltitude) {
+    if (detailed && _hasAltitude) {
       options.add(CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
@@ -332,7 +336,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
             setState(() => _includeAltitude = value ?? false),
       ));
     }
-    if (_hasSpeed) {
+    if (detailed && _hasSpeed) {
       options.add(CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
@@ -342,7 +346,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
             setState(() => _includeSpeedCourse = value ?? false),
       ));
     }
-    if (_hasHeading) {
+    if (detailed && _hasHeading) {
       options.add(CheckboxListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
