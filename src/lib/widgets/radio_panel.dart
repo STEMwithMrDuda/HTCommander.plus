@@ -143,6 +143,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   bool _powerOn = true;
   int _radioVolume = 0;
   int _squelchLevel = 0;
+  int? _monitorPreviousSquelch;
+  bool _monitorHeld = false;
 
 
   // Icom-inspired front-panel colors. The display is rendered from live radio
@@ -1457,6 +1459,32 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // VFO B turns yellow while selected or receiving.
     if (_isVfo2Active) return _activeVfoColor;
     return _inactiveColor;
+  }
+
+  void _beginMonitor() {
+    if (_monitorHeld || !_isConnected || (_lockState?.isLocked ?? false)) return;
+    _monitorPreviousSquelch = _squelchLevel;
+    _monitorHeld = true;
+    _setRadioSquelch(0);
+  }
+
+  void _endMonitor() {
+    if (!_monitorHeld) return;
+    final restore = _monitorPreviousSquelch;
+    _monitorPreviousSquelch = null;
+    _monitorHeld = false;
+    if (restore != null) _setRadioSquelch(restore);
+  }
+
+  void _setRadioSquelch(int level) {
+    final value = level.clamp(0, 9);
+    if (mounted) setState(() => _squelchLevel = value);
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'SetSquelchLevel',
+      data: value,
+      store: false,
+    );
   }
 
   void _stepMemoryChannel(int direction) {
@@ -2859,6 +2887,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           tooltip: 'Next channel',
           icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
           onPressed: enabled ? () => _stepMemoryChannel(1) : null,
+        ),
+        Tooltip(
+          message: 'Press and hold to temporarily open squelch',
+          child: GestureDetector(
+            onTapDown: enabled ? (_) => _beginMonitor() : null,
+            onTapUp: enabled ? (_) => _endMonitor() : null,
+            onTapCancel: enabled ? _endMonitor : null,
+            child: _radioModeChip('MON', _monitorHeld, enabled, () {}),
+          ),
         ),
         const Spacer(),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
