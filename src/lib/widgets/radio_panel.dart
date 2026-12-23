@@ -3046,7 +3046,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ],
         _buildRegionSelector(enabled),
         _radioModeChip(
-          _freqModeActive ? 'MEM' : 'VFO',
+          _freqModeActive ? 'VFO' : 'MEM',
           _freqModeActive,
           enabled && (_freqModeActive || _canOpenVfoDialog),
           () {
