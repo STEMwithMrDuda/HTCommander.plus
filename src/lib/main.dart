@@ -1694,7 +1694,7 @@ class _MainFormState extends State<MainForm>
     _meshCoreSupport =
         (DataBroker.getValue<int>(0, 'MeshCoreSupport', 0) ?? 0) == 1;
     _showTabNames = (DataBroker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
-    _compactTabBarScale = (DataBroker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0);
+    _compactTabBarScale = (DataBroker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0).toDouble();
     _radioVisible = (DataBroker.getValue<int>(0, 'ShowRadio', 1) ?? 1) == 1;
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
