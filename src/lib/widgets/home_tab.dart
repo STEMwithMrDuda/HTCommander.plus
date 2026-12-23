@@ -489,7 +489,7 @@ class _HomeTabState extends State<HomeTab>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Android may delay requests while the app is backgrounded or closed.',
+                    'Requests stop when HTCommander is closed; Android may delay them while it is backgrounded.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
