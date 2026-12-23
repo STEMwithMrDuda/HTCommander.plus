@@ -106,7 +106,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     if(p.isEmpty){return null;}
     final exact=p.where((s)=>(s.height-target).abs()<1).firstOrNull;
     if(exact!=null){return exact;}
-    _Sample? a,b;for(final s in p){if(s.height<target)a=s;else if(s.height>target){b=s;break;}}
+    _Sample? a,b;for(final s in p){if(s.height<target){a=s;}else if(s.height>target){b=s;break;}}
     if(a==null||b==null)return null;final gap=b.height-a.height;if(gap<=0||gap>500)return null;final f=(target-a.height)/gap;
     (double,double) uv(_Sample s){if(s.speed==0||s.direction==null)return(0,0);final r=s.direction!*math.pi/180;return(-s.speed*math.sin(r),-s.speed*math.cos(r));}
     final x=uv(a),y=uv(b),u=x.$1+(y.$1-x.$1)*f,v=x.$2+(y.$2-x.$2)*f,spd=math.sqrt(u*u+v*v);
