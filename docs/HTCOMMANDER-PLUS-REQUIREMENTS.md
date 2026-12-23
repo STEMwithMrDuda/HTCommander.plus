@@ -155,7 +155,7 @@ The source audit was performed against `main` at commit `9ef1fd7b57028192e0e3b27
 | Home | There is no Home tab in the Classic tab list. Existing feature tabs and tab customization are present. | Add a focused Home tab; preserve every existing tab and saved ordering. Place Home first only for installations whose saved order does not already include it. |
 | APRS map | The full `MapTab` exists with station markers, marker details/actions, tracks, and optional weather-radar layer. | Do not alter or duplicate the map. Home links to the existing Map tab. |
 | APRS weather | `WeatherData` parses received APRS weather; the APRS conversation and map already show readable weather summaries. | Surface recent received reports on Home using existing APRS packet events/history. Do not add another weather parser or external forecast service. |
-| WXBOT | `AprsWeatherDialog` already prepares WXBOT request text and the APRS tab sends it through the existing `SendAprsMessage` pipeline. | Home exposes that existing workflow by routing to APRS and invoking its native dialog/send path. No second transmitter or automatic recurring RF requests. |
+| WXBOT | `AprsWeatherDialog` already prepares WXBOT request text and the APRS tab sends it through the existing `SendAprsMessage` pipeline. | Home exposes that existing workflow by routing to APRS and invoking its native dialog/send path. No second transmitter; scheduled recurring requests are a separate requested enhancement. |
 | APRS messages | The APRS tab already provides conversations, message history, and a packet-details dialog with decoded fields and raw packet context. | Add a plain-language interpretation to the existing details dialog; retain the original packet and all existing decoded details. |
 | Navigation | Classic already supports customizable tab order, hiding, and detaching tabs. | Add Home without removing, renaming, or replacing existing tabs. Keep the user's saved order intact. |
 | Radio frequency editing | The existing keypad frequency editor reads and writes channel A. VFO B is displayed/selected in dual-channel mode, but the editor is explicitly A-only. | This is a genuine limitation. VFO B editing remains an audit candidate because the previously explored hidden-slot workaround needs exact firmware/device verification before it is carried forward. |
@@ -164,9 +164,9 @@ The source audit was performed against `main` at commit `9ef1fd7b57028192e0e3b27
 ### Previously proposed additions deliberately not carried into this fresh implementation
 
 - Separate Messages tab: not added; the existing APRS conversation experience remains the messaging destination.
-- Separate SSTV gallery tab: not added; SSTV/audio capabilities remain in Classic's existing Comms/audio workflows.
+- Dedicated SSTV page: Classic already has full SSTV transmit and receive capability inside Comms, but no dedicated SSTV page. A dedicated page is a valid requested usability improvement and should surface the existing receive/transmit implementation rather than duplicate the decoder or encoder.
 - NOAA weather-radio dialog and new radio tuner workflow: not added; this was not established as a requested Plus change.
-- Automatic scheduled WXBOT RF forecasts: not added; the Home page offers a manual request through the existing dialog.
+- Automatic scheduled WXBOT RF forecasts: this was incorrectly excluded in the first implementation pass. The requirement is to support user-configurable recurring requests; implement this through the existing WXBOT/APRS send pipeline, with interval controls and clear enable/disable state.
 - New visual theme/palette system: not added; no change is necessary to deliver the confirmed Home/APRS requirements.
 - Standalone replacement map, weather engine, APRS parser, or transmitter: not added.
 
@@ -181,6 +181,6 @@ Changes on this branch:
 - Added plain-language APRS packet explanations to the existing packet-details dialog while preserving raw packet data and decoded fields.
 - Added focused unit tests for message, ACK/REJ, position, RF/APRS-IS, digipeater, and iGate explanations.
 
-Not included: automatic forecasts, NOAA tuner changes, a second Messages/SSTV screen, theme redesign, or unverified radio hardware work.
+Not included in this first pass: scheduled forecasts, a dedicated SSTV page, NOAA tuner changes, a second Messages screen, theme redesign, or unverified radio hardware work. The SSTV page and scheduled WXBOT requests are now confirmed requirements for the next focused implementation task.
 
 Verification status: GitHub Actions CI run #140 passed against implementation commit `cf14feb841129fec3e6270c6f35ac29e04496b1b` (Flutter analysis, localization parity, and the configured unit-test suite including the APRS explanation regression tests). Physical-radio validation is not claimed.
