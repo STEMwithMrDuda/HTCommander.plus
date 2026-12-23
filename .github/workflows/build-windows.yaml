@@ -121,7 +121,7 @@ jobs:
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
-          $msiOutput = "Reach-${{ matrix.arch }}.msi"
+          $msiOutput = "Reach.beta-${{ matrix.arch }}.msi"
 
           # Verify icon file exists
           if (-not (Test-Path $icoPath)) { Write-Error "Icon not found: $icoPath"; exit 1 }
@@ -226,4 +226,4 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: reach-windows-build-${{ matrix.arch }}
-          path: Reach-${{ matrix.arch }}.msi
+          path: Reach.beta-${{ matrix.arch }}.msi
