@@ -196,6 +196,10 @@ This section records the user's latest explicit decisions and supersedes any con
 - Classic already automatically detects and receives SSTV while monitoring incoming audio. Received images appear in the existing Communication/Comms tab as they arrive.
 - Double-click a received SSTV image to view it larger. Right-click the image and choose **Details** to view its SSTV signal report.
 - Do not add a dedicated SSTV page, tab, or section. Do not rebuild or duplicate SSTV reception, decoding, image display, or reporting.
+- Preserve the existing WAV-to-radio transmit path and extend its file picker to accept MP3 as well as WAV. Both formats must be converted to the radio's existing 32 kHz mono 16-bit PCM transmit format and sent through the existing `TransmitVoicePCM` command.
+- Before transmission, offer a finite repeat count (1–20) or a **Loop** option that continues until the operator stops it. Keep the existing Cancel transmit control available while repeats are active, including between clips.
+- Add a transmit-volume slider. Apply automatic peak normalization with digital headroom before the user-selected level; this reduces digital clipping risk but cannot guarantee that a radio's analogue transmit-audio path will not distort.
+- Do not change local recording playback, SSTV handling, or the existing Comms workflows.
 - The earlier statement in section 10 that a dedicated SSTV page was a valid next improvement is superseded by this decision.
 
 ### 12.2 APRS guided message composition
