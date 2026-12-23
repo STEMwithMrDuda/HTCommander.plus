@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import '../services/data_broker_client.dart';
 import '../gps/gps_data.dart';
 import '../utils/modem_setting.dart';
+import 'aprs_arbitration.dart';
 import 'radio_models.dart';
 import 'radio_transport.dart';
 import 'tnc_data_fragment.dart';
@@ -57,6 +58,7 @@ class _FragmentInQueue {
   final Uint8List fragment;
   final bool isLast;
   final int fragId;
+  final bool isAprs;
   String? tag;
   DateTime deadline;
   bool deleted = false;
@@ -65,6 +67,7 @@ class _FragmentInQueue {
     required this.fragment,
     required this.isLast,
     required this.fragId,
+    required this.isAprs,
     this.tag,
     DateTime? deadline,
   }) : deadline = deadline ?? DateTime(9999);
@@ -190,6 +193,9 @@ class Radio implements FirmwareRadio {
   final List<_FragmentInQueue> _tncFragmentQueue = [];
   bool _tncFragmentInFlight = false;
   bool _tncFragmentInFlightCancelled = false;
+  bool _tncInFlightAprs = false;
+  final Set<String> _voiceTransmitHolds = {};
+  bool _voiceTransmitHeld = false;
 
   // Clear channel timer
   Timer? _clearChannelTimer;
@@ -323,6 +329,8 @@ class Radio implements FirmwareRadio {
   // Last regular (non-VFO) settings channel A, restored when leaving keypad
   // VFO mode. The radio's settings do not expose it while in that mode.
   int? _lastRegularChannelA;
+  // Last regular (non-VFO) settings channel B, restored when leaving VFO B.
+  int? _lastRegularChannelB;
   bool hardwareModemEnabled = true;
 
   /// Live general software-modem mode (enum name, e.g. 'afsk1200' / 'none'),
@@ -370,7 +378,7 @@ class Radio implements FirmwareRadio {
 
     _broker.subscribeMultiple(
       deviceId: deviceId,
-      names: ['VfoTune', 'VfoExit'],
+      names: ['VfoTune', 'VfoExit', 'VfoBExit'],
       callback: _onKeypadVfoEvent,
     );
 
@@ -423,6 +431,11 @@ class Radio implements FirmwareRadio {
     );
     _broker.subscribe(
       deviceId: deviceId,
+      name: 'VoiceTransmitHeld',
+      callback: _onVoiceTransmitHeldEvent,
+    );
+    _broker.subscribe(
+      deviceId: deviceId,
       name: 'CancelAprsTransmit',
       callback: (_, _, data) {
         if (data is String && data.startsWith('aprs-outbox:')) {
@@ -431,6 +444,7 @@ class Radio implements FirmwareRadio {
             _clearTransmitQueue();
             _trySendNextFragment();
           }
+          _publishAprsTncTransmitState();
         }
       },
     );
@@ -787,16 +801,25 @@ class Radio implements FirmwareRadio {
       exitKeypadVfo();
       return;
     }
+    if (name == 'VfoBExit') {
+      exitKeypadVfoB();
+      return;
+    }
     if (data is! Map) return;
     final freqHz = (data['freqHz'] as num?)?.toInt();
     if (freqHz == null) return;
-    tuneKeypadVfo(
-      freqHz: freqHz,
-      mod: data['am'] == true ? RadioModulationType.am : RadioModulationType.fm,
-      bandwidth: data['wide'] == true
-          ? RadioBandwidthType.wide
-          : RadioBandwidthType.narrow,
-    );
+    final mod = data['am'] == true
+        ? RadioModulationType.am
+        : RadioModulationType.fm;
+    final bandwidth = data['wide'] == true
+        ? RadioBandwidthType.wide
+        : RadioBandwidthType.narrow;
+    final vfoIndex = (data['vfoIndex'] as num?)?.toInt() ?? 1;
+    if (vfoIndex == 2) {
+      tuneKeypadVfoB(freqHz: freqHz, mod: mod, bandwidth: bandwidth);
+    } else {
+      tuneKeypadVfo(freqHz: freqHz, mod: mod, bandwidth: bandwidth);
+    }
   }
 
   /// True while settings channel A is a keypad VFO slot.
@@ -827,8 +850,22 @@ class Radio implements FirmwareRadio {
       );
       return false;
     }
-    final slot = isKeypadVfoActive ? settings!.channelA : kKeypadVfoChannelId;
-    if (!_isVfoChannelId(slot)) return false;
+    final channelCount = (channels?.isNotEmpty ?? false)
+        ? channels!.length
+        : info?.channelCount;
+    if (channelCount == null || channelCount <= 0) return false;
+    final slot = selectVfoAChannelSlot(
+      channelCount: channelCount,
+      channelA: settings!.channelA,
+      channelB: settings!.channelB,
+      knownVfoSlots: vfoChannels.keys,
+    );
+    if (slot == null) {
+      _broker.logError(
+        '[Radio $deviceId] No spare VFO memory slot is available for VFO A',
+      );
+      return false;
+    }
     final base =
         vfoChannels[slot] ??
         RadioChannelInfo(channelId: slot, txAtMaxPower: false);
@@ -845,9 +882,101 @@ class Radio implements FirmwareRadio {
         mute: false,
       ),
     );
-    if (settings!.channelA != slot) {
-      writeSettings(settings!.toByteArrayWith(channelA: slot));
+    // Reassert A when tuning so a temporary dual-watch receive on B does not
+    // retain focus after the user edits A. Preserve single-channel mode.
+    final doubleChannel = settings!.doubleChannel == 0 ? 0 : 1;
+    writeSettings(
+      settings!.toByteArrayWith(
+        channelA: slot,
+        doubleChannel: doubleChannel,
+      ),
+    );
+    return true;
+  }
+
+  /// True while settings channel B is assigned to a hidden VFO slot.
+  bool get isKeypadVfoBActive =>
+      settings != null && _isVfoChannelId(settings!.channelB);
+
+  /// Tunes VFO B using a hidden channel slot. The radio's built-in keypad VFO
+  /// command only targets A, so B is programmed as a normal channel record in
+  /// a spare VFO slot and selected through the dual-channel settings.
+  ///
+  /// This is available only while dual watch is enabled: the firmware ignores
+  /// channel-B changes while VFO A has focus.
+  bool tuneKeypadVfoB({
+    required int freqHz,
+    required RadioModulationType mod,
+    required RadioBandwidthType bandwidth,
+  }) {
+    if (_state != RadioState.connected || settings == null) return false;
+    if (_lockState?.isLocked == true || settings!.doubleChannel == 0) {
+      _debug('Ignoring VFO B tune - dual watch is off or radio is locked');
+      return false;
     }
+    if (!isFreqAllowed(freqBands, freqHz, mod)) {
+      _broker.logError(
+        '[Radio $deviceId] VFO B frequency $freqHz Hz (${mod.name}) is outside '
+        'the radio\'s allowed range',
+      );
+      return false;
+    }
+    final channelCount = (channels?.isNotEmpty ?? false)
+        ? channels!.length
+        : info?.channelCount;
+    if (channelCount == null || channelCount <= 0) return false;
+    final slot = selectVfoBChannelSlot(
+      channelCount: channelCount,
+      channelA: settings!.channelA,
+      channelB: settings!.channelB,
+      knownVfoSlots: vfoChannels.keys,
+    );
+    if (slot == null) {
+      _broker.logError(
+        '[Radio $deviceId] No spare VFO memory slot is available for VFO B',
+      );
+      return false;
+    }
+    final base =
+        vfoChannels[slot] ??
+        RadioChannelInfo(channelId: slot, txAtMaxPower: false);
+    setChannel(
+      base.copyWith(
+        channelId: slot,
+        rxFreq: freqHz,
+        txFreq: freqHz,
+        rxSubAudio: 0,
+        txSubAudio: 0,
+        rxMod: mod,
+        txMod: mod,
+        bandwidth: bandwidth,
+        mute: false,
+      ),
+    );
+    // Reassert B even if it was already selected so a temporary dual-watch
+    // receive on A does not retain focus after the user edits B.
+    writeSettings(
+      settings!.toByteArrayWith(channelB: slot, doubleChannel: 2),
+    );
+    return true;
+  }
+
+  /// Leaves VFO B's hidden frequency slot and restores the last regular B
+  /// channel. Dual watch remains enabled and VFO B stays selected.
+  bool exitKeypadVfoB() {
+    if (_state != RadioState.connected ||
+        settings == null ||
+        !isKeypadVfoBActive ||
+        settings!.doubleChannel == 0) {
+      return false;
+    }
+    if (_lockState?.isLocked == true) return false;
+    writeSettings(
+      settings!.toByteArrayWith(
+        channelB: _lastRegularChannelB ?? 0,
+        doubleChannel: 2,
+      ),
+    );
     return true;
   }
 
@@ -947,11 +1076,73 @@ class Radio implements FirmwareRadio {
     if (data is String) _liveSoftwareModemMode = data;
   }
 
+  void _onVoiceTransmitHeldEvent(int devId, String name, Object? data) {
+    String source = 'legacy';
+    bool? hold;
+    if (data is Map) {
+      final sourceValue = data['source'] ?? data['Source'];
+      if (sourceValue is String && sourceValue.isNotEmpty) {
+        source = sourceValue;
+      }
+      final holdValue = data['hold'] ?? data['Hold'];
+      if (holdValue is bool) hold = holdValue;
+    } else if (data is bool) {
+      hold = data;
+    }
+    if (hold == null) return;
+
+    if (hold) {
+      _voiceTransmitHolds.add(source);
+    } else {
+      _voiceTransmitHolds.remove(source);
+    }
+    final nextHeld = _voiceTransmitHolds.isNotEmpty;
+    if (_voiceTransmitHeld == nextHeld) return;
+    _voiceTransmitHeld = nextHeld;
+    _dispatch('VoiceTransmitHeldState', _voiceTransmitHeld);
+    if (!_voiceTransmitHeld) _trySendNextFragment();
+  }
+
+  /// Publishes hardware-TNC APRS activity for the PTT interlock. A queued
+  /// continuation keeps the frame active across the brief fragment ACK gap.
+  void _publishAprsTncTransmitState() {
+    final next = _tncFragmentQueue.isEmpty ? null : _tncFragmentQueue.first;
+    final continuationQueued =
+        next != null && next.isAprs && next.fragId > 0;
+    final frameInProgress = isAprsTncFrameInProgress(
+      aprsFragmentInFlight: _tncInFlightAprs,
+      aprsContinuationQueued: continuationQueued,
+    );
+    final queuedAprs = _tncFragmentQueue.any((f) => f.isAprs);
+    final active = frameInProgress || queuedAprs;
+    _dispatch(
+      'AprsRadioTxState',
+      <String, Object?>{
+        'active': active,
+        'phase': frameInProgress ? 'transmitting' : active ? 'queued' : 'idle',
+      },
+    );
+    final radioDataActive =
+        _tncFragmentInFlight || _tncFragmentQueue.isNotEmpty;
+    _dispatch(
+      'RadioTncTxState',
+      <String, Object?>{
+        'active': radioDataActive,
+        'phase': _tncFragmentInFlight
+            ? 'transmitting'
+            : radioDataActive
+                ? 'queued'
+                : 'idle',
+      },
+    );
+  }
+
   void _onCancelDataTransmit(int devId, String name, Object? data) {
     _tncFragmentQueue.clear();
     // Keep an outstanding command's ACK separate from any newly queued data.
     _tncFragmentInFlightCancelled = _tncFragmentInFlight;
     _cancelTxStallWatchdog();
+    _publishAprsTncTransmitState();
   }
 
   void _onTransmitDataFrameEvent(int devId, String name, dynamic data) {
@@ -1867,7 +2058,12 @@ class Radio implements FirmwareRadio {
     _frameAccumulator = null;
     _tncFragmentQueue.clear();
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
+    _voiceTransmitHolds.clear();
+    _voiceTransmitHeld = false;
+    _dispatch('VoiceTransmitHeldState', false);
+    _publishAprsTncTransmitState();
     _resetSatelliteTuning();
     _satelliteRxActive = false;
     _gpsEnabled = false;
@@ -1998,15 +2194,17 @@ class Radio implements FirmwareRadio {
 
   /// Selects VFO [vfoIndex] (1 = A, 2 = B) in dual-channel mode by writing the
   /// settings `doubleChannel` field directly, so the requested VFO is always
-  /// the one selected (unlike [switchVfo], which only toggles). No-op when the
-  /// radio is locked, when settings are unknown, when not in dual-channel mode,
-  /// or when that VFO is already selected.
+  /// the one selected (unlike [switchVfo], which only toggles). Rewrites the
+  /// selection even when already selected so an explicit tap can reclaim focus
+  /// from dual-watch's temporary receive activity. No-op when locked, settings
+  /// are unknown, or dual-channel mode is off.
   void selectVfo(int vfoIndex) {
     if (_lockState?.isLocked == true) return;
     if (settings == null) return;
     if (settings!.doubleChannel == 0) return;
     if (vfoIndex != 1 && vfoIndex != 2) return;
-    if (settings!.doubleChannel == vfoIndex) return;
+    // Reapply even when already selected: an explicit user tap must override
+    // the radio's temporary dual-watch receive focus.
     writeSettings(settings!.toByteArrayWith(doubleChannel: vfoIndex));
   }
 
@@ -2222,6 +2420,9 @@ class Radio implements FirmwareRadio {
     if (s == null) return;
     if (s.channelA < kVfoChannelIdLimit && !_isVfoChannelId(s.channelA)) {
       _lastRegularChannelA = s.channelA;
+    }
+    if (s.channelB < kVfoChannelIdLimit && !_isVfoChannelId(s.channelB)) {
+      _lastRegularChannelB = s.channelB;
     }
     for (final id in {s.channelA, s.channelB}) {
       if (!_isVfoChannelId(id)) continue;
@@ -2744,6 +2945,7 @@ class Radio implements FirmwareRadio {
       return 0;
     }
 
+    _publishAprsTncTransmitState();
     return outboundData.length;
   }
 
@@ -2971,6 +3173,7 @@ class Radio implements FirmwareRadio {
           fragment: tncFragment.toByteArray(),
           isLast: isFinal,
           fragId: fragId,
+          isAprs: fragment.channelName.toUpperCase().startsWith('APRS'),
           tag: tag,
           deadline: deadline,
         ),
@@ -3023,10 +3226,17 @@ class Radio implements FirmwareRadio {
   }
 
   void _trySendNextFragment() {
-    if (_tncFragmentInFlight || _tncFragmentQueue.isEmpty) return;
+    if (!_allowTransmit ||
+        _voiceTransmitHeld ||
+        _tncFragmentInFlight ||
+        _tncFragmentQueue.isEmpty) {
+      return;
+    }
     if (htStatus == null || htStatus!.rssi != 0 || htStatus!.isInTx) return;
 
     _tncFragmentInFlight = true;
+    _tncInFlightAprs = _tncFragmentQueue.first.isAprs;
+    _publishAprsTncTransmitState();
     _sendCommand(
       RadioCommandGroup.basic,
       RadioBasicCommand.htSendData,
@@ -3051,6 +3261,7 @@ class Radio implements FirmwareRadio {
 
     final now = DateTime.now();
     _tncFragmentQueue.removeWhere((f) => f.deleted || f.deadline.isBefore(now));
+    _publishAprsTncTransmitState();
   }
 
   void _dispatchDataFrame(TncDataFragment fragment) {
@@ -4185,8 +4396,10 @@ class Radio implements FirmwareRadio {
       _tncFragmentQueue.removeAt(0);
     }
     _tncFragmentInFlight = false;
+    _tncInFlightAprs = false;
     _tncFragmentInFlightCancelled = false;
     _clearTransmitQueue();
+    _publishAprsTncTransmitState();
     _trySendNextFragment();
   }
 

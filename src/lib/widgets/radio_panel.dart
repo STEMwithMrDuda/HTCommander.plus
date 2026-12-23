@@ -13,11 +13,13 @@ import '../radio/radio_models.dart' as radio;
 import '../dialogs/radio_channel_dialog.dart';
 import '../dialogs/gps_details_dialog.dart';
 import '../dialogs/fm_radio_dialog.dart';
+import '../dialogs/noaa_weather_radio_dialog.dart';
 import '../dialogs/vfo_frequency_dialog.dart';
 import '../dialogs/digipeater_dialog.dart';
 import '../dialogs/echolink_channel_dialog.dart';
 import '../dialogs/allstar_node_dialog.dart' show showAllStarNodeDialog;
 import '../utils/channel_colors.dart';
+import '../utils/channel_power.dart';
 import '../utils/channel_share.dart';
 import '../utils/web_channel_import/web_channel_import.dart';
 import '../echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -59,6 +61,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   String? _currentState;
   RadioHtStatus? _currentHtStatus;
   RadioSettings? _currentSettings;
+  RadioDevInfo? _radioDevInfo;
   RadioFmRadioStatus? _fmRadioStatus;
   // Preferred FM broadcast stations (freq in Hz + name), persisted on device 0
   // under 'FmRadioStations' by the FM Radio dialog. Used to label VFO B with the
@@ -77,6 +80,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Full channel objects (with tones, de-emphasis, power, etc.) keyed by
   // channelId, used as the payload when a channel is dragged out to be shared.
   Map<int, radio.RadioChannelInfo> _fullChannels = {};
+  // Full hidden VFO-slot channel records include the native TX-power flags.
+  Map<int, radio.RadioChannelInfo> _fullVfoChannels = {};
   String _friendlyName = '';
   bool _gpsEnabled = false;
   RadioPosition? _position;
@@ -142,13 +147,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // opposite SET_HT_ON_OFF command.
   bool _powerOn = true;
 
-  // Display panel background color (same as C# app)
-  static const Color _displayBgColor = Color(0xFF565658);
-  static const Color _activeVfoColor = Color(0xFFDDD300); // Yellow when active
-  static const Color _inactiveColor = Color(0xFFD3D3D3); // LightGray
+  // Keep the native VFO display consistent with the selected Plus/Classic
+  // palette rather than hard-coding the old C# gray-and-yellow colors.
+  Color get _displayBgColor => Theme.of(context).colorScheme.surfaceContainerHighest;
+  Color get _activeVfoColor => Theme.of(context).colorScheme.primary;
+  Color get _inactiveColor => Theme.of(context).colorScheme.onSurfaceVariant;
 
-  // --- Radio image geometry (Radio.png is 341x848). The LCD display sits at
-  // (84, 215) with size (205, 189) in the original image. ---------------------
+  // --- Radio faceplate geometry. Keep the established LCD/control positions
+  // while replacing the decorative product photo with a native surface. ------
   static const double _kImageAspectRatio = 848 / 341;
   static const double _kDisplayLeft = 84 / 341;
   static const double _kDisplayTop = 215 / 848;
@@ -164,7 +170,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Below this available height the panel switches to compact mode (show the
   // radio OR the channels, toggled by a button).
   static const double _kCompactModeMaxHeight = 320.0;
-  // At/above this available height the decorative top of the radio image (and
+  // At/above this available height the faceplate header (and
   // friendly name) is shown in full. Between this height and the fully-cropped
   // height the top is progressively cropped down to 6px above the VFO A label.
   static const double _kCropStartHeight = 560.0;
@@ -180,6 +186,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       deviceId: 0,
       name: 'ShowAllChannels',
       callback: _onShowAllChannelsChanged,
+    );
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'OpenNoaaWeatherDialog',
+      callback: (_, _, data) {
+        if (data != true || !mounted) return;
+        _broker.dispatch(
+          deviceId: 0,
+          name: 'OpenNoaaWeatherDialog',
+          data: false,
+          store: true,
+        );
+        showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+      },
     );
     _broker.subscribe(
       deviceId: 0,
@@ -242,6 +262,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         deviceId: 0,
         name: 'ShowAllChannels',
         callback: _onShowAllChannelsChanged,
+      );
+      _broker.subscribe(
+        deviceId: 0,
+        name: 'OpenNoaaWeatherDialog',
+        callback: (_, _, data) {
+          if (data != true || !mounted) return;
+          _broker.dispatch(
+            deviceId: 0,
+            name: 'OpenNoaaWeatherDialog',
+            data: false,
+            store: true,
+          );
+          showNoaaWeatherRadioDialog(context, deviceId: widget.deviceId);
+        },
       );
       _broker.subscribe(
         deviceId: 0,
@@ -634,12 +668,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     _currentState = null;
     _currentHtStatus = null;
     _currentSettings = null;
+    _radioDevInfo = null;
     _fmRadioStatus = null;
     _freqModeFreqHz = 0;
     _freqModeActive = false;
     _currentChannels = null;
     _vfoChannels = {};
     _fullChannels = {};
+    _fullVfoChannels = {};
     _friendlyName = '';
     _gpsEnabled = false;
     _position = null;
@@ -712,6 +748,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       deviceId: widget.deviceId,
       names: [
         'State',
+        'Info',
         'HtStatus',
         'Settings',
         'FmRadioStatus',
@@ -751,6 +788,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (widget.deviceId <= 0) return;
 
     _currentState = _broker.getValue<String>(widget.deviceId, 'State');
+    _radioDevInfo = _broker.getJsonValue<RadioDevInfo>(
+      widget.deviceId,
+      'Info',
+      (json) => RadioDevInfo.fromJson(json),
+    );
     _currentHtStatus = _broker.getJsonValue<RadioHtStatus>(
       widget.deviceId,
       'HtStatus',
@@ -776,9 +818,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       'Channels',
       (json) => RadioChannelInfo.fromJson(json),
     );
-    _vfoChannels = parseVfoChannels(
-      _broker.getValueDynamic(widget.deviceId, 'VfoChannels'),
+    final rawVfoChannels = _broker.getValueDynamic(
+      widget.deviceId,
+      'VfoChannels',
     );
+    _vfoChannels = parseVfoChannels(rawVfoChannels);
+    _fullVfoChannels = _parseFullVfoChannels(rawVfoChannels);
     final fullList = _broker.getJsonListValue<radio.RadioChannelInfo>(
       widget.deviceId,
       'Channels',
@@ -968,6 +1013,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         case 'State':
           _currentState = data as String?;
           break;
+        case 'Info':
+          _radioDevInfo = data is Map<String, dynamic>
+              ? RadioDevInfo.fromJson(data)
+              : null;
+          break;
         case 'HtStatus':
           if (data is Map<String, dynamic>) {
             _currentHtStatus = RadioHtStatus.fromJson(data);
@@ -1005,6 +1055,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           break;
         case 'VfoChannels':
           _vfoChannels = parseVfoChannels(data);
+          _fullVfoChannels = _parseFullVfoChannels(data);
           break;
         case 'FriendlyName':
           _friendlyName = data as String? ?? '';
@@ -1093,12 +1144,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Requests the radio switch its selected VFO to [vfoIndex] (1 = A, 2 = B)
   /// while in dual-channel mode. Sends the target VFO so the radio's
-  /// `doubleChannel` value is set to exactly that VFO (no blind toggle); a no-op
-  /// when that VFO is already selected.
+  /// `doubleChannel` value is set to exactly that VFO (no blind toggle). It
+  /// deliberately reasserts the selection even when already selected so a
+  /// manual tap can reclaim focus from dual-watch receive activity.
   void _switchToVfo(int vfoIndex) {
     if (widget.deviceId <= 0) return;
     if (!_isDualChannel) return;
-    if (_selectedVfo == vfoIndex) return;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'SwitchVfo',
@@ -1154,6 +1205,96 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final idx = _currentSettings!.channelB;
     if (idx < 0 || idx >= _currentChannels!.length) return null;
     return _currentChannels![idx];
+  }
+
+  Map<int, radio.RadioChannelInfo> _parseFullVfoChannels(Object? data) {
+    final channels = <int, radio.RadioChannelInfo>{};
+    if (data is! List) return channels;
+    for (final item in data) {
+      if (item is! Map) continue;
+      final channel = radio.RadioChannelInfo.fromJson(
+        Map<String, dynamic>.from(item),
+      );
+      channels[channel.channelId] = channel;
+    }
+    return channels;
+  }
+
+  /// Returns the full channel record assigned to VFO A or B, including
+  /// transmit-power flags omitted by the compact display model.
+  radio.RadioChannelInfo? _fullChannelForVfo(int vfoIndex) {
+    final settings = _currentSettings;
+    if (settings == null) return null;
+    final channelId = vfoIndex == 1 ? settings.channelA : settings.channelB;
+    return _fullChannels[channelId] ?? _fullVfoChannels[channelId];
+  }
+
+  void _cycleVfoPower(int vfoIndex) {
+    if (!_isConnected || (_lockState?.isLocked ?? false)) return;
+    final channel = _fullChannelForVfo(vfoIndex);
+    if (channel == null || channel.rxFreq <= 0 || channel.fixedTxPower) return;
+    final supportsMediumPower = _radioDevInfo?.supportMediumPower ?? false;
+    _broker.dispatch(
+      deviceId: widget.deviceId,
+      name: 'WriteChannel',
+      data: cycleChannelPower(
+        channel,
+        supportsMediumPower: supportsMediumPower,
+      ),
+      store: false,
+    );
+  }
+
+  Widget _buildVfoPowerControl(int vfoIndex) {
+    if (!_isConnected ||
+        (_lockState?.isLocked ?? false) ||
+        (vfoIndex == 2 && (_isFmBroadcast || _showFrequencyMode))) {
+      return const SizedBox.shrink();
+    }
+    final channel = _fullChannelForVfo(vfoIndex);
+    if (channel == null || channel.rxFreq <= 0) {
+      return const SizedBox.shrink();
+    }
+    final supportsMediumPower = _radioDevInfo?.supportMediumPower ?? false;
+    final label = channelPowerLabel(
+      channel,
+      supportsMediumPower: supportsMediumPower,
+    );
+    final l10n = AppLocalizations.of(context);
+    final powerName = label == 'H'
+        ? l10n.chPowerHigh
+        : label == 'M'
+        ? l10n.chPowerMedium
+        : l10n.chPowerLow;
+    final fixed = channel.fixedTxPower || (_lockState?.isLocked ?? false);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 5, right: 4),
+      child: Tooltip(
+        message: powerName,
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(3),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(3),
+            onTap: fixed ? null : () => _cycleVfoPower(vfoIndex),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: fixed
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSurface,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// True when channel id [idx] is a keypad VFO ("any frequency") slot.
@@ -1341,9 +1482,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return 'Scanning...';
     }
 
-    if (!_isDualChannel) return '';
-
     final idxB = _currentSettings?.channelB ?? -1;
+    // Keep the configured standby VFO B visible even when dual watch is off,
+    // but avoid showing a duplicate when A and B point to the same channel.
+    if (!_isDualChannel && idxB == (_currentSettings?.channelA ?? -1)) {
+      return '';
+    }
     if (_isVfoSlot(idxB)) return _vfoSlotLabel(idxB);
     final ch = _channelB;
     if (ch == null) return '';
@@ -1385,9 +1529,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return '';
     }
 
-    if (!_isDualChannel) return '';
-
     final idxB = _currentSettings?.channelB ?? -1;
+    if (!_isDualChannel && idxB == (_currentSettings?.channelA ?? -1)) {
+      return '';
+    }
     if (_isVfoSlot(idxB)) return _vfoSlotCaption(idxB);
     final ch = _channelB;
     if (ch == null) return '';
@@ -1447,10 +1592,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// True when VFO B is selected or temporarily receiving in dual-watch mode.
   bool get _isVfo2Active {
-    if (!_isConnected) return false;
-    if (_channelB == null || !_isDualChannel || _currentHtStatus == null) {
+    if (!_isConnected || !_isDualChannel || _currentHtStatus == null) {
       return false;
     }
+    final channelBId = _currentSettings?.channelB ?? -1;
+    if (_channelB == null && !_isVfoSlot(channelBId)) return false;
     return _displayedVfo == 2;
   }
 
@@ -1769,16 +1915,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               left: leftMargin,
               width: _kFixedImageWidth,
               height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
-                ),
+              child: _buildRadioFaceplate(
+                width: _kFixedImageWidth,
+                height: scaledImageHeight,
               ),
             ),
             // LCD display.
@@ -2241,16 +2380,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               left: leftMargin,
               width: _kFixedImageWidth,
               height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
-                ),
+              child: _buildRadioFaceplate(
+                width: _kFixedImageWidth,
+                height: scaledImageHeight,
               ),
             ),
             // LCD display.
@@ -2805,9 +2937,132 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-  /// Builds the radio image, LCD display panel, friendly name and RSSI bar as
+  /// Clean, theme-aware radio faceplate. The old product photograph was
+  /// decorative only; all real controls and the LCD remain native widgets
+  /// positioned above this surface.
+  Widget _buildRadioFaceplate({
+    required double width,
+    required double height,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget screw() => Container(
+      width: 7,
+      height: 7,
+      decoration: BoxDecoration(
+        color: scheme.outlineVariant,
+        shape: BoxShape.circle,
+        border: Border.all(color: scheme.outline),
+      ),
+    );
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.surfaceContainerHighest,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerLow,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outline, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shadowColor.withValues(alpha: 0.22),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Positioned(
+              top: 20,
+              left: 18,
+              right: 18,
+              child: Row(
+                children: [
+                  Icon(Icons.radio, size: 18, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'HTCOMMANDER',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: 58,
+              left: 18,
+              right: 18,
+              child: Divider(color: scheme.outlineVariant, height: 1),
+            ),
+            Positioned(
+              left: 12,
+              top: 12,
+              child: screw(),
+            ),
+            Positioned(
+              right: 12,
+              top: 12,
+              child: screw(),
+            ),
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: screw(),
+            ),
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: screw(),
+            ),
+            Positioned(
+              left: width * 0.25,
+              right: width * 0.25,
+              bottom: height * 0.055,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(
+                  9,
+                  (_) => Container(
+                    width: 3,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: scheme.outlineVariant.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds the radio faceplate, LCD display panel, friendly name and RSSI bar as
   /// a list of positioned layers. Everything is shifted up by [topCrop] so the
-  /// decorative top of the radio (and the friendly name) is cropped away.
+  /// faceplate header (and the friendly name) is cropped away.
   List<Widget> _buildRadioLayers({
     required double leftMargin,
     required double scaledImageHeight,
@@ -2821,18 +3076,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         left: leftMargin,
         width: _kFixedImageWidth,
         height: scaledImageHeight,
-        child: Image.asset(
-          'assets/images/Radio.png',
-          fit: BoxFit.fitWidth,
-          alignment: Alignment.topCenter,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Colors.grey.shade800,
-              child: const Center(
-                child: Icon(Icons.radio, size: 100, color: Colors.white54),
-              ),
-            );
-          },
+        child: _buildRadioFaceplate(
+          width: _kFixedImageWidth,
+          height: scaledImageHeight,
         ),
       ),
 
@@ -3204,19 +3450,30 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo1Freq,
-                style: TextStyle(color: _vfo1Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _canOpenVfoDialog &&
+                        (!_isDualChannel || _selectedVfo == 1) &&
+                        !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                      )
+                    : null,
+                child: Text(
+                  _vfo1Freq,
+                  style: TextStyle(color: _vfo1Color, fontSize: 10),
+                ),
               ),
             ),
+            _buildVfoPowerControl(1),
             _buildVfo1Status(),
           ],
         ),
       ],
     );
 
-    // In dual-channel mode, tapping VFO A selects it (switches away from B);
-    // tapping the already-selected VFO A opens the frequency mode dialog.
+    // Tapping the VFO area selects A; only tapping its frequency opens the editor.
     final dual = _isDualChannel && !_showFrequencyMode;
     if (dual || _canOpenVfoDialog) {
       return MouseRegion(
@@ -3226,8 +3483,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           onTap: () {
             if (dual && (_selectedVfo == 2 || _displayedVfo != 1)) {
               _switchToVfo(1);
-            } else if (_canOpenVfoDialog) {
-              showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
           child: content,
@@ -3308,11 +3563,25 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo2Freq,
-                style: TextStyle(color: _vfo2Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _canOpenVfoDialog &&
+                        _isDualChannel &&
+                        _selectedVfo == 2 &&
+                        !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                        vfoIndex: 2,
+                      )
+                    : null,
+                child: Text(
+                  _vfo2Freq,
+                  style: TextStyle(color: _vfo2Color, fontSize: 10),
+                ),
               ),
             ),
+            _buildVfoPowerControl(2),
             Text(
               _vfo2Status,
               style: TextStyle(color: _vfo2Color, fontSize: 10),

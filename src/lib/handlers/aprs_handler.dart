@@ -18,6 +18,7 @@ import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
 import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
+import '../radio/noaa_mode.dart';
 import '../radio/ax25_packet.dart';
 import '../radio/radio.dart';
 import '../radio/tnc_data_fragment.dart';
@@ -253,6 +254,14 @@ class AprsHandler {
     return -1;
   }
 
+  /// NOAA is a receive-only tuner mode. Do not let an RF APRS outbox
+  /// operation retune or transmit through a radio while its VFO A is in
+  /// reserved weather mode (254 and above).
+  bool _isNoaaReceiveMode(int radioDeviceId) => isNoaaReceiveMode(
+    settings: _broker.getValueDynamic(radioDeviceId, 'Settings'),
+    htStatus: _broker.getValueDynamic(radioDeviceId, 'HtStatus'),
+  );
+
   /// Whether [radioDeviceId] is locked in APRSSat mode (tracking an APRS
   /// satellite via VFO A), in which case all its traffic is treated as APRS.
   bool _isRadioInAprsSatMode(int radioDeviceId) {
@@ -372,6 +381,10 @@ class AprsHandler {
       if (message.radioMac?.isNotEmpty == true
           ? radio['MacAddress'] != message.radioMac
           : id != message.radioDeviceId) {
+        continue;
+      }
+      if (_isNoaaReceiveMode(id)) continue;
+      if (_broker.getValue<bool>(id, 'VoiceTransmitHeldState', false) == true) {
         continue;
       }
       final lock = _broker.getValueDynamic(id, 'LockState', null);

@@ -14,6 +14,7 @@ import '../gps/gps_data.dart';
 import '../models/radio_models.dart';
 import '../radio/ax25_address.dart';
 import '../radio/ax25_packet.dart';
+import '../radio/noaa_mode.dart';
 import '../radio/radio.dart';
 import '../radio/utils.dart';
 import '../services/data_broker_client.dart';
@@ -384,16 +385,34 @@ class SoftwareBeaconHandler {
     // A non-positive id means the user chose "Internet only": never use RF.
     if (preferred <= 0) return -1;
     final connected = _connectedRadioIds();
+    // NOAA weather monitoring is receive-only. Do not retune the selected
+    // connected radio or silently fall back to another radio while it is
+    // actively monitoring weather; the beacon may still be echoed to APRS-IS.
+    if (connected.contains(preferred) &&
+        (_isNoaaReceiveMode(preferred) ||
+            _broker.getValue<bool>(preferred, 'VoiceTransmitHeldState', false) == true)) {
+      return -1;
+    }
     if (connected.contains(preferred) && _getAprsChannelId(preferred) >= 0) {
       return preferred;
     }
     // The preferred radio is gone (e.g. reconnected with a new device id):
-    // fall back to the first connected radio that has an APRS channel.
+    // fall back to the first connected radio that has an APRS channel, but
+    // never use one that is monitoring NOAA Weather Radio.
     for (final id in connected) {
-      if (_getAprsChannelId(id) >= 0) return id;
+      if (!_isNoaaReceiveMode(id) &&
+          _broker.getValue<bool>(id, 'VoiceTransmitHeldState', false) != true &&
+          _getAprsChannelId(id) >= 0) {
+        return id;
+      }
     }
     return -1;
   }
+
+  bool _isNoaaReceiveMode(int radioDeviceId) => isNoaaReceiveMode(
+    settings: _broker.getValueDynamic(radioDeviceId, 'Settings'),
+    htStatus: _broker.getValueDynamic(radioDeviceId, 'HtStatus'),
+  );
 
   List<int> _connectedRadioIds() {
     final ids = <int>[];

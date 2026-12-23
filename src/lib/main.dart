@@ -115,6 +115,7 @@ import 'services/update_service.dart';
 import 'winlink/mail_store.dart';
 import 'winlink/winlink_client.dart';
 import 'widgets/radio_panel.dart';
+import 'widgets/sstv_tab.dart';
 import 'widgets/radio_status_bar.dart';
 import 'widgets/agent_control_banner.dart';
 import 'echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -123,10 +124,12 @@ import 'widgets/comms_tab.dart';
 import 'widgets/compact_tab_bar.dart';
 import 'widgets/audio_tab.dart';
 import 'widgets/aprs_tab.dart';
+import 'widgets/home_tab.dart';
 import 'widgets/meshcore_tab.dart';
 import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
 import 'widgets/map_tab.dart';
+import 'widgets/messages_tab.dart';
 import 'widgets/satellite_tab.dart';
 import 'widgets/mail_tab.dart';
 import 'widgets/terminal_tab.dart';
@@ -855,13 +858,77 @@ Widget _wrapWithResponsiveDialogTheme(BuildContext context, Widget? child) {
 
 /// Builds the application [ThemeData] for the given [brightness]. Shared by
 /// every `MaterialApp` so the light and dark themes stay consistent.
-ThemeData _buildAppTheme(Brightness brightness) {
+ThemeData _buildAppTheme(Brightness brightness, String presetTag) {
+  final accent =
+      ThemeController.presetAccents[presetTag] ??
+      ThemeController.presetAccents[ThemeController.modernTag]!;
+  final baseScheme = ColorScheme.fromSeed(
+    seedColor: accent,
+    brightness: brightness,
+  );
+  final background = ThemeController.presetBackgrounds[presetTag] ??
+      ThemeController.presetBackgrounds[ThemeController.modernTag]!;
+  final surface = ThemeController.presetSurfaces[presetTag] ??
+      ThemeController.presetSurfaces[ThemeController.modernTag]!;
+  final raisedSurface = ThemeController.presetRaisedSurfaces[presetTag] ??
+      ThemeController.presetRaisedSurfaces[ThemeController.modernTag]!;
+  final accentSecondary =
+      ThemeController.presetAccentSecondaries[presetTag] ??
+      ThemeController.presetAccentSecondaries[ThemeController.modernTag]!;
+  final foreground = ThemeController.presetForegrounds[presetTag] ??
+      ThemeController.presetForegrounds[ThemeController.modernTag]!;
+  final mutedForeground =
+      ThemeController.presetMutedForegrounds[presetTag] ??
+      ThemeController.presetMutedForegrounds[ThemeController.modernTag]!;
+  final outline = ThemeController.presetOutlines[presetTag] ??
+      ThemeController.presetOutlines[ThemeController.modernTag]!;
+  final success = ThemeController.presetSuccessColors[presetTag] ??
+      ThemeController.presetSuccessColors[ThemeController.modernTag]!;
+  final scheme = brightness == Brightness.dark
+      ? baseScheme.copyWith(
+          primary: accent,
+          secondary: accentSecondary,
+          tertiary: success,
+          error: ThemeController.presetErrorColors[presetTag] ??
+              ThemeController.presetErrorColors[ThemeController.modernTag]!,
+          onPrimary: const Color(0xFF071B18),
+          onSecondary: const Color(0xFF071B18),
+          onTertiary: const Color(0xFF071B18),
+          surface: surface,
+          surfaceContainerLowest: background,
+          surfaceContainerLow: surface,
+          surfaceContainer: surface,
+          surfaceContainerHigh: raisedSurface,
+          surfaceContainerHighest: raisedSurface,
+          onSurface: foreground,
+          onSurfaceVariant: mutedForeground,
+          outline: outline,
+          outlineVariant: outline,
+        )
+      : baseScheme.copyWith(
+          primary: accent,
+          secondary: accentSecondary,
+          tertiary: success,
+          error: ThemeController.presetErrorColors[presetTag] ??
+              ThemeController.presetErrorColors[ThemeController.modernTag]!,
+          onPrimary: Colors.black,
+          onSecondary: Colors.black,
+          onTertiary: Colors.black,
+          outline: Color.lerp(outline, Colors.white, 0.48)!,
+          outlineVariant: Color.lerp(outline, Colors.white, 0.62)!,
+        );
   return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
-      brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor:
+        brightness == Brightness.dark ? background : null,
+    cardTheme: CardThemeData(
+      color: brightness == Brightness.dark ? surface : null,
     ),
+    fontFamily: presetTag == ThemeController.timeCircuitsTag
+        ? 'monospace'
+        : null,
     useMaterial3: true,
+    visualDensity: VisualDensity.standard,
   );
 }
 
@@ -890,6 +957,9 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
     final windowType = widget.argument['window'] as String? ?? '';
 
     switch (windowType) {
+      case 'home':
+        tabTitle = 'Home';
+        tabContent = const HomeTab();
       case 'comms':
         tabTitle = 'Communications';
         tabContent = const CommsTab();
@@ -995,7 +1065,10 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
         return ValueListenableBuilder<ThemeMode>(
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
-            return MaterialApp(
+            return ValueListenableBuilder<String>(
+              valueListenable: ThemeController.instance.themePreset,
+              builder: (context, themePreset, _) {
+                return MaterialApp(
               title: 'Handi-Talkie Commander - $tabTitle',
               debugShowCheckedModeBanner: false,
               locale: locale,
@@ -1005,10 +1078,12 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
                   LocaleController.localeListResolutionCallback,
               builder: (context, child) =>
                   _wrapWithResponsiveDialogTheme(context, child),
-              theme: _buildAppTheme(Brightness.light),
-              darkTheme: _buildAppTheme(Brightness.dark),
+              theme: _buildAppTheme(Brightness.light, themePreset),
+              darkTheme: _buildAppTheme(Brightness.dark, themePreset),
               themeMode: themeMode,
-              home: Scaffold(body: tabContent),
+                  home: Scaffold(body: tabContent),
+                );
+              },
             );
           },
         );
@@ -1033,7 +1108,10 @@ class HTCommanderApp extends StatelessWidget {
         return ValueListenableBuilder<ThemeMode>(
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
-            return MaterialApp(
+            return ValueListenableBuilder<String>(
+              valueListenable: ThemeController.instance.themePreset,
+              builder: (context, themePreset, _) {
+                return MaterialApp(
               onGenerateTitle: (context) =>
                   AppLocalizations.of(context).appTitle,
               debugShowCheckedModeBanner: false,
@@ -1045,10 +1123,12 @@ class HTCommanderApp extends StatelessWidget {
               navigatorObservers: [_unfocusOnPushObserver],
               builder: (context, child) =>
                   _wrapWithResponsiveDialogTheme(context, child),
-              theme: _buildAppTheme(Brightness.light),
-              darkTheme: _buildAppTheme(Brightness.dark),
+              theme: _buildAppTheme(Brightness.light, themePreset),
+              darkTheme: _buildAppTheme(Brightness.dark, themePreset),
               themeMode: themeMode,
-              home: const MainForm(),
+                  home: const MainForm(),
+                );
+              },
             );
           },
         );
@@ -1296,10 +1376,13 @@ class _MainFormState extends State<MainForm>
   }
 
   static const List<_TabInfo> _defaultTabs = [
+    _TabInfo('Home', null, Icons.home_outlined),
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
+    _TabInfo('Messages', null, Icons.message_outlined),
+    _TabInfo('SSTV', null, Icons.photo_camera_back),
     _TabInfo('MeshCore', null, Icons.hub),
     _TabInfo('Map', 'assets/images/tabs/map.png', Icons.public),
     _TabInfo(
@@ -1318,10 +1401,16 @@ class _MainFormState extends State<MainForm>
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
 
-  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) => {
-    ...labels.map((label) => _tabsByLabel[label]).nonNulls,
-    ..._defaultTabs,
-  }.toList();
+  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) {
+    final savedOrder = labels.toList();
+    return {
+      // Introduce Home at the front for existing installations without
+      // disturbing a user's explicitly saved order when Home is already there.
+      if (!savedOrder.contains('Home')) _tabsByLabel['Home']!,
+      ...savedOrder.map((label) => _tabsByLabel[label]).nonNulls,
+      ..._defaultTabs,
+    }.toList();
+  }
 
   // Tabs that are only useful when the application is allowed to transmit.
   // These are hidden entirely when the "AllowTransmit" setting is disabled.
@@ -1365,6 +1454,20 @@ class _MainFormState extends State<MainForm>
 
     // Load settings from DataBroker
     _loadSettingsFromBroker();
+
+    // Requests from the Home dashboard can route the user to an existing
+    // native feature tab without duplicating that feature's control logic.
+    _broker.subscribe(
+      deviceId: 0,
+      name: 'MainSelectTab',
+      callback: (_, _, data) {
+        if (data is! String) return;
+        final index = _currentTabs.indexWhere((tab) => tab.label == data);
+        if (index >= 0) _selectTab(index);
+      },
+    );
+
+
 
     // Subscribe to settings changes
     _broker.subscribeMultiple(
@@ -4063,16 +4166,10 @@ class _MainFormState extends State<MainForm>
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
                 if (_showBuiltInMenus) _buildBuiltInMenuBar(),
-                // Compact-mode radio status bar (below menu, above tabs). Only
-                // shown when the Radio tab is not the currently selected tab.
-                if (_isCompactMode)
-                  AnimatedBuilder(
-                    animation: _tabController,
-                    builder: (context, _) {
-                      if (_isRadioTabSelected) return const SizedBox.shrink();
-                      return _buildRadioStatusBar();
-                    },
-                  ),
+                // Persistent A/B strip and hold-to-talk control. Keep it
+                // visible on every tab so the selected frequencies and PTT
+                // remain available while using APRS, Messages, Map, or SSTV.
+                _buildRadioStatusBar(),
                 // Main content
                 Expanded(
                   child: Row(
@@ -4403,13 +4500,6 @@ class _MainFormState extends State<MainForm>
     );
   }
 
-  // True when the currently selected tab is the (compact-only) Radio tab.
-  bool get _isRadioTabSelected {
-    final index = _tabController.index;
-    if (index < 0 || index >= _currentTabs.length) return false;
-    return _currentTabs[index].label == 'Radio';
-  }
-
   Widget _buildRadioStatusBar() {
     return RadioStatusBar(
       deviceId: _currentRadioDeviceId,
@@ -4430,22 +4520,39 @@ class _MainFormState extends State<MainForm>
             children: [
               // Tab content
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: <Widget>[
-                    for (int i = 0; i < _currentTabs.length; i++)
-                      // Wrap each tab so its subtree knows whether it is the
-                      // one currently shown. The tab content itself is built
-                      // once (passed as `child`); only the visibility flag
-                      // updates when the selected tab changes, and dependents
-                      // rebuild only when their own visibility flips.
-                      ValueListenableBuilder<int>(
-                        key: ValueKey(_currentTabs[i].label),
-                        valueListenable: _visibleTabIndex,
-                        child: _buildTabContent(_currentTabs[i]),
-                        builder: (context, current, child) =>
-                            TabVisibility(visible: current == i, child: child!),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: <Widget>[
+                          for (int i = 0; i < _currentTabs.length; i++)
+                            // Wrap each tab so its subtree knows whether it is the
+                            // one currently shown. The tab content itself is built
+                            // once (passed as `child`); only the visibility flag
+                            // updates when the selected tab changes.
+                            ValueListenableBuilder<int>(
+                              key: ValueKey(_currentTabs[i].label),
+                              valueListenable: _visibleTabIndex,
+                              child: _buildTabContent(_currentTabs[i]),
+                              builder: (context, current, child) =>
+                                  TabVisibility(visible: current == i, child: child!),
+                            ),
+                        ],
                       ),
+                    ),
+                    // Keep one lightweight Comms instance alive for the global
+                    // PTT button. The visible Comms tab remains the normal page;
+                    // this offstage owner only handles microphone/radio PTT.
+                    const Positioned.fill(
+                      child: Offstage(
+                        offstage: true,
+                        child: TabVisibility(
+                          visible: false,
+                          child: CommsTab(pttServiceOnly: true),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -4791,6 +4898,8 @@ class _MainFormState extends State<MainForm>
   Widget _buildTabContent(_TabInfo tab) {
     // Return the appropriate widget based on tab label
     switch (tab.label) {
+      case 'Home':
+        return const HomeTab();
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
@@ -4802,6 +4911,10 @@ class _MainFormState extends State<MainForm>
         return const AudioTab();
       case 'APRS':
         return const AprsTab();
+      case 'Messages':
+        return const MessagesTab();
+      case 'SSTV':
+        return const SstvTab();
       case 'MeshCore':
         return const MeshCoreTab();
       case 'Map':
