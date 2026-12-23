@@ -1297,8 +1297,8 @@ class _MainFormState extends State<MainForm>
   }
 
   static const List<_TabInfo> _defaultTabs = [
-    _TabInfo('Home', null, Icons.home_outlined),
-    _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
+    _TabInfo('Radio', null, Icons.radio),
+    _TabInfo('Home', null, Icons.cloud_outlined),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
@@ -1320,10 +1320,23 @@ class _MainFormState extends State<MainForm>
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
 
-  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) => {
-    ...labels.map((label) => _tabsByLabel[label]).nonNulls,
-    ..._defaultTabs,
-  }.toList();
+  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) {
+    final ordered = <_TabInfo>{
+      ...labels.map((label) => _tabsByLabel[label]).nonNulls,
+      ..._defaultTabs,
+    }.toList();
+
+    // Home is now the Weather tab and follows Radio, including for users who
+    // already have a saved tab order from an earlier version.
+    final weatherIndex = ordered.indexWhere((tab) => tab.label == 'Home');
+    final radioIndex = ordered.indexWhere((tab) => tab.label == 'Radio');
+    if (weatherIndex >= 0 && radioIndex >= 0 && weatherIndex < radioIndex) {
+      final weatherTab = ordered.removeAt(weatherIndex);
+      final newRadioIndex = ordered.indexWhere((tab) => tab.label == 'Radio');
+      ordered.insert(newRadioIndex + 1, weatherTab);
+    }
+    return ordered;
+  }
 
   // Tabs that are only useful when the application is allowed to transmit.
   // These are hidden entirely when the "AllowTransmit" setting is disabled.
@@ -4786,7 +4799,7 @@ class _MainFormState extends State<MainForm>
       case 'Radio':
         return l10n.tabRadio;
       case 'Home':
-        return 'Home';
+        return 'Weather';
       default:
         return label;
     }

@@ -8,7 +8,7 @@ import '../dialogs/aprs_weather_dialog.dart';
 import '../radio/radio_models.dart';
 import '../services/data_broker_client.dart';
 
-/// Home dashboard integrated with the existing APRS receive and transmit paths.
+/// Weather dashboard integrated with the existing APRS receive and transmit paths.
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.onNavigate});
 
@@ -206,10 +206,10 @@ class _HomePageState extends State<HomePage> {
     return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text('Welcome to Reach.beta', style: theme.textTheme.headlineMedium),
+            Text('Weather', style: theme.textTheme.headlineMedium),
             const SizedBox(height: 6),
             Text(
-              'Your radio, APRS activity, maps, and weather tools in one place.',
+              'Weather reports received over APRS and forecasts from WXBOT.',
               style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
