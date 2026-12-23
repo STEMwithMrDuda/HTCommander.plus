@@ -1797,6 +1797,18 @@ class _AprsTabState extends State<AprsTab>
   }
 
   Future<void> _openGuidedComposer() async {
+    if (_inOtaConversation ||
+        _inWinlinkConversation ||
+        (_selectedContact != null && _isSmsPeer(_selectedContact!))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Use the existing conversation controls for OTA, Winlink, and SMS messages.',
+          ),
+        ),
+      );
+      return;
+    }
     final rawGps = _broker.getValueDynamic(_aprsDeviceId, 'GpsData');
     GpsData? gps;
     if (rawGps is GpsData) {
@@ -1814,7 +1826,7 @@ class _AprsTabState extends State<AprsTab>
 
     final result = await showAprsGuidedComposeDialog(
       context,
-      initialDestination: _selectedContact ?? _destinationController.text,
+      initialDestination: _selectedContact ?? '',
       initialPolicy: _messageLinkPolicy,
       gps: gps,
       manualLatitude: (manualLat != 0 || manualLon != 0) ? manualLat : null,
