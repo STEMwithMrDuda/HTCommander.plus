@@ -47,8 +47,15 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
     super.initState();
     _recipient=TextEditingController(text:widget.initialRecipient);
     _policy=widget.initialPolicy;
+    for(final controller in [_recipient,_message,_location,_details]){
+      controller.addListener(_onFieldChanged);
+    }
   }
+  void _onFieldChanged(){if(mounted)setState((){});}
   @override void dispose(){
+    for(final controller in [_recipient,_message,_location,_details]){
+      controller.removeListener(_onFieldChanged);
+    }
     _recipient.dispose();_message.dispose();_location.dispose();_details.dispose();super.dispose();
   }
 
