@@ -2949,7 +2949,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         const Spacer(),
         _radioModeChip('PTT LOCK', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
           final settings = _currentSettings!;
-          _broker.dispatch(deviceId: widget.deviceId, name: 'WriteSettings', data: settings.toByteArrayWith(pttLock: !settings.pttLock), store: false);
+          _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
         }),
         const SizedBox(width: 6),
         _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),

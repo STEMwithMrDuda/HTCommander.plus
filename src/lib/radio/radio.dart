@@ -379,6 +379,7 @@ class Radio implements FirmwareRadio {
       deviceId: deviceId,
       names: [
         'WriteSettings',
+        'PttLock',
         'SetRegion',
         'DualWatch',
         'Scan',
@@ -870,6 +871,12 @@ class Radio implements FirmwareRadio {
         if (_lockState != null) return;
         if (data is Uint8List) {
           writeSettings(data);
+        }
+        break;
+      case 'PttLock':
+        if (_lockState != null || settings == null) return;
+        if (data is bool) {
+          writeSettings(settings!.toByteArrayWith(pttLock: data));
         }
         break;
       case 'SetRegion':
