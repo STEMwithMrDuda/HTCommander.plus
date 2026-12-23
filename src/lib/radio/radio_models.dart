@@ -1142,7 +1142,73 @@ bool isVfoChannelId(int channelId, int channelCount) =>
 /// selecting it as channel A.
 const int kKeypadVfoChannelId = 252;
 
-/// A tunable band reported by READ_FREQ_RANGE. [mod] is the band capability:
+/// Chooses a hidden VFO memory slot for channel A without overwriting VFO B.
+///
+/// Reuses A's current VFO slot when possible. Otherwise prefers the radio's
+/// observed keypad slot (252), then other unused hidden slots.
+int? selectVfoAChannelSlot({
+  required int channelCount,
+  required int channelA,
+  required int channelB,
+  Iterable<int> knownVfoSlots = const [],
+}) {
+  // Keep the radio's built-in keypad VFO slot assigned to A whenever possible.
+  if (isVfoChannelId(channelA, channelCount) &&
+      channelA == kKeypadVfoChannelId &&
+      channelA != channelB) {
+    return channelA;
+  }
+  if (isVfoChannelId(kKeypadVfoChannelId, channelCount) &&
+      channelB != kKeypadVfoChannelId) {
+    return kKeypadVfoChannelId;
+  }
+  if (isVfoChannelId(channelA, channelCount) && channelA != channelB) {
+    return channelA;
+  }
+  final known = knownVfoSlots.toSet();
+  for (
+    var candidate = kVfoChannelIdLimit - 1;
+    candidate >= channelCount;
+    candidate--
+  ) {
+    if (candidate != channelB &&
+        candidate != kKeypadVfoChannelId &&
+        !known.contains(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+/// Chooses a hidden VFO memory slot for channel B without overwriting VFO A.
+///
+/// Reuse B's existing non-keypad VFO slot when possible. Slot 252 is reserved
+/// for the radio's built-in keypad VFO A mode; B uses another unused hidden slot.
+int? selectVfoBChannelSlot({
+  required int channelCount,
+  required int channelA,
+  required int channelB,
+  Iterable<int> knownVfoSlots = const [],
+}) {
+  // Slot 252 is reserved for the radio's built-in keypad VFO A mode.
+  if (isVfoChannelId(channelB, channelCount) &&
+      channelB != channelA &&
+      channelB != kKeypadVfoChannelId) {
+    return channelB;
+  }
+  final known = knownVfoSlots.toSet();
+  for (
+    var candidate = kVfoChannelIdLimit - 1;
+    candidate >= channelCount;
+    candidate--
+  ) {
+    if (candidate != channelA &&
+        candidate != kKeypadVfoChannelId &&
+        !known.contains(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}/// A tunable band reported by READ_FREQ_RANGE. [mod] is the band capability:
 /// 0 = FM RX, 1 = AM RX, 2 = FM TX/RX.
 class RadioFreqBand {
   final int lowHz;

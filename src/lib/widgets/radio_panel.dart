@@ -1144,12 +1144,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// Requests the radio switch its selected VFO to [vfoIndex] (1 = A, 2 = B)
   /// while in dual-channel mode. Sends the target VFO so the radio's
-  /// `doubleChannel` value is set to exactly that VFO (no blind toggle); a no-op
-  /// when that VFO is already selected.
+  /// `doubleChannel` value is set to exactly that VFO (no blind toggle). It
+  /// deliberately reasserts the selection even when already selected so a
+  /// manual tap can reclaim focus from dual-watch receive activity.
   void _switchToVfo(int vfoIndex) {
     if (widget.deviceId <= 0) return;
     if (!_isDualChannel) return;
-    if (_selectedVfo == vfoIndex) return;
     _broker.dispatch(
       deviceId: widget.deviceId,
       name: 'SwitchVfo',
@@ -1529,9 +1529,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return '';
     }
 
-    if (!_isDualChannel) return '';
-
     final idxB = _currentSettings?.channelB ?? -1;
+    if (!_isDualChannel && idxB == (_currentSettings?.channelA ?? -1)) {
+      return '';
+    }
     if (_isVfoSlot(idxB)) return _vfoSlotCaption(idxB);
     final ch = _channelB;
     if (ch == null) return '';
@@ -1591,10 +1592,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// True when VFO B is selected or temporarily receiving in dual-watch mode.
   bool get _isVfo2Active {
-    if (!_isConnected) return false;
-    if (_channelB == null || !_isDualChannel || _currentHtStatus == null) {
+    if (!_isConnected || !_isDualChannel || _currentHtStatus == null) {
       return false;
     }
+    final channelBId = _currentSettings?.channelB ?? -1;
+    if (_channelB == null && !_isVfoSlot(channelBId)) return false;
     return _displayedVfo == 2;
   }
 
@@ -3448,9 +3450,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo1Freq,
-                style: TextStyle(color: _vfo1Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _canOpenVfoDialog &&
+                        (!_isDualChannel || _selectedVfo == 1) &&
+                        !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                      )
+                    : null,
+                child: Text(
+                  _vfo1Freq,
+                  style: TextStyle(color: _vfo1Color, fontSize: 10),
+                ),
               ),
             ),
             _buildVfoPowerControl(1),
@@ -3460,8 +3473,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ],
     );
 
-    // In dual-channel mode, tapping VFO A selects it (switches away from B);
-    // tapping the already-selected VFO A opens the frequency mode dialog.
+    // Tapping the VFO area selects A; only tapping its frequency opens the editor.
     final dual = _isDualChannel && !_showFrequencyMode;
     if (dual || _canOpenVfoDialog) {
       return MouseRegion(
@@ -3471,8 +3483,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           onTap: () {
             if (dual && (_selectedVfo == 2 || _displayedVfo != 1)) {
               _switchToVfo(1);
-            } else if (_canOpenVfoDialog) {
-              showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
           child: content,
@@ -3553,9 +3563,22 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo2Freq,
-                style: TextStyle(color: _vfo2Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _canOpenVfoDialog &&
+                        _isDualChannel &&
+                        _selectedVfo == 2 &&
+                        !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                        vfoIndex: 2,
+                      )
+                    : null,
+                child: Text(
+                  _vfo2Freq,
+                  style: TextStyle(color: _vfo2Color, fontSize: 10),
+                ),
               ),
             ),
             _buildVfoPowerControl(2),
