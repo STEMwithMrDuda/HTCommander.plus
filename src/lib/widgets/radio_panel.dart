@@ -3028,12 +3028,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildVfo1Row() {
-    final primary = (!_showFrequencyMode && _vfo1Freq.isNotEmpty)
+    final hasFrequency =
+        _vfo1Freq.trim().isNotEmpty && _vfo1Freq.trim() != 'MHz';
+    final primary = (!_showFrequencyMode && hasFrequency)
         ? _vfo1Freq
         : _vfo1Label;
-    final secondary = (!_showFrequencyMode && _vfo1Freq.isNotEmpty)
+    final secondary = (!_showFrequencyMode && hasFrequency)
         ? _vfo1Label
-        : _vfo1Freq;
+        : (_vfo1Freq.trim() == 'MHz' ? '' : _vfo1Freq);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3141,12 +3143,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return const SizedBox(height: 46);
     }
 
-    final primary = _vfo2Freq.isNotEmpty && !_isFmBroadcast
-        ? _vfo2Freq
-        : _vfo2Label;
-    final secondary = _vfo2Freq.isNotEmpty && !_isFmBroadcast
+    final hasFrequency =
+        _vfo2Freq.trim().isNotEmpty && _vfo2Freq.trim() != 'MHz';
+    final primary = _isFmBroadcast
         ? _vfo2Label
-        : _vfo2Freq;
+        : (hasFrequency ? _vfo2Freq : _vfo2Label);
+    final secondary = _isFmBroadcast
+        ? _vfo2Freq
+        : (hasFrequency ? _vfo2Label : '');
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
