@@ -3176,7 +3176,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final canEdit = enabled && channel != null && !inVfo;
     return Tooltip(
       message: inVfo
-          ? 'Keypad VFO mode does not support CTCSS/DCS tones; use a memory channel.'
+          ? 'Keypad VFO mode is simplex-only (equal TX/RX) and has no tones. Save to memory to configure repeater offsets and CTCSS/DCS.'
           : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
       child: InkWell(
         onTap: canEdit ? () => _showChannelDetails(channel!) : null,
@@ -3184,7 +3184,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
           decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
-          child: const Text('TONE / TX', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
+          child: const Text('TONE / RPT', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
         ),
       ),
     );
