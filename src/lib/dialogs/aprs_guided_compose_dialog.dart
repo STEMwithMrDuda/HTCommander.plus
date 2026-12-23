@@ -154,6 +154,8 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
 
   String get _message {
     final parts = <String>[];
+    final detailed = _type == GuidedAprsMessageType.direct ||
+        _type == GuidedAprsMessageType.location;
     final body = _messageController.text.trim();
     if (body.isNotEmpty) parts.add(body);
     if (_includeLocation && _hasLocation) {
@@ -161,16 +163,16 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
         'Coordinates ${_latitude!.toStringAsFixed(4)},${_longitude!.toStringAsFixed(4)}',
       );
     }
-    if (_includeBattery && _hasBattery) {
+    if (detailed && _includeBattery && _hasBattery) {
       parts.add('Radio battery ${widget.batteryPercent}%');
     }
-    if (_includeAltitude && _hasAltitude) {
+    if (detailed && _includeAltitude && _hasAltitude) {
       parts.add('Altitude ${widget.gps!.altitude.toStringAsFixed(0)} m');
     }
-    if (_includeSpeedCourse && _hasSpeed) {
+    if (detailed && _includeSpeedCourse && _hasSpeed) {
       parts.add('Speed ${widget.gps!.speed.toStringAsFixed(1)} knots');
     }
-    if (_includeHeading && _hasHeading) {
+    if (detailed && _includeHeading && _hasHeading) {
       parts.add('Heading ${widget.gps!.heading.toStringAsFixed(0)}°');
     }
     if (_includeTimestamp) {
