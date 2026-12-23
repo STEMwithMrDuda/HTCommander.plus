@@ -298,12 +298,12 @@ class _SettingsDialogState extends State<SettingsDialog>
 
     // Load settings from DataBroker
     _settings = AppSettings.loadFromDataBroker();
-    _compactTabBarScale = (DataBroker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0);
-    _showTabNames = (DataBroker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
-    _compactTabsOnRight = (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
-    _showStatusBar = (DataBroker.getValue<int>(0, 'ShowStatusBar', 0) ?? 0) == 1;
-    _showChannelFrequency = (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
-    _showAllChannels = (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
+    _compactTabBarScale = (_broker.getValue<double>(0, 'CompactTabBarScale', 0.75) ?? 0.75).clamp(0.5, 1.0).toDouble();
+    _showTabNames = (_broker.getValue<int>(0, 'ShowTabNames', 1) ?? 1) == 1;
+    _compactTabsOnRight = (_broker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
+    _showStatusBar = (_broker.getValue<int>(0, 'ShowStatusBar', 0) ?? 0) == 1;
+    _showChannelFrequency = (_broker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
+    _showAllChannels = (_broker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
     _avatarIcon = _settings.avatarIcon;
     _avatarImage = _settings.avatarImage;
 
