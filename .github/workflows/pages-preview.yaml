@@ -1,0 +1,79 @@
+name: Reach.beta GitHub Pages Preview
+
+on:
+  pull_request:
+    branches:
+      - feature/reach-beta-classic-integration-2026-12-23
+    paths:
+      - 'src/**'
+      - '.github/workflows/pages-preview.yaml'
+  push:
+    # Deploy every active development/fix branch to the shared live preview.
+    # This means a normal commit to a task branch updates the browser preview
+    # without first merging that task into the integration branch.
+    branches:
+      - 'feature/**'
+      - 'fix/**'
+    paths:
+      - 'src/**'
+      - '.github/workflows/pages-preview.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      # Standalone browser build: uses browser capabilities such as Web
+      # Bluetooth. It deliberately omits HTC_HOSTED=true, which requires the
+      # desktop host's /websocket.aspx bridge.
+      - name: Build browser preview
+        working-directory: src
+        run: flutter build web --release --base-href "/HTCommander.plus/" --no-wasm-dry-run
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/build/web
+
+  deploy:
+    # The default github-pages environment is restricted to the default
+    # branch in this repository. Use a separate preview environment so this
+    # development branch can deploy without changing repository settings.
+    environment:
+      name: github-pages-preview
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-22.04
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publish preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Report published preview
+        if: success()
+        run: |
+          echo "## Reach.beta browser preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
