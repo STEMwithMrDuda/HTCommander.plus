@@ -1152,10 +1152,8 @@ class _MainFormState extends State<MainForm>
   // in compact mode; always shown when not in compact mode.
   bool _tabsVisible = true;
   bool _compactTabsOnRight = false;
-  bool _showAllChannels = false;
   // Whether channel tiles show the frequency under the name. Toggled from the
   // View menu to declutter the channel grid. Disabled by default.
-  bool _showChannelFrequency = false;
   // Default status bar visibility: off on mobile (Android/iOS), on elsewhere.
   static bool get _defaultShowStatusBar =>
       kIsWeb || !(Platform.isAndroid || Platform.isIOS);
@@ -1699,10 +1697,6 @@ class _MainFormState extends State<MainForm>
     _compactTabsOnRight =
         (DataBroker.getValue<int>(0, 'CompactTabsOnRight', 0) ?? 0) == 1;
     _tabsVisible = (DataBroker.getValue<int>(0, 'ShowTabs', 1) ?? 1) == 1;
-    _showAllChannels =
-        (DataBroker.getValue<int>(0, 'ShowAllChannels', 0) ?? 0) == 1;
-    _showChannelFrequency =
-        (DataBroker.getValue<int>(0, 'ShowChannelFrequency', 0) ?? 0) == 1;
     _showStatusBar =
         (DataBroker.getValue<int>(
               0,
