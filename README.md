@@ -1,9 +1,9 @@
 > [!NOTE]
 > Official upstream project website: [HTCommander documentation](https://ylianst.github.io/HTCommanderSite/).
 
-# Reach
+# Reach.beta
 
-**Reach** is the product name for this evolution of [HTCommander.plus](https://github.com/STEMwithMrDuda/HTCommander.plus), a fork of [Handi-Talky Commander (HTCommander)](https://github.com/Ylianst/HTCommander). It preserves the upstream application and adds an optional, VERO-inspired **Plus** interface alongside the original **Classic** interface. The repository name and Android application ID remain unchanged to preserve development continuity and existing install identity.
+**Reach.beta** is HTCommander with additional features. It preserves the original Classic interface, screens, controls, map, radio workflows, and integrations, while adding capabilities and additional tabs. The goal is to extend the product—not redesign or replace the interface. The repository name and Android application ID remain unchanged to preserve development continuity and existing install identity.
 
 HTCommander is a multiplatform Amateur Radio tool for supported radios and services including EchoLink and AllStarLink. The upstream application supports a range of radios and platforms; actual radio, Bluetooth, audio, and feature availability depends on the device and platform.
 
@@ -11,13 +11,13 @@ An amateur-radio license is required to transmit where required by local regulat
 
 ![HTCommander application](https://github.com/Ylianst/HTCommanderEx/blob/main/docs/images/htcommander.png?raw=true)
 
-## Reach feature inventory
+## Reach.beta feature inventory
 
 The [Plus Feature Inventory](docs/PLUS-FEATURE-INVENTORY.md) is the canonical, continuously maintained record of Plus product requirements, implementation status, validation caveats, and deferred or rejected ideas. It is more detailed and current than this overview.
 
 ## Plus and Classic interfaces
 
-HTCommander.plus contains two interfaces in the same application:
+Reach.beta keeps the original Classic interface as its foundation:
 
 - **Plus** is the VERO-inspired interface. It opens on a customizable Home dashboard, with a separate Radio screen for A/B operation, direct tuning, and radio controls.
 - **Classic** is the original HTCommander interface and remains available for existing workflows and features that have not yet been integrated into Plus.
@@ -39,7 +39,7 @@ The current Plus work focuses on the VERO-inspired Home and Radio experience:
 
 ### Platform scope
 
-The current Plus interface is intended for **Android, iOS, and macOS**. This does not mean every Plus feature has been runtime-validated on every platform. The broader upstream HTCommander application supports additional platforms; that upstream support should not be interpreted as a promise that the Plus interface is available or validated there.
+The current Reach.beta application is intended for **Android, iOS, and macOS**. This does not mean every Plus feature has been runtime-validated on every platform. The broader upstream HTCommander application supports additional platforms; that upstream support should not be interpreted as a promise that the Plus interface is available or validated there.
 
 ## Radio compatibility
 
