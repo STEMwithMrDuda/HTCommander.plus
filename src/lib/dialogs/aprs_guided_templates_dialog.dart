@@ -115,7 +115,9 @@ class _AprsGuidedTemplateDialogState extends State<_AprsGuidedTemplateDialog> {
               DropdownMenuItem(value:AprsGuidedTemplateKind.announcement,child:Text('Announcement / bulletin')),
             ],
             onChanged: (value) {
-              if (value == null) return;
+              if (value == null) {
+                return;
+              }
               setState(() {
                 _kind = value;
                 _includeLocation = value == AprsGuidedTemplateKind.statusUpdate;
