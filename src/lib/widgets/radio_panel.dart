@@ -1741,7 +1741,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       builder: (context, constraints) {
         final faceHeight = math.min(
           260.0,
-          math.max(220.0, constraints.maxHeight * 0.48),
+          math.max(250.0, constraints.maxHeight * 0.48),
         );
         return Column(
           children: [
@@ -1867,8 +1867,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -2660,7 +2660,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
         final faceHeight = math.min(
           260.0,
-          math.max(225.0, maxHeight * 0.40),
+          math.max(250.0, maxHeight * 0.40),
         );
         return Column(
           children: [
@@ -2931,10 +2931,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       // matches the connected panel (its Positioned top is raised 20px).
       final l10n = AppLocalizations.of(context);
       return Container(
-        padding: const EdgeInsets.fromLTRB(16, 36, 16, 16),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
         child: Center(
           child: Column(
@@ -2973,10 +2974,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // (consecutive gaps are the differences of those offsets), while keeping
     // paint == layout so the whole VFO A / VFO B labels are clickable.
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3009,9 +3011,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 32,
+      height: 42,
       child: Row(
         children: [
+          Container(
+            width: 24,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              vfoIndex == 1 ? 'A' : 'B',
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           if (_isDualChannel && !_showFrequencyMode)
             SizedBox(
               width: 7,
@@ -3046,17 +3060,27 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildVfo1Row() {
+    final primary = (!_showFrequencyMode && _vfo1Freq.isNotEmpty)
+        ? _vfo1Freq
+        : _vfo1Label;
+    final secondary = (!_showFrequencyMode && _vfo1Freq.isNotEmpty)
+        ? _vfo1Label
+        : _vfo1Freq;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // VFO1 main label (channel name) - large font
-        _buildVfoLabel(1, _vfo1Label, _vfo1Color),        // Frequency and status row
+        _buildVfoLabel(1, primary, _vfo1Color),
         Row(
           children: [
             Expanded(
               child: Text(
-                _vfo1Freq,
-                style: TextStyle(color: _vfo1Color, fontSize: 10),
+                secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _vfo1Color.withValues(alpha: 0.86),
+                  fontSize: 14,
+                ),
               ),
             ),
             _buildVfo1Status(),
@@ -3101,7 +3125,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// digipeater configuration dialog.
   Widget _buildVfo1Status() {
     final status = _vfo1Status;
-    final style = TextStyle(color: _vfo1Color, fontSize: 10);
+    final style = TextStyle(color: _vfo1Color, fontSize: 12);
     if (status == 'Digipeater') {
       return MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -3149,23 +3173,32 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       return const SizedBox(height: 46);
     }
 
+    final primary = _vfo2Freq.isNotEmpty && !_isFmBroadcast
+        ? _vfo2Freq
+        : _vfo2Label;
+    final secondary = _vfo2Freq.isNotEmpty && !_isFmBroadcast
+        ? _vfo2Label
+        : _vfo2Freq;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // VFO2 main label (channel name) - large font
-        _buildVfoLabel(2, _vfo2Label, _vfo2Color),
-        // Frequency and status row
+        _buildVfoLabel(2, primary, _vfo2Color),
         Row(
           children: [
             Expanded(
               child: Text(
-                _vfo2Freq,
-                style: TextStyle(color: _vfo2Color, fontSize: 10),
+                secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _vfo2Color.withValues(alpha: 0.86),
+                  fontSize: 14,
+                ),
               ),
             ),
             Text(
               _vfo2Status,
-              style: TextStyle(color: _vfo2Color, fontSize: 10),
+              style: TextStyle(color: _vfo2Color, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ],
@@ -3200,7 +3233,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildStatusRow() {
     final gpsText = Text(
       _gpsStatus,
-      style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+      style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
       textAlign: TextAlign.right,
     );
     return Row(
