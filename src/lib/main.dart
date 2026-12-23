@@ -124,7 +124,6 @@ import 'widgets/compact_tab_bar.dart';
 import 'widgets/audio_tab.dart';
 import 'widgets/aprs_tab.dart';
 import 'widgets/meshcore_tab.dart';
-import 'widgets/meshcore_tab_icon.dart';
 import 'widgets/tab_visibility.dart';
 import 'widgets/map_tab.dart';
 import 'widgets/satellite_tab.dart';
