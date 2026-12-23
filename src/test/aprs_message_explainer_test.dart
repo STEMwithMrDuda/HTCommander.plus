@@ -24,7 +24,7 @@ void main() {
       expect(explanation.join(' '), contains('Message ID: 42'));
       expect(explanation.join(' '), contains('Received over radio (RF)'));
       expect(explanation.join(' '), contains('WIDE1-1 → WIDE2-1'));
-      expect(explanation.join(' '), contains('Listed digipeater path'));
+      expect(explanation.join(' '), contains('Listed radio relay path (digipeaters)'));
     });
 
     test('explains position reports with readable coordinates', () {
@@ -76,7 +76,7 @@ void main() {
       final packet = parse(':N0CALL   :Hello', path: ['TCPIP', 'qAR']);
       final explanation = explainAprsMessage(packet, outgoing: false).join(' ');
 
-      expect(explanation, isNot(contains('Listed digipeater path')));
+      expect(explanation, isNot(contains('Listed radio relay path (digipeaters)')));
       expect(explanation, isNot(contains('TCPIP')));
       expect(explanation, isNot(contains('qAR')));
     });
