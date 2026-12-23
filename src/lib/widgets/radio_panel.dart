@@ -4023,35 +4023,8 @@ remove large connect panel from face          if (_isConnected) ...[
       }
       // Show channels panel when connected
       return _buildChannelsPanel(panelWidth, maxHeight);
-    } else {
-      // Show connect button when disconnected
-      return _buildConnectPanel();
     }
-  }
-
-  Widget _buildConnectPanel() {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      child: SizedBox(
-        width: double.infinity,
-        height: 44,
-        child: ElevatedButton(
-          onPressed: _onConnect,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: scheme.surface,
-            foregroundColor: scheme.onSurface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          child: Text(
-            _isConnecting ? l10n.commonDisconnect : l10n.commonConnect,
-          ),
-        ),
-      ),
-    );
+    return const SizedBox.shrink();
   }
 
   /// Live satellite tracking info shown instead of the channel grid while the
