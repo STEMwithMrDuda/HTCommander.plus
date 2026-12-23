@@ -3,7 +3,7 @@ import 'package:htcommander/radio/radio_models.dart';
 
 void main() {
   group('VFO A memory slot selection', () {
-    test('reuses A's existing VFO slot when it differs from B', () {
+    test("reuses A's existing VFO slot when it differs from B", () {
       expect(
         selectVfoAChannelSlot(channelCount: 128, channelA: 252, channelB: 5),
         252,
