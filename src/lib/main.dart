@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('reach.beta v1.4'),
+              Text('reach.beta v1.5'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -3971,7 +3971,12 @@ class _MainFormState extends State<MainForm>
             // (e.g. the APRS message input). iOS keeps bottom:false so the
             // status bar can draw to the physical edge (see _buildStatusBar's
             // rounded-corner handling which reads viewPadding.bottom).
-            bottom: !kIsWeb && Platform.isAndroid,
+            // In compact horizontal-tab mode, let the tab bar itself own the
+            // Android bottom safe area so its Material surface paints behind
+            // the gesture/navigation region instead of leaving a grey strip.
+            bottom: !kIsWeb &&
+                Platform.isAndroid &&
+                !(_isCompactMode && _tabsVisible && !_compactTabsOnRight),
             child: Column(
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
