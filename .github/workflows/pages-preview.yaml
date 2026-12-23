@@ -8,8 +8,12 @@ on:
       - 'src/**'
       - '.github/workflows/pages-preview.yaml'
   push:
+    # Deploy every active development/fix branch to the shared live preview.
+    # This means a normal commit to a task branch updates the browser preview
+    # without first merging that task into the integration branch.
     branches:
-      - feature/reach-beta-classic-integration-2026-12-23
+      - 'feature/**'
+      - 'fix/**'
     paths:
       - 'src/**'
       - '.github/workflows/pages-preview.yaml'
