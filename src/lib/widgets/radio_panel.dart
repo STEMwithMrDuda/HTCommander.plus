@@ -3450,9 +3450,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _vfo1Freq,
-                style: TextStyle(color: _vfo1Color, fontSize: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _canOpenVfoDialog &&
+                        (!_isDualChannel || _selectedVfo == 1) &&
+                        !_isScanning
+                    ? () => showVfoFrequencyDialog(
+                        context,
+                        deviceId: widget.deviceId,
+                      )
+                    : null,
+                child: Text(
+                  _vfo1Freq,
+                  style: TextStyle(color: _vfo1Color, fontSize: 10),
+                ),
               ),
             ),
             _buildVfoPowerControl(1),
@@ -3462,8 +3473,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ],
     );
 
-    // In dual-channel mode, tapping VFO A selects it (switches away from B);
-    // tapping the already-selected VFO A opens the frequency mode dialog.
+    // Tapping the VFO area selects A; only tapping its frequency opens the editor.
     final dual = _isDualChannel && !_showFrequencyMode;
     if (dual || _canOpenVfoDialog) {
       return MouseRegion(
@@ -3473,8 +3483,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           onTap: () {
             if (dual && (_selectedVfo == 2 || _displayedVfo != 1)) {
               _switchToVfo(1);
-            } else if (_canOpenVfoDialog) {
-              showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
           child: content,
