@@ -850,8 +850,22 @@ class Radio implements FirmwareRadio {
       );
       return false;
     }
-    final slot = isKeypadVfoActive ? settings!.channelA : kKeypadVfoChannelId;
-    if (!_isVfoChannelId(slot)) return false;
+    final channelCount = (channels?.isNotEmpty ?? false)
+        ? channels!.length
+        : info?.channelCount;
+    if (channelCount == null || channelCount <= 0) return false;
+    final slot = selectVfoAChannelSlot(
+      channelCount: channelCount,
+      channelA: settings!.channelA,
+      channelB: settings!.channelB,
+      knownVfoSlots: vfoChannels.keys,
+    );
+    if (slot == null) {
+      _broker.logError(
+        '[Radio $deviceId] No spare VFO memory slot is available for VFO A',
+      );
+      return false;
+    }
     final base =
         vfoChannels[slot] ??
         RadioChannelInfo(channelId: slot, txAtMaxPower: false);
