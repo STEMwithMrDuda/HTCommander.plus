@@ -42,6 +42,7 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_message_explainer.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
@@ -258,6 +259,32 @@ class _AprsTabState extends State<AprsTab>
   @override
   void initState() {
     super.initState();
+    _broker.subscribe(
+      deviceId: _aprsDeviceId,
+      name: 'RequestWxBotFromHome',
+      callback: (_, _, data) {
+        if (data != true || !mounted) return;
+        _broker.dispatch(
+          deviceId: _aprsDeviceId,
+          name: 'RequestWxBotFromHome',
+          data: false,
+          store: true,
+        );
+        _sendWeatherReport();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _broker.getValueDynamic(_aprsDeviceId, 'RequestWxBotFromHome') == true) {
+        _broker.dispatch(
+          deviceId: _aprsDeviceId,
+          name: 'RequestWxBotFromHome',
+          data: false,
+          store: true,
+        );
+        _sendWeatherReport();
+      }
+    });
     _broker.subscribe(
       deviceId: 1,
       name: 'StoredChatHistoryAvailable',
@@ -1806,8 +1833,16 @@ class _AprsTabState extends State<AprsTab>
   /// Builds the name/value detail rows for an APRS entry, mirroring the C#
   /// `AprsDetailsForm.SetMessage` logic.
   List<AprsDetailItem> _buildDetailItems(_AprsEntry e) {
-    final items = <AprsDetailItem>[];
-    items.add(AprsDetailItem('Time', e.time.toString()));
+    final items = <AprsDetailItem>[
+      AprsDetailItem(
+        'Plain-language interpretation',
+        explainAprsMessage(e.aprsPacket, outgoing: e.sender).join(' '),
+      ),
+      AprsDetailItem('Time', e.time.toString()),
+    ];
+    if (e.aprsPacket.rawPacket.isNotEmpty) {
+      items.add(AprsDetailItem('Original APRS packet', e.aprsPacket.rawPacket));
+    }
 
     var i = 1;
     for (final addr in e.packet.addresses) {
