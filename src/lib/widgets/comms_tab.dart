@@ -935,6 +935,20 @@ class _CommsTabState extends State<CommsTab>
 
   @override
   void dispose() {
+    if (_audioFileTransmitActive) {
+      _audioFileTransmitStopRequested = true;
+      final stop = _audioFileStopCompleter;
+      if (stop != null && !stop.isCompleted) stop.complete();
+      final target = _currentRadioDeviceId;
+      if (target > 0) {
+        _broker.dispatch(
+          deviceId: target,
+          name: 'CancelVoiceTransmit',
+          data: null,
+          store: false,
+        );
+      }
+    }
     _historyTimeout?.cancel();
     _sttStatusNotifier?.removeListener(_onSttModelStatusChanged);
     _pttDrainTimer?.cancel();
@@ -2585,7 +2599,8 @@ class _CommsTabState extends State<CommsTab>
   void _cancelTransmit() {
     if (_audioFileTransmitActive) {
       _audioFileTransmitStopRequested = true;
-      _audioFileStopCompleter?.complete();
+      final stop = _audioFileStopCompleter;
+      if (stop != null && !stop.isCompleted) stop.complete();
     }
     final target = _currentRadioDeviceId;
     if (target <= 0) return;
