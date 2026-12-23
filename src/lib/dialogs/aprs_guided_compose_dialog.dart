@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../aprs/aprs_link_policy.dart';
 import '../gps/gps_data.dart';
 import '../services/data_broker_client.dart';
+import '../utils/callsign_input_formatter.dart';
 
 enum GuidedAprsMessageType {
   direct,
@@ -117,7 +118,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
     _destinationController = TextEditingController(
       text: widget.initialDestination.isNotEmpty
           ? widget.initialDestination
-          : 'APRS',
+          : '',
     );
     _emailController = TextEditingController();
     _messageController = TextEditingController();
@@ -448,6 +449,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _destinationController,
+                    inputFormatters: const [CallsignInputFormatter()],
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Send to callsign',
