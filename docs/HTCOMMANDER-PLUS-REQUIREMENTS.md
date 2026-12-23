@@ -271,3 +271,23 @@ Implemented in this follow-up:
 Runtime limitation: recurring requests are driven by an in-app timer while the HTCommander process remains active. The schedule stops when the app is terminated, and Android may delay it while backgrounded. Guaranteed background scheduling is not claimed.
 
 Verification status: source changes and test wiring have been committed to this branch. A successful Flutter analysis/test run is not claimed until GitHub Actions completes against the exact follow-up commit. Physical-radio behavior is not validated by software CI.
+
+
+## 14. APRS message-type filtering
+
+The combined **All APRS Messages** feed includes a horizontal, single-select category filter. The filter is a view-only convenience and does not change stored packets, conversations, or the existing packet-details workflow.
+
+Categories:
+- All
+- Direct messages
+- Weather
+- Position reports
+- Telemetry
+- Status
+- Other
+
+Classification uses the parsed APRS packet type and decoded weather fields. Weather data takes precedence over position when a weather station includes both readings and coordinates in one packet. The existing dedicated Bulletins feed remains separate and unchanged.
+
+Selecting a category can reveal that packet category even when the legacy Show Telemetry option is off. The existing APRS-IS visibility preference remains authoritative, and focused station conversations retain their existing behavior.
+
+A focused unit-test suite covers the packet-category classifier and is included in CI.
