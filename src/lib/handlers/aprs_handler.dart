@@ -298,12 +298,16 @@ class AprsHandler {
       return;
     }
     if (now.isBefore(DateTime.fromMillisecondsSinceEpoch(last)
-        .add(Duration(minutes: interval)))) return;
+        .add(Duration(minutes: interval)))) {
+      return;
+    }
 
     final radioId = _availableWeatherRadio();
     // RF only: if the radio is disconnected, busy, or has no APRS channel,
     // leave the request due and retry on a later scheduler tick.
-    if (radioId == null) return;
+    if (radioId == null) {
+      return;
+    }
 
     const times = [
       'today', 'tonight', 'tomorrow', 'tomorrow night', 'monday',
