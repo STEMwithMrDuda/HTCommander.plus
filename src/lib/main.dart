@@ -178,19 +178,41 @@ class _StartupApp extends StatelessWidget {
       ),
       themeMode: ThemeMode.system,
       home: const Scaffold(
+        backgroundColor: Color(0xFF05193A),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Image(
                 image: AssetImage('assets/images/AppIcon.png'),
-                width: 56,
-                height: 56,
+                width: 144,
+                height: 144,
               ),
-              SizedBox(height: 20),
-              Text('reach.beta v1.23'),
-              SizedBox(height: 20),
-              CircularProgressIndicator(),
+              SizedBox(height: 28),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Reach',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextSpan(
+                      text: '.beta',
+                      style: TextStyle(
+                        color: Color(0xFFFFBE19),
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 28),
+              CircularProgressIndicator(color: Color(0xFFFFBE19)),
             ],
           ),
         ),
