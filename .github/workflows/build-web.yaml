@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - integration/htcommander-plus-complete-2026-12-22
+  pull_request:
+    branches:
+      - integration/htcommander-plus-complete-2026-12-22
   workflow_dispatch:
     inputs:
       deploy:
