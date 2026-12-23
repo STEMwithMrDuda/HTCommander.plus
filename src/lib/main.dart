@@ -1811,12 +1811,6 @@ class _MainFormState extends State<MainForm>
           _winlinkPasswordSet = _readWinlinkPasswordSet();
           _rebuildTabList();
           break;
-        case 'ShowAllChannels':
-          _showAllChannels = (data as int?) == 1;
-          break;
-        case 'ShowChannelFrequency':
-          _showChannelFrequency = (data as int?) == 1;
-          break;
         case 'ShowStatusBar':
           _showStatusBar = (data as int?) == 1;
           break;
@@ -1828,6 +1822,9 @@ class _MainFormState extends State<MainForm>
           break;
         case 'ShowTabNames':
           _showTabNames = (data as int?) != 0;
+          break;
+        case 'ShowTabs':
+          _tabsVisible = (data as int?) != 0;
           break;
         case 'CheckForUpdates':
           _checkForUpdatesEnabled = (data as int?) == 1;
