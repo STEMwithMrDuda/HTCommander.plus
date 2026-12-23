@@ -158,17 +158,17 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
     if (body.isNotEmpty) parts.add(body);
     if (_includeLocation && _hasLocation) {
       parts.add(
-        'Pos ${_latitude!.toStringAsFixed(4)},${_longitude!.toStringAsFixed(4)}',
+        'Coordinates ${_latitude!.toStringAsFixed(4)},${_longitude!.toStringAsFixed(4)}',
       );
     }
     if (_includeBattery && _hasBattery) {
-      parts.add('Battery ${widget.batteryPercent}%');
+      parts.add('Radio battery ${widget.batteryPercent}%');
     }
     if (_includeAltitude && _hasAltitude) {
-      parts.add('Alt ${widget.gps!.altitude.toStringAsFixed(0)}m');
+      parts.add('Altitude ${widget.gps!.altitude.toStringAsFixed(0)} m');
     }
     if (_includeSpeedCourse && _hasSpeed) {
-      parts.add('Speed ${widget.gps!.speed.toStringAsFixed(1)}kn');
+      parts.add('Speed ${widget.gps!.speed.toStringAsFixed(1)} knots');
     }
     if (_includeHeading && _hasHeading) {
       parts.add('Heading ${widget.gps!.heading.toStringAsFixed(0)}°');
@@ -176,7 +176,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
     if (_includeTimestamp) {
       final now = DateTime.now().toUtc();
       parts.add(
-        'Time ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}Z',
+        'Time ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} UTC',
       );
     }
     final details = parts.join(' | ');
