@@ -188,7 +188,7 @@ class _StartupApp extends StatelessWidget {
                 height: 56,
               ),
               SizedBox(height: 20),
-              Text('Handi-Talky Commander'),
+              Text('Reach.beta'),
               SizedBox(height: 20),
               CircularProgressIndicator(),
             ],
@@ -229,7 +229,7 @@ class _StartupFailureApp extends StatelessWidget {
                   const Icon(Icons.error_outline, size: 56),
                   const SizedBox(height: 20),
                   Text(
-                    'Handi-Talky Commander could not start',
+                    'Reach.beta could not start',
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
@@ -942,7 +942,7 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
   Future<void> _setWindowTitle() async {
     try {
       await windowManager.ensureInitialized();
-      await windowManager.setTitle('Handi-Talkie Commander - $tabTitle');
+      await windowManager.setTitle('Reach.beta - $tabTitle');
       await windowManager.setMinimumSize(const Size(550, 600));
       // Intercept the close so we can cleanly detach from the host's data
       // broker BEFORE this window's engine is torn down. Skipping this lets the
@@ -997,7 +997,7 @@ class _SubWindowAppState extends State<SubWindowApp> with WindowListener {
           valueListenable: ThemeController.instance.themeMode,
           builder: (context, themeMode, _) {
             return MaterialApp(
-              title: 'Handi-Talkie Commander - $tabTitle',
+              title: 'Reach.beta - $tabTitle',
               debugShowCheckedModeBanner: false,
               locale: locale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -2610,7 +2610,7 @@ class _MainFormState extends State<MainForm>
             SimpleDialogOption(
               onPressed: () =>
                   Navigator.of(context).pop(ChannelExportFormat.allRegions),
-              child: const Text('All Regions (HTCommander File)'),
+              child: const Text('All Regions (Reach.beta File)'),
             ),
           // Full radio backup: every region and channel plus all radio settings
           // (paired devices excluded). Only offered when the radio reports
@@ -3323,10 +3323,10 @@ class _MainFormState extends State<MainForm>
   Future<void> _updateWindowTitle() async {
     if (!isDesktop) return;
 
-    String title = 'HTCommander';
+    String title = 'Reach.beta';
     if (_callSign.isNotEmpty) {
       if (_stationId == 0) {
-        title = 'HTCommander - $_callSign';
+        title = 'Reach.beta - $_callSign';
       } else {
         title = 'HTCommander - $_callSign-$_stationId';
       }
@@ -4183,12 +4183,12 @@ class _MainFormState extends State<MainForm>
     return [
       // Standard macOS app menu
       PlatformMenu(
-        label: 'Handi-Talky Commander',
+        label: 'Reach.beta',
         menus: [
           PlatformMenuItemGroup(
             members: [
               PlatformMenuItem(
-                label: 'About Handi-Talky Commander',
+                label: 'About Reach.beta',
                 onSelected: _onAbout,
               ),
             ],
@@ -4208,7 +4208,7 @@ class _MainFormState extends State<MainForm>
           const PlatformMenuItemGroup(
             members: [
               PlatformMenuItem(
-                label: 'Hide Handi-Talky Commander',
+                label: 'Hide Reach.beta',
                 shortcut: SingleActivator(LogicalKeyboardKey.keyH, meta: true),
               ),
               PlatformMenuItem(
@@ -4225,7 +4225,7 @@ class _MainFormState extends State<MainForm>
           PlatformMenuItemGroup(
             members: [
               PlatformMenuItem(
-                label: 'Quit Handi-Talky Commander',
+                label: 'Quit Reach.beta',
                 shortcut: const SingleActivator(
                   LogicalKeyboardKey.keyQ,
                   meta: true,
