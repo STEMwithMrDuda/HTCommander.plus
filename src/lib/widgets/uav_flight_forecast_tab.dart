@@ -1,0 +1,154 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'tab_visibility.dart';
+
+class UavFlightForecastTab extends StatefulWidget {
+  const UavFlightForecastTab({super.key});
+  @override State<UavFlightForecastTab> createState()=>_UavFlightForecastTabState();
+}
+class _UavFlightForecastTabState extends State<UavFlightForecastTab>
+    with AutomaticKeepAliveClientMixin, TabVisibilityStateMixin {
+  static const _pressures=[1000,975,950,925,900,875,850,825,800,775,750,725,700,675,650,625,600,575,550,525,500,475,450,425,400,375,350,325,300,275,250,225,200,175,150,125,100,70,50,40,30,20,15,10];
+  static final Map<String,_Forecast> _cache={};
+  final _place=TextEditingController(),_lat=TextEditingController(),_lon=TextEditingController(),_min=TextEditingController(text:'100'),_max=TextEditingController(text:'1000'),_limit=TextEditingController(text:'20');
+  List<_Place> _places=[];_Forecast? _forecast;bool _loading=false,_searching=false,_fixed=false;int _count=10,_spacing=100,_time=0;String? _error;
+  @override bool get wantKeepAlive=>true;
+  @override void dispose(){_place.dispose();_lat.dispose();_lon.dispose();_min.dispose();_max.dispose();_limit.dispose();super.dispose();}
+  double _height(int p)=>(1-math.pow(p/1013.25,1/5.25588))/2.25577e-5;
+  List<int>? _levels(double lo,double hi,double elev){
+    final all=_pressures.map((p)=>(p:p,h:_height(p))).toList()..sort((a,b)=>a.h.compareTo(b.h));
+    final low=all.where((x)=>x.h<=elev+lo).lastOrNull,high=all.where((x)=>x.h>=elev+hi).firstOrNull;
+    if(low==null||high==null)return null;
+    final v=all.where((x)=>x.h>=low.h&&x.h<=high.h).map((x)=>x.p).toList();
+    return v.length>=3&&v.length<=8?v:null;
+  }
+  List<double> _altitudes(double lo,double hi){
+    if(!_fixed)return List.generate(_count,(i)=>lo+(hi-lo)*i/(_count-1));
+    final n=((hi-lo)/_spacing).floor()+1;if(n<2||n>20)return [];
+    final a=List.generate(n,(i)=>lo+i*_spacing);if(a.last<hi&&a.length<20)a.add(hi);return a;
+  }
+  Future<void> _search() async {
+    if(_place.text.trim().length<2){setState(()=>_error='Enter a place name to search.');return;}
+    setState(()=>_searching=true);
+    try{
+      final u=Uri.https('geocoding-api.open-meteo.com','/v1/search',{'name':_place.text.trim(),'count':'6','language':'en','format':'json'});
+      final res=await http.get(u).timeout(const Duration(seconds:15));
+      if(res.statusCode!=200)throw Exception('Location search failed.');
+      final raw=(jsonDecode(res.body) as Map)['results'];
+      final list=raw is List?raw.whereType<Map<String,dynamic>>().map(_Place.fromJson).toList():< _Place>[];
+      if(mounted)setState(()=>_places=list);
+    }catch(e){if(mounted)setState(()=>_error=e.toString());}
+    finally{if(mounted)setState(()=>_searching=false);}
+  }
+  Future<void> _current() async {
+    setState(()=>_loading=true);
+    try{
+      if(!await Geolocator.isLocationServiceEnabled())throw Exception('Location services are turned off.');
+      var p=await Geolocator.checkPermission();if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
+      if(p==LocationPermission.denied||p==LocationPermission.deniedForever)throw Exception('Location permission was not granted.');
+      final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.low,timeLimit:Duration(seconds:15)));
+      _lat.text=pos.latitude.toStringAsFixed(5);_lon.text=pos.longitude.toStringAsFixed(5);_place.text='Current location';await _load();
+    }catch(e){if(mounted)setState(()=>_error=e.toString());}
+    finally{if(mounted)setState(()=>_loading=false);}
+  }
+  Future<void> _load({bool refresh=false}) async {
+    final lat=double.tryParse(_lat.text),lon=double.tryParse(_lon.text),lo=double.tryParse(_min.text),hi=double.tryParse(_max.text);
+    if(lat==null||lon==null||lat.abs()>90||lon.abs()>180){setState(()=>_error='Enter valid coordinates.');return;}
+    if(lo==null||hi==null||lo<33||hi<=lo||hi>30000){setState(()=>_error='Altitude range must be 33–30,000 ft AGL.');return;}
+    final feet=_altitudes(lo,hi);if(feet.length<2||feet.length>20){setState(()=>_error='Choose intervals that produce 2–20 readings.');return;}
+    setState(()=>_loading=true);
+    try{
+      // A small terrain lookup lets us request only pressure levels spanning
+      // the selected band; one forecast response then serves every height.
+      final er=await http.get(Uri.https('api.open-meteo.com','/v1/elevation',{'latitude':'${lat}','longitude':'${lon}'})).timeout(const Duration(seconds:15));
+      if(er.statusCode!=200)throw Exception('Terrain elevation lookup failed.');
+      final el=((jsonDecode(er.body) as Map)['elevation'] as List?)?.first;
+      if(el is! num)throw Exception('Terrain elevation is unavailable.');
+      final elev=el.toDouble(),loM=lo/3.28084,hiM=hi/3.28084,levels=_levels(loM,hiM,elev);
+      if(levels==null)throw Exception('The model cannot bracket this entire altitude range. Narrow the range and try again.');
+      final key='${lat.toStringAsFixed(3)}:${lon.toStringAsFixed(3)}:${lo.round()}:${hi.round()}:${levels.join(",")}';
+      final cached=_cache[key];if(!refresh&&cached!=null&&DateTime.now().difference(cached.saved)<const Duration(hours:3)){if(mounted)setState(()=>_forecast=cached);return;}
+      final variables=['temperature_2m','wind_gusts_10m','wind_speed_10m','wind_direction_10m',...levels.expand((p)=>['wind_speed_${p}hPa','wind_direction_${p}hPa','geopotential_height_${p}hPa'])];
+      final uri=Uri.https('api.open-meteo.com','/v1/gfs',{'latitude':'${lat}','longitude':'${lon}','hourly':variables.join(','),'forecast_days':'16','timezone':'auto','wind_speed_unit':'mph','temperature_unit':'fahrenheit','timeformat':'unixtime'});
+      final res=await http.get(uri).timeout(const Duration(seconds:30));if(res.statusCode!=200)throw Exception('Forecast provider returned ${res.statusCode}.');
+      final root=jsonDecode(res.body) as Map<String,dynamic>,h=root['hourly'] as Map<String,dynamic>?,times=h?['time'];
+      if(h==null||times is! List||times.length<2)throw Exception('Forecast data is incomplete.');
+      final columns=levels.map((p){final s=h['wind_speed_${p}hPa'],d=h['wind_direction_${p}hPa'],z=h['geopotential_height_${p}hPa'];if(s is! List||d is! List||z is! List||s.length!=times.length||d.length!=times.length||z.length!=times.length)throw Exception('Missing data at ${p} hPa.');return(s:s,d:d,z:z);}).toList();
+      final dates=<DateTime>[],readings=<List<_Reading>>[];
+      for(var i=0;i<times.length;i++){
+        final profile=<_Sample>[];
+        final s10=(h['wind_speed_10m'] as List?)?[i],d10=(h['wind_direction_10m'] as List?)?[i];
+        if(s10 is num&&d10 is num)profile.add(_Sample(10,s10.toDouble(),d10.toDouble()));
+        for(final c in columns){final s=c.s[i],d=c.d[i],z=c.z[i];if(s is num&&z is num&&(s==0||d is num)){final agl=z.toDouble()-elev;if(agl>0)profile.add(_Sample(agl,s.toDouble(),s==0?null:(d as num).toDouble()));}}
+        profile.sort((a,b)=>a.height.compareTo(b.height));
+        dates.add(DateTime.fromMillisecondsSinceEpoch((times[i] as num).toInt()*1000,isUtc:true));
+        readings.add(feet.map((f){final v=_interpolate(profile,f/3.28084);return _Reading(f,v?.speed,v?.direction);}).toList());
+      }
+      final gust=h['wind_gusts_10m'] as List?,temp=h['temperature_2m'] as List?;
+      final forecast=_Forecast(dates,readings,feet,gust?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),temp?.map((v)=>(v as num?)?.toDouble()).toList()??List<double?>.filled(dates.length,null),DateTime.now(),elev);
+      _cache[key]=forecast;if(mounted)setState(()=>_forecast=forecast);
+    }catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
+    finally{if(mounted)setState(()=>_loading=false);}
+  }
+  _Sample? _interpolate(List<_Sample> p,double target){
+    if(p.isEmpty)return null;final exact=p.where((s)=>(s.height-target).abs()<1).firstOrNull;if(exact!=null)return exact;
+    _Sample? a,b;for(final s in p){if(s.height<target)a=s;else if(s.height>target){b=s;break;}}
+    if(a==null||b==null)return null;final gap=b.height-a.height;if(gap<=0||gap>500)return null;final f=(target-a.height)/gap;
+    (double,double) uv(_Sample s){if(s.speed==0||s.direction==null)return(0,0);final r=s.direction!*math.pi/180;return(-s.speed*math.sin(r),-s.speed*math.cos(r));}
+    final x=uv(a),y=uv(b),u=x.$1+(y.$1-x.$1)*f,v=x.$2+(y.$2-x.$2)*f,spd=math.sqrt(u*u+v*v);
+    return _Sample(target,spd,spd<1e-8?null:(math.atan2(-u,-v)*180/math.pi+360)%360);
+  }
+  String _dir(double? d){if(d==null)return'Calm';const n=['N','NE','E','SE','S','SW','W','NW'];return'${n[(d/45).round()%8]} · ${d.round()}°';}
+  @override Widget build(BuildContext context){
+    super.build(context);final f=_forecast,idx=f==null?0:_time.clamp(0,f.times.length-1),rows=f==null?< _Reading>[]:f.readings[idx],limit=double.tryParse(_limit.text)??20,theme=Theme.of(context),maxWind=rows.map((r)=>r.speed??0).fold<double>(10,math.max);
+    return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text('UAV flight forecast',style:theme.textTheme.titleLarge),const Text('Wind by altitude · NOAA GFS · up to 16 days'),const SizedBox(height:10),
+        Row(children:[Expanded(child:TextField(controller:_place,decoration:const InputDecoration(labelText:'Search a city or place',prefixIcon:Icon(Icons.search)),onSubmitted:(_)=>_search())),const SizedBox(width:8),FilledButton.tonal(onPressed:_searching?null:_search,child:_searching?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Text('Search'))]),
+        ..._places.map((p)=>ListTile(dense:true,title:Text(p.label),leading:const Icon(Icons.place),onTap:(){_place.text=p.label;_lat.text=p.lat.toStringAsFixed(5);_lon.text=p.lon.toStringAsFixed(5);setState(()=>_places=[]);_load();})),
+        Wrap(spacing:8,runSpacing:8,children:[SizedBox(width:140,child:TextField(controller:_lat,decoration:const InputDecoration(labelText:'Latitude'))),SizedBox(width:140,child:TextField(controller:_lon,decoration:const InputDecoration(labelText:'Longitude'))),OutlinedButton.icon(onPressed:_loading?null:_current,icon:const Icon(Icons.my_location),label:const Text('Use current location')),FilledButton.icon(onPressed:_loading?null:()=>_load(refresh:true),icon:const Icon(Icons.refresh),label:const Text('Get forecast'))]),
+      ]))),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text('Altitude range · feet AGL',style:theme.textTheme.titleMedium),Wrap(spacing:8,children:[SizedBox(width:130,child:TextField(controller:_min,decoration:const InputDecoration(labelText:'Minimum'))),SizedBox(width:130,child:TextField(controller:_max,decoration:const InputDecoration(labelText:'Maximum')))]),
+        const SizedBox(height:8),SegmentedButton<bool>(segments:const[ButtonSegment(value:false,label:Text('Number of readings')),ButtonSegment(value:true,label:Text('Fixed spacing'))],selected:{_fixed},onSelectionChanged:(v)=>setState(()=>_fixed=v.first)),
+        if(!_fixed)Wrap(spacing:8,children:[5,10,20].map((v)=>ChoiceChip(label:Text('${v} readings'),selected:_count==v,onSelected:(_)=>setState(()=>_count=v))).toList())
+        else Wrap(spacing:8,children:[50,100,250].map((v)=>ChoiceChip(label:Text('Every ${v} ft'),selected:_spacing==v,onSelected:(_)=>setState(()=>_spacing=v))).toList()),
+        SizedBox(width:180,child:TextField(controller:_limit,decoration:const InputDecoration(labelText:'Preferred wind limit · mph'),onChanged:(_)=>setState((){}))),
+        Align(alignment:Alignment.centerRight,child:OutlinedButton(onPressed:_loading?null:()=>_load(refresh:true),child:const Text('Apply range'))),
+      ]))),
+      if(_error!=null)Card(color:theme.colorScheme.errorContainer,child:Padding(padding:const EdgeInsets.all(12),child:Text(_error!,style:TextStyle(color:theme.colorScheme.onErrorContainer)))),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text('Vertical wind profile',style:theme.textTheme.titleMedium),
+        if(f!=null)...[
+          Text('${f.times[idx].toLocal()} · ${rows.where((r)=>r.speed!=null).length} of ${rows.length} heights available'),
+          DropdownButton<int>(value:idx,isExpanded:true,items:List.generate(f.times.length,(i)=>DropdownMenuItem(value:i,child:Text(f.times[i].toLocal().toString().substring(0,16)))),onChanged:(v)=>setState(()=>_time=v??0)),
+          SizedBox(height:320,child:CustomPaint(painter:_ProfilePainter(rows,f.altitudes.first,f.altitudes.last,maxWind,limit,theme.colorScheme.primary,theme.colorScheme.onSurface,theme.colorScheme.outlineVariant),child:const SizedBox.expand())),
+          ...rows.map((r)=>ListTile(dense:true,leading:SizedBox(width:75,child:Text('${r.altitude.round()} ft')),title:Text(r.speed==null?'Unavailable · not bracketed':'${r.speed!.toStringAsFixed(1)} mph'),subtitle:r.speed==null?null:Text(_dir(r.direction)),trailing:r.speed==null?const Icon(Icons.remove_circle_outline):Icon(r.speed!>=limit?Icons.warning_amber:Icons.check_circle_outline,color:r.speed!>=limit?theme.colorScheme.error:theme.colorScheme.primary))),
+          const Divider(),Text('Surface gust · 10 m: ${idx<f.gusts.length&&f.gusts[idx]!=null?"${f.gusts[idx]!.round()} mph":"—"}'),Text('Temperature · 2 m: ${idx<f.temps.length&&f.temps[idx]!=null?"${f.temps[idx]!.round()} °F":"—"}'),Text('Terrain elevation: ${f.elevation.round()} m'),Text('Updated ${f.saved.toLocal()} · cached for 3 hours'),
+        ]else if(_loading)const Center(child:Padding(padding:EdgeInsets.all(28),child:CircularProgressIndicator()))else const Text('Choose a location and load a forecast.'),
+      ]))),
+      Text('Wind readings are interpolated from model levels. Unsupported heights remain unavailable; no extrapolation is performed. Gusts are surface-only, not high-altitude gust forecasts. Planning information only—not a guarantee of safe flying conditions.',style:theme.textTheme.bodySmall),
+    ]))));
+  }
+}
+class _Place{const _Place(this.label,this.lat,this.lon);final String label;final double lat,lon;factory _Place.fromJson(Map<String,dynamic> j)=>_Place([j['name'],j['admin1'],j['country']].whereType<String>().join(', '),(j['latitude'] as num).toDouble(),(j['longitude'] as num).toDouble());}
+class _Sample{const _Sample(this.height,this.speed,this.direction);final double height,speed;final double? direction;}
+class _Reading{const _Reading(this.altitude,this.speed,this.direction);final double altitude;final double? speed,direction;}
+class _Forecast{const _Forecast(this.times,this.readings,this.altitudes,this.gusts,this.temps,this.saved,this.elevation);final List<DateTime> times;final List<List<_Reading>> readings;final List<double> altitudes;final List<double?> gusts,temps;final DateTime saved;final double elevation;}
+class _ProfilePainter extends CustomPainter{
+  _ProfilePainter(this.rows,this.minAlt,this.maxAlt,this.maxSpeed,this.limit,this.accent,this.text,this.grid);
+  final List<_Reading> rows;final double minAlt,maxAlt,maxSpeed,limit;final Color accent,text,grid;
+  @override void paint(Canvas c,Size s){
+    const l=48.0,r=14.0,t=14.0,b=28.0;final p=Rect.fromLTRB(l,t,s.width-r,s.height-b);if(p.width<=0||p.height<=0)return;
+    final max=math.max(10,(maxSpeed/5).ceil()*5).toDouble(),tp=TextPainter(textDirection:TextDirection.ltr),style=TextStyle(color:text,fontSize:10);
+    for(var i=0;i<=4;i++){final x=p.left+p.width*i/4;c.drawLine(Offset(x,p.top),Offset(x,p.bottom),Paint()..color=grid);tp.text=TextSpan(text:'${(max*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(x-tp.width/2,p.bottom+5));final y=p.bottom-p.height*i/4;c.drawLine(Offset(p.left,y),Offset(p.right,y),Paint()..color=grid);tp.text=TextSpan(text:'${(minAlt+(maxAlt-minAlt)*i/4).round()}',style:style);tp.layout();tp.paint(c,Offset(p.left-tp.width-6,y-tp.height/2));}
+    final lx=p.left+(limit/max).clamp(0.0,1.0)*p.width;c.drawLine(Offset(lx,p.top),Offset(lx,p.bottom),Paint()..color=Colors.redAccent..strokeWidth=1.5);
+    final pts=<Offset>[];for(final v in rows){if(v.speed==null)continue;final x=p.left+(v.speed!/max).clamp(0.0,1.0)*p.width,y=p.bottom-((v.altitude-minAlt)/(maxAlt-minAlt)).clamp(0.0,1.0)*p.height,pt=Offset(x,y);pts.add(pt);c.drawCircle(pt,4,Paint()..color=v.speed!>=limit?Colors.redAccent:accent);tp.text=TextSpan(text:v.speed!.toStringAsFixed(1),style:style);tp.layout();tp.paint(c,Offset((x+6).clamp(p.left,p.right-tp.width),y-5));}
+    if(pts.length>1){final path=Path()..moveTo(pts.first.dx,pts.first.dy);for(final v in pts.skip(1))path.lineTo(v.dx,v.dy);c.drawPath(path,Paint()..color=accent..strokeWidth=2.4..style=PaintingStyle.stroke);}
+    tp.text=TextSpan(text:'Wind speed · mph',style:style.copyWith(fontWeight:FontWeight.bold));tp.layout();tp.paint(c,Offset(p.left,s.height-14));
+  }
+  @override bool shouldRepaint(covariant _ProfilePainter old)=>old.rows!=rows||old.minAlt!=minAlt||old.maxAlt!=maxAlt||old.maxSpeed!=maxSpeed||old.limit!=limit||old.accent!=accent||old.text!=text||old.grid!=grid;
+}
