@@ -136,7 +136,6 @@ import 'widgets/torrent_tab.dart';
 import 'widgets/packets_tab.dart';
 import 'dialogs/update_dialog.dart';
 import 'widgets/debug_tab.dart';
-import 'widgets/vero_basic_view.dart';
 
 void main(List<String> args) {
   var startupComplete = false;
@@ -1147,7 +1146,6 @@ class _MainFormState extends State<MainForm>
   late List<_TabInfo> _currentTabs;
   bool _radioVisible = true;
   // Plus mode renders the approved VERO HTML over the same DataBroker radio state.
-  bool _veroBasicMode = false; // Plus UI; false keeps the original Classic HTCommander UI.
   bool _showTabNames = true;
   // Whether the tab navigation is shown. Only togglable while
   // in compact mode; always shown when not in compact mode.
@@ -1680,7 +1678,6 @@ class _MainFormState extends State<MainForm>
 
   /// Load settings from DataBroker (device 0).
   void _loadSettingsFromBroker() {
-    _veroBasicMode = ['modern', 'basic'].contains(DataBroker.getValue<String>(0, 'InterfaceMode', 'modern'));
     _callSign = DataBroker.getValue<String>(0, 'CallSign', '') ?? '';
     _stationId = DataBroker.getValue<int>(0, 'StationId', 0) ?? 0;
     _allowTransmit =
@@ -3328,7 +3325,7 @@ class _MainFormState extends State<MainForm>
       if (_stationId == 0) {
         title = 'Reach.beta - $_callSign';
       } else {
-        title = 'HTCommander - $_callSign-$_stationId';
+        title = 'Reach.beta - $_callSign-$_stationId';
       }
     }
 
@@ -3925,11 +3922,6 @@ class _MainFormState extends State<MainForm>
         label: l10n.menuView,
         macOSLabel: l10n.menuMacDisplay,
         children: [
-          AppMenuAction(
-            label: 'Plus interface',
-            onPressed: _showModernMode,
-            checked: _veroBasicMode,
-          ),
           // Only show Radio toggle when not in compact mode
           if (!_isCompactMode)
             AppMenuAction(
@@ -4081,18 +4073,6 @@ class _MainFormState extends State<MainForm>
     ];
   }
 
-  // HTCommander.plus Plus/Classic integration added by Nick Duda, N9ASE.
-  // This original contribution is covered by the repository's PLUS-LICENSE.
-  void _showModernMode() {
-    setState(() => _veroBasicMode = true);
-    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'modern');
-  }
-
-  void _showClassicMode() {
-    setState(() => _veroBasicMode = false);
-    _broker.dispatch(deviceId: 0, name: 'InterfaceMode', data: 'classic');
-  }
-
   // ============================================================================
   // Build Methods
   // ============================================================================
@@ -4119,12 +4099,7 @@ class _MainFormState extends State<MainForm>
             // status bar can draw to the physical edge (see _buildStatusBar's
             // rounded-corner handling which reads viewPadding.bottom).
             bottom: !kIsWeb && Platform.isAndroid,
-            child: _veroBasicMode
-                ? VeroBasicView(
-                    deviceId: _currentRadioDeviceId,
-                    onClassic: _showClassicMode,
-                  )
-                : Column(
+            child: Column(
               children: [
                 // Menu bar (only show built-in if not using native macOS menus)
                 if (_showBuiltInMenus) _buildBuiltInMenuBar(),
