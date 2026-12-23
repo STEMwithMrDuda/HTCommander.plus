@@ -14,6 +14,30 @@ import 'package:htcommander/services/data_broker.dart';
 /// Regression coverage for issue #59: opening the settings dialog on desktop
 /// (Windows) must build and lay out every tab without throwing or overflowing.
 void main() {
+  testWidgets('Application is the first settings tab by default', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.physicalSize = const Size(1400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: SettingsDialog()),
+        ),
+      );
+      await tester.pump();
+      final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+      expect((tabBar.tabs.first as Tab).text, 'Application');
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('APRS-IS bulletin subscription saves and reopens', (tester) async {
     DataBroker.reset();
     addTearDown(DataBroker.reset);
