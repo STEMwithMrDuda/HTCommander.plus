@@ -58,6 +58,7 @@ jobs:
           if (Test-Path $dup) { Remove-Item -Recurse -Force $dup }
 
       - name: Sign Windows executable
+        continue-on-error: true # Keep test packaging available when signing credentials are unavailable.
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -109,14 +110,14 @@ jobs:
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
-          $appDisplayName = "Handi-Talky Commander"
-          $appName = "HTCommander"
+          $appDisplayName = "Reach"
+          $appName = "Reach"
           $exeName = "htcommander.exe"
           $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
-          $msiOutput = "HTCommander-${{ matrix.arch }}.msi"
+          $msiOutput = "Reach-${{ matrix.arch }}.msi"
 
           # Verify icon file exists
           if (-not (Test-Path $icoPath)) { Write-Error "Icon not found: $icoPath"; exit 1 }
@@ -202,6 +203,7 @@ jobs:
           wix build installer.wxs -ext WixToolset.UI.wixext -arch ${{ matrix.wix_arch }} -o $msiOutput
 
       - name: Sign MSI installer
+        continue-on-error: true # The MSI can still be tested when signing is not configured.
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -219,5 +221,5 @@ jobs:
       - name: Upload Windows artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: windows-build-${{ matrix.arch }}
+          name: reach-windows-build-${{ matrix.arch }}
           path: HTCommander-${{ matrix.arch }}.msi
