@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:audio_decoder/audio_decoder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,7 @@ import '../radio/radio_models.dart' as radio;
 import '../utils/channel_share.dart';
 import '../utils/comms_export.dart';
 import '../utils/format_utils.dart';
+import '../utils/audio_transmit_utils.dart';
 import '../echolink/echolink_client.dart' show echoLinkDeviceId;
 import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart'
@@ -136,6 +138,9 @@ class _CommsTabState extends State<CommsTab>
   bool _speechOverloaded = false;
   String? _speechError;
   bool _isTransmitting = false;
+  bool _audioFileTransmitActive = false;
+  bool _audioFileTransmitStopRequested = false;
+  Completer<void>? _audioFileStopCompleter;
   bool _speechToTextEnabled = true;
   bool _sttModelReady = false;
   bool _recordAudio = false;
@@ -550,7 +555,8 @@ class _CommsTabState extends State<CommsTab>
   /// Whether image/audio media may be sent right now (audio active, not
   /// already transmitting, and the radio is not locked to another usage).
   bool get _canSendMedia =>
-      _audioEnabled && !_isTransmitting && !_isRadioLocked && !_isVfoAAprs;
+      _audioEnabled && !_isTransmitting && !_audioFileTransmitActive &&
+      !_isRadioLocked && !_isVfoAAprs;
 
   bool _isImageFile(String path) {
     final dot = path.lastIndexOf('.');
@@ -569,8 +575,8 @@ class _CommsTabState extends State<CommsTab>
     final path = files.first.path;
     if (_isImageFile(path)) {
       _loadAndSendImage(path);
-    } else if (_isWavFile(path)) {
-      _loadAndSendWav(path);
+    } else if (_isAudioFile(path)) {
+      _configureAndSendAudio(path);
     }
   }
 
@@ -715,29 +721,105 @@ class _CommsTabState extends State<CommsTab>
     );
   }
 
-  bool _isWavFile(String path) {
+  bool _isAudioFile(String path) {
     final dot = path.lastIndexOf('.');
     if (dot < 0 || dot == path.length - 1) return false;
-    return path.substring(dot + 1).toLowerCase() == 'wav';
+    return const {'wav', 'mp3'}.contains(path.substring(dot + 1).toLowerCase());
   }
 
-  /// Opens a file picker to choose a WAV file, then converts and sends it.
+  Future<void> _configureAndSendAudio(String path) async {
+    if (!_canSendMedia) return;
+    var repeatCount = 1;
+    var loop = false;
+    var volume = 100.0;
+    final options = await showDialog<_AudioTransmitOptions>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Transmit audio file'),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(path.split(Platform.pathSeparator).last,
+                    maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 16),
+                Row(children: [
+                  const Expanded(child: Text('Repeat count')),
+                  Text(loop ? 'Continuous' : '$repeatCount'),
+                ]),
+                Slider(
+                  min: 1, max: 20, divisions: 19,
+                  value: repeatCount.toDouble(),
+                  onChanged: loop ? null : (v) =>
+                    setDialogState(() => repeatCount = v.round()),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Loop'),
+                  subtitle: const Text('Repeat continuously until stopped'),
+                  value: loop,
+                  onChanged: (v) => setDialogState(() => loop = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Expanded(child: Text('Transmit volume')),
+                  Text('${volume.round()}%'),
+                ]),
+                Slider(
+                  min: 0, max: 100, divisions: 20, value: volume,
+                  onChanged: (v) => setDialogState(() => volume = v),
+                ),
+                Text(
+                  'Automatic peak normalization with headroom is applied '
+                  'before this level control.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext,
+                _AudioTransmitOptions(
+                  repeatCount: repeatCount,
+                  loop: loop,
+                  volumePercent: volume.round(),
+                )),
+              child: const Text('Transmit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (options == null || !mounted) return;
+    await _loadAndSendAudio(path, options);
+  }
+
   Future<void> _pickAndSendAudio() async {
     if (!_canSendMedia) return;
     final result = await FilePicker.pickFiles(
-      dialogTitle: AppLocalizations.of(context).commsSelectWavTitle,
+      dialogTitle: 'Select audio file',
       type: FileType.custom,
-      allowedExtensions: const ['wav'],
+      allowedExtensions: const ['wav', 'mp3'],
     );
     if (result == null || result.files.isEmpty) return;
     final path = result.files.single.path;
-    if (path == null || !_isWavFile(path)) return;
-    await _loadAndSendWav(path);
+    if (path == null || !_isAudioFile(path)) return;
+    await _configureAndSendAudio(path);
   }
 
-  /// Reads the WAV file at [path], converts it to 32000 Hz mono 16-bit PCM and
-  /// sends it to the radio for transmission.
-  Future<void> _loadAndSendWav(String path) async {
+  Future<void> _loadAndSendAudio(
+    String path,
+    _AudioTransmitOptions options,
+  ) async {
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final l10n = mounted ? AppLocalizations.of(context) : null;
     if (_isVfoAAprs) {
@@ -757,8 +839,21 @@ class _CommsTabState extends State<CommsTab>
     Uint8List pcm;
     try {
       final bytes = await File(path).readAsBytes();
-      // Decode + resample on a background isolate to keep the UI responsive.
-      pcm = await compute(_decodeWavToPcm32k, bytes);
+      final extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
+      if (extension == 'mp3') {
+        pcm = await AudioDecoder.convertToWavBytes(
+          bytes,
+          formatHint: 'mp3',
+          sampleRate: 32000,
+          channels: 1,
+          bitDepth: 16,
+          includeHeader: false,
+        );
+      } else {
+        // Preserve Classic's existing WAV decoder and resampler.
+        pcm = await compute(_decodeWavToPcm32k, bytes);
+      }
+      pcm = normalizePcm16ForRadio(pcm, volumePercent: options.volumePercent);
     } catch (e) {
       messenger?.showSnackBar(
         SnackBar(content: Text(l10n?.commsFailedLoadAudio(e.toString()) ?? '')),
@@ -773,13 +868,59 @@ class _CommsTabState extends State<CommsTab>
     }
     if (!mounted) return;
 
-    // Send the PCM data to the radio for transmission.
-    _broker.dispatch(
-      deviceId: deviceId,
-      name: 'TransmitVoicePCM',
-      data: <String, Object?>{'data': pcm, 'playLocally': false},
-      store: false,
-    );
+    final durationMs = ((pcm.length / 2) / 32000 * 1000).ceil();
+    _audioFileTransmitStopRequested = false;
+    _audioFileStopCompleter = Completer<void>();
+    setState(() => _audioFileTransmitActive = true);
+    var sentCount = 0;
+    try {
+      while (mounted && !_audioFileTransmitStopRequested &&
+          (options.loop || sentCount < options.repeatCount)) {
+        if (deviceId != _currentRadioDeviceId ||
+            !_isCurrentRadioConnected || _isRadioLocked) {
+          messenger?.showSnackBar(const SnackBar(
+            content: Text('Audio repeat stopped because the radio is no longer ready.'),
+          ));
+          break;
+        }
+        _broker.dispatch(
+          deviceId: deviceId,
+          name: 'TransmitVoicePCM',
+          data: <String, Object?>{'data': pcm, 'playLocally': false},
+          store: false,
+        );
+        await Future.any([
+          Future<void>.delayed(Duration(milliseconds: durationMs + 350)),
+          _audioFileStopCompleter!.future,
+        ]);
+        if (_audioFileTransmitStopRequested || !mounted) break;
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (_isTransmitting && !_audioFileTransmitStopRequested &&
+            DateTime.now().isBefore(deadline)) {
+          await Future.any([
+            Future<void>.delayed(const Duration(milliseconds: 100)),
+            _audioFileStopCompleter!.future,
+          ]);
+        }
+        if (_isTransmitting && !_audioFileTransmitStopRequested) {
+          messenger?.showSnackBar(const SnackBar(
+            content: Text('The radio is still transmitting; repeat stopped.'),
+          ));
+          break;
+        }
+        sentCount++;
+        if (options.loop || sentCount < options.repeatCount) {
+          await Future.any([
+            Future<void>.delayed(const Duration(milliseconds: 250)),
+            _audioFileStopCompleter!.future,
+          ]);
+        }
+      }
+    } finally {
+      _audioFileTransmitStopRequested = true;
+      _audioFileStopCompleter = null;
+      if (mounted) setState(() => _audioFileTransmitActive = false);
+    }
   }
 
   static String _formatDate(DateTime t) {
@@ -2442,6 +2583,10 @@ class _CommsTabState extends State<CommsTab>
   }
 
   void _cancelTransmit() {
+    if (_audioFileTransmitActive) {
+      _audioFileTransmitStopRequested = true;
+      _audioFileStopCompleter?.complete();
+    }
     final target = _currentRadioDeviceId;
     if (target <= 0) return;
     _broker.dispatch(
@@ -3579,10 +3724,11 @@ class _CommsTabState extends State<CommsTab>
                 ? _buildInputPanel()
                 : null,
           ),
-          if (_isTransmitting &&
+          if (_audioFileTransmitActive ||
+              (_isTransmitting &&
               _currentMode != VoiceTransmitMode.ptt &&
               _currentMode != VoiceTransmitMode.morseKey &&
-              _currentMode != VoiceTransmitMode.none)
+              _currentMode != VoiceTransmitMode.none))
             _buildCancelPanel(),
         ],
       ),
@@ -4249,6 +4395,17 @@ Uint8List _encodeSstvPcm(Map<String, Object?> args) {
 /// 16-bit little-endian PCM (the format the radio expects). Runs on a
 /// background isolate via `compute`. Returns an empty list if the data is not
 /// a valid PCM/float WAV file.
+class _AudioTransmitOptions {
+  const _AudioTransmitOptions({
+    required this.repeatCount,
+    required this.loop,
+    required this.volumePercent,
+  });
+  final int repeatCount;
+  final bool loop;
+  final int volumePercent;
+}
+
 Uint8List _decodeWavToPcm32k(Uint8List bytes) {
   const int targetSampleRate = 32000;
   if (bytes.length < 12) return Uint8List(0);
