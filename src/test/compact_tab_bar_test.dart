@@ -22,7 +22,7 @@ void main() {
               alignment: Alignment.bottomCenter,
               child: CompactTabBar(
                 destinations: [
-                  for (var i = 0; i < 6; i++)
+                  for (var i = 0; i < 12; i++)
                     NavigationDestination(
                       icon: const Icon(Icons.radio, size: 32),
                       label: 'Tab $i',
@@ -42,61 +42,58 @@ void main() {
     );
   }
 
-  testWidgets('bottom tabs reserve the rightmost slot for overflow', (
-    tester,
-  ) async {
+  testWidgets('all tabs are available by horizontal scrolling', (tester) async {
     int? selected;
     await pumpBar(tester, onSelected: (index) => selected = index);
-    expect(find.text('Tab 3'), findsOneWidget);
-    expect(find.text('Tab 4'), findsNothing);
-    expect(
-      tester.getCenter(find.text('More')).dx,
-      greaterThan(tester.getCenter(find.text('Tab 3')).dx),
-    );
-    await tester.tap(find.text('Tab 1'));
-    expect(selected, 1);
-    await tester.tap(find.byType(PopupMenuButton<int>));
-    await tester.pumpAndSettle();
-    expect(find.text('Tab 4'), findsOneWidget);
-    await tester.tap(find.text('Tab 5'));
-    await tester.pumpAndSettle();
-    expect(selected, 5);
+    expect(find.text('Tab 0'), findsOneWidget);
+    expect(find.text('Tab 11'), findsNothing);
+    expect(find.byType(PopupMenuButton<int>), findsNothing);
 
-    await pumpBar(tester, selectedIndex: 5);
-    await tester.tap(find.byType(PopupMenuButton<int>));
+    await tester.drag(find.byType(ListView), const Offset(-650, 0));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.text('Tab 5')).style?.fontWeight,
-      FontWeight.bold,
-    );
+    expect(find.text('Tab 11'), findsOneWidget);
+    await tester.tap(find.text('Tab 11'));
+    expect(selected, 11);
   });
 
-  testWidgets('exact fit and icon-only layout do not need overflow', (
-    tester,
-  ) async {
-    await pumpBar(tester, width: 432);
-    expect(find.text('Tab 5'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<int>), findsNothing);
-    await pumpBar(tester, width: 431);
-    expect(find.byType(PopupMenuButton<int>), findsOneWidget);
+  testWidgets('selecting an off-screen tab scrolls it into view', (tester) async {
+    await pumpBar(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: CompactTabBar(
+              destinations: [
+                for (var i = 0; i < 12; i++)
+                  NavigationDestination(
+                    icon: const Icon(Icons.radio, size: 32),
+                    label: 'Tab $i',
+                  ),
+              ],
+              selectedIndex: 10,
+              onSelected: (_) {},
+              onContextMenu: (_, _) {},
+              showNames: true,
+              moreLabel: 'More',
+              keyboardVisible: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tab 10'), findsOneWidget);
+    expect(tester.getRect(find.text('Tab 10')).right, lessThanOrEqualTo(360));
+  });
 
+  testWidgets('icon-only tabs also scroll and remain compact', (tester) async {
     await pumpBar(tester, width: 336, showNames: false);
-    expect(find.byType(PopupMenuButton<int>), findsNothing);
-    expect(find.byIcon(Icons.radio), findsNWidgets(6));
     expect(find.text('Tab 0'), findsNothing);
-    await pumpBar(tester, width: 335, showNames: false);
-    expect(find.byType(PopupMenuButton<int>), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('very narrow layouts keep every tab accessible in More', (
-    tester,
-  ) async {
-    await pumpBar(tester, width: 140);
-    expect(find.byIcon(Icons.radio), findsNothing);
-    await tester.tap(find.byType(PopupMenuButton<int>));
+    expect(find.byType(PopupMenuButton<int>), findsNothing);
+    expect(find.byIcon(Icons.radio), findsWidgets);
+    await tester.drag(find.byType(ListView), const Offset(-300, 0));
     await tester.pumpAndSettle();
-    expect(find.byType(PopupMenuItem<int>), findsNWidgets(6));
     expect(tester.takeException(), isNull);
   });
 
@@ -107,11 +104,9 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 250);
     await tester.pump();
     expect(find.byIcon(Icons.radio), findsNothing);
-    expect(find.byType(PopupMenuButton<int>), findsNothing);
     tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pump();
-    expect(find.byIcon(Icons.radio), findsNWidgets(4));
-    expect(find.byType(PopupMenuButton<int>), findsOneWidget);
+    expect(find.byIcon(Icons.radio), findsWidgets);
   });
 
   testWidgets('bottom navigation respects the system bottom inset', (
@@ -120,7 +115,7 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(bottom: 24);
     tester.view.padding = const FakeViewPadding(bottom: 24);
     await pumpBar(tester);
-    expect(tester.getRect(find.byType(Row)).bottom, 676);
+    expect(tester.getRect(find.byType(ListView)).bottom, 676);
   });
 
   testWidgets('long press retains tab context actions', (tester) async {
@@ -128,9 +123,5 @@ void main() {
     await pumpBar(tester, onContextMenu: (index, _) => contextIndex = index);
     await tester.longPress(find.text('Tab 2'));
     expect(contextIndex, 2);
-    await tester.tap(find.byType(PopupMenuButton<int>));
-    await tester.pumpAndSettle();
-    await tester.longPress(find.text('Tab 5'));
-    expect(contextIndex, 5);
   });
 }
