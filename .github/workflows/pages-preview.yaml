@@ -68,3 +68,9 @@ jobs:
       - name: Publish preview
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Report published preview
+        if: success()
+        run: |
+          echo "## Reach.beta browser preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
