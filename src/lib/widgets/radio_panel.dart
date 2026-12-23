@@ -2995,13 +2995,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       Wrap(
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 4,
+        spacing: 4,
+        runSpacing: 0,
         children: [
         if (_freqModeActive) ...[
           IconButton(
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
             padding: EdgeInsets.zero,
             tooltip: 'Tune down one step',
             icon: const Icon(Icons.remove, size: 18, color: Color(0xFFD5E0E7)),
@@ -3013,14 +3013,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               onTap: enabled ? _cycleVfoTuningStep : null,
               borderRadius: BorderRadius.circular(4),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(_radioTuningStepLabel, style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
               ),
             ),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
             padding: EdgeInsets.zero,
             tooltip: 'Tune up one step',
             icon: const Icon(Icons.add, size: 18, color: Color(0xFFD5E0E7)),
@@ -3029,7 +3029,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ] else ...[
           IconButton(
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
             padding: EdgeInsets.zero,
             tooltip: 'Previous channel',
             icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
@@ -3037,7 +3037,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 28),
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
             padding: EdgeInsets.zero,
             tooltip: 'Next channel',
             icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
@@ -3058,19 +3058,28 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           () => showVfoFrequencyDialog(context, deviceId: widget.deviceId),
         ),
         _radioPowerChip(enabled),
-        _radioMonitorChip(enabled),
-        _radioBandwidthChip(enabled),
-        _radioToneChip(enabled),
-        Tooltip(
-          message: 'Transmit lock',
-          child: _radioModeChip('PTT', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
-            final settings = _currentSettings!;
-            _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
-          }),
-        ),
-        _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
-        _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
       ],
+      ),
+      Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        runSpacing: 0,
+        children: [
+          _radioMonitorChip(enabled),
+          _radioBandwidthChip(enabled),
+          _radioToneChip(enabled),
+          Tooltip(
+            message: 'Transmit lock',
+            child: _radioModeChip('PTT', _currentSettings?.pttLock ?? false, enabled && _currentSettings != null, () {
+              final settings = _currentSettings!;
+              _broker.dispatch(deviceId: widget.deviceId, name: 'PttLock', data: !settings.pttLock, store: false);
+            }),
+          ),
+          _radioModeChip('DUAL', _isDualChannel, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'DualWatch', data: !_isDualChannel, store: false)),
+          _radioModeChip('SCAN', _isScanning, enabled, () => _broker.dispatch(deviceId: widget.deviceId, name: 'Scan', data: !_isScanning, store: false)),
+        ],
+      ),
       ),
     ]);
   }
@@ -3112,7 +3121,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           const Icon(Icons.folder_open, size: 13, color: Color(0xFFD5E0E7)),
           const SizedBox(width: 4),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 82),
+            constraints: const BoxConstraints(maxWidth: 60),
             child: Text(
               labelFor(current),
               maxLines: 1,
@@ -3224,7 +3233,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         borderRadius: BorderRadius.circular(4),
         onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Text(label, style: TextStyle(color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
         ),
       ),
