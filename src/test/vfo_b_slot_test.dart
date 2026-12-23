@@ -24,7 +24,7 @@ void main() {
       );
     });
 
-    test('does not reuse a slot already known to contain VFO data', () {
+    test('keeps the reserved keypad slot available for A', () {
       expect(
         selectVfoAChannelSlot(
           channelCount: 128,
@@ -63,7 +63,7 @@ void main() {
       );
     });
 
-    test('uses slot 252 when A already occupies slot 253', () {
+    test('uses another slot when A occupies 253', () {
       expect(
         selectVfoBChannelSlot(channelCount: 128, channelA: 253, channelB: 5),
         251,
