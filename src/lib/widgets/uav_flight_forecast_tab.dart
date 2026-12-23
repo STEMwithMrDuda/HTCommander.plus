@@ -203,7 +203,7 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
     final groups=<String,List<int>>{};
     if(f!=null){for(var i=0;i<f.times.length;i++){groups.putIfAbsent(_dayKey(f.times[i],f.utcOffsetSeconds),()=>[]).add(i);}}
     final keys=groups.keys.toList();
-    final day=keys.isEmpty?0:_selectedDay.clamp(0,keys.length-1);
+    final day=keys.isEmpty?0:_selectedDay.clamp(0,keys.length-1).toInt();
     final hours=keys.isEmpty?<int>[]:groups[keys[day]]!;
     return SingleChildScrollView(padding:const EdgeInsets.all(12),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
