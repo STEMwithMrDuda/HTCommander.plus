@@ -113,10 +113,10 @@ class _UavFlightForecastTabState extends State<UavFlightForecastTab>
       final a=speeds[i],b=speeds[i+1],t0=f.times[i],t1=f.times[i+1];
       final gap=t1.difference(t0).inMinutes;
       if(a==null||b==null||gap<=0||gap>210)continue;
-      final as=a<limit,bs=b<limit;
-      if(!as&&!bs)continue;
-      final cross=as&&bs?t1:t0.add(Duration(milliseconds:(t1.difference(t0).inMilliseconds*((limit-a)/(b-a))).round()));
-      final start=as?t0:cross,end=bs?t1:cross;
+      final aSafe=a<limit,bSafe=b<limit;
+      if(!aSafe&&!bSafe)continue;
+      final cross=aSafe&&bSafe?t1:t0.add(Duration(milliseconds:(t1.difference(t0).inMilliseconds*((limit-a)/(b-a))).round()));
+      final start=aSafe?t0:cross,end=bSafe?t1:cross;
       if(!end.isAfter(start))continue;
       if(windows.isNotEmpty&&windows.last[1]==start){windows.last[1]=end;}
       else{windows.add([start,end]);}
