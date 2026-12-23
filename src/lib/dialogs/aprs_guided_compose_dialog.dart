@@ -87,6 +87,7 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
   bool _includeSpeedCourse = false;
   bool _includeHeading = false;
   bool _includeTimestamp = false;
+  String? _template;
 
   double? get _latitude => widget.gps?.isFixed == true
       ? widget.gps!.latitude
@@ -204,6 +205,41 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
         GuidedAprsMessageType.weather =>
           'Continue to Classic’s existing WXBOT request form. Its saved location, forecast, and report settings remain in use.',
       };
+
+  List<String> get _templates => switch (_type) {
+        GuidedAprsMessageType.direct => const [
+            'Custom message',
+            'Check-in',
+            'On my way',
+            'Signal report request',
+          ],
+        GuidedAprsMessageType.location => const [
+            'Custom message',
+            'Location update',
+            'ETA update',
+            'Request assistance',
+          ],
+        _ => const [],
+      };
+
+  void _applyTemplate(String? value) {
+    if (value == null) return;
+    setState(() {
+      _template = value;
+      _messageController.text = switch (value) {
+        'Check-in' => 'Checking in.',
+        'On my way' => 'I am on my way.',
+        'Signal report request' => 'Please send a signal report.',
+        'Location update' => 'Location update.',
+        'ETA update' => 'ETA: ',
+        'Request assistance' => 'Requesting assistance.',
+        _ => _messageController.text,
+      };
+      _messageController.selection = TextSelection.collapsed(
+        offset: _messageController.text.length,
+      );
+    });
+  }
 
   void _savePreferences() {
     _broker.dispatch(
@@ -403,6 +439,22 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
                       labelText: 'Send to callsign',
                     ),
                     onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                if (_templates.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _template,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Message template'),
+                    items: [
+                      for (final template in _templates)
+                        DropdownMenuItem(
+                          value: template,
+                          child: Text(template),
+                        ),
+                    ],
+                    onChanged: _applyTemplate,
                   ),
                 ],
                 const SizedBox(height: 12),
