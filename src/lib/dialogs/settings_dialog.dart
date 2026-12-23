@@ -2238,10 +2238,19 @@ class _SettingsDialogState extends State<SettingsDialog>
             Padding(
               padding: const EdgeInsets.only(left: 12, right: 8, bottom: 8),
               child: Text(
-                'No location fix yet. Reach cannot center the APRS-IS range '
-                'filter or show your location on the map. Enable Device '
-                'location or set a manual location under License → Location.',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                _phoneLocationDenied
+                    ? 'Location permission was not granted. Allow location '
+                          'for this site in your browser permissions, then '
+                          'choose Device location under License → Location.'
+                    : 'No location fix yet. Reach cannot center the APRS-IS '
+                          'range filter or show your location on the map. '
+                          'Enable Device location or set a manual location '
+                          'under License → Location.',
+                style: TextStyle(
+                  color: _phoneLocationDenied
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
