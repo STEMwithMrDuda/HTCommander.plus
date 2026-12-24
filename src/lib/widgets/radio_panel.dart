@@ -4237,20 +4237,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       height: panelHeight,
       color: ChannelPalette.of(context).base,
       child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            childAspectRatio: childAspectRatio,
-            crossAxisSpacing: 0,
-            mainAxisSpacing: 0,
-          ),
-          itemCount: visibleChannels.length,
-          itemBuilder: (context, index) => _buildChannelTile(
-            visibleChannels[index],
-            selectedChannelA,
-            selectedChannelB,
-          ),
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: childAspectRatio,
+          crossAxisSpacing: 0,
+          mainAxisSpacing: 0,
+        ),
+        itemCount: visibleChannels.length,
+        itemBuilder: (context, index) => _buildChannelTile(
+          visibleChannels[index],
+          selectedChannelA,
+          selectedChannelB,
         ),
       ),
     );
@@ -4270,19 +4269,18 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return Container(
       color: ChannelPalette.of(context).base,
       child: GridView.builder(
-          padding: EdgeInsets.zero,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisExtent: 44,
-            crossAxisSpacing: 0,
-            mainAxisSpacing: 0,
-          ),
-          itemCount: visibleChannels.length,
-          itemBuilder: (context, index) => _buildChannelTile(
-            visibleChannels[index],
-            selectedChannelA,
-            selectedChannelB,
-          ),
+        padding: EdgeInsets.zero,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisExtent: 44,
+          crossAxisSpacing: 0,
+          mainAxisSpacing: 0,
+        ),
+        itemCount: visibleChannels.length,
+        itemBuilder: (context, index) => _buildChannelTile(
+          visibleChannels[index],
+          selectedChannelA,
+          selectedChannelB,
         ),
       ),
     );
