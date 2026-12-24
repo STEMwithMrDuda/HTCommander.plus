@@ -35,6 +35,10 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Windows
         working-directory: src
         run: flutter build windows --release
@@ -271,6 +275,10 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Linux
         working-directory: src
         run: flutter build linux --release
@@ -370,6 +378,10 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
 
       - name: Build macOS (unsigned)
         working-directory: src
@@ -633,6 +645,10 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build iOS
         working-directory: src
         run: flutter build ios --release --no-codesign
@@ -663,6 +679,10 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Android APK
         working-directory: src
         run: flutter build apk --release
@@ -686,6 +706,10 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
 
       - name: Build Web
         working-directory: src
