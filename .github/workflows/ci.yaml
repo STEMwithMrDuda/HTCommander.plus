@@ -76,6 +76,10 @@ jobs:
         working-directory: src
         run: flutter analyze
 
+      - name: Install HTC Agent test dependencies
+        working-directory: src/tools/htc_agent
+        run: npm ci
+
       - name: Run unit tests
         working-directory: src
         run: flutter test
