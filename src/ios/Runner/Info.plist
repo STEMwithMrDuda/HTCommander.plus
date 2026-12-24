@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>HTCommander</string>
+	<string>Reach.beta</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -95,20 +95,20 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>HTCommander needs Bluetooth to connect to your radio.</string>
+	<string>Reach.beta needs Bluetooth to connect to your radio.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>HTCommander needs Bluetooth to connect to your radio.</string>
+	<string>Reach.beta needs Bluetooth to connect to your radio.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>HTCommander uses speech recognition to transcribe received radio audio into text.</string>
+	<string>Reach.beta uses speech recognition to transcribe received radio audio into text.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>HTCommander needs access to your photo library so you can select and send images.</string>
+	<string>Reach.beta needs access to your photo library so you can select and send images.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>HTCommander needs camera access so you can capture and send photos.</string>
+	<string>Reach.beta needs camera access so you can capture and send photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>HTCommander uses the microphone to capture audio and display a live audio spectrogram.</string>
+	<string>Reach.beta uses the microphone to capture audio and display a live audio spectrogram.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>HTCommander uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
+	<string>Reach.beta uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>HTCommander uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
+	<string>Reach.beta uses your location to correct the compass when aiming an antenna at a satellite and, if you enable "Use this device's location" in Settings, to send your position to your radio.</string>
 </dict>
 </plist>
