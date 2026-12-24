@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/reach-uav-flight-forecast-2026-12-23
+      - release/reach-beta-platform-branding-2026-12-24
     paths:
       - 'src/**'
       - '.github/workflows/build-windows.yaml'
@@ -119,15 +120,11 @@ jobs:
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
           $appDisplayName = "Reach.beta"
           $appName = "HTCommander"
-          $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
-          if (-not $versionLine) {
-            throw "Could not find the app version in src/pubspec.yaml"
-          }
-          # Windows Installer ProductVersion supports three numeric fields.
-          # Flutter's +build metadata is intentionally excluded from the MSI version.
-          if ($versionLine -match '^version:\s*(\d+)\.(\d+)\.(\d+)(?:\+\d+)?
-          $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
+          $versionLine = (Select-String -Path "src\\pubspec.yaml" -Pattern '^version:').Line
+          if (-not $versionLine) { throw "Could not find the app version in src/pubspec.yaml" }
+          # Windows Installer ProductVersion has three numeric fields; omit Flutter build metadata.
+          if ($versionLine -match '^version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+\\d+)?          $exeName = "htcommander.exe"
+          $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
@@ -184,7 +181,7 @@ jobs:
                xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
             <Package Name='$appDisplayName'
                      Manufacturer='HTCommander'
-                     Version='$appVersion'
+                     Version='1.0.0.0'
                      UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
 
               <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
@@ -235,20 +232,20 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: Reach.beta-${{ matrix.arch }}.msi
+          path: HTCommander-${{ matrix.arch }}.msi
 ) {
             $major = [int]$Matches[1]
             $minor = [int]$Matches[2]
             $build = [int]$Matches[3]
             if ($major -gt 255 -or $minor -gt 255 -or $build -gt 65535) {
-              throw "The app version exceeds Windows Installer ProductVersion limits: $($Matches[1]).$($Matches[2]).$($Matches[3])"
+              throw "The app version exceeds Windows Installer ProductVersion limits."
             }
             $appVersion = "$major.$minor.$build"
           } else {
             throw "Could not parse a Windows Installer version from src/pubspec.yaml"
           }
           $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
+          $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
@@ -305,7 +302,7 @@ jobs:
                xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
             <Package Name='$appDisplayName'
                      Manufacturer='HTCommander'
-                     Version='$appVersion'
+                     Version='1.0.0.0'
                      UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
 
               <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
@@ -356,4 +353,4 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: Reach.beta-${{ matrix.arch }}.msi
+          path: HTCommander-${{ matrix.arch }}.msi
