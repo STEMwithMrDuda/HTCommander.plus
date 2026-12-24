@@ -8,6 +8,7 @@ on:
       - release/reach-beta-platform-branding-2026-12-24
     paths:
       - 'src/**'
+      - '.github/scripts/**'
       - '.github/workflows/build-windows.yaml'
 
 permissions:
