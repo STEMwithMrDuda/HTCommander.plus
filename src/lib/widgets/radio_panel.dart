@@ -2801,35 +2801,35 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               clipBehavior: Clip.hardEdge,
               children: [
                 Positioned.fill(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // Keep the channel grid mounted while satellite tracking
-                      // is active. Replacing its sliver subtree in-place can
-                      // leave stale semantics geometry during the next frame.
-                      if (hasChannels)
-                        Offstage(
-                          offstage: !showChannels || _isSatelliteMode,
-                          child: _buildChannelsGridFull(
-                            constraints.maxWidth,
-                            maxHeight,
-                          ),
-                        ),
-                      if (hasChannels)
-                        Offstage(
-                          offstage: !showChannels || !_isSatelliteMode,
-                          child: _buildSatellitePanel(
-                            constraints.maxWidth,
-                            maxHeight,
-                          ),
-                        ),
-                      if (!showChannels)
-                        _buildIcomRadioFace(
+                  child: showChannels
+                      ? Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Keep the sliver grid in the same render/semantics
+                            // tree. The opaque satellite panel overlays it while
+                            // BlockSemantics exposes only the tracking details.
+                            AbsorbPointer(
+                              absorbing: _isSatelliteMode,
+                              child: _buildChannelsGridFull(
+                                constraints.maxWidth,
+                                maxHeight,
+                              ),
+                            ),
+                            if (_isSatelliteMode)
+                              Positioned.fill(
+                                child: BlockSemantics(
+                                  child: _buildSatellitePanel(
+                                    constraints.maxWidth,
+                                    maxHeight,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
+                      : _buildIcomRadioFace(
                           showPowerButton: false,
                           showQuickControls: false,
                         ),
-                    ],
-                  ),
                 ),
                 if (hasChannels)
                   Positioned(
@@ -4049,26 +4049,27 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildBottomPanel(double panelWidth, double maxHeight) {
     if (!_isConnected) return const SizedBox.shrink();
 
-    // Keep both alternatives mounted and switch visibility. This avoids
-    // disposing/recreating the channel grid's sliver semantics subtree when
-    // satellite tracking starts or ends.
     final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
     return Stack(
       fit: StackFit.expand,
       children: [
-        Offstage(
-          offstage: _isSatelliteMode,
+        // Keep the channel grid mounted so switching to satellite tracking
+        // cannot invalidate its sliver semantics geometry.
+        AbsorbPointer(
+          absorbing: _isSatelliteMode,
           child: _buildChannelsPanel(panelWidth, maxHeight),
         ),
-        Offstage(
-          offstage: !_isSatelliteMode,
-          child: _buildSatellitePanel(
-            panelWidth,
-            sixRows
-                ? _kSatelliteRowHeight * 6
-                : math.min(maxHeight, _kSatelliteRowHeight * 2),
+        if (_isSatelliteMode)
+          Positioned.fill(
+            child: BlockSemantics(
+              child: _buildSatellitePanel(
+                panelWidth,
+                sixRows
+                    ? _kSatelliteRowHeight * 6
+                    : math.min(maxHeight, _kSatelliteRowHeight * 2),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
