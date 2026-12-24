@@ -2113,7 +2113,9 @@ class _SettingsDialogState extends State<SettingsDialog>
                             details.globalPosition,
                             index,
                           ),
-                          child: ListTile(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: ListTile(
                             dense: true,
                             title: Text(route.name),
                             subtitle: Text(route.path),
