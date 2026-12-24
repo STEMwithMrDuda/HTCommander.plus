@@ -2801,17 +2801,35 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               clipBehavior: Clip.hardEdge,
               children: [
                 Positioned.fill(
-                  child: showChannels
-                      ? (_isSatelliteMode
-                          ? _buildSatellitePanel(
-                              constraints.maxWidth,
-                              maxHeight,
-                            )
-                          : _buildChannelsGridFull(
-                              constraints.maxWidth,
-                              maxHeight,
-                            ))
-                      : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Keep the channel grid mounted while satellite tracking
+                      // is active. Replacing its sliver subtree in-place can
+                      // leave stale semantics geometry during the next frame.
+                      if (hasChannels)
+                        Offstage(
+                          offstage: !showChannels || _isSatelliteMode,
+                          child: _buildChannelsGridFull(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ),
+                        ),
+                      if (hasChannels)
+                        Offstage(
+                          offstage: !showChannels || !_isSatelliteMode,
+                          child: _buildSatellitePanel(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ),
+                        ),
+                      if (!showChannels)
+                        _buildIcomRadioFace(
+                          showPowerButton: false,
+                          showQuickControls: false,
+                        ),
+                    ],
+                  ),
                 ),
                 if (hasChannels)
                   Positioned(
@@ -4029,24 +4047,30 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildBottomPanel(double panelWidth, double maxHeight) {
-    if (_isConnected) {
-      // While tracking a satellite the channel grid is replaced by the live
-      // pass countdown and look-angle.
-      if (_isSatelliteMode) {
-        // One full-width row per item when there is room for six, otherwise
-        // two rows of three.
-        final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
-        return _buildSatellitePanel(
-          panelWidth,
-          sixRows
-              ? _kSatelliteRowHeight * 6
-              : math.min(maxHeight, _kSatelliteRowHeight * 2),
-        );
-      }
-      // Show channels panel when connected
-      return _buildChannelsPanel(panelWidth, maxHeight);
-    }
-    return const SizedBox.shrink();
+    if (!_isConnected) return const SizedBox.shrink();
+
+    // Keep both alternatives mounted and switch visibility. This avoids
+    // disposing/recreating the channel grid's sliver semantics subtree when
+    // satellite tracking starts or ends.
+    final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(
+          offstage: _isSatelliteMode,
+          child: _buildChannelsPanel(panelWidth, maxHeight),
+        ),
+        Offstage(
+          offstage: !_isSatelliteMode,
+          child: _buildSatellitePanel(
+            panelWidth,
+            sixRows
+                ? _kSatelliteRowHeight * 6
+                : math.min(maxHeight, _kSatelliteRowHeight * 2),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Live satellite tracking info shown instead of the channel grid while the
