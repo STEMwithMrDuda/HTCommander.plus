@@ -41,6 +41,10 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Windows
         working-directory: src
         run: flutter build windows --release
