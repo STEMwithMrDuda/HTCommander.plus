@@ -2844,9 +2844,16 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               Expanded(
                 child: Align(
                   alignment: Alignment.bottomCenter,
-                  child: _buildBottomPanel(
-                    constraints.maxWidth,
-                    maxHeight - faceHeight,
+                  child: Semantics(
+                    // Keep the changing channel/satellite panel behind a stable
+                    // semantics boundary. This prevents Flutter from trying to
+                    // reuse child geometry while the two render subtrees swap.
+                    container: true,
+                    explicitChildNodes: true,
+                    child: _buildBottomPanel(
+                      constraints.maxWidth,
+                      maxHeight - faceHeight,
+                    ),
                   ),
                 ),
               ),
