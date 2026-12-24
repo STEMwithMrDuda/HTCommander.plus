@@ -2790,68 +2790,68 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       onDragDone: _onUrlDroppedOnChannels,
       child: LayoutBuilder(
         builder: (context, constraints) {
-        final maxHeight = constraints.maxHeight;
-        final compact = maxHeight < _kCompactModeMaxHeight;
-        final hasChannels =
-            _isConnected && (_hasVisibleChannels || _isSatelliteMode);
+          final maxHeight = constraints.maxHeight;
+          final compact = maxHeight < _kCompactModeMaxHeight;
+          final hasChannels =
+              _isConnected && (_hasVisibleChannels || _isSatelliteMode);
 
-        if (compact) {
-          final showChannels = hasChannels && _compactShowChannels;
-          return Stack(
-            clipBehavior: Clip.hardEdge,
+          if (compact) {
+            final showChannels = hasChannels && _compactShowChannels;
+            return Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned.fill(
+                  child: showChannels
+                      ? (_isSatelliteMode
+                          ? _buildSatellitePanel(
+                              constraints.maxWidth,
+                              maxHeight,
+                            )
+                          : _buildChannelsGridFull(
+                              constraints.maxWidth,
+                              maxHeight,
+                            ))
+                      : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
+                ),
+                if (hasChannels)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: _buildCompactToggleButton(),
+                  ),
+                if (_isConnected)
+                  Positioned(
+                    top: 4,
+                    right: hasChannels ? 40 : 4,
+                    child: _buildPowerToggleButton(),
+                  ),
+              ],
+            );
+          }
+
+          if (!_isConnected) {
+            // With no radio attached, the tappable status in the front-panel
+            // header is the connection action; no separate button is needed.
+            return _buildIcomRadioFace();
+          }
+          const faceHeight = 320.0;
+          return Column(
             children: [
-              Positioned.fill(
-                child: showChannels
-                    ? (_isSatelliteMode
-                        ? _buildSatellitePanel(
-                            constraints.maxWidth,
-                            maxHeight,
-                          )
-                        : _buildChannelsGridFull(
-                            constraints.maxWidth,
-                            maxHeight,
-                          ))
-                    : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
+              SizedBox(
+                height: faceHeight,
+                child: _buildIcomRadioFace(),
               ),
-              if (hasChannels)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: _buildCompactToggleButton(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _buildBottomPanel(
+                    constraints.maxWidth,
+                    maxHeight - faceHeight,
+                  ),
                 ),
-              if (_isConnected)
-                Positioned(
-                  top: 4,
-                  right: hasChannels ? 40 : 4,
-                  child: _buildPowerToggleButton(),
-                ),
+              ),
             ],
           );
-        }
-
-        if (!_isConnected) {
-          // With no radio attached, the tappable status in the front-panel
-          // header is the connection action; no separate button is needed.
-          return _buildIcomRadioFace();
-        }
-        const faceHeight = 320.0;
-        return Column(
-          children: [
-            SizedBox(
-              height: faceHeight,
-              child: _buildIcomRadioFace(),
-            ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: _buildBottomPanel(
-                  constraints.maxWidth,
-                  maxHeight - faceHeight,
-                ),
-              ),
-            ),
-          ],
-        );
         },
       ),
     );
