@@ -17,6 +17,8 @@ permissions:
 jobs:
   build-windows:
     runs-on: ${{ matrix.runner }}
+    env:
+      AZURE_SIGNING_CONFIGURED: ${{ secrets.AZURE_TENANT_ID != '' && secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_ENDPOINT != '' && secrets.AZURE_CODE_SIGNING_ACCOUNT_NAME != '' && secrets.AZURE_CERTIFICATE_PROFILE_NAME != '' }}
     strategy:
       matrix:
         include:
@@ -73,6 +75,7 @@ jobs:
           if (Test-Path $dup) { Remove-Item -Recurse -Force $dup }
 
       - name: Sign Windows executable
+        if: ${{ env.AZURE_SIGNING_CONFIGURED == 'true' }}
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -227,6 +230,7 @@ jobs:
           wix build installer.wxs -ext WixToolset.UI.wixext -arch ${{ matrix.wix_arch }} -o $msiOutput
 
       - name: Sign MSI installer
+        if: ${{ env.AZURE_SIGNING_CONFIGURED == 'true' }}
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -241,8 +245,12 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
+      - name: Report unsigned Windows artifact
+        if: ${{ env.AZURE_SIGNING_CONFIGURED != 'true' }}
+        run: echo "::warning::Windows installer is unsigned because Trusted Signing credentials are not configured."
+
       - name: Upload Windows artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: HTCommander-${{ matrix.arch }}.msi
+          path: Reach.beta-${{ matrix.arch }}.msi
