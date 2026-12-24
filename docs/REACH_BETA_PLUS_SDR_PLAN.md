@@ -148,6 +148,19 @@ The following is the brainstormed capability inventory derived from OpenWebRX+ r
 69. Received-data history.
 70. Automatic decoded-data reporting/integrations.
 
+### Meshtastic message receiving
+
+Add a guided **Meshtastic** activity for receiving and presenting messages from compatible Meshtastic devices/networks.
+
+- Receive Meshtastic text messages and display them in a readable conversation/inbox view, including sender identity when available, message time, channel/network context, and delivery/receipt metadata when the protocol exposes it.
+- Present received messages as messages, not raw packet dumps. Keep packet details and radio/network diagnostics available in an advanced details view.
+- Show nearby node information and message metadata only when actually supplied by the connected Meshtastic device or integration.
+- Treat Meshtastic as a separate radio/network integration from RTL-SDR reception: it may use a connected Meshtastic device over Bluetooth, USB/serial, or a supported network interface, and does not require an SDR receiver.
+- Detect connection and device capabilities before showing live receiving functionality. A preview/design mode may expose the screens without implying a live Meshtastic connection.
+- Reuse Reach.beta's existing messaging, map, and notification presentation where appropriate; do not create a duplicate messaging subsystem.
+- Receiving is the requested initial scope. Sending, remote administration, channel configuration, and device management are not implied and should not be added without a separate decision.
+- Validate the supported Meshtastic client/API integration, device transports, permissions, and platform behavior before claiming compatibility.
+
 ### 8. Maps and location
 
 71. Aircraft map layers.
