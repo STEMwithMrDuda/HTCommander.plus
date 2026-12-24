@@ -89,7 +89,7 @@ void main() {
       ),
     );
     expect(connects, 0);
-    await tester.tap(find.text('Connect'));
+    await tester.tap(find.text('TAP TO CONNECT'));
     expect(connects, 1);
   });
 
