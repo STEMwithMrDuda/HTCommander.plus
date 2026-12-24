@@ -2786,8 +2786,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildRadioDisplayWithChannels() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    return DropTarget(
+      onDragDone: _onUrlDroppedOnChannels,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
         final maxHeight = constraints.maxHeight;
         final compact = maxHeight < _kCompactModeMaxHeight;
         final hasChannels =
@@ -2850,10 +2852,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             ),
           ],
         );
-      },
+        },
+      ),
     );
   }
-
   /// Radio front-panel presentation inspired by Icom transceivers. It uses the
   /// live radio data and existing controls; no product photograph is required.
   Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
@@ -4234,9 +4236,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       width: panelWidth,
       height: panelHeight,
       color: ChannelPalette.of(context).base,
-      child: DropTarget(
-        onDragDone: _onUrlDroppedOnChannels,
-        child: GridView.builder(
+      child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -4269,9 +4269,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     return Container(
       color: ChannelPalette.of(context).base,
-      child: DropTarget(
-        onDragDone: _onUrlDroppedOnChannels,
-        child: GridView.builder(
+      child: GridView.builder(
           padding: EdgeInsets.zero,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
