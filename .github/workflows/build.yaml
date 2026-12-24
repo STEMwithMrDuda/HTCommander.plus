@@ -113,6 +113,619 @@ jobs:
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
           $appDisplayName = "Reach.beta"
           $appName = "HTCommander"
+          # Use the app's pubspec version for Windows Installer upgrade/version metadata.
+          $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
+          if (-not $versionLine -or $versionLine -notmatch '^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)          $exeName = "htcommander.exe"
+          $icoPath = (Resolve-Path "src\htcommander.ico").Path
+          $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
+          $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
+          $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
+          $msiOutput = "Reach.beta-${{ matrix.arch }}.msi"
+
+          # Verify icon file exists
+          if (-not (Test-Path $icoPath)) { Write-Error "Icon not found: $icoPath"; exit 1 }
+          Write-Output "Using icon: $icoPath"
+
+          # Build directory tree and file components
+          $counter = 0
+          $componentRefs = ""
+
+          function Build-DirectoryXml($dirPath, $indent) {
+            $xml = ""
+            $script:counter++
+            $files = Get-ChildItem -Path $dirPath -File
+            foreach ($file in $files) {
+              $script:counter++
+              $fileId = "File$($script:counter)"
+              $compId = "Comp$($script:counter)"
+              $source = $file.FullName
+
+              if ($file.Name -eq $exeName) {
+                # Main exe component - include shortcut
+                $xml += "$indent<Component Id='$compId' Guid='*'>`n"
+                $xml += "$indent  <File Id='MainExe' Source='$source' KeyPath='yes' />`n"
+                  $xml += "$indent  <Shortcut Id='StartMenuShortcut' Directory='ProgramMenuFolder' Name='$appDisplayName' Target='[#MainExe]' WorkingDirectory='INSTALLFOLDER' Icon='AppIcon' IconIndex='0' />`n"
+                $xml += "$indent</Component>`n"
+              } else {
+                $xml += "$indent<Component Id='$compId' Guid='*'>`n"
+                $xml += "$indent  <File Id='$fileId' Source='$source' KeyPath='yes' />`n"
+                $xml += "$indent</Component>`n"
+              }
+              $script:componentRefs += "      <ComponentRef Id='$compId' />`n"
+            }
+
+            $subdirs = Get-ChildItem -Path $dirPath -Directory
+            foreach ($subdir in $subdirs) {
+              $script:counter++
+              $dirId = "Dir$($script:counter)"
+              $xml += "$indent<Directory Id='$dirId' Name='$($subdir.Name)'>`n"
+              $xml += (Build-DirectoryXml $subdir.FullName "$indent  ")
+              $xml += "$indent</Directory>`n"
+            }
+            return $xml
+          }
+
+          $directoryContent = Build-DirectoryXml $buildDir "          "
+
+          $wxsContent = @"
+          <?xml version='1.0' encoding='UTF-8'?>
+          <Wix xmlns='http://wixtoolset.org/schemas/v4/wxs'
+               xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
+            <Package Name='$appDisplayName'
+                     Manufacturer='HTCommander'
+                     Version='$appVersion'
+                     UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
+
+              <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
+              <MediaTemplate EmbedCab='yes' />
+              <ui:WixUI Id='WixUI_InstallDir' InstallDirectory='INSTALLFOLDER' />
+              <WixVariable Id='WixUILicenseRtf' Value='$licenseRtf' />
+              <WixVariable Id='WixUIDialogBmp' Value='$dialogBmp' />
+              <WixVariable Id='WixUIBannerBmp' Value='$bannerBmp' />
+
+              <Icon Id='AppIcon' SourceFile='$icoPath' />
+              <Property Id='ARPPRODUCTICON' Value='AppIcon' />
+              <Property Id='ARPCOMMENTS' Value='Amateur Radio (HAM Radio) tool for the UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios.' />
+
+              <StandardDirectory Id='ProgramFiles6432Folder'>
+                <Directory Id='INSTALLFOLDER' Name='$appName'>
+          $directoryContent
+                </Directory>
+              </StandardDirectory>
+
+              <Feature Id='MainFeature' Title='$appDisplayName' Level='1'>
+          $componentRefs
+              </Feature>
+            </Package>
+          </Wix>
+          "@
+
+          $wxsContent | Out-File -FilePath "installer.wxs" -Encoding UTF8
+
+          # Build the MSI
+          wix build installer.wxs -ext WixToolset.UI.wixext -arch ${{ matrix.wix_arch }} -o $msiOutput
+
+      - name: Sign MSI installer
+        uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_CODE_SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: ${{ secrets.AZURE_CERTIFICATE_PROFILE_NAME }}
+          files-folder: ${{ github.workspace }}
+          files-folder-filter: msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-build-${{ matrix.arch }}
+          path: Reach.beta-${{ matrix.arch }}.msi
+
+  build-linux:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        # Build on Ubuntu 22.04 (glibc 2.35 / GLIBCXX_3.4.30) rather than 24.04
+        # (glibc 2.39 / GLIBCXX_3.4.32) so compiled Flutter C++ plugins stay
+        # loadable on Raspberry Pi OS (Bookworm) and other older-glibc distros.
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+            appimagetool_arch: x86_64
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+            appimagetool_arch: aarch64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Flutter publishes prebuilt SDK archives for x64 only, so the marketplace
+      # action works for x64 but fails on arm64 ("Unable to determine Flutter
+      # version ... architecture: arm64"). On arm64 we install from git, whose
+      # bootstrap downloads the correct arm64 Dart SDK and engine on first run.
+      - name: Set up Flutter (x64)
+        if: matrix.arch == 'x64'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Set up Flutter (arm64)
+        if: matrix.arch == 'arm64'
+        run: |
+          git clone https://github.com/flutter/flutter.git --depth 1 --branch 3.47.9 "$HOME/flutter"
+          git config --global --add safe.directory "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" --version
+          "$HOME/flutter/bin/flutter" precache --linux
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          # libunwind-dev is listed explicitly because libgstreamer1.0-dev only
+          # pulls it in transitively, and on the ubuntu-22.04-arm runner image
+          # apt refuses that transitive resolution ("held broken packages").
+          # Naming it as a top-level target lets apt install it and its matching
+          # libunwind8. See runner-images libunwind-on-arm regressions.
+          sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libstdc++-12-dev pkg-config cmake clang libunwind-dev libserialport-dev libbluetooth-dev libpulse-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libsecret-1-dev libjsoncpp-dev
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
+      - name: Build Linux
+        working-directory: src
+        run: flutter build linux --release
+
+      - name: Build and stage web app
+        working-directory: src
+        run: |
+          # Compile the Flutter web UI (hosted variant) and stage it next to the
+          # executable inside the bundle so the desktop app can serve it. Shared
+          # pubspec assets (assets/assets) are dropped because the desktop app
+          # serves them from its own bundle.
+          flutter build web --base-href / --dart-define=HTC_HOSTED=true --no-wasm-dry-run
+          DEST="build/linux/${{ matrix.arch }}/release/bundle/web_app"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -r build/web/. "$DEST/"
+          rm -rf "$DEST/assets/assets"
+
+      - name: Package AppImage
+        run: |
+          APPDIR="HTCommander.AppDir"
+
+          mkdir -p "$APPDIR/usr/bin"
+          mkdir -p "$APPDIR/usr/lib"
+          mkdir -p "$APPDIR/usr/share/applications"
+          mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+
+          # Copy build output
+          cp -r src/build/linux/${{ matrix.arch }}/release/bundle/* "$APPDIR/usr/bin/"
+
+          # Desktop file
+          cat > "$APPDIR/htcommander.desktop" <<EOF
+          [Desktop Entry]
+          Name=Reach.beta
+          Comment=Amateur Radio tool for UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios
+          Comment[fr]=Outil de radio amateur pour UV-Pro, GA-5WB, VR-N76, VR-N7500 et radios compatibles
+          Exec=htcommander
+          Icon=htcommander
+          Type=Application
+          Categories=Utility;HamRadio;
+          Terminal=false
+          EOF
+          sed -i 's/^          //' "$APPDIR/htcommander.desktop"
+          cp "$APPDIR/htcommander.desktop" "$APPDIR/usr/share/applications/htcommander.desktop"
+
+          # Icon
+          cp src/assets/images/AppIcon.png "$APPDIR/htcommander.png"
+          cp src/assets/images/AppIcon.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/htcommander.png"
+
+          # AppRun script
+          cat > "$APPDIR/AppRun" <<'EOF'
+          #!/bin/bash
+          SELF=$(readlink -f "$0")
+          HERE=${SELF%/*}
+          export PATH="${HERE}/usr/bin:${PATH}"
+          export LD_LIBRARY_PATH="${HERE}/usr/bin/lib:${HERE}/usr/lib:${LD_LIBRARY_PATH}"
+          exec "${HERE}/usr/bin/htcommander" "$@"
+          EOF
+          sed -i 's/^          //' "$APPDIR/AppRun"
+          chmod +x "$APPDIR/AppRun"
+
+          # Download appimagetool
+          wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimagetool_arch }}.AppImage" -O appimagetool
+          chmod +x appimagetool
+
+          # Avoid stale GitHub release redirects (HTTP 618) in the implicit runtime download.
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.appimagetool_arch }}?cachebust=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --output appimage-runtime
+          test -s appimage-runtime
+
+          # Build AppImage
+          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "Reach.beta-linux-${{ matrix.arch }}.AppImage"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-build-${{ matrix.arch }}
+          path: src/build/linux/${{ matrix.arch }}/release/bundle/
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-appimage-${{ matrix.arch }}
+          path: Reach.beta-linux-${{ matrix.arch }}.AppImage
+
+  build-macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
+      - name: Build macOS (unsigned)
+        working-directory: src
+        run: |
+          # CI can't use Xcode automatic signing (no "Mac Development" cert),
+          # so build unsigned here and sign with Developer ID + notarize below.
+          sed -i '' \
+            -e 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' \
+            -e 's/DEVELOPMENT_TEAM = CQ575Z873Y;/DEVELOPMENT_TEAM = "";/g' \
+            -e 's/"CODE_SIGN_IDENTITY\[sdk=macosx\*\]" = "Apple Development";/"CODE_SIGN_IDENTITY[sdk=macosx*]" = "";/g' \
+            macos/Runner.xcodeproj/project.pbxproj
+          {
+            echo 'CODE_SIGN_IDENTITY='
+            echo 'CODE_SIGNING_REQUIRED=NO'
+            echo 'CODE_SIGNING_ALLOWED=NO'
+          } >> macos/Runner/Configs/Release.xcconfig
+          flutter build macos --release
+
+      - name: Build and stage web app
+        working-directory: src
+        run: |
+          # Compile the Flutter web UI (hosted variant) and stage it inside the
+          # app bundle's Resources (before signing, so it is sealed) where the
+          # desktop app serves it. Shared pubspec assets (assets/assets) are
+          # dropped because the desktop app serves them from its own bundle.
+          flutter build web --base-href / --dart-define=HTC_HOSTED=true --no-wasm-dry-run
+          APP_PATH=$(find build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
+          DEST="$APP_PATH/Contents/Resources/web_app"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -r build/web/. "$DEST/"
+          rm -rf "$DEST/assets/assets"
+
+      - name: Import Developer ID certificate
+        env:
+          MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
+        run: |
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+
+          # Decode the Developer ID Application certificate (.p12)
+          echo -n "$MACOS_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
+
+          # Create a temporary keychain and import the certificate
+          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$MACOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain
+
+      - name: Sign and notarize app
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_KEY_BASE64: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          APP_PATH=$(find src/build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
+          echo "Signing $APP_PATH"
+
+          # Some embedded frameworks (notably SherpaOnnxC.framework from sherpa_onnx)
+          # arrive malformed: the version symlinks are flattened into real copies at
+          # the framework root and/or Versions/Current, so codesign fails with
+          # "bundle format is ambiguous" or "unsealed contents present in the root
+          # directory of an embedded framework". Rebuild any malformed framework into
+          # the canonical macOS versioned layout; leave well-formed ones untouched.
+          for framework in "$APP_PATH/Contents/Frameworks/"*.framework; do
+            [ -d "$framework" ] || continue
+            name=$(basename "$framework" .framework)
+
+            malformed=0
+            for entry in "$framework"/*; do
+              [ "$(basename "$entry")" = "Versions" ] && continue
+              [ -L "$entry" ] || malformed=1
+            done
+            if [ -e "$framework/Versions/Current" ] && [ ! -L "$framework/Versions/Current" ]; then malformed=1; fi
+            if [ -d "$framework/Versions" ]; then
+              for v in "$framework/Versions"/*; do
+                case "$(basename "$v")" in A|Current) ;; *) malformed=1;; esac
+              done
+            else
+              malformed=1
+            fi
+
+            if [ "$malformed" = 0 ]; then
+              echo "Framework $name: already well-formed"
+              continue
+            fi
+
+            echo "Framework $name: malformed, rebuilding. Original layout:"
+            ls -laR "$framework" || true
+
+            bin=$(find "$framework" -type f -name "$name" -not -path "*/_CodeSignature/*" | head -1)
+            plist=$(find "$framework" -type f -name "Info.plist" -not -path "*/_CodeSignature/*" | head -1)
+            if [ -z "$bin" ] || [ -z "$plist" ]; then
+              echo "ERROR: cannot locate binary or Info.plist for $name"; exit 1
+            fi
+
+            tmp=$(mktemp -d)
+            mkdir -p "$tmp/Versions/A/Resources"
+            cp -a "$bin" "$tmp/Versions/A/$name"
+            cp -a "$plist" "$tmp/Versions/A/Resources/Info.plist"
+            resdir=$(find "$framework" -type d -name Resources -not -path "*/_CodeSignature/*" | head -1)
+            if [ -n "$resdir" ]; then cp -a "$resdir/." "$tmp/Versions/A/Resources/"; fi
+            rm -rf "$tmp/Versions/A/Resources/_CodeSignature"
+            for sub in Headers Modules; do
+              d=$(find "$framework" -type d -name "$sub" -not -path "*/_CodeSignature/*" | head -1)
+              [ -n "$d" ] && cp -a "$d" "$tmp/Versions/A/$sub"
+            done
+
+            ( cd "$tmp/Versions" && ln -s A Current )
+            ( cd "$tmp" && ln -s "Versions/Current/$name" "$name" && ln -s "Versions/Current/Resources" Resources )
+            for sub in Headers Modules; do
+              [ -d "$tmp/Versions/A/$sub" ] && ( cd "$tmp" && ln -s "Versions/Current/$sub" "$sub" )
+            done
+
+            rm -rf "$framework"
+            mv "$tmp" "$framework"
+
+            echo "Framework $name: rebuilt layout:"
+            ls -laR "$framework" || true
+          done
+
+          # Sign nested code first (inside-out), then the app bundle itself
+          find "$APP_PATH/Contents/Frameworks" -type f \( -name "*.dylib" -o -name "*.so" \) -exec \
+            codesign --force --timestamp --options runtime --sign "$MACOS_SIGNING_IDENTITY" {} +
+          find "$APP_PATH/Contents/Frameworks" -type d -name "*.framework" -exec \
+            codesign --force --timestamp --options runtime --sign "$MACOS_SIGNING_IDENTITY" {} +
+
+          # Sign the app bundle last with hardened runtime + entitlements
+          codesign --force --timestamp --options runtime \
+            --entitlements src/macos/Runner/Release.entitlements \
+            --sign "$MACOS_SIGNING_IDENTITY" "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+          # Notarize the app, then staple the ticket to the bundle
+          NOTARY_KEY="$RUNNER_TEMP/notary_key.p8"
+          echo -n "$MACOS_NOTARY_KEY_BASE64" | base64 --decode -o "$NOTARY_KEY"
+          ditto -c -k --keepParent "$APP_PATH" "$RUNNER_TEMP/notarize.zip"
+          # Retry to survive transient Apple notary service timeouts (-1001)
+          for attempt in 1 2 3 4 5; do
+            if xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+              --key "$NOTARY_KEY" \
+              --key-id "$MACOS_NOTARY_KEY_ID" \
+              --issuer "$MACOS_NOTARY_ISSUER_ID" \
+              --wait; then
+              break
+            fi
+            if [ "$attempt" = 5 ]; then echo "Notarization failed after 5 attempts"; exit 1; fi
+            echo "notarytool attempt $attempt failed; retrying in 30s..."
+            sleep 30
+          done
+          xcrun stapler staple "$APP_PATH"
+
+      - name: Create DMG
+        run: |
+          # Find the .app bundle (name comes from Xcode PRODUCT_NAME)
+          APP_PATH=$(find src/build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
+          APP_NAME=$(basename "$APP_PATH")
+          DMG_NAME="Reach.beta.dmg"
+          VOLUME_NAME="Reach.beta"
+          ICON_PATH="src/assets/images/AppIcon.png"
+          STAGING_DIR="dmg_staging"
+
+          echo "Found app: $APP_PATH"
+
+          # Create staging directory with app and Applications symlink
+          mkdir -p "$STAGING_DIR"
+          cp -R "$APP_PATH" "$STAGING_DIR/"
+          ln -s /Applications "$STAGING_DIR/Applications"
+
+          # Convert PNG icon to icns for the DMG volume
+          mkdir -p icon.iconset
+          sips -z 512 512 "$ICON_PATH" --out icon.iconset/icon_256x256@2x.png
+          sips -z 256 256 "$ICON_PATH" --out icon.iconset/icon_256x256.png
+          sips -z 128 128 "$ICON_PATH" --out icon.iconset/icon_128x128.png
+          iconutil -c icns icon.iconset -o VolumeIcon.icns
+
+          # Create initial DMG
+          hdiutil create -volname "$VOLUME_NAME" -srcfolder "$STAGING_DIR" -ov -format UDRW -fs HFS+ temp.dmg
+
+          # Mount and customize
+          DEVICE=$(hdiutil attach -readwrite -noverify temp.dmg | grep '/Volumes/' | awk '{print $1}')
+          MOUNT_POINT="/Volumes/$VOLUME_NAME"
+
+          # Set volume icon
+          cp VolumeIcon.icns "$MOUNT_POINT/.VolumeIcon.icns"
+          SetFile -a C "$MOUNT_POINT"
+
+          # Use AppleScript to set DMG window appearance
+          osascript <<EOF
+          tell application "Finder"
+            tell disk "$VOLUME_NAME"
+              open
+              set current view of container window to icon view
+              set toolbar visible of container window to false
+              set statusbar visible of container window to false
+              set bounds of container window to {200, 120, 800, 520}
+              set theViewOptions to icon view options of container window
+              set arrangement of theViewOptions to not arranged
+              set icon size of theViewOptions to 96
+              set background color of theViewOptions to {60652, 60652, 63222}
+              set position of item "$APP_NAME" of container window to {150, 180}
+              set position of item "Applications" of container window to {450, 180}
+              close
+              open
+              update without registering applications
+              delay 2
+              close
+            end tell
+          end tell
+          EOF
+
+          # Unmount
+          sync
+          hdiutil detach "$DEVICE"
+
+          # Convert to compressed read-only DMG
+          hdiutil convert temp.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG_NAME"
+          rm -f temp.dmg
+
+      - name: Notarize and staple DMG
+        env:
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if xcrun notarytool submit Reach.beta.dmg \
+              --key "$RUNNER_TEMP/notary_key.p8" \
+              --key-id "$MACOS_NOTARY_KEY_ID" \
+              --issuer "$MACOS_NOTARY_ISSUER_ID" \
+              --wait; then
+              break
+            fi
+            if [ "$attempt" = 5 ]; then echo "DMG notarization failed after 5 attempts"; exit 1; fi
+            echo "notarytool attempt $attempt failed; retrying in 30s..."
+            sleep 30
+          done
+          xcrun stapler staple Reach.beta.dmg
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: macos-build
+          path: Reach.beta.dmg
+
+  build-ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
+      - name: Build iOS
+        working-directory: src
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-build
+          path: src/build/ios/iphoneos/Runner.app
+
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+          problem-matcher: true
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
+      - name: Build Android APK
+        working-directory: src
+        run: flutter build apk --release
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-build
+          path: src/build/app/outputs/flutter-apk/app-release.apk
+
+  build-web:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
+      - name: Build Web
+        working-directory: src
+        run: flutter build web --release
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-build
+          path: src/build/web/
+) {
+            throw "Could not parse a four-part Windows installer version from src/pubspec.yaml"
+          }
+          $appVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).$($Matches[4])"
           $exeName = "htcommander.exe"
           $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
