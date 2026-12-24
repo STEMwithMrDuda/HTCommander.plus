@@ -186,7 +186,7 @@ void main() {
         (widget) =>
             widget is Text &&
             widget.data == 'Secondary' &&
-            widget.style?.fontSize == 22,
+            widget.style?.fontSize == 30,
       );
       final normalColor = tester.widget<Text>(secondary).style!.color;
       final gpsY = tester.getTopLeft(find.text('No GPS Lock')).dy;
