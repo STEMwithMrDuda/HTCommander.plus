@@ -5,7 +5,7 @@ import 'dart:io' show File, Platform;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb, listEquals;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, listEquals, mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -1204,6 +1204,8 @@ class _MainFormState extends State<MainForm>
   String? _pendingRestoreTab;
   String _statusText = '';
   Map<String, dynamic>? _taskbarWeatherSummary;
+  Map<String, dynamic>? _pendingTaskbarWeatherSummary;
+  bool _taskbarWeatherUpdateScheduled = false;
   int _batteryPercentage =
       -1; // Battery percentage of the currently displayed radio (-1 = unknown)
   bool _dualWatchEnabled =
@@ -1829,12 +1831,24 @@ class _MainFormState extends State<MainForm>
   void _onTaskbarWeatherChanged(int deviceId, String name, Object? data) {
     if (!mounted) return;
     final summary = data is Map ? Map<String, dynamic>.from(data) : null;
+    if (mapEquals(_taskbarWeatherSummary, summary) ||
+        (_taskbarWeatherUpdateScheduled &&
+            mapEquals(_pendingTaskbarWeatherSummary, summary))) {
+      return;
+    }
+
+    _pendingTaskbarWeatherSummary = summary;
+    if (_taskbarWeatherUpdateScheduled) return;
+    _taskbarWeatherUpdateScheduled = true;
 
     // Weather summaries can arrive synchronously while a descendant is
-    // building. Defer the state update until the current frame has completed.
+    // building. Coalesce updates and apply them after the current frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => _taskbarWeatherSummary = summary);
+      _taskbarWeatherUpdateScheduled = false;
+      final nextSummary = _pendingTaskbarWeatherSummary;
+      _pendingTaskbarWeatherSummary = null;
+      if (!mounted || mapEquals(_taskbarWeatherSummary, nextSummary)) return;
+      setState(() => _taskbarWeatherSummary = nextSummary);
     });
   }
 
