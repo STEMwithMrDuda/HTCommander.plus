@@ -35,6 +35,11 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
+
       - name: Generate platform launcher icons
         working-directory: src
         run: dart run flutter_launcher_icons
@@ -285,6 +290,11 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
+
       - name: Generate platform launcher icons
         working-directory: src
         run: dart run flutter_launcher_icons
@@ -388,6 +398,11 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -655,6 +670,11 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
+
       - name: Generate platform launcher icons
         working-directory: src
         run: dart run flutter_launcher_icons
@@ -689,6 +709,11 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
+
       - name: Generate platform launcher icons
         working-directory: src
         run: dart run flutter_launcher_icons
@@ -716,6 +741,11 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python ../.github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
