@@ -2149,7 +2149,8 @@ class _SettingsDialogState extends State<SettingsDialog>
                               ],
                             ),
                           ),
-                        );
+                        ),
+                      );
                       },
                     ),
                   ),
