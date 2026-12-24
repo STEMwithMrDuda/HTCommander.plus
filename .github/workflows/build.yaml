@@ -123,7 +123,7 @@ jobs:
             throw "Could not parse a four-part Windows installer version from src/pubspec.yaml"
           }
           $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\htcommander.ico").Path
+          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
