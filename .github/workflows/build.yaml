@@ -113,15 +113,11 @@ jobs:
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
           $appDisplayName = "Reach.beta"
           $appName = "HTCommander"
-          $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
-          if (-not $versionLine) {
-            throw "Could not find the app version in src/pubspec.yaml"
-          }
-          # Windows Installer ProductVersion supports three numeric fields.
-          # Flutter's +build metadata is intentionally excluded from the MSI version.
-          if ($versionLine -match '^version:\s*(\d+)\.(\d+)\.(\d+)(?:\+\d+)?
-          $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
+          $versionLine = (Select-String -Path "src\\pubspec.yaml" -Pattern '^version:').Line
+          if (-not $versionLine) { throw "Could not find the app version in src/pubspec.yaml" }
+          # Windows Installer ProductVersion has three numeric fields; omit Flutter build metadata.
+          if ($versionLine -match '^version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+\\d+)?          $exeName = "htcommander.exe"
+          $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
@@ -178,7 +174,7 @@ jobs:
                xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
             <Package Name='$appDisplayName'
                      Manufacturer='HTCommander'
-                     Version='$appVersion'
+                     Version='1.0.0.0'
                      UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
 
               <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
@@ -229,7 +225,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: Reach.beta-${{ matrix.arch }}.msi
+          path: HTCommander-${{ matrix.arch }}.msi
 
   build-linux:
     runs-on: ${{ matrix.runner }}
@@ -319,7 +315,7 @@ jobs:
           # Desktop file
           cat > "$APPDIR/htcommander.desktop" <<EOF
           [Desktop Entry]
-          Name=Reach.beta
+          Name=HTCommander
           Comment=Amateur Radio tool for UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios
           Comment[fr]=Outil de radio amateur pour UV-Pro, GA-5WB, VR-N76, VR-N7500 et radios compatibles
           Exec=htcommander
@@ -358,7 +354,7 @@ jobs:
           test -s appimage-runtime
 
           # Build AppImage
-          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "Reach.beta-linux-${{ matrix.arch }}.AppImage"
+          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "htcommander-linux-${{ matrix.arch }}.AppImage"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -370,7 +366,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-appimage-${{ matrix.arch }}
-          path: Reach.beta-linux-${{ matrix.arch }}.AppImage
+          path: htcommander-linux-${{ matrix.arch }}.AppImage
 
   build-macos:
     runs-on: macos-26
@@ -551,8 +547,8 @@ jobs:
           # Find the .app bundle (name comes from Xcode PRODUCT_NAME)
           APP_PATH=$(find src/build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
           APP_NAME=$(basename "$APP_PATH")
-          DMG_NAME="Reach.beta.dmg"
-          VOLUME_NAME="Reach.beta"
+          DMG_NAME="HTCommander.dmg"
+          VOLUME_NAME="HTCommander"
           ICON_PATH="src/assets/images/AppIcon.png"
           STAGING_DIR="dmg_staging"
 
@@ -619,7 +615,7 @@ jobs:
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
         run: |
           for attempt in 1 2 3 4 5; do
-            if xcrun notarytool submit Reach.beta.dmg \
+            if xcrun notarytool submit HTCommander.dmg \
               --key "$RUNNER_TEMP/notary_key.p8" \
               --key-id "$MACOS_NOTARY_KEY_ID" \
               --issuer "$MACOS_NOTARY_ISSUER_ID" \
@@ -630,13 +626,13 @@ jobs:
             echo "notarytool attempt $attempt failed; retrying in 30s..."
             sleep 30
           done
-          xcrun stapler staple Reach.beta.dmg
+          xcrun stapler staple HTCommander.dmg
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-build
-          path: Reach.beta.dmg
+          path: HTCommander.dmg
 
   build-ios:
     runs-on: macos-26
@@ -732,14 +728,14 @@ jobs:
             $minor = [int]$Matches[2]
             $build = [int]$Matches[3]
             if ($major -gt 255 -or $minor -gt 255 -or $build -gt 65535) {
-              throw "The app version exceeds Windows Installer ProductVersion limits: $($Matches[1]).$($Matches[2]).$($Matches[3])"
+              throw "The app version exceeds Windows Installer ProductVersion limits."
             }
             $appVersion = "$major.$minor.$build"
           } else {
             throw "Could not parse a Windows Installer version from src/pubspec.yaml"
           }
           $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
+          $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
@@ -796,7 +792,7 @@ jobs:
                xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
             <Package Name='$appDisplayName'
                      Manufacturer='HTCommander'
-                     Version='$appVersion'
+                     Version='1.0.0.0'
                      UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
 
               <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
@@ -847,7 +843,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: Reach.beta-${{ matrix.arch }}.msi
+          path: HTCommander-${{ matrix.arch }}.msi
 
   build-linux:
     runs-on: ${{ matrix.runner }}
@@ -937,7 +933,7 @@ jobs:
           # Desktop file
           cat > "$APPDIR/htcommander.desktop" <<EOF
           [Desktop Entry]
-          Name=Reach.beta
+          Name=HTCommander
           Comment=Amateur Radio tool for UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios
           Comment[fr]=Outil de radio amateur pour UV-Pro, GA-5WB, VR-N76, VR-N7500 et radios compatibles
           Exec=htcommander
@@ -976,7 +972,7 @@ jobs:
           test -s appimage-runtime
 
           # Build AppImage
-          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "Reach.beta-linux-${{ matrix.arch }}.AppImage"
+          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "htcommander-linux-${{ matrix.arch }}.AppImage"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -988,7 +984,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-appimage-${{ matrix.arch }}
-          path: Reach.beta-linux-${{ matrix.arch }}.AppImage
+          path: htcommander-linux-${{ matrix.arch }}.AppImage
 
   build-macos:
     runs-on: macos-26
@@ -1169,8 +1165,8 @@ jobs:
           # Find the .app bundle (name comes from Xcode PRODUCT_NAME)
           APP_PATH=$(find src/build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
           APP_NAME=$(basename "$APP_PATH")
-          DMG_NAME="Reach.beta.dmg"
-          VOLUME_NAME="Reach.beta"
+          DMG_NAME="HTCommander.dmg"
+          VOLUME_NAME="HTCommander"
           ICON_PATH="src/assets/images/AppIcon.png"
           STAGING_DIR="dmg_staging"
 
@@ -1237,7 +1233,7 @@ jobs:
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
         run: |
           for attempt in 1 2 3 4 5; do
-            if xcrun notarytool submit Reach.beta.dmg \
+            if xcrun notarytool submit HTCommander.dmg \
               --key "$RUNNER_TEMP/notary_key.p8" \
               --key-id "$MACOS_NOTARY_KEY_ID" \
               --issuer "$MACOS_NOTARY_ISSUER_ID" \
@@ -1248,13 +1244,13 @@ jobs:
             echo "notarytool attempt $attempt failed; retrying in 30s..."
             sleep 30
           done
-          xcrun stapler staple Reach.beta.dmg
+          xcrun stapler staple HTCommander.dmg
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-build
-          path: Reach.beta.dmg
+          path: HTCommander.dmg
 
   build-ios:
     runs-on: macos-26
