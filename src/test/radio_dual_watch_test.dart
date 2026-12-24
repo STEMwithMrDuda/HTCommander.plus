@@ -139,7 +139,7 @@ void main() {
           (widget) =>
               widget is Text &&
               widget.data == 'Channel $channel' &&
-              widget.style?.fontSize == (compact ? 14 : 22),
+              widget.style?.fontSize == (compact ? 14 : 11),
         );
 
         void expectHighlight(int vfo) {
