@@ -1828,10 +1828,13 @@ class _MainFormState extends State<MainForm>
 
   void _onTaskbarWeatherChanged(int deviceId, String name, Object? data) {
     if (!mounted) return;
-    setState(() {
-      _taskbarWeatherSummary = data is Map
-          ? Map<String, dynamic>.from(data)
-          : null;
+    final summary = data is Map ? Map<String, dynamic>.from(data) : null;
+
+    // Weather summaries can arrive synchronously while a descendant is
+    // building. Defer the state update until the current frame has completed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _taskbarWeatherSummary = summary);
     });
   }
 
