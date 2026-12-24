@@ -123,127 +123,13 @@ jobs:
           $versionLine = (Select-String -Path "src\\pubspec.yaml" -Pattern '^version:').Line
           if (-not $versionLine) { throw "Could not find the app version in src/pubspec.yaml" }
           # Windows Installer ProductVersion has three numeric fields; omit Flutter build metadata.
-          if ($versionLine -match '^version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+\\d+)?          $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\htcommander.ico").Path
-          $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
-          $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
-          $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
-          $msiOutput = "Reach.beta-${{ matrix.arch }}.msi"
-
-          # Verify icon file exists
-          if (-not (Test-Path $icoPath)) { Write-Error "Icon not found: $icoPath"; exit 1 }
-          Write-Output "Using icon: $icoPath"
-
-          # Build directory tree and file components
-          $counter = 0
-          $componentRefs = ""
-
-          function Build-DirectoryXml($dirPath, $indent) {
-            $xml = ""
-            $script:counter++
-            $files = Get-ChildItem -Path $dirPath -File
-            foreach ($file in $files) {
-              $script:counter++
-              $fileId = "File$($script:counter)"
-              $compId = "Comp$($script:counter)"
-              $source = $file.FullName
-
-              if ($file.Name -eq $exeName) {
-                # Main exe component - include shortcut
-                $xml += "$indent<Component Id='$compId' Guid='*'>`n"
-                $xml += "$indent  <File Id='MainExe' Source='$source' KeyPath='yes' />`n"
-                  $xml += "$indent  <Shortcut Id='StartMenuShortcut' Directory='ProgramMenuFolder' Name='$appDisplayName' Target='[#MainExe]' WorkingDirectory='INSTALLFOLDER' Icon='AppIcon' IconIndex='0' />`n"
-                $xml += "$indent</Component>`n"
-              } else {
-                $xml += "$indent<Component Id='$compId' Guid='*'>`n"
-                $xml += "$indent  <File Id='$fileId' Source='$source' KeyPath='yes' />`n"
-                $xml += "$indent</Component>`n"
-              }
-              $script:componentRefs += "      <ComponentRef Id='$compId' />`n"
-            }
-
-            $subdirs = Get-ChildItem -Path $dirPath -Directory
-            foreach ($subdir in $subdirs) {
-              $script:counter++
-              $dirId = "Dir$($script:counter)"
-              $xml += "$indent<Directory Id='$dirId' Name='$($subdir.Name)'>`n"
-              $xml += (Build-DirectoryXml $subdir.FullName "$indent  ")
-              $xml += "$indent</Directory>`n"
-            }
-            return $xml
-          }
-
-          $directoryContent = Build-DirectoryXml $buildDir "          "
-
-          $wxsContent = @"
-          <?xml version='1.0' encoding='UTF-8'?>
-          <Wix xmlns='http://wixtoolset.org/schemas/v4/wxs'
-               xmlns:ui='http://wixtoolset.org/schemas/v4/wxs/ui'>
-            <Package Name='$appDisplayName'
-                     Manufacturer='HTCommander'
-                     Version='1.0.0.0'
-                     UpgradeCode='6B29FC40-CA47-1067-B31D-00DD010662DA'>
-
-              <MajorUpgrade DowngradeErrorMessage='A newer version of $appDisplayName is already installed.' />
-              <MediaTemplate EmbedCab='yes' />
-              <ui:WixUI Id='WixUI_InstallDir' InstallDirectory='INSTALLFOLDER' />
-              <WixVariable Id='WixUILicenseRtf' Value='$licenseRtf' />
-              <WixVariable Id='WixUIDialogBmp' Value='$dialogBmp' />
-              <WixVariable Id='WixUIBannerBmp' Value='$bannerBmp' />
-
-              <Icon Id='AppIcon' SourceFile='$icoPath' />
-              <Property Id='ARPPRODUCTICON' Value='AppIcon' />
-              <Property Id='ARPCOMMENTS' Value='Amateur Radio (HAM Radio) tool for the UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios.' />
-
-              <StandardDirectory Id='ProgramFiles6432Folder'>
-                <Directory Id='INSTALLFOLDER' Name='$appName'>
-          $directoryContent
-                </Directory>
-              </StandardDirectory>
-
-              <Feature Id='MainFeature' Title='$appDisplayName' Level='1'>
-          $componentRefs
-              </Feature>
-            </Package>
-          </Wix>
-          "@
-
-          $wxsContent | Out-File -FilePath "installer.wxs" -Encoding UTF8
-
-          # Build the MSI
-          wix build installer.wxs -ext WixToolset.UI.wixext -arch ${{ matrix.wix_arch }} -o $msiOutput
-
-      - name: Sign MSI installer
-        uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
-        with:
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-          endpoint: ${{ secrets.AZURE_ENDPOINT }}
-          trusted-signing-account-name: ${{ secrets.AZURE_CODE_SIGNING_ACCOUNT_NAME }}
-          certificate-profile-name: ${{ secrets.AZURE_CERTIFICATE_PROFILE_NAME }}
-          files-folder: ${{ github.workspace }}
-          files-folder-filter: msi
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: windows-build-${{ matrix.arch }}
-          path: HTCommander-${{ matrix.arch }}.msi
-) {
+          if ($versionLine -match '^version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+\\d+)?$') {
             $major = [int]$Matches[1]
             $minor = [int]$Matches[2]
             $build = [int]$Matches[3]
-            if ($major -gt 255 -or $minor -gt 255 -or $build -gt 65535) {
-              throw "The app version exceeds Windows Installer ProductVersion limits."
-            }
+            if ($major -gt 255 -or $minor -gt 255 -or $build -gt 65535) { throw "The app version exceeds Windows Installer ProductVersion limits." }
             $appVersion = "$major.$minor.$build"
-          } else {
-            throw "Could not parse a Windows Installer version from src/pubspec.yaml"
-          }
+          } else { throw "Could not parse a Windows Installer version from src/pubspec.yaml" }
           $exeName = "htcommander.exe"
           $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
