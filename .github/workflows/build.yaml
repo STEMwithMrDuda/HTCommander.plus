@@ -38,7 +38,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -293,7 +293,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -402,7 +402,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -673,7 +673,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -712,7 +712,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
@@ -745,7 +745,7 @@ jobs:
       - name: Normalize launcher icon source
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow
-          python ../.github/scripts/normalize_launcher_icon.py
+          python .github/scripts/normalize_launcher_icon.py
 
       - name: Generate platform launcher icons
         working-directory: src
