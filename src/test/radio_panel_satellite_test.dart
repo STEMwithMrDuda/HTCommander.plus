@@ -107,7 +107,20 @@ void main() {
     lock(true);
     await tester.pump();
     expect(satPanel, findsOneWidget);
-    expect(find.text('Channel 3'), findsNothing);
+    // The channel grid intentionally remains mounted to keep its sliver
+    // semantics geometry stable; it is covered by the satellite panel and
+    // made non-interactive while tracking is active.
+    final channel = find.text('Channel 3');
+    expect(channel, findsOneWidget);
+    final channelAbsorber = find.ancestor(
+      of: channel,
+      matching: find.byType(AbsorbPointer),
+    );
+    expect(channelAbsorber, findsWidgets);
+    expect(
+      tester.widget<AbsorbPointer>(channelAbsorber.first).absorbing,
+      isTrue,
+    );
     expect(find.text('—'), findsWidgets); // waiting for the first update
 
     track(elevation: -12.3, toAos: 3725);
