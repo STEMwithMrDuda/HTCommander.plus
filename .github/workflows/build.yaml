@@ -115,7 +115,15 @@ jobs:
           $appName = "HTCommander"
           # Use the app's pubspec version for Windows Installer upgrade/version metadata.
           $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
-          if (-not $versionLine -or $versionLine -notmatch '^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)          $exeName = "htcommander.exe"
+          if (-not $versionLine) {
+            throw "Could not find the app version in src/pubspec.yaml"
+          }
+          if ($versionLine -match '^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)$') {
+            $appVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).$($Matches[4])"
+          } else {
+            throw "Could not parse a four-part Windows installer version from src/pubspec.yaml"
+          }
+          $exeName = "htcommander.exe"
           $icoPath = (Resolve-Path "src\htcommander.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
