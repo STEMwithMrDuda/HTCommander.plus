@@ -120,10 +120,10 @@ jobs:
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
           $appDisplayName = "Reach.beta"
           $appName = "HTCommander"
-          $versionLine = (Select-String -Path "src\\pubspec.yaml" -Pattern '^version:').Line
+          $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
           if (-not $versionLine) { throw "Could not find the app version in src/pubspec.yaml" }
           # Windows Installer ProductVersion has three numeric fields; omit Flutter build metadata.
-          if ($versionLine -match '^version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+\\d+)?$') {
+          if ($versionLine -match '^version:\s*(\d+)\.(\d+)\.(\d+)(?:\+\d+)?$') {
             $major = [int]$Matches[1]
             $minor = [int]$Matches[2]
             $build = [int]$Matches[3]
@@ -131,7 +131,7 @@ jobs:
             $appVersion = "$major.$minor.$build"
           } else { throw "Could not parse a Windows Installer version from src/pubspec.yaml" }
           $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\htcommander.ico").Path
+          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
