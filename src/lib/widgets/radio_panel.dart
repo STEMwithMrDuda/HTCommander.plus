@@ -4142,6 +4142,35 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         builder: (context, constraints) {
           final valueSize = (constraints.maxHeight * 0.38).clamp(10.0, 28.0);
           final showLabel = constraints.maxHeight >= 28;
+          final valueStyle = TextStyle(
+            fontSize: valueSize,
+            fontWeight: FontWeight.bold,
+            color: palette.onChannel,
+          );
+          // Size the value text to its tile without a FittedBox transform.
+          // The transform's semantics geometry becomes invalid when the
+          // satellite panel replaces the channel grid or changes compact
+          // layout size in Flutter's semantics pipeline.
+          var fittedValueSize = valueSize;
+          final textDirection = Directionality.of(context);
+          for (final candidate in <double>[
+            28, 26, 24, 22, 20, 18, 16, 14, 12, 10,
+          ]) {
+            if (candidate > valueSize) continue;
+            final painter = TextPainter(
+              text: TextSpan(
+                text: value,
+                style: valueStyle.copyWith(fontSize: candidate),
+              ),
+              maxLines: 1,
+              textDirection: textDirection,
+            )..layout();
+            if (painter.width <= constraints.maxWidth &&
+                painter.height <= constraints.maxHeight) {
+              fittedValueSize = candidate;
+              break;
+            }
+          }
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -4155,19 +4184,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                     color: palette.onChannelSecondary,
                   ),
                 ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: valueSize,
-                      fontWeight: FontWeight.bold,
-                      color: palette.onChannel,
-                    ),
-                  ),
-                ),
+              Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: valueStyle.copyWith(fontSize: fittedValueSize),
               ),
             ],
           );
