@@ -4035,12 +4035,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     if (!_isSatelliteMode) return channelGrid();
 
     final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
-    final satelliteHeight = sixRows
-        ? _kSatelliteRowHeight * 6
-        : math.min(maxHeight, _kSatelliteRowHeight * 2);
+    final satelliteHeight = compact
+        ? maxHeight
+        : (sixRows
+              ? _kSatelliteRowHeight * 6
+              : math.min(maxHeight, _kSatelliteRowHeight * 2));
 
     return Stack(
-      fit: StackFit.expand,
+      fit: compact ? StackFit.expand : StackFit.loose,
       children: [
         Offstage(offstage: true, child: channelGrid()),
         _buildSatellitePanel(panelWidth, satelliteHeight),
