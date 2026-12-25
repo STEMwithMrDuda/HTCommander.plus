@@ -401,6 +401,8 @@ jobs:
 
   build-macos:
     runs-on: macos-26
+    env:
+      MACOS_SIGNING_CONFIGURED: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_KEYCHAIN_PASSWORD != '' && secrets.MACOS_SIGNING_IDENTITY != '' && secrets.MACOS_NOTARY_KEY_BASE64 != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -455,7 +457,7 @@ jobs:
           rm -rf "$DEST/assets/assets"
 
       - name: Import Developer ID certificate
-        if: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_KEYCHAIN_PASSWORD != '' }}
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
         env:
           MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -476,7 +478,7 @@ jobs:
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain
 
       - name: Sign and notarize app
-        if: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_KEYCHAIN_PASSWORD != '' && secrets.MACOS_SIGNING_IDENTITY != '' && secrets.MACOS_NOTARY_KEY_BASE64 != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
         env:
           MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
           MACOS_NOTARY_KEY_BASE64: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
@@ -668,7 +670,7 @@ jobs:
           xcrun stapler staple Reach.beta.dmg
 
       - name: Report unsigned macOS artifact
-        if: ${{ secrets.MACOS_CERTIFICATE_BASE64 == '' || secrets.MACOS_CERTIFICATE_PASSWORD == '' || secrets.MACOS_KEYCHAIN_PASSWORD == '' || secrets.MACOS_SIGNING_IDENTITY == '' || secrets.MACOS_NOTARY_KEY_BASE64 == '' || secrets.MACOS_NOTARY_KEY_ID == '' || secrets.MACOS_NOTARY_ISSUER_ID == '' }}
+        if: env.MACOS_SIGNING_CONFIGURED != 'true'
         run: echo "::warning::macOS artifact is unsigned and not notarized because Developer ID signing secrets are not configured."
 
       - name: Upload macOS artifact
