@@ -2,6 +2,12 @@ name: Build All Platforms
 
 on:
   workflow_dispatch:
+  # Run the complete release matrix once when this release workflow changes.
+  push:
+    branches:
+      - release/reach-beta-platform-branding-2026-12-24
+    paths:
+      - '.github/workflows/build.yaml'
 
 permissions:
   contents: read
@@ -9,6 +15,8 @@ permissions:
 jobs:
   build-windows:
     runs-on: ${{ matrix.runner }}
+    env:
+      AZURE_SIGNING_CONFIGURED: ${{ secrets.AZURE_TENANT_ID != '' && secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_ENDPOINT != '' && secrets.AZURE_CODE_SIGNING_ACCOUNT_NAME != '' && secrets.AZURE_CERTIFICATE_PROFILE_NAME != '' }}
     strategy:
       matrix:
         include:
@@ -35,6 +43,15 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Windows
         working-directory: src
         run: flutter build windows --release
@@ -56,6 +73,7 @@ jobs:
           if (Test-Path $dup) { Remove-Item -Recurse -Force $dup }
 
       - name: Sign Windows executable
+        if: ${{ env.AZURE_SIGNING_CONFIGURED == 'true' }}
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -107,14 +125,24 @@ jobs:
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
           $buildDir = "src\build\windows\${{ matrix.arch }}\runner\Release"
-          $appDisplayName = "Handi-Talky Commander"
+          $appDisplayName = "Reach.beta"
           $appName = "HTCommander"
+          $versionLine = (Select-String -Path "src\pubspec.yaml" -Pattern '^version:').Line
+          if (-not $versionLine) { throw "Could not find the app version in src/pubspec.yaml" }
+          # Windows Installer ProductVersion has three numeric fields; omit Flutter build metadata.
+          if ($versionLine -match '^version:\s*(\d+)\.(\d+)\.(\d+)(?:\+\d+)?$') {
+            $major = [int]$Matches[1]
+            $minor = [int]$Matches[2]
+            $build = [int]$Matches[3]
+            if ($major -gt 255 -or $minor -gt 255 -or $build -gt 65535) { throw "The app version exceeds Windows Installer ProductVersion limits." }
+            $appVersion = "$major.$minor.$build"
+          } else { throw "Could not parse a Windows Installer version from src/pubspec.yaml" }
           $exeName = "htcommander.exe"
-          $icoPath = (Resolve-Path "src\htcommander.ico").Path
+          $icoPath = (Resolve-Path "src\windows\runner\resources\app_icon.ico").Path
           $licenseRtf = (Resolve-Path "src\windows\LICENSE.rtf").Path
           $dialogBmp = (Resolve-Path "src\windows\background.bmp").Path
           $bannerBmp = (Resolve-Path "src\windows\banner.bmp").Path
-          $msiOutput = "HTCommander-${{ matrix.arch }}.msi"
+          $msiOutput = "Reach.beta-${{ matrix.arch }}.msi"
 
           # Verify icon file exists
           if (-not (Test-Path $icoPath)) { Write-Error "Icon not found: $icoPath"; exit 1 }
@@ -200,6 +228,7 @@ jobs:
           wix build installer.wxs -ext WixToolset.UI.wixext -arch ${{ matrix.wix_arch }} -o $msiOutput
 
       - name: Sign MSI installer
+        if: ${{ env.AZURE_SIGNING_CONFIGURED == 'true' }}
         uses: azure/trusted-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -214,11 +243,15 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
+      - name: Report unsigned Windows artifact
+        if: ${{ env.AZURE_SIGNING_CONFIGURED != 'true' }}
+        run: echo "::warning::Windows installer is unsigned because Trusted Signing credentials are not configured."
+
       - name: Upload Windows artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-build-${{ matrix.arch }}
-          path: HTCommander-${{ matrix.arch }}.msi
+          path: Reach.beta-${{ matrix.arch }}.msi
 
   build-linux:
     runs-on: ${{ matrix.runner }}
@@ -271,6 +304,15 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Linux
         working-directory: src
         run: flutter build linux --release
@@ -291,7 +333,7 @@ jobs:
 
       - name: Package AppImage
         run: |
-          APPDIR="HTCommander.AppDir"
+          APPDIR="Reach.beta.AppDir"
 
           mkdir -p "$APPDIR/usr/bin"
           mkdir -p "$APPDIR/usr/lib"
@@ -304,7 +346,7 @@ jobs:
           # Desktop file
           cat > "$APPDIR/htcommander.desktop" <<EOF
           [Desktop Entry]
-          Name=HTCommander
+          Name=Reach.beta
           Comment=Amateur Radio tool for UV-Pro, GA-5WB, VR-N76, VR-N7500 and compatible radios
           Comment[fr]=Outil de radio amateur pour UV-Pro, GA-5WB, VR-N76, VR-N7500 et radios compatibles
           Exec=htcommander
@@ -343,7 +385,7 @@ jobs:
           test -s appimage-runtime
 
           # Build AppImage
-          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "htcommander-linux-${{ matrix.arch }}.AppImage"
+          ARCH=${{ matrix.appimagetool_arch }} ./appimagetool --runtime-file appimage-runtime --no-appstream "$APPDIR" "Reach.beta-linux-${{ matrix.arch }}.AppImage"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -355,10 +397,12 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-appimage-${{ matrix.arch }}
-          path: htcommander-linux-${{ matrix.arch }}.AppImage
+          path: Reach.beta-linux-${{ matrix.arch }}.AppImage
 
   build-macos:
     runs-on: macos-26
+    env:
+      MACOS_SIGNING_CONFIGURED: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_KEYCHAIN_PASSWORD != '' && secrets.MACOS_SIGNING_IDENTITY != '' && secrets.MACOS_NOTARY_KEY_BASE64 != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -370,6 +414,15 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
 
       - name: Build macOS (unsigned)
         working-directory: src
@@ -404,6 +457,7 @@ jobs:
           rm -rf "$DEST/assets/assets"
 
       - name: Import Developer ID certificate
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
         env:
           MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -424,6 +478,7 @@ jobs:
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain
 
       - name: Sign and notarize app
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
         env:
           MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
           MACOS_NOTARY_KEY_BASE64: ${{ secrets.MACOS_NOTARY_KEY_BASE64 }}
@@ -532,8 +587,8 @@ jobs:
           # Find the .app bundle (name comes from Xcode PRODUCT_NAME)
           APP_PATH=$(find src/build/macos/Build/Products/Release -name "*.app" -maxdepth 1 | head -1)
           APP_NAME=$(basename "$APP_PATH")
-          DMG_NAME="HTCommander.dmg"
-          VOLUME_NAME="HTCommander"
+          DMG_NAME="Reach.beta.dmg"
+          VOLUME_NAME="Reach.beta"
           ICON_PATH="src/assets/images/AppIcon.png"
           STAGING_DIR="dmg_staging"
 
@@ -595,12 +650,13 @@ jobs:
           rm -f temp.dmg
 
       - name: Notarize and staple DMG
+        if: env.MACOS_SIGNING_CONFIGURED == 'true'
         env:
           MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
         run: |
           for attempt in 1 2 3 4 5; do
-            if xcrun notarytool submit HTCommander.dmg \
+            if xcrun notarytool submit Reach.beta.dmg \
               --key "$RUNNER_TEMP/notary_key.p8" \
               --key-id "$MACOS_NOTARY_KEY_ID" \
               --issuer "$MACOS_NOTARY_ISSUER_ID" \
@@ -611,13 +667,17 @@ jobs:
             echo "notarytool attempt $attempt failed; retrying in 30s..."
             sleep 30
           done
-          xcrun stapler staple HTCommander.dmg
+          xcrun stapler staple Reach.beta.dmg
+
+      - name: Report unsigned macOS artifact
+        if: env.MACOS_SIGNING_CONFIGURED != 'true'
+        run: echo "::warning::macOS artifact is unsigned and not notarized because Developer ID signing secrets are not configured."
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-build
-          path: HTCommander.dmg
+          path: Reach.beta.dmg
 
   build-ios:
     runs-on: macos-26
@@ -632,6 +692,15 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
 
       - name: Build iOS
         working-directory: src
@@ -663,6 +732,15 @@ jobs:
         working-directory: src
         run: flutter pub get
 
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
+
       - name: Build Android APK
         working-directory: src
         run: flutter build apk --release
@@ -686,6 +764,15 @@ jobs:
       - name: Install dependencies
         working-directory: src
         run: flutter pub get
+
+      - name: Normalize launcher icon source
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow
+          python .github/scripts/normalize_launcher_icon.py
+
+      - name: Generate platform launcher icons
+        working-directory: src
+        run: dart run flutter_launcher_icons
 
       - name: Build Web
         working-directory: src

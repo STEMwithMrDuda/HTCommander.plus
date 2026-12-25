@@ -71,7 +71,7 @@ class HTAboutDialog extends StatelessWidget {
                               children: [
                                 // Title
                                 const Text(
-                                  'Handi-Talkie Commander',
+                                  'Reach.beta',
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
