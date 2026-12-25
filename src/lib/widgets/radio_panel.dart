@@ -2786,8 +2786,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildRadioDisplayWithChannels() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    // Keep one drag target mounted while channel and satellite content swaps.
+    return DropTarget(
+      onDragDone: _onUrlDroppedOnChannels,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
         final maxHeight = constraints.maxHeight;
         final compact = maxHeight < _kCompactModeMaxHeight;
         final hasChannels =
@@ -2846,7 +2849,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             _buildBottomPanel(constraints.maxWidth, panelHeight),
           ],
         );
-      },
+        },
+      ),
     );
   }
 
@@ -4221,9 +4225,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       width: panelWidth,
       height: panelHeight,
       color: ChannelPalette.of(context).base,
-      child: DropTarget(
-        onDragDone: _onUrlDroppedOnChannels,
-        child: GridView.builder(
+      child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(4),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -4239,7 +4241,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
-      ),
     );
   }
 
@@ -4256,9 +4257,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     return Container(
       color: ChannelPalette.of(context).base,
-      child: DropTarget(
-        onDragDone: _onUrlDroppedOnChannels,
-        child: GridView.builder(
+      child: GridView.builder(
           padding: const EdgeInsets.all(4),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
@@ -4273,7 +4272,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
-      ),
     );
   }
 
