@@ -2789,98 +2789,74 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return DropTarget(
       onDragDone: _onUrlDroppedOnChannels,
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxHeight = constraints.maxHeight;
-          final compact = maxHeight < _kCompactModeMaxHeight;
-          final hasChannels =
-              _isConnected && (_hasVisibleChannels || _isSatelliteMode);
+      builder: (context, constraints) {
+        final maxHeight = constraints.maxHeight;
+        final compact = maxHeight < _kCompactModeMaxHeight;
+        final hasChannels =
+            _isConnected && (_hasVisibleChannels || _isSatelliteMode);
 
-          if (compact) {
-            final showChannels = hasChannels && _compactShowChannels;
-            return Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned.fill(
-                  child: showChannels
-                      ? Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // Keep the sliver grid in the same render/semantics
-                            // tree. The opaque satellite panel overlays it while
-                            // BlockSemantics exposes only the tracking details.
-                            AbsorbPointer(
-                              absorbing: _isSatelliteMode,
-                              child: _buildChannelsGridFull(
-                                constraints.maxWidth,
-                                maxHeight,
-                              ),
-                            ),
-                            if (_isSatelliteMode)
-                              Positioned.fill(
-                                child: BlockSemantics(
-                                  child: _buildSatellitePanel(
-                                    constraints.maxWidth,
-                                    maxHeight,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        )
-                      : _buildIcomRadioFace(
-                          showPowerButton: false,
-                          showQuickControls: false,
-                        ),
-                ),
-                if (hasChannels)
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: _buildCompactToggleButton(),
-                  ),
-                if (_isConnected)
-                  Positioned(
-                    top: 4,
-                    right: hasChannels ? 40 : 4,
-                    child: _buildPowerToggleButton(),
-                  ),
-              ],
-            );
-          }
-
-          if (!_isConnected) {
-            // With no radio attached, the tappable status in the front-panel
-            // header is the connection action; no separate button is needed.
-            return _buildIcomRadioFace();
-          }
-          const faceHeight = 320.0;
-          return Column(
+        if (compact) {
+          final showChannels = hasChannels && _compactShowChannels;
+          return Stack(
+            clipBehavior: Clip.hardEdge,
             children: [
-              SizedBox(
-                height: faceHeight,
-                child: _buildIcomRadioFace(),
+              Positioned.fill(
+                child: showChannels
+                    ? (_isSatelliteMode
+                        ? _buildSatellitePanel(
+                            constraints.maxWidth,
+                            maxHeight,
+                          )
+                        : _buildChannelsGridFull(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ))
+                    : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Semantics(
-                    // Keep the changing channel/satellite panel behind a stable
-                    // semantics boundary. This prevents Flutter from trying to
-                    // reuse child geometry while the two render subtrees swap.
-                    container: true,
-                    explicitChildNodes: true,
-                    child: _buildBottomPanel(
-                      constraints.maxWidth,
-                      maxHeight - faceHeight,
-                    ),
-                  ),
+              if (hasChannels)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: _buildCompactToggleButton(),
                 ),
-              ),
+              if (_isConnected)
+                Positioned(
+                  top: 4,
+                  right: hasChannels ? 40 : 4,
+                  child: _buildPowerToggleButton(),
+                ),
             ],
           );
-        },
+        }
+
+        if (!_isConnected) {
+          // With no radio attached, the tappable status in the front-panel
+          // header is the connection action; no separate button is needed.
+          return _buildIcomRadioFace();
+        }
+        const faceHeight = 320.0;
+        return Column(
+          children: [
+            SizedBox(
+              height: faceHeight,
+              child: _buildIcomRadioFace(),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _buildBottomPanel(
+                  constraints.maxWidth,
+                  maxHeight - faceHeight,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
       ),
     );
   }
+
   /// Radio front-panel presentation inspired by Icom transceivers. It uses the
   /// live radio data and existing controls; no product photograph is required.
   Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
@@ -4046,35 +4022,27 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-  Widget _buildBottomPanel(double panelWidth, double maxHeight) {
-    if (!_isConnected) return const SizedBox.shrink();
-
-    final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Keep the channel grid mounted so switching to satellite tracking
-        // cannot invalidate its sliver semantics geometry.
-        AbsorbPointer(
-          absorbing: _isSatelliteMode,
-          child: _buildChannelsPanel(panelWidth, maxHeight),
-        ),
-        if (_isSatelliteMode)
-          Positioned.fill(
-            child: BlockSemantics(
-              child: _buildSatellitePanel(
-                panelWidth,
-                sixRows
-                    ? _kSatelliteRowHeight * 6
-                    : math.min(maxHeight, _kSatelliteRowHeight * 2),
-              ),
-            ),
-          ),
-      ],
-    );
+Connected) {
+      // While tracking a satellite the channel grid is replaced by the live
+      // pass countdown and look-angle.
+      if (_isSatelliteMode) {
+        // One full-width row per item when there is room for six, otherwise
+        // two rows of three.
+        final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
+        return _buildSatellitePanel(
+          panelWidth,
+          sixRows
+              ? _kSatelliteRowHeight * 6
+              : math.min(maxHeight, _kSatelliteRowHeight * 2),
+        );
+      }
+      // Show channels panel when connected
+      return _buildChannelsPanel(panelWidth, maxHeight);
+    }
+    return const SizedBox.shrink();
   }
 
-  /// Live satellite tracking info shown instead of the channel grid while the
+  /// Live satellite tracking info shown instead of the channel grid while th  /// Live satellite tracking info shown instead of the channel grid while the
   /// radio is in satellite mode: pass countdown, azimuth, elevation, range,
   /// altitude and uplink, as six full-width rows when [height] allows or two
   /// rows of three otherwise. Uses the channel palette.
@@ -4269,19 +4237,20 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       height: panelHeight,
       color: ChannelPalette.of(context).base,
       child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          childAspectRatio: childAspectRatio,
-          crossAxisSpacing: 0,
-          mainAxisSpacing: 0,
-        ),
-        itemCount: visibleChannels.length,
-        itemBuilder: (context, index) => _buildChannelTile(
-          visibleChannels[index],
-          selectedChannelA,
-          selectedChannelB,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            childAspectRatio: childAspectRatio,
+            crossAxisSpacing: 0,
+            mainAxisSpacing: 0,
+          ),
+          itemCount: visibleChannels.length,
+          itemBuilder: (context, index) => _buildChannelTile(
+            visibleChannels[index],
+            selectedChannelA,
+            selectedChannelB,
+          ),
         ),
       ),
     );
@@ -4301,18 +4270,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return Container(
       color: ChannelPalette.of(context).base,
       child: GridView.builder(
-        padding: EdgeInsets.zero,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisExtent: 44,
-          crossAxisSpacing: 0,
-          mainAxisSpacing: 0,
-        ),
-        itemCount: visibleChannels.length,
-        itemBuilder: (context, index) => _buildChannelTile(
-          visibleChannels[index],
-          selectedChannelA,
-          selectedChannelB,
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisExtent: 44,
+            crossAxisSpacing: 0,
+            mainAxisSpacing: 0,
+          ),
+          itemCount: visibleChannels.length,
+          itemBuilder: (context, index) => _buildChannelTile(
+            visibleChannels[index],
+            selectedChannelA,
+            selectedChannelB,
+          ),
         ),
       ),
     );
