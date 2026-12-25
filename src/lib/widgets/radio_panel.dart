@@ -4218,20 +4218,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final selectedChannelA = _channelA?.channelId ?? -1;
     final selectedChannelB = _channelB?.channelId ?? -1;
 
-    // Calculate panel height based on number of visible channels (3 per row)
-    // Similar to C# implementation
-    final int rowCount =
-        ((visibleChannels.length + 2) ~/ 3); // Integer division rounds down
-
-    // Calculate block height, cap at 50
+    // Calculate panel height based on number of visible channels (3 per row).
+    final int rowCount = (visibleChannels.length + 2) ~/ 3;
     double blockHeight = maxHeight / rowCount;
     if (blockHeight > 50) blockHeight = 50;
-
-    // Total panel height
     final double panelHeight = blockHeight * rowCount;
 
-    // Guard against zero/negative dimensions during layout, which would make
-    // childAspectRatio non-positive and trigger a SliverGrid assertion failure.
+    // Guard against invalid dimensions during layout.
     double childAspectRatio = (panelWidth / 3) / blockHeight;
     if (!childAspectRatio.isFinite || childAspectRatio <= 0) {
       childAspectRatio = 1.0;
@@ -4242,20 +4235,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       height: panelHeight,
       color: ChannelPalette.of(context).base,
       child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(4),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            childAspectRatio: childAspectRatio,
-            crossAxisSpacing: 4,
-            mainAxisSpacing: 4,
-          ),
-          itemCount: visibleChannels.length,
-          itemBuilder: (context, index) => _buildChannelTile(
-            visibleChannels[index],
-            selectedChannelA,
-            selectedChannelB,
-          ),
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(4),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: childAspectRatio,
+          crossAxisSpacing: 4,
+          mainAxisSpacing: 4,
+        ),
+        itemCount: visibleChannels.length,
+        itemBuilder: (context, index) => _buildChannelTile(
+          visibleChannels[index],
+          selectedChannelA,
+          selectedChannelB,
+        ),
+      ),
     );
   }
 
@@ -4272,22 +4266,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     return Container(
       color: ChannelPalette.of(context).base,
-      child: DropTarget(
-        onDragDone: _onUrlDroppedOnChannels,
-        child: GridView.builder(
-          padding: const EdgeInsets.all(4),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisExtent: 44,
-            crossAxisSpacing: 4,
-            mainAxisSpacing: 4,
-          ),
-          itemCount: visibleChannels.length,
-          itemBuilder: (context, index) => _buildChannelTile(
-            visibleChannels[index],
-            selectedChannelA,
-            selectedChannelB,
-          ),
+      child: GridView.builder(
+        padding: const EdgeInsets.all(4),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisExtent: 44,
+          crossAxisSpacing: 4,
+          mainAxisSpacing: 4,
+        ),
+        itemCount: visibleChannels.length,
+        itemBuilder: (context, index) => _buildChannelTile(
+          visibleChannels[index],
+          selectedChannelA,
+          selectedChannelB,
+        ),
+      ),
     );
   }
 
