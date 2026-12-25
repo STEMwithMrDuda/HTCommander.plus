@@ -2854,13 +2854,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 alignment: Alignment.bottomCenter,
                 child: DropTarget(
                   onDragDone: _onUrlDroppedOnChannels,
-                  // The stable render-object boundary avoids stale semantics
-                  // geometry when switching between channels and satellites.
-                  child: SizedBox.expand(
-                    child: _buildBottomPanel(
-                      constraints.maxWidth,
-                      maxHeight - faceHeight,
-                    ),
+                  // Keep one stable drop target, but let the selected panel
+                  // retain its calculated height instead of forcing it to
+                  // fill the entire remaining radio-tab area.
+                  child: _buildBottomPanel(
+                    constraints.maxWidth,
+                    maxHeight - faceHeight,
                   ),
                 ),
               ),
