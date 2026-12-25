@@ -2,6 +2,12 @@ name: Build All Platforms
 
 on:
   workflow_dispatch:
+  # Run the complete release matrix once when this release workflow changes.
+  push:
+    branches:
+      - release/reach-beta-platform-branding-2026-12-24
+    paths:
+      - '.github/workflows/build.yaml'
 
 permissions:
   contents: read
