@@ -4032,8 +4032,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         ? _buildChannelsGridFull(panelWidth, maxHeight)
         : _buildChannelsPanel(panelWidth, maxHeight);
 
-    if (!_isSatelliteMode) return channelGrid();
-
     final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
     final satelliteHeight = compact
         ? maxHeight
@@ -4041,11 +4039,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               ? _kSatelliteRowHeight * 6
               : math.min(maxHeight, _kSatelliteRowHeight * 2));
 
+    // Keep the same Offstage/DropTarget parent hierarchy in both modes.
+    // Moving a live DropTarget between different parents during a semantics
+    // update can corrupt Flutter's child-geometry bookkeeping.
     return Stack(
       fit: compact ? StackFit.expand : StackFit.loose,
       children: [
-        Offstage(offstage: true, child: channelGrid()),
-        _buildSatellitePanel(panelWidth, satelliteHeight),
+        Offstage(offstage: _isSatelliteMode, child: channelGrid()),
+        if (_isSatelliteMode)
+          _buildSatellitePanel(panelWidth, satelliteHeight),
       ],
     );
   }
