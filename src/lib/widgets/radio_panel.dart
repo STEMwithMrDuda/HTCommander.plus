@@ -4022,7 +4022,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-Connected) {
+  Widget _buildBottomPanel(double panelWidth, double maxHeight) {
+    if (_isConnected) {
       // While tracking a satellite the channel grid is replaced by the live
       // pass countdown and look-angle.
       if (_isSatelliteMode) {
@@ -4042,7 +4043,7 @@ Connected) {
     return const SizedBox.shrink();
   }
 
-  /// Live satellite tracking info shown instead of the channel grid while th  /// Live satellite tracking info shown instead of the channel grid while the
+  /// Live satellite tracking info shown instead of the channel grid while the
   /// radio is in satellite mode: pass countdown, azimuth, elevation, range,
   /// altitude and uplink, as six full-width rows when [height] allows or two
   /// rows of three otherwise. Uses the channel palette.
