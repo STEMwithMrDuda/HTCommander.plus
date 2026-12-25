@@ -2191,22 +2191,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: palette.base,
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(
-            color: isChannelA || isChannelB
-                ? palette.borderHighlight
-                : palette.border,
-            width: isChannelA || isChannelB ? 1.5 : 0.75,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(
-                alpha: isChannelA || isChannelB ? 0.16 : 0.07,
-              ),
-              blurRadius: isChannelA || isChannelB ? 4 : 2,
-              offset: const Offset(0, 1),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(color: palette.border, width: 0.5),
         ),
         child: Center(
           child: Icon(Icons.add, size: 20, color: palette.onChannelSecondary),
@@ -2240,8 +2226,22 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(color: palette.border, width: 0.5),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: isChannelA || isChannelB
+                ? palette.borderHighlight
+                : palette.border,
+            width: isChannelA || isChannelB ? 1.5 : 0.75,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: isChannelA || isChannelB ? 0.16 : 0.07,
+              ),
+              blurRadius: isChannelA || isChannelB ? 4 : 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
