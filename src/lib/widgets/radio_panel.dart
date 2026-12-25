@@ -2803,6 +2803,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                     ? _buildChannelsOrSatellitePanel(
                         constraints.maxWidth,
                         maxHeight,
+                        compact: true,
                       )
                     : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
@@ -4022,8 +4023,16 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Keep the channel grid (and its original DropTarget) mounted while the
   /// satellite panel is shown. Switching the visible child must not dispose
   /// and recreate the drag target during a semantics update.
-  Widget _buildChannelsOrSatellitePanel(double panelWidth, double maxHeight) {
-    if (!_isSatelliteMode) return _buildChannelsPanel(panelWidth, maxHeight);
+  Widget _buildChannelsOrSatellitePanel(
+    double panelWidth,
+    double maxHeight, {
+    bool compact = false,
+  }) {
+    Widget channelGrid() => compact
+        ? _buildChannelsGridFull(panelWidth, maxHeight)
+        : _buildChannelsPanel(panelWidth, maxHeight);
+
+    if (!_isSatelliteMode) return channelGrid();
 
     final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
     final satelliteHeight = sixRows
@@ -4033,10 +4042,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Offstage(
-          offstage: true,
-          child: _buildChannelsPanel(panelWidth, maxHeight),
-        ),
+        Offstage(offstage: true, child: channelGrid()),
         _buildSatellitePanel(panelWidth, satelliteHeight),
       ],
     );
