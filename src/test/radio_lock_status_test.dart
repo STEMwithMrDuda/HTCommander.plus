@@ -218,7 +218,7 @@ void main() {
       broker.dispatch(deviceId: first, name: 'LockStatus', data: longMessage);
       await tester.pump();
       final text = tester.widget<Text>(find.text(longMessage));
-      expect(text.style!.color, normalColor.withValues(alpha: 1.0));
+      expect(text.style!.color, normalColor!.withValues(alpha: 1.0));
       expect(text.maxLines, 3);
       expect(text.overflow, TextOverflow.ellipsis);
       expect(tester.getSize(area).height, 46);
