@@ -4267,10 +4267,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
-      ),
     );
   }
-
   /// Channels grid that fills the whole area and scrolls if needed. Used in
   /// compact mode to overlay the channels over the entire radio.
   Widget _buildChannelsGridFull(double panelWidth, double maxHeight) {
@@ -4299,10 +4297,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
-      ),
     );
   }
-
   /// Builds a single channel tile shared by the normal and compact grids.
   Widget _buildChannelTile(
     RadioChannelInfo channel,
