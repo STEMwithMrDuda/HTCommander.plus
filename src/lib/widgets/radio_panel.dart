@@ -3715,6 +3715,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // the fixed-height front-panel area. On compact layouts, scale the whole
     // display uniformly rather than allowing its Column to overflow.
     return Container(
+      key: const ValueKey('radioDisplayPanel'),
       padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
       decoration: BoxDecoration(
         color: _displayBgColor,
