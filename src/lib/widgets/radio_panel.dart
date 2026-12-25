@@ -2800,11 +2800,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             children: [
               Positioned.fill(
                 child: showChannels
-                    ? _buildChannelsOrSatellitePanel(
-                        constraints.maxWidth,
-                        maxHeight,
-                        compact: true,
-                      )
+                    ? (_isSatelliteMode
+                        ? _buildSatellitePanel(
+                            constraints.maxWidth,
+                            maxHeight,
+                          )
+                        : _buildChannelsGridFull(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ))
                     : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
               if (hasChannels)
@@ -4017,46 +4021,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildBottomPanel(double panelWidth, double maxHeight) {
-    if (!_isConnected) return const SizedBox.shrink();
-    return _buildChannelsOrSatellitePanel(panelWidth, maxHeight);
-  }
-
-  /// Keep the channel grid (and its original DropTarget) mounted while the
-  /// satellite panel is shown. Switching the visible child must not dispose
-  /// and recreate the drag target during a semantics update.
-  Widget _buildChannelsOrSatellitePanel(
-    double panelWidth,
-    double maxHeight, {
-    bool compact = false,
-  }) {
-    Widget channelGrid() => compact
-        ? _buildChannelsGridFull(panelWidth, maxHeight)
-        : _buildChannelsPanel(panelWidth, maxHeight);
-
-    final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
-    final satelliteHeight = compact
-        ? maxHeight
-        : (sixRows
+    if (_isConnected) {
+      // While tracking a satellite, replace the channel grid with the
+      // original full-width tracking panel.
+      if (_isSatelliteMode) {
+        final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
+        return _buildSatellitePanel(
+          panelWidth,
+          sixRows
               ? _kSatelliteRowHeight * 6
-              : math.min(maxHeight, _kSatelliteRowHeight * 2));
-
-    // Keep the channel DropTarget under the same Semantics/IgnorePointer
-    // parents in both modes. Hiding it with Offstage detaches its semantics
-    // subtree during radio updates and can trigger Flutter's geometry assert.
-    return Stack(
-      fit: compact ? StackFit.expand : StackFit.loose,
-      children: [
-        Semantics(
-          hidden: _isSatelliteMode,
-          child: IgnorePointer(
-            ignoring: _isSatelliteMode,
-            child: channelGrid(),
-          ),
-        ),
-        if (_isSatelliteMode)
-          _buildSatellitePanel(panelWidth, satelliteHeight),
-      ],
-    );
+              : math.min(maxHeight, _kSatelliteRowHeight * 2),
+        );
+      }
+      return _buildChannelsPanel(panelWidth, maxHeight);
+    }
+    return const SizedBox.shrink();
   }
 
   /// Live satellite tracking info shown instead of the channel grid while the
