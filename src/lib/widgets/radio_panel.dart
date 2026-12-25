@@ -2800,22 +2800,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             children: [
               Positioned.fill(
                 child: showChannels
-                    ? DropTarget(
-                        onDragDone: _onUrlDroppedOnChannels,
-                        // Keep the render object directly below DropTarget
-                        // stable while its satellite/channel content changes.
-                        child: SizedBox.expand(
-                          child: _isSatelliteMode
-                              ? _buildSatellitePanel(
-                                  constraints.maxWidth,
-                                  maxHeight,
-                                )
-                              : _buildChannelsGridFull(
-                                  constraints.maxWidth,
-                                  maxHeight,
-                                ),
-                        ),
-                      )
+                    ? (_isSatelliteMode
+                        ? _buildSatellitePanel(
+                            constraints.maxWidth,
+                            maxHeight,
+                          )
+                        : _buildChannelsGridFull(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ))
                     : _buildIcomRadioFace(
                         showPowerButton: false,
                         showQuickControls: false,
@@ -2842,28 +2835,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
-        const faceHeight = 320.0;
         return Column(
           children: [
-            SizedBox(
-              height: faceHeight,
-              child: _buildIcomRadioFace(),
-            ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: DropTarget(
-                  onDragDone: _onUrlDroppedOnChannels,
-                  // Keep one stable drop target, but let the selected panel
-                  // retain its calculated height instead of forcing it to
-                  // fill the entire remaining radio-tab area.
-                  child: _buildBottomPanel(
-                    constraints.maxWidth,
-                    maxHeight - faceHeight,
-                  ),
-                ),
-              ),
-            ),
+            // Let the radio face and frequency display use all space left
+            // after the channel/satellite panel has taken its natural height.
+            Expanded(child: _buildIcomRadioFace()),
+            _buildBottomPanel(constraints.maxWidth, maxHeight),
           ],
         );
       },
@@ -4241,20 +4218,23 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       width: panelWidth,
       height: panelHeight,
       color: ChannelPalette.of(context).base,
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(4),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          childAspectRatio: childAspectRatio,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
-        ),
-        itemCount: visibleChannels.length,
-        itemBuilder: (context, index) => _buildChannelTile(
-          visibleChannels[index],
-          selectedChannelA,
-          selectedChannelB,
+      child: DropTarget(
+        onDragDone: _onUrlDroppedOnChannels,
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(4),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            childAspectRatio: childAspectRatio,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
+          ),
+          itemCount: visibleChannels.length,
+          itemBuilder: (context, index) => _buildChannelTile(
+            visibleChannels[index],
+            selectedChannelA,
+            selectedChannelB,
+          ),
         ),
       ),
     );
@@ -4273,19 +4253,22 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     return Container(
       color: ChannelPalette.of(context).base,
-      child: GridView.builder(
-        padding: const EdgeInsets.all(4),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisExtent: 44,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
-        ),
-        itemCount: visibleChannels.length,
-        itemBuilder: (context, index) => _buildChannelTile(
-          visibleChannels[index],
-          selectedChannelA,
-          selectedChannelB,
+      child: DropTarget(
+        onDragDone: _onUrlDroppedOnChannels,
+        child: GridView.builder(
+          padding: const EdgeInsets.all(4),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisExtent: 44,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
+          ),
+          itemCount: visibleChannels.length,
+          itemBuilder: (context, index) => _buildChannelTile(
+            visibleChannels[index],
+            selectedChannelA,
+            selectedChannelB,
+          ),
         ),
       ),
     );
