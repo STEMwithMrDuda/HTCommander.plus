@@ -2802,15 +2802,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 child: showChannels
                     ? DropTarget(
                         onDragDone: _onUrlDroppedOnChannels,
-                        child: _isSatelliteMode
-                            ? _buildSatellitePanel(
-                                constraints.maxWidth,
-                                maxHeight,
-                              )
-                            : _buildChannelsGridFull(
-                                constraints.maxWidth,
-                                maxHeight,
-                              ),
+                        // Keep the render object directly below DropTarget
+                        // stable while its satellite/channel content changes.
+                        child: SizedBox.expand(
+                          child: _isSatelliteMode
+                              ? _buildSatellitePanel(
+                                  constraints.maxWidth,
+                                  maxHeight,
+                                )
+                              : _buildChannelsGridFull(
+                                  constraints.maxWidth,
+                                  maxHeight,
+                                ),
+                        ),
                       )
                     : _buildIcomRadioFace(
                         showPowerButton: false,
@@ -2850,9 +2854,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 alignment: Alignment.bottomCenter,
                 child: DropTarget(
                   onDragDone: _onUrlDroppedOnChannels,
-                  child: _buildBottomPanel(
-                    constraints.maxWidth,
-                    maxHeight - faceHeight,
+                  // The stable render-object boundary avoids stale semantics
+                  // geometry when switching between channels and satellites.
+                  child: SizedBox.expand(
+                    child: _buildBottomPanel(
+                      constraints.maxWidth,
+                      maxHeight - faceHeight,
+                    ),
                   ),
                 ),
               ),
