@@ -2786,9 +2786,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildRadioDisplayWithChannels() {
-    return DropTarget(
-      onDragDone: _onUrlDroppedOnChannels,
-      child: LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) {
         final maxHeight = constraints.maxHeight;
         final compact = maxHeight < _kCompactModeMaxHeight;
@@ -2802,15 +2800,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             children: [
               Positioned.fill(
                 child: showChannels
-                    ? (_isSatelliteMode
-                        ? _buildSatellitePanel(
-                            constraints.maxWidth,
-                            maxHeight,
-                          )
-                        : _buildChannelsGridFull(
-                            constraints.maxWidth,
-                            maxHeight,
-                          ))
+                    ? _buildChannelsOrSatellitePanel(
+                        constraints.maxWidth,
+                        maxHeight,
+                      )
                     : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
               ),
               if (hasChannels)
@@ -2853,7 +2846,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ],
         );
       },
-      ),
     );
   }
 
@@ -4023,24 +4015,31 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildBottomPanel(double panelWidth, double maxHeight) {
-    if (_isConnected) {
-      // While tracking a satellite the channel grid is replaced by the live
-      // pass countdown and look-angle.
-      if (_isSatelliteMode) {
-        // One full-width row per item when there is room for six, otherwise
-        // two rows of three.
-        final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
-        return _buildSatellitePanel(
-          panelWidth,
-          sixRows
-              ? _kSatelliteRowHeight * 6
-              : math.min(maxHeight, _kSatelliteRowHeight * 2),
-        );
-      }
-      // Show channels panel when connected
-      return _buildChannelsPanel(panelWidth, maxHeight);
-    }
-    return const SizedBox.shrink();
+    if (!_isConnected) return const SizedBox.shrink();
+    return _buildChannelsOrSatellitePanel(panelWidth, maxHeight);
+  }
+
+  /// Keep the channel grid (and its original DropTarget) mounted while the
+  /// satellite panel is shown. Switching the visible child must not dispose
+  /// and recreate the drag target during a semantics update.
+  Widget _buildChannelsOrSatellitePanel(double panelWidth, double maxHeight) {
+    if (!_isSatelliteMode) return _buildChannelsPanel(panelWidth, maxHeight);
+
+    final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
+    final satelliteHeight = sixRows
+        ? _kSatelliteRowHeight * 6
+        : math.min(maxHeight, _kSatelliteRowHeight * 2);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(
+          offstage: true,
+          child: _buildChannelsPanel(panelWidth, maxHeight),
+        ),
+        _buildSatellitePanel(panelWidth, satelliteHeight),
+      ],
+    );
   }
 
   /// Live satellite tracking info shown instead of the channel grid while the
@@ -4237,7 +4236,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       width: panelWidth,
       height: panelHeight,
       color: ChannelPalette.of(context).base,
-      child: GridView.builder(
+      child: DropTarget(
+        onDragDone: _onUrlDroppedOnChannels,
+        child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(4),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -4253,8 +4254,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
+      ),
     );
   }
+
   /// Channels grid that fills the whole area and scrolls if needed. Used in
   /// compact mode to overlay the channels over the entire radio.
   Widget _buildChannelsGridFull(double panelWidth, double maxHeight) {
@@ -4268,7 +4271,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     return Container(
       color: ChannelPalette.of(context).base,
-      child: GridView.builder(
+      child: DropTarget(
+        onDragDone: _onUrlDroppedOnChannels,
+        child: GridView.builder(
           padding: const EdgeInsets.all(4),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
@@ -4283,8 +4288,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
             selectedChannelB,
           ),
         ),
+      ),
     );
   }
+
   /// Builds a single channel tile shared by the normal and compact grids.
   Widget _buildChannelTile(
     RadioChannelInfo channel,
