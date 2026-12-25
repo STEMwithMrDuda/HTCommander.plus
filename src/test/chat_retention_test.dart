@@ -346,7 +346,7 @@ void main() {
     await tester.pump();
     bus.dispatch(deviceId: 1, name: 'AprsSendError',
       data: {'reason': 'control', 'detail': 'unsupported'}, store: false);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(tester.widget<TextField>(input).controller!.text, 'new draft');
     expect(find.text('APRS messages cannot contain control characters such as line breaks or tabs.'), findsOneWidget);
     await tester.tap(find.widgetWithIcon(ElevatedButton, Icons.send));
