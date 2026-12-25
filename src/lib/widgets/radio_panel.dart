@@ -2835,12 +2835,15 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
+        // Keep the radio face's established 320 px working area. The
+        // channel/satellite panel uses only the height left beyond that;
+        // on short tabs it must not crowd the radio display off-screen.
+        const radioFaceHeight = 320.0;
+        final panelHeight = math.max(0.0, maxHeight - radioFaceHeight);
         return Column(
           children: [
-            // Let the radio face and frequency display use all space left
-            // after the channel/satellite panel has taken its natural height.
             Expanded(child: _buildIcomRadioFace()),
-            _buildBottomPanel(constraints.maxWidth, maxHeight),
+            _buildBottomPanel(constraints.maxWidth, panelHeight),
           ],
         );
       },
