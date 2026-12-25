@@ -4040,15 +4040,29 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               ? _kSatelliteRowHeight * 6
               : math.min(maxHeight, _kSatelliteRowHeight * 2));
 
-    // Keep the same Offstage/DropTarget parent hierarchy in both modes.
-    // Moving a live DropTarget between different parents during a semantics
-    // update can corrupt Flutter's child-geometry bookkeeping.
+    // Keep both panels and the channel DropTarget in the render tree. Hiding
+    // the inactive panel through Offstage can detach its semantics subtree
+    // during a radio lock update and trigger Flutter's child-geometry assert.
     return Stack(
       fit: compact ? StackFit.expand : StackFit.loose,
       children: [
-        Offstage(offstage: _isSatelliteMode, child: channelGrid()),
-        if (_isSatelliteMode)
-          _buildSatellitePanel(panelWidth, satelliteHeight),
+        Semantics(
+          hidden: _isSatelliteMode,
+          child: IgnorePointer(
+            ignoring: _isSatelliteMode,
+            child: channelGrid(),
+          ),
+        ),
+        Semantics(
+          hidden: !_isSatelliteMode,
+          child: IgnorePointer(
+            ignoring: !_isSatelliteMode,
+            child: _buildSatellitePanel(
+              panelWidth,
+              _isSatelliteMode ? satelliteHeight : 0,
+            ),
+          ),
+        ),
       ],
     );
   }
