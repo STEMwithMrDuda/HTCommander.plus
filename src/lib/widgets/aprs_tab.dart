@@ -2827,7 +2827,9 @@ class _AprsTabState extends State<AprsTab>
           value: 'guidedCompose',
           height: menuItemHeight,
           padding: menuItemPadding,
-          enabled: _allowTransmit,
+          // Opening a draft is always allowed; transmit availability is checked
+          // only when the operator actually sends the message.
+          enabled: true,
           child: const Row(
             children: [SizedBox(width: 20), Text('Guided APRS message')],
           ),
@@ -3919,6 +3921,14 @@ class _AprsTabState extends State<AprsTab>
           clipBehavior: Clip.hardEdge,
           child: Row(
             children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _openGuidedComposer,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Compose message'),
+                ),
+              ),
+              const SizedBox(width: 8),
               SizedBox(
                 height: 34,
                 child: PopupMenuButton<String>(
