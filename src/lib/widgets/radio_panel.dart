@@ -2883,6 +2883,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Builds the radio image, LCD display panel, friendly name and RSSI bar as
   /// a list of positioned layers. Everything is shifted up by [topCrop] so the
   /// decorative top of the radio (and the friendly name) is cropped away.
+
   List<Widget> _buildRadioLayers({
     required double leftMargin,
     required double scaledImageHeight,
@@ -3013,6 +3014,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Compact layout used when the available height is very small. Shows either
   /// the radio display or the channel list (filling the whole area), toggled
   /// via a small button in the top-right corner.
+
   Widget _buildCompactLayout({
     required BoxConstraints constraints,
     required double leftMargin,
@@ -3240,24 +3242,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: _buildVfo1Row(),
-              ),
-            ),
-          ),
+          const SizedBox(height: 6),
+          // Divider line.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: Container(
-              height: 1,
-              color: const Color(0xFF52616B),
-            ),
+            child: Container(height: 1, color: const Color(0xFF999999)),
           ),
-          Expanded(
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: _buildVfo2Row(),
-              ),
-            ),
-          ),
+          _buildVfo2Row(),
           const SizedBox(height: 2),
           // Bottom row: Voice indicator and GPS status.
           _buildStatusRow(),
@@ -3265,31 +3256,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       ),
     );
   }
+
   /// The large VFO channel-name label. In dual-channel mode a fixed leading
   /// slot is reserved so both VFO labels stay aligned, and a small red
   /// right-pointing triangle is painted in that slot for the highlighted
   /// VFO ([vfoIndex]: 1 = A, 2 = B).
+
   Widget _buildVfoLabel(int vfoIndex, String label, Color color) {
     final showMarker = _isDualChannel &&
         !_showFrequencyMode &&
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 42,
+      height: 32,
       child: Row(
         children: [
-          Container(
-            width: 24,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              vfoIndex == 1 ? 'A' : 'B',
-              style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
           if (_isDualChannel && !_showFrequencyMode)
             SizedBox(
               width: 7,
@@ -3311,8 +3292,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
@@ -3370,8 +3351,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               showVfoFrequencyDialog(context, deviceId: widget.deviceId);
             }
           },
-          onLongPress: () => _showVfoChannelPicker(1),
-          onDoubleTap: () { if (_channelA != null) _showChannelDetails(_channelA!); },
           child: content,
         ),
       );
@@ -3381,6 +3360,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   /// True when VFO A can be tuned in the radio's keypad frequency mode: not
   /// locked (e.g. satellite / BBS) and not in satellite or NOAA weather mode.
+
   bool get _canOpenVfoDialog =>
       widget.deviceId > 0 &&
       _isConnected &&
