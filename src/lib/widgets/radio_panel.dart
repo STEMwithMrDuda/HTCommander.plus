@@ -2832,7 +2832,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
-        const faceHeight = 344.0;
+        // Match Classic's face/channel split so the channel section keeps its original space.
+        const faceHeight = 320.0;
         return Column(
           children: [
             SizedBox(
