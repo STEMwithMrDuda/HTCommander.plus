@@ -832,7 +832,7 @@ class _CommsTabState extends State<CommsTab>
       if (_audioTransmitMustStop(deviceId)) return;
       final remaining = deadline.difference(DateTime.now());
       await Future<void>.delayed(Duration(
-        milliseconds: remaining.inMilliseconds.clamp(1, 100),
+        milliseconds: remaining.inMilliseconds.clamp(1, 100).toInt(),
       ));
     }
   }
