@@ -2790,750 +2790,265 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildRadioDisplayWithChannels() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxHeight = constraints.maxHeight;
-        final compact = maxHeight < _kCompactModeMaxHeight;
-        final hasChannels =
-            _isConnected && (_hasVisibleChannels || _isSatelliteMode);
+        final double maxHeight = constraints.maxHeight;
+        // Use fixed image width, centered in container.
+        const double imageWidth = _kFixedImageWidth;
+        final double leftMargin = (constraints.maxWidth - imageWidth) / 2;
+        final double scaledImageHeight = imageWidth * _kImageAspectRatio;
+        final double displayPanelTop = scaledImageHeight * _kDisplayTop;
 
-        // Classic keeps the radio face above the channel area. On short phone
-        // layouts, retain the existing toggle rather than removing either view.
+        // Maximum amount we can crop off the top: bring the top edge to 6px
+        // above the VFO A label. The VFO A label sits ~18px above the display
+        // panel top (Transform.translate -20 + 2px container padding).
+        final double maxTopCrop = (displayPanelTop - 18 - 6).clamp(
+          0.0,
+          double.infinity,
+        );
+
+        // Decide compact mode (very limited height).
+        final bool compact = maxHeight < _kCompactModeMaxHeight;
+
+        // Progressive top crop based on available height.
+        final double topCrop = compact
+            ? maxTopCrop
+            : (_kCropStartHeight - maxHeight).clamp(0.0, maxTopCrop);
+
+        // RSSI bar position: just below GPS text (shifted up by the crop).
+        final double rssiTop =
+            scaledImageHeight * (_kDisplayTop + _kDisplayHeight) +
+            2 -
+            50 -
+            topCrop;
+
         if (compact) {
-          final showChannels = hasChannels && _compactShowChannels;
-          return Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned.fill(
-                child: showChannels
-                    ? (_isSatelliteMode
-                        ? _buildSatellitePanel(
-                            constraints.maxWidth,
-                            maxHeight,
-                          )
-                        : _buildChannelsGridFull(
-                            constraints.maxWidth,
-                            maxHeight,
-                          ))
-                    : _buildClassicRadioFace(
-                        showPowerButton: false,
-                        showQuickControls: false,
-                      ),
-              ),
-              if (hasChannels)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: _buildCompactToggleButton(),
-                ),
-              if (_isConnected)
-                Positioned(
-                  top: 4,
-                  right: hasChannels ? 40 : 4,
-                  child: _buildPowerToggleButton(),
-                ),
-            ],
+          return _buildCompactLayout(
+            constraints: constraints,
+            leftMargin: leftMargin,
+            scaledImageHeight: scaledImageHeight,
+            topCrop: topCrop,
+            rssiTop: rssiTop,
           );
         }
 
-        const faceHeight = 320.0;
-        if (!_isConnected) {
-          return SizedBox(
-            height: faceHeight,
-            child: _buildClassicRadioFace(),
-          );
-        }
+        // Maximum channels panel height (24 pixels below RSSI bar).
+        final double maxChannelsPanelTop = rssiTop + 6 + 24;
+        final double maxChannelsPanelHeight = maxHeight - maxChannelsPanelTop;
 
-        return Column(
+        return Stack(
+          clipBehavior: Clip.hardEdge,
           children: [
-            SizedBox(
-              height: faceHeight,
-              child: _buildClassicRadioFace(),
+            ..._buildRadioLayers(
+              leftMargin: leftMargin,
+              scaledImageHeight: scaledImageHeight,
+              topCrop: topCrop,
+              rssiTop: rssiTop,
             ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: _buildBottomPanel(
-                  constraints.maxWidth,
-                  maxHeight - faceHeight,
-                ),
+            // Bottom panel - connect button or channels panel (full width,
+            // overlapping the radio image).
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildBottomPanel(
+                constraints.maxWidth,
+                maxChannelsPanelHeight,
               ),
             ),
+            // Power toggle button in the upper-right corner.
+            if (_isConnected)
+              Positioned(top: 4, right: 4, child: _buildPowerToggleButton()),
           ],
         );
       },
     );
   }
 
-  /// Classic-style radio face using the live A/B display instead of the
-  /// decorative handheld-radio image. The existing channel panel remains below
-  /// this fixed-height face when connected.
-  Widget _buildClassicRadioFace({
-    bool showPowerButton = true,
-    bool showQuickControls = true,
+  /// Builds the radio image, LCD display panel, friendly name and RSSI bar as
+  /// a list of positioned layers. Everything is shifted up by [topCrop] so the
+  /// decorative top of the radio (and the friendly name) is cropped away.
+  List<Widget> _buildRadioLayers({
+    required double leftMargin,
+    required double scaledImageHeight,
+    required double topCrop,
+    required double rssiTop,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: const BoxDecoration(color: _classicRadioFaceColor),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: _buildRadioNameSwitcher()),
-              const SizedBox(width: 8),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (_isConnected || _isConnecting) {
-                    widget.onDisconnectPressed?.call();
-                  } else {
-                    _onConnect();
-                  }
-                },
-                child: _buildConnectionBadge(
-                  _isConnected
-                      ? 'TAP TO DISCONNECT'
-                      : (_isConnecting ? 'CONNECTING…' : 'TAP TO CONNECT'),
-                  _isConnected,
-                ),
+    return [
+      // Radio background image - fixed width, centered, cropped at the top.
+      Positioned(
+        top: -topCrop,
+        left: leftMargin,
+        width: _kFixedImageWidth,
+        height: scaledImageHeight,
+        child: Image.asset(
+          'assets/images/Radio.png',
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: Colors.grey.shade800,
+              child: const Center(
+                child: Icon(Icons.radio, size: 100, color: Colors.white54),
               ),
-              if (_isConnected && showPowerButton) ...[
-                const SizedBox(width: 6),
-                _buildPowerToggleButton(),
-              ],
-            ],
-          ),
-          const SizedBox(height: 6),
-          Expanded(child: _buildDisplayPanel()),
-          if (_isConnected) ...[
-            const SizedBox(height: 6),
-            _buildSignalMeter(
-              _isTransmitting,
-              _audioPathActive ? _audioPathRxLevel : _rssi / 15,
-            ),
-            if (showQuickControls) ...[
-              const SizedBox(height: 4),
-              _buildRadioQuickControls(),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRadioNameSwitcher() {
-    final hasMultiple = _connectedRadios().length >= 2;
-    final name = _friendlyName.isNotEmpty ? _friendlyName : 'Radio';
-    final text = Text(
-      name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: Color(0xFFE7EDF2),
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    if (!hasMultiple) return text;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => _showRadioSelectionMenu(context, d.globalPosition),
-        onSecondaryTapDown: (d) =>
-            _showRadioSelectionMenu(context, d.globalPosition),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: text),
-            const Icon(Icons.arrow_drop_down, color: Color(0xFFB8C5CE)),
-          ],
+            );
+          },
         ),
       ),
-    );
-  }
 
-  Widget _buildRadioQuickControls() {
-    final enabled = _isConnected && !(_lockState?.isLocked ?? false);
+      // Overlay the display panel on top of the radio LCD area.
+      Positioned(
+        left:
+            leftMargin +
+            (_kFixedImageWidth * _kDisplayLeft) +
+            _kDisplayLeftOffset,
+        // Raise the connected panel's top by 20px so the LCD rows sit within
+        // the radio image's LCD cutout. The panel content (see
+        // _buildDisplayPanel) uses plain layout with paint == layout, so every
+        // row stays inside the panel's hit-test bounds and remains tappable.
+        top:
+            scaledImageHeight * _kDisplayTop -
+            topCrop -
+            (_isConnected ? 20 : 0),
+        width: _kFixedImageWidth * _kDisplayWidth,
+        child: _buildDisplayPanel(),
+      ),
 
-    Widget levelControl(
-      String label,
-      int value,
-      int max,
-      ValueChanged<double> onChanged,
-      ValueChanged<double> onCommit,
-    ) {
-      return Expanded(
-        child: Row(
-          children: [
-            SizedBox(
-              width: 48,
-              child: Text(
-                '$label $value',
-                maxLines: 1,
-                style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 10),
-              ),
-            ),
-            Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-                ),
-                child: Slider(
-                  value: value.toDouble(),
-                  min: 0,
-                  max: max.toDouble(),
-                  divisions: max,
-                  onChanged: enabled ? onChanged : null,
-                  onChangeEnd: enabled ? onCommit : null,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // On narrow phones, keep the front panel to two compact control rows
-        // and move less-frequently-used actions into More rather than allowing
-        // the controls to push the VFO display out of its fixed-height face.
-        final compact = constraints.maxWidth < 350;
-        return Column(
-          children: [
-            Row(
-              children: [
-                levelControl(
-                  'VOL',
-                  _radioVolume,
-                  15,
-                  (v) => setState(() => _radioVolume = v.round()),
-                  (v) {
-                    final level = v.round().clamp(0, 15);
-                    _broker.dispatch(
-                      deviceId: widget.deviceId,
-                      name: 'SetVolumeLevel',
-                      data: level,
-                      store: false,
-                    );
-                    _broker.dispatch(
-                      deviceId: widget.deviceId,
-                      name: 'Volume',
-                      data: level,
-                    );
-                  },
-                ),
-                const SizedBox(width: 10),
-                levelControl(
-                  'SQL',
-                  _squelchLevel,
-                  15,
-                  (v) => setState(() => _squelchLevel = v.round()),
-                  (v) {
-                    final level = v.round().clamp(0, 15);
-                    _broker.dispatch(
-                      deviceId: widget.deviceId,
-                      name: 'SetSquelchLevel',
-                      data: level,
-                      store: false,
-                    );
-                  },
-                ),
-              ],
-            ),
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: compact ? 3 : 4,
-              runSpacing: 0,
-              children: [
-                if (_freqModeActive) ...[
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Tune down one step',
-                    icon: const Icon(Icons.remove, size: 18, color: Color(0xFFD5E0E7)),
-                    onPressed: enabled && _freqModeFreqHz > 0
-                        ? () => _stepVfoFrequency(-1)
-                        : null,
+      // Friendly name overlay (above the display). Cropped away first when the
+      // available height shrinks. When more than one radio is connected, tapping
+      // or right-clicking the name opens a menu to switch the active radio.
+      if (_friendlyName.isNotEmpty)
+        Positioned(
+          left: leftMargin + 4,
+          width: _kFixedImageWidth,
+          top:
+              scaledImageHeight * _kFriendlyNameTop +
+              _kFriendlyNameTopOffset -
+              topCrop,
+          child: Center(
+            child: Builder(
+              builder: (ctx) {
+                final hasMultiple = _connectedRadios().length >= 2;
+                final text = Text(
+                  _friendlyName,
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
                   ),
-                  Tooltip(
-                    message: 'Tap to change tuning step',
-                    child: InkWell(
-                      onTap: enabled ? _cycleVfoTuningStep : null,
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        child: Text(
-                          compact ? _radioTuningStepCompactLabel : _radioTuningStepLabel,
-                          style: const TextStyle(
-                            color: Color(0xFFD5E0E7),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                          ),
+                );
+                if (!hasMultiple) return text;
+                return MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) =>
+                        _showRadioSelectionMenu(ctx, d.globalPosition),
+                    onSecondaryTapDown: (d) =>
+                        _showRadioSelectionMenu(ctx, d.globalPosition),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        text,
+                        Icon(
+                          Icons.arrow_drop_down,
+                          size: 18,
+                          color: Colors.grey.shade500,
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Tune up one step',
-                    icon: const Icon(Icons.add, size: 18, color: Color(0xFFD5E0E7)),
-                    onPressed: enabled && _freqModeFreqHz > 0
-                        ? () => _stepVfoFrequency(1)
-                        : null,
+                );
+              },
+            ),
+          ),
+        ),
+
+      // RSSI / Transmit bar.
+      if (_isConnected &&
+          (_rssi > 0 ||
+              _isTransmitting ||
+              (_audioPathActive && _audioPathRxLevel > 0)))
+        Positioned(
+          left:
+              leftMargin +
+              (_kFixedImageWidth * _kDisplayLeft) +
+              _kDisplayLeftOffset,
+          top: rssiTop,
+          width: _kFixedImageWidth * _kDisplayWidth,
+          height: 6,
+          child: _isTransmitting
+              ? Container(color: Colors.red)
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(1),
+                  child: LinearProgressIndicator(
+                    value: _audioPathActive
+                        ? _audioPathRxLevel
+                        : _rssi / 15,
+                    backgroundColor: _displayBgColor,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Colors.green,
+                    ),
                   ),
-                ] else ...[
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Previous channel',
-                    icon: const Icon(Icons.skip_previous, size: 18, color: Color(0xFFD5E0E7)),
-                    onPressed: enabled ? () => _stepMemoryChannel(-1) : null,
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'Next channel',
-                    icon: const Icon(Icons.skip_next, size: 18, color: Color(0xFFD5E0E7)),
-                    onPressed: enabled ? () => _stepMemoryChannel(1) : null,
-                  ),
-                ],
-                _buildRegionSelector(enabled, compact: compact),
-                _radioModeChip(
-                  'MEM',
-                  !_freqModeActive,
-                  enabled && _freqModeActive,
-                  () => _broker.dispatch(
-                    deviceId: widget.deviceId,
-                    name: 'VfoExit',
-                    data: null,
-                    store: false,
-                  ),
-                  compact: compact,
                 ),
-                _radioModeChip(
-                  'VFO',
-                  _freqModeActive,
-                  enabled && (_freqModeActive || _canOpenVfoDialog),
-                  () => showVfoFrequencyDialog(context, deviceId: widget.deviceId),
-                  compact: compact,
-                ),
-                if (!compact) _radioPowerChip(enabled),
-              ],
-            ),
-            if (compact)
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                runSpacing: 0,
-                children: [
-                  _radioPowerChip(enabled),
-                  _radioMonitorChip(enabled),
-                  _radioMoreMenu(enabled),
-                ],
-              )
-            else
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                runSpacing: 0,
-                children: [
-                  _radioMonitorChip(enabled),
-                  _radioBandwidthChip(enabled),
-                  _radioToneChip(enabled),
-                  Tooltip(
-                    message: 'Transmit lock',
-                    child: _radioModeChip(
-                      'PTT',
-                      _currentSettings?.pttLock ?? false,
-                      enabled && _currentSettings != null,
-                      _togglePttLock,
-                    ),
-                  ),
-                  _radioModeChip(
-                    'DUAL',
-                    _isDualChannel,
-                    enabled,
-                    () => _broker.dispatch(
-                      deviceId: widget.deviceId,
-                      name: 'DualWatch',
-                      data: !_isDualChannel,
-                      store: false,
-                    ),
-                  ),
-                  _radioModeChip(
-                    'SCAN',
-                    _isScanning,
-                    enabled,
-                    () => _broker.dispatch(
-                      deviceId: widget.deviceId,
-                      name: 'Scan',
-                      data: !_isScanning,
-                      store: false,
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        );
-      },
-    );
+        ),
+    ];
   }
 
-  void _togglePttLock() {
-    final settings = _currentSettings;
-    if (settings == null || (_lockState?.isLocked ?? false)) return;
-    _broker.dispatch(
-      deviceId: widget.deviceId,
-      name: 'PttLock',
-      data: !settings.pttLock,
-      store: false,
-    );
-  }
+  /// Compact layout used when the available height is very small. Shows either
+  /// the radio display or the channel list (filling the whole area), toggled
+  /// via a small button in the top-right corner.
+  Widget _buildCompactLayout({
+    required BoxConstraints constraints,
+    required double leftMargin,
+    required double scaledImageHeight,
+    required double topCrop,
+    required double rssiTop,
+  }) {
+    final bool satellitePanel = _isConnected && _isSatelliteMode;
+    final bool hasChannels =
+        satellitePanel || (_isConnected && _hasVisibleChannels);
+    final bool showChannels = hasChannels && _compactShowChannels;
 
-  Widget _radioMoreMenu(bool enabled) {
-    final channel = _activeMemoryChannel;
-    final inVfo = _freqModeActive ||
-        (channel != null && _isVfoSlot(channel.channelId));
-    final full = channel == null ? null : _fullChannels[channel.channelId];
-    final canEditTones = channel != null && !inVfo;
-    final canChangeBandwidth = channel != null &&
-        (inVfo || (full != null && !full.fixedBandwidth));
-    return PopupMenuButton<String>(
-      enabled: enabled,
-      tooltip: 'More radio controls',
-      onSelected: (action) {
-        switch (action) {
-          case 'bandwidth':
-            _toggleRadioBandwidth();
-            break;
-          case 'tones':
-            if (canEditTones) {
-              _showChannelDetails(channel);
-            }
-            break;
-          case 'ptt':
-            _togglePttLock();
-            break;
-          case 'dual':
-            _broker.dispatch(
-              deviceId: widget.deviceId,
-              name: 'DualWatch',
-              data: !_isDualChannel,
-              store: false,
-            );
-            break;
-          case 'scan':
-            _broker.dispatch(
-              deviceId: widget.deviceId,
-              name: 'Scan',
-              data: !_isScanning,
-              store: false,
-            );
-            break;
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          value: 'bandwidth',
-          enabled: canChangeBandwidth,
-          child: const Text('Wide / narrow bandwidth'),
-        ),
-        PopupMenuItem<String>(
-          value: 'tones',
-          enabled: canEditTones,
-          child: const Text('CTCSS/DCS and repeater TX/RX'),
-        ),
-        PopupMenuItem<String>(
-          value: 'ptt',
-          enabled: _currentSettings != null,
-          child: Text(
-            (_currentSettings?.pttLock ?? false)
-                ? 'Unlock transmit'
-                : 'Lock transmit',
-          ),
-        ),
-        PopupMenuItem<String>(
-          value: 'dual',
-          child: Text(_isDualChannel ? 'Turn Dual Watch off' : 'Turn Dual Watch on'),
-        ),
-        PopupMenuItem<String>(
-          value: 'scan',
-          child: Text(_isScanning ? 'Stop scan' : 'Start scan'),
-        ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF35434D),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: const Text(
-          'MORE',
-          style: TextStyle(
-            color: Color(0xFFD5E0E7),
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRegionSelector(bool enabled, {bool compact = false}) {
-    if (_regionNames.length < 2) return const SizedBox.shrink();
-    final current = (_currentHtStatus?.currRegion ?? 0).clamp(0, _regionNames.length - 1);
-    String labelFor(int index) {
-      final name = _regionNames[index]?.trim() ?? '';
-      return name.isEmpty ? 'Group ${index + 1}' : name;
-    }
-    return PopupMenuButton<int>(
-      enabled: enabled,
-      tooltip: 'Select channel group',
-      onSelected: (index) => _broker.dispatch(
-        deviceId: widget.deviceId,
-        name: 'SetRegion',
-        data: index,
-        store: false,
-      ),
-      itemBuilder: (context) => [
-        for (var i = 0; i < _regionNames.length; i++)
-          PopupMenuItem<int>(
-            value: i,
-            child: Row(children: [
-              if (i == current) const Icon(Icons.check, size: 16),
-              if (i == current) const SizedBox(width: 8),
-              Text(labelFor(i)),
-            ]),
-          ),
-      ],
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 7, vertical: compact ? 4 : 5),
-        decoration: BoxDecoration(
-          color: const Color(0xFF35434D),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.folder_open, size: 13, color: Color(0xFFD5E0E7)),
-          const SizedBox(width: 4),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: compact ? 45 : 60),
-            child: Text(
-              labelFor(current),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800),
-            ),
-          ),
-          const Icon(Icons.arrow_drop_down, size: 14, color: Color(0xFFD5E0E7)),
-        ]),
-      ),
-    );
-  }
-
-  void _toggleRadioBandwidth() {
-    final channel = _activeMemoryChannel;
-    if (channel == null) return;
-    final inVfo = _freqModeActive || _isVfoSlot(channel.channelId);
-    final wide = channel.bandwidth == RadioBandwidthType.wide;
-    if (inVfo) {
-      _broker.dispatch(
-        deviceId: widget.deviceId,
-        name: 'VfoTune',
-        data: {
-          'freqHz': _freqModeFreqHz > 0 ? _freqModeFreqHz : channel.rxFreq,
-          'am': channel.rxMod == RadioModulationType.am,
-          'wide': !wide,
-        },
-        store: false,
-      );
-      return;
-    }
-    final full = _fullChannels[channel.channelId];
-    if (full == null || full.fixedBandwidth) return;
-    final updated = full.copyWith(
-      bandwidth: wide
-          ? radio.RadioBandwidthType.narrow
-          : radio.RadioBandwidthType.wide,
-    );
-    _fullChannels[channel.channelId] = updated;
-    if (mounted) setState(() {});
-    _broker.dispatch(
-      deviceId: widget.deviceId,
-      name: 'WriteChannel',
-      data: updated,
-      store: false,
-    );
-  }
-
-  Widget _radioBandwidthChip(bool enabled) {
-    final channel = _activeMemoryChannel;
-    if (channel == null) return const SizedBox.shrink();
-    final inVfo = _freqModeActive || _isVfoSlot(channel.channelId);
-    final full = _fullChannels[channel.channelId];
-    final fixed = !inVfo && (full?.fixedBandwidth ?? false);
-    final wide = inVfo
-        ? channel.bandwidth == RadioBandwidthType.wide
-        : (full?.bandwidth ?? radio.RadioBandwidthType.narrow) ==
-            radio.RadioBandwidthType.wide;
-    return Tooltip(
-      message: fixed
-          ? 'Bandwidth is fixed for this channel'
-          : 'Tap to toggle wide / narrow bandwidth',
-      child: InkWell(
-        onTap: enabled && !fixed ? _toggleRadioBandwidth : null,
-        borderRadius: BorderRadius.circular(4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFF35434D),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            wide ? 'WIDE' : 'NARROW',
-            style: const TextStyle(
-              color: Color(0xFFD5E0E7),
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _radioToneChip(bool enabled) {
-    final channel = _activeMemoryChannel;
-    final inVfo = _freqModeActive || (channel != null && _isVfoSlot(channel.channelId));
-    final canEdit = enabled && channel != null && !inVfo;
-    return Tooltip(
-      message: inVfo
-          ? 'Keypad VFO mode is simplex-only (equal TX/RX) and has no tones. Save to memory to configure repeater offsets and CTCSS/DCS.'
-          : 'Edit CTCSS/DCS tones and repeater TX/RX frequencies',
-      child: InkWell(
-        onTap: canEdit ? () => _showChannelDetails(channel) : null,
-        borderRadius: BorderRadius.circular(4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-          decoration: BoxDecoration(color: const Color(0xFF35434D), borderRadius: BorderRadius.circular(4)),
-          child: const Text('TONE / RPT', style: TextStyle(color: Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
-        ),
-      ),
-    );
-  }
-
-  Widget _radioMonitorChip(bool enabled) {
-    return Tooltip(
-      message: 'Press and hold to temporarily open squelch',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => _beginMonitor() : null,
-        onTapUp: enabled ? (_) => _endMonitor() : null,
-        onTapCancel: enabled ? _endMonitor : null,
-        child: Container(
-          decoration: BoxDecoration(
-            color: _monitorHeld ? const Color(0xFF315A4A) : const Color(0xFF35434D),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            'MON',
-            style: TextStyle(
-              color: _monitorHeld ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _radioModeChip(String label, bool active, bool enabled, VoidCallback onTap, {bool compact = false}) {
-    return Material(
-      color: active ? const Color(0xFF315A4A) : const Color(0xFF35434D),
-      borderRadius: BorderRadius.circular(4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(4),
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8, vertical: compact ? 3 : 4),
-          child: Text(label, style: TextStyle(color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7), fontSize: 9, fontWeight: FontWeight.w800)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildConnectionBadge(String label, bool active) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: active ? const Color(0xFF174C3A) : const Color(0xFF39434B),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSignalMeter(bool transmitting, double level) {
-    return Row(
+    return Stack(
+      clipBehavior: Clip.hardEdge,
       children: [
-        SizedBox(
-          width: 28,
-          child: Text(
-            transmitting ? 'TX' : 'RX',
-            style: TextStyle(
-              color: transmitting
-                  ? const Color(0xFFFF6B6B)
-                  : const Color(0xFF9CE6C2),
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+        if (showChannels)
+          Positioned.fill(
+            child: satellitePanel
+                ? _buildSatellitePanel(
+                    constraints.maxWidth,
+                    constraints.maxHeight,
+                  )
+                : _buildChannelsGridFull(
+                    constraints.maxWidth,
+                    constraints.maxHeight,
+                  ),
+          )
+        else ...[
+          ..._buildRadioLayers(
+            leftMargin: leftMargin,
+            scaledImageHeight: scaledImageHeight,
+            topCrop: topCrop,
+            rssiTop: rssiTop,
+          ),
+          // Connect button when disconnected (no channels to show).
+          if (!_isConnected)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildConnectPanel(),
             ),
+        ],
+        // Toggle between the radio and the channels (only when channels exist).
+        if (hasChannels)
+          Positioned(top: 4, right: 4, child: _buildCompactToggleButton()),
+        // Power toggle button, shifted left when the channels toggle is present.
+        if (_isConnected)
+          Positioned(
+            top: 4,
+            right: hasChannels ? 40 : 4,
+            child: _buildPowerToggleButton(),
           ),
-        ),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: transmitting ? 1.0 : level.clamp(0.0, 1.0).toDouble(),
-              minHeight: 7,
-              backgroundColor: const Color(0xFF101820),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                transmitting
-                    ? const Color(0xFFE34B4B)
-                    : const Color(0xFF42B883),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          transmitting ? 'TRANSMIT' : 'SIGNAL',
-          style: const TextStyle(
-            color: Color(0xFFB8C5CE),
-            fontSize: 9,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-          ),
-        ),
       ],
     );
   }
