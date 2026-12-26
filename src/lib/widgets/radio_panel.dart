@@ -26,7 +26,7 @@ import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart';
 import '../satellite/satellite_models.dart' show SatelliteTrackParams;
 
-/// Radio panel control widget - displays radio image, VFO frequencies, and status
+/// Radio panel control widget - displays an Icom-inspired VFO screen and status
 class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
@@ -142,32 +142,32 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // opposite SET_HT_ON_OFF command.
   bool _powerOn = true;
 
-  // Display panel background color (same as C# app)
-  static const Color _displayBgColor = Color(0xFF565658);
-  static const Color _activeVfoColor = Color(0xFFDDD300); // Yellow when active
-  static const Color _inactiveColor = Color(0xFFD3D3D3); // LightGray
 
-  // --- Radio image geometry (Radio.png is 341x848). The LCD display sits at
-  // (84, 215) with size (205, 189) in the original image. ---------------------
-  static const double _kImageAspectRatio = 848 / 341;
-  static const double _kDisplayLeft = 84 / 341;
-  static const double _kDisplayTop = 215 / 848;
-  static const double _kDisplayWidth = 205 / 341;
-  static const double _kDisplayHeight = 189 / 848;
-  static const double _kFriendlyNameTop = 106 / 848; // above the display
-  static const double _kFixedImageWidth = 280.0; // fixed radio width
+  // Icom-inspired front-panel colors. The display is rendered from live radio
+  // state rather than composited over a photograph of a handheld radio.
+  static const Color _faceColor = Color(0xFF202A32);
+  static const Color _displayBgColor = Color(0xFF071A2A);
+  static const Color _activeVfoColor = Color(0xFFFFD166);
+  static const Color _inactiveColor = Color(0xFFE0E8EE);
+  static const BoxDecoration _icomFaceDecoration = BoxDecoration(
+    color: _faceColor,
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0xFF52616B), width: 1),
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x33000000),
+        blurRadius: 8,
+        offset: Offset(0, 3),
+      ),
+    ],
+  );
+
   // Row height of the satellite tracking panel (matches the channel tile cap).
   static const double _kSatelliteRowHeight = 50.0;
-  static const double _kDisplayLeftOffset = -8.0; // fine-tuning
-  static const double _kFriendlyNameTopOffset = 8.0; // fine-tuning
-
-  // Below this available height the panel switches to compact mode (show the
-  // radio OR the channels, toggled by a button).
+  // Below this available height the panel switches to compact mode.
   static const double _kCompactModeMaxHeight = 320.0;
-  // At/above this available height the decorative top of the radio image (and
-  // friendly name) is shown in full. Between this height and the fully-cropped
-  // height the top is progressively cropped down to 6px above the VFO A label.
-  static const double _kCropStartHeight = 560.0;
 
   @override
   void initState() {
@@ -1636,7 +1636,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget build(BuildContext context) {
     if (widget.deviceId == echoLinkDeviceId) {
       return Container(
-        color: const Color(0xFF808080), // 50% gray
+        color: const Color(0xFF151B20), // dark radio-console background
         child: _buildEchoLinkPanel(),
       );
     }
@@ -1739,101 +1739,47 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildAllStarPanel() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double maxHeight = constraints.maxHeight;
-        const double imageWidth = _kFixedImageWidth;
-        final double leftMargin = (constraints.maxWidth - imageWidth) / 2;
-        final double scaledImageHeight = imageWidth * _kImageAspectRatio;
-        final double displayPanelTop = scaledImageHeight * _kDisplayTop;
-
-        final double maxTopCrop = (displayPanelTop - 18 - 6).clamp(
-          0.0,
-          double.infinity,
+        final faceHeight = math.min(
+          260.0,
+          math.min(constraints.maxHeight, math.max(190.0, constraints.maxHeight * 0.55)),
         );
-        final double topCrop =
-            (_kCropStartHeight - maxHeight).clamp(0.0, maxTopCrop);
-
-        final double rssiTop =
-            scaledImageHeight * (_kDisplayTop + _kDisplayHeight) +
-            2 -
-            50 -
-            topCrop;
-        final double maxPanelTop = rssiTop + 6 + 24;
-        final double maxPanelHeight = maxHeight - maxPanelTop;
-
-        return Stack(
-          clipBehavior: Clip.hardEdge,
+        return Column(
           children: [
-            // Radio background image (same artwork as a physical radio).
-            Positioned(
-              top: -topCrop,
-              left: leftMargin,
-              width: _kFixedImageWidth,
-              height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
+            SizedBox(
+              height: faceHeight,
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(12),
+                decoration: _icomFaceDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: _buildAllStarNameSwitcher()),
+                        _buildConnectionBadge(_allStarInCall ? 'IN QSO' : (_allStarOnline ? 'ONLINE' : 'OFFLINE'), _allStarInCall),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(child: _buildAllStarDisplayPanel()),
+                    if (_allStarInCall) ...[
+                      const SizedBox(height: 8),
+                      _buildSignalMeter(_allStarTransmitting, _allStarRxLevel),
+                    ],
+                  ],
                 ),
               ),
             ),
-            // LCD display.
-            Positioned(
-              left: leftMargin +
-                  (_kFixedImageWidth * _kDisplayLeft) +
-                  _kDisplayLeftOffset,
-              top: scaledImageHeight * _kDisplayTop - topCrop,
-              width: _kFixedImageWidth * _kDisplayWidth,
-              child: _buildAllStarDisplayPanel(),
-            ),
-            // "AllStarLink" name with dropdown to switch radios.
-            Positioned(
-              left: leftMargin + 4,
-              width: _kFixedImageWidth,
-              top: scaledImageHeight * _kFriendlyNameTop +
-                  _kFriendlyNameTopOffset -
-                  topCrop,
-              child: Center(child: _buildAllStarNameSwitcher()),
-            ),
-            // RSSI / Transmit bar: red while transmitting, green (rising with
-            // the received audio level) while receiving. Same look as a radio.
-            if (_allStarInCall &&
-                (_allStarTransmitting || _allStarRxLevel > 0))
-              Positioned(
-                left: leftMargin +
-                    (_kFixedImageWidth * _kDisplayLeft) +
-                    _kDisplayLeftOffset,
-                top: rssiTop,
-                width: _kFixedImageWidth * _kDisplayWidth,
-                height: 6,
-                child: _allStarTransmitting
-                    ? Container(color: Colors.red)
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(1),
-                        child: LinearProgressIndicator(
-                          value: _allStarRxLevel,
-                          backgroundColor: _displayBgColor,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.green,
-                          ),
-                        ),
-                      ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _allStarOnline
+                    ? _buildAllStarChannelsPanel(
+                        constraints.maxWidth,
+                        constraints.maxHeight - faceHeight,
+                      )
+                    : _buildAllStarConnectPanel(),
               ),
-            // Bottom panel: Connect button when offline, channels otherwise.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _allStarOnline
-                  ? _buildAllStarChannelsPanel(
-                      constraints.maxWidth,
-                      maxPanelHeight,
-                    )
-                  : _buildAllStarConnectPanel(),
             ),
           ],
         );
@@ -1848,9 +1794,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final text = Text(
       'AllStarLink',
       style: TextStyle(
-        color: Colors.grey.shade500,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+        color: const Color(0xFFE7EDF2),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
       ),
     );
     if (!hasMultiple) return text;
@@ -1878,93 +1824,81 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildAllStarDisplayPanel() {
     if (!_allStarInCall) {
       final l10n = AppLocalizations.of(context);
-      final String centerText =
+      final centerText =
           _allStarConnecting ? l10n.stateConnecting : l10n.stateDisconnected;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              centerText,
-              style: const TextStyle(
-                color: Color(0xFFD3D3D3),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
+        child: Center(
+          child: Text(
+            centerText,
+            style: const TextStyle(
+              color: Color(0xFFD3DDE4),
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-      );
-    }
-
-    final Color aColor = _activeVfoColor;
-    final AllStarNode node =
-        AllStarNode.fromMap(_allStarConnectedNode ?? const {});
-    final String aLabel = node.name.isNotEmpty ? node.name : node.nodeNumber;
-    final String aSub = node.effectiveHost;
-    final int? nodeNumber = int.tryParse(node.nodeNumber);
-
-    Widget vfoBlock(String label, String sub, Color color) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: 32,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
+            textAlign: TextAlign.center,
           ),
-          Text(sub, style: TextStyle(color: color, fontSize: 10)),
-        ],
+        ),
       );
     }
 
+    final node = AllStarNode.fromMap(_allStarConnectedNode ?? const {});
+    final label = node.name.isNotEmpty ? node.name : node.nodeNumber;
+    final sub = node.effectiveHost;
+    final nodeNumber = int.tryParse(node.nodeNumber);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.translate(
-            offset: const Offset(0, -20),
-            child: vfoBlock(aLabel, aSub, aColor),
+          Row(
+            children: [
+              const Text('A', style: TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w800)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFFFD166), fontSize: 30, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: Container(height: 1, color: const Color(0xFF999999)),
+          if (sub.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 28),
+              child: Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFFFD166), fontSize: 14),
+              ),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(height: 1, color: Color(0xFF52616B)),
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: vfoBlock('', '', aColor),
+          const Row(
+            children: [
+              Text('B', style: TextStyle(color: Color(0xFFE0E8EE), fontWeight: FontWeight.w800)),
+              SizedBox(width: 12),
+              Text('—', style: TextStyle(color: Color(0xFFE0E8EE), fontSize: 26)),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -12),
-            child: _buildAllStarBottomRow(nodeNumber),
-          ),
+          const SizedBox(height: 6),
+          _buildAllStarBottomRow(nodeNumber),
         ],
       ),
     );
@@ -1973,7 +1907,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// Bottom row of the AllStarLink LCD: the connected node number on the left
   /// (gray) and the "Internet" mode label on the right.
   Widget _buildAllStarBottomRow(int? nodeNumber) {
-    final style = TextStyle(color: Colors.grey.shade500, fontSize: 10);
+    final style = TextStyle(color: Colors.grey.shade500, fontSize: 12);
     return Row(
       children: [
         if (nodeNumber != null) Text('#$nodeNumber', style: style),
@@ -2211,101 +2145,47 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildEchoLinkPanel() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double maxHeight = constraints.maxHeight;
-        const double imageWidth = _kFixedImageWidth;
-        final double leftMargin = (constraints.maxWidth - imageWidth) / 2;
-        final double scaledImageHeight = imageWidth * _kImageAspectRatio;
-        final double displayPanelTop = scaledImageHeight * _kDisplayTop;
-
-        final double maxTopCrop = (displayPanelTop - 18 - 6).clamp(
-          0.0,
-          double.infinity,
+        final faceHeight = math.min(
+          260.0,
+          math.min(constraints.maxHeight, math.max(190.0, constraints.maxHeight * 0.55)),
         );
-        final double topCrop =
-            (_kCropStartHeight - maxHeight).clamp(0.0, maxTopCrop);
-
-        final double rssiTop =
-            scaledImageHeight * (_kDisplayTop + _kDisplayHeight) +
-            2 -
-            50 -
-            topCrop;
-        final double maxPanelTop = rssiTop + 6 + 24;
-        final double maxPanelHeight = maxHeight - maxPanelTop;
-
-        return Stack(
-          clipBehavior: Clip.hardEdge,
+        return Column(
           children: [
-            // Radio background image (same artwork as a physical radio).
-            Positioned(
-              top: -topCrop,
-              left: leftMargin,
-              width: _kFixedImageWidth,
-              height: scaledImageHeight,
-              child: Image.asset(
-                'assets/images/Radio.png',
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Colors.grey.shade800,
-                  child: const Center(
-                    child: Icon(Icons.radio, size: 100, color: Colors.white54),
-                  ),
+            SizedBox(
+              height: faceHeight,
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(12),
+                decoration: _icomFaceDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: _buildEchoLinkNameSwitcher()),
+                        _buildConnectionBadge(_echoLinkInQso ? 'IN QSO' : (_echoLinkOnline ? 'ONLINE' : 'OFFLINE'), _echoLinkInQso),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(child: _buildEchoLinkDisplayPanel()),
+                    if (_echoLinkInQso) ...[
+                      const SizedBox(height: 8),
+                      _buildSignalMeter(_echoLinkTransmitting, _echoLinkRxLevel),
+                    ],
+                  ],
                 ),
               ),
             ),
-            // LCD display.
-            Positioned(
-              left: leftMargin +
-                  (_kFixedImageWidth * _kDisplayLeft) +
-                  _kDisplayLeftOffset,
-              top: scaledImageHeight * _kDisplayTop - topCrop,
-              width: _kFixedImageWidth * _kDisplayWidth,
-              child: _buildEchoLinkDisplayPanel(),
-            ),
-            // "EchoLink" name with dropdown to switch radios.
-            Positioned(
-              left: leftMargin + 4,
-              width: _kFixedImageWidth,
-              top: scaledImageHeight * _kFriendlyNameTop +
-                  _kFriendlyNameTopOffset -
-                  topCrop,
-              child: Center(child: _buildEchoLinkNameSwitcher()),
-            ),
-            // RSSI / Transmit bar: red while transmitting, green (rising with
-            // the received audio level) while receiving. Same look as a radio.
-            if (_echoLinkInQso &&
-                (_echoLinkTransmitting || _echoLinkRxLevel > 0))
-              Positioned(
-                left: leftMargin +
-                    (_kFixedImageWidth * _kDisplayLeft) +
-                    _kDisplayLeftOffset,
-                top: rssiTop,
-                width: _kFixedImageWidth * _kDisplayWidth,
-                height: 6,
-                child: _echoLinkTransmitting
-                    ? Container(color: Colors.red)
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(1),
-                        child: LinearProgressIndicator(
-                          value: _echoLinkRxLevel,
-                          backgroundColor: _displayBgColor,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.green,
-                          ),
-                        ),
-                      ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _echoLinkOnline
+                    ? _buildEchoLinkFavoritesPanel(
+                        constraints.maxWidth,
+                        constraints.maxHeight - faceHeight,
+                      )
+                    : _buildEchoLinkOnlinePanel(),
               ),
-            // Bottom panel: Go Online button when offline, favorites otherwise.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _echoLinkOnline
-                  ? _buildEchoLinkFavoritesPanel(
-                      constraints.maxWidth,
-                      maxPanelHeight,
-                    )
-                  : _buildEchoLinkOnlinePanel(),
             ),
           ],
         );
@@ -2319,10 +2199,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final bool hasMultiple = _connectedRadios().length >= 2;
     final text = Text(
       'EchoLink',
-      style: TextStyle(
-        color: Colors.grey.shade500,
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+      style: const TextStyle(
+        color: Color(0xFFE7EDF2),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
       ),
     );
     if (!hasMultiple) return text;
@@ -2348,104 +2228,82 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// state, VFO B shows the station currently in QSO, and the bottom-right shows
   /// the "Internet" mode label.
   Widget _buildEchoLinkDisplayPanel() {
-    final bool inQso = _echoLinkInQso;
-
-    // When not connected to a station, mirror the physical radio's LCD which
-    // shows a centered "Disconnected" (or "Connecting...") message instead of
-    // the VFO layout. The node number and "Internet" label are only shown once
-    // connected, so nothing but the status text appears here.
-    if (!inQso) {
+    final station = _echoLinkConnected;
+    if (!_echoLinkInQso || station == null) {
       final l10n = AppLocalizations.of(context);
-      final bool connecting = _echoLinkState == 'Connecting';
-      final String centerText =
+      final connecting = _echoLinkState == 'Connecting';
+      final centerText =
           connecting ? l10n.stateConnecting : l10n.stateDisconnected;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              centerText,
-              style: const TextStyle(
-                color: Color(0xFFD3D3D3),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
+        child: Center(
+          child: Text(
+            centerText,
+            style: const TextStyle(
+              color: Color(0xFFD3DDE4),
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
-      );
-    }
-
-    // Connected to a station: VFO A shows the station info in yellow and VFO B
-    // is left blank.
-    final Color aColor = _activeVfoColor;
-    final StationData? station = _echoLinkConnected;
-    final String aLabel = station?.callsign ?? '';
-    final String aSub = station?.description ?? '';
-    final int? nodeNumber =
-        (station != null && station.id > 0) ? station.id : null;
-
-    Widget vfoBlock(String label, String sub, Color color) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: 32,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
+            textAlign: TextAlign.center,
           ),
-          Text(sub, style: TextStyle(color: color, fontSize: 10)),
-        ],
+        ),
       );
     }
 
+    final nodeNumber = station.id > 0 ? station.id : null;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.translate(
-            offset: const Offset(0, -20),
-            child: vfoBlock(aLabel, aSub, aColor),
+          Row(
+            children: [
+              const Text('A', style: TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w800)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  station.callsign,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFFFD166), fontSize: 30, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              child: Container(height: 1, color: const Color(0xFF999999)),
+          if (station.description.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 28),
+              child: Text(
+                station.description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFFFD166), fontSize: 14),
+              ),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(height: 1, color: Color(0xFF52616B)),
           ),
-          Transform.translate(
-            offset: const Offset(0, -14),
-            child: vfoBlock('', '', aColor),
+          const Row(
+            children: [
+              Text('B', style: TextStyle(color: Color(0xFFE0E8EE), fontWeight: FontWeight.w800)),
+              SizedBox(width: 12),
+              Text('—', style: TextStyle(color: Color(0xFFE0E8EE), fontSize: 26)),
+            ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -12),
-            child: _buildEchoLinkBottomRow(nodeNumber),
-          ),
+          const SizedBox(height: 6),
+          _buildEchoLinkBottomRow(nodeNumber),
         ],
       ),
     );
@@ -2455,7 +2313,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// number on the left (gray) and the "Internet" mode label on the right,
   /// mirroring the physical radio's display.
   Widget _buildEchoLinkBottomRow(int? nodeNumber) {
-    final style = TextStyle(color: Colors.grey.shade500, fontSize: 10);
+    final style = TextStyle(color: Colors.grey.shade500, fontSize: 12);
     return Row(
       children: [
         if (nodeNumber != null) Text('#$nodeNumber', style: style),
@@ -2732,265 +2590,242 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildRadioDisplayWithChannels() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double maxHeight = constraints.maxHeight;
-        // Use fixed image width, centered in container.
-        const double imageWidth = _kFixedImageWidth;
-        final double leftMargin = (constraints.maxWidth - imageWidth) / 2;
-        final double scaledImageHeight = imageWidth * _kImageAspectRatio;
-        final double displayPanelTop = scaledImageHeight * _kDisplayTop;
-
-        // Maximum amount we can crop off the top: bring the top edge to 6px
-        // above the VFO A label. The VFO A label sits ~18px above the display
-        // panel top (Transform.translate -20 + 2px container padding).
-        final double maxTopCrop = (displayPanelTop - 18 - 6).clamp(
-          0.0,
-          double.infinity,
-        );
-
-        // Decide compact mode (very limited height).
-        final bool compact = maxHeight < _kCompactModeMaxHeight;
-
-        // Progressive top crop based on available height.
-        final double topCrop = compact
-            ? maxTopCrop
-            : (_kCropStartHeight - maxHeight).clamp(0.0, maxTopCrop);
-
-        // RSSI bar position: just below GPS text (shifted up by the crop).
-        final double rssiTop =
-            scaledImageHeight * (_kDisplayTop + _kDisplayHeight) +
-            2 -
-            50 -
-            topCrop;
+        final maxHeight = constraints.maxHeight;
+        final compact = maxHeight < _kCompactModeMaxHeight;
+        final hasChannels =
+            _isConnected && (_hasVisibleChannels || _isSatelliteMode);
 
         if (compact) {
-          return _buildCompactLayout(
-            constraints: constraints,
-            leftMargin: leftMargin,
-            scaledImageHeight: scaledImageHeight,
-            topCrop: topCrop,
-            rssiTop: rssiTop,
+          final showChannels = hasChannels && _compactShowChannels;
+          return Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned.fill(
+                child: showChannels
+                    ? (_isSatelliteMode
+                        ? _buildSatellitePanel(
+                            constraints.maxWidth,
+                            maxHeight,
+                          )
+                        : _buildChannelsGridFull(
+                            constraints.maxWidth,
+                            maxHeight,
+                          ))
+                    : _buildIcomRadioFace(showPowerButton: false),
+              ),
+              if (!_isConnected)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildConnectPanel(),
+                ),
+              if (hasChannels)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: _buildCompactToggleButton(),
+                ),
+              if (_isConnected)
+                Positioned(
+                  top: 4,
+                  right: hasChannels ? 40 : 4,
+                  child: _buildPowerToggleButton(),
+                ),
+            ],
           );
         }
 
-        // Maximum channels panel height (24 pixels below RSSI bar).
-        final double maxChannelsPanelTop = rssiTop + 6 + 24;
-        final double maxChannelsPanelHeight = maxHeight - maxChannelsPanelTop;
-
-        return Stack(
-          clipBehavior: Clip.hardEdge,
+        const faceHeight = 260.0;
+        return Column(
           children: [
-            ..._buildRadioLayers(
-              leftMargin: leftMargin,
-              scaledImageHeight: scaledImageHeight,
-              topCrop: topCrop,
-              rssiTop: rssiTop,
+            SizedBox(
+              height: faceHeight,
+              child: _buildIcomRadioFace(),
             ),
-            // Bottom panel - connect button or channels panel (full width,
-            // overlapping the radio image).
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _buildBottomPanel(
-                constraints.maxWidth,
-                maxChannelsPanelHeight,
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _buildBottomPanel(
+                  constraints.maxWidth,
+                  maxHeight - faceHeight,
+                ),
               ),
             ),
-            // Power toggle button in the upper-right corner.
-            if (_isConnected)
-              Positioned(top: 4, right: 4, child: _buildPowerToggleButton()),
           ],
         );
       },
     );
   }
 
-  /// Builds the radio image, LCD display panel, friendly name and RSSI bar as
-  /// a list of positioned layers. Everything is shifted up by [topCrop] so the
-  /// decorative top of the radio (and the friendly name) is cropped away.
-  List<Widget> _buildRadioLayers({
-    required double leftMargin,
-    required double scaledImageHeight,
-    required double topCrop,
-    required double rssiTop,
-  }) {
-    return [
-      // Radio background image - fixed width, centered, cropped at the top.
-      Positioned(
-        top: -topCrop,
-        left: leftMargin,
-        width: _kFixedImageWidth,
-        height: scaledImageHeight,
-        child: Image.asset(
-          'assets/images/Radio.png',
-          fit: BoxFit.fitWidth,
-          alignment: Alignment.topCenter,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Colors.grey.shade800,
-              child: const Center(
-                child: Icon(Icons.radio, size: 100, color: Colors.white54),
+  /// Radio front-panel presentation inspired by Icom transceivers. It uses the
+  /// live radio data and existing controls; no product photograph is required.
+  Widget _buildIcomRadioFace({bool showPowerButton = true}) {
+    return Container(
+      margin: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
+      decoration: _icomFaceDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _buildRadioNameSwitcher()),
+              _buildConnectionBadge(
+                _isConnected ? 'CONNECTED' : _connectionState.toUpperCase(),
+                _isConnected,
               ),
-            );
-          },
-        ),
-      ),
-
-      // Overlay the display panel on top of the radio LCD area.
-      Positioned(
-        left:
-            leftMargin +
-            (_kFixedImageWidth * _kDisplayLeft) +
-            _kDisplayLeftOffset,
-        // Raise the connected panel's top by 20px so the LCD rows sit within
-        // the radio image's LCD cutout. The panel content (see
-        // _buildDisplayPanel) uses plain layout with paint == layout, so every
-        // row stays inside the panel's hit-test bounds and remains tappable.
-        top:
-            scaledImageHeight * _kDisplayTop -
-            topCrop -
-            (_isConnected ? 20 : 0),
-        width: _kFixedImageWidth * _kDisplayWidth,
-        child: _buildDisplayPanel(),
-      ),
-
-      // Friendly name overlay (above the display). Cropped away first when the
-      // available height shrinks. When more than one radio is connected, tapping
-      // or right-clicking the name opens a menu to switch the active radio.
-      if (_friendlyName.isNotEmpty)
-        Positioned(
-          left: leftMargin + 4,
-          width: _kFixedImageWidth,
-          top:
-              scaledImageHeight * _kFriendlyNameTop +
-              _kFriendlyNameTopOffset -
-              topCrop,
-          child: Center(
-            child: Builder(
-              builder: (ctx) {
-                final hasMultiple = _connectedRadios().length >= 2;
-                final text = Text(
-                  _friendlyName,
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                  ),
-                );
-                if (!hasMultiple) return text;
-                return MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) =>
-                        _showRadioSelectionMenu(ctx, d.globalPosition),
-                    onSecondaryTapDown: (d) =>
-                        _showRadioSelectionMenu(ctx, d.globalPosition),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        text,
-                        Icon(
-                          Icons.arrow_drop_down,
-                          size: 18,
-                          color: Colors.grey.shade500,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+              if (_isConnected && showPowerButton) _buildPowerToggleButton(),
+            ],
           ),
-        ),
-
-      // RSSI / Transmit bar.
-      if (_isConnected &&
-          (_rssi > 0 ||
-              _isTransmitting ||
-              (_audioPathActive && _audioPathRxLevel > 0)))
-        Positioned(
-          left:
-              leftMargin +
-              (_kFixedImageWidth * _kDisplayLeft) +
-              _kDisplayLeftOffset,
-          top: rssiTop,
-          width: _kFixedImageWidth * _kDisplayWidth,
-          height: 6,
-          child: _isTransmitting
-              ? Container(color: Colors.red)
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(1),
-                  child: LinearProgressIndicator(
-                    value: _audioPathActive
-                        ? _audioPathRxLevel
-                        : _rssi / 15,
-                    backgroundColor: _displayBgColor,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      Colors.green,
-                    ),
-                  ),
-                ),
-        ),
-    ];
+          const SizedBox(height: 6),
+          _buildIcomStatusStrip(),
+          const SizedBox(height: 6),
+          Expanded(child: _buildDisplayPanel()),
+          if (_isConnected) ...[
+            const SizedBox(height: 8),
+            _buildSignalMeter(
+              _isTransmitting,
+              _audioPathActive ? _audioPathRxLevel : _rssi / 15,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
-  /// Compact layout used when the available height is very small. Shows either
-  /// the radio display or the channel list (filling the whole area), toggled
-  /// via a small button in the top-right corner.
-  Widget _buildCompactLayout({
-    required BoxConstraints constraints,
-    required double leftMargin,
-    required double scaledImageHeight,
-    required double topCrop,
-    required double rssiTop,
-  }) {
-    final bool satellitePanel = _isConnected && _isSatelliteMode;
-    final bool hasChannels =
-        satellitePanel || (_isConnected && _hasVisibleChannels);
-    final bool showChannels = hasChannels && _compactShowChannels;
+  Widget _buildRadioNameSwitcher() {
+    final hasMultiple = _connectedRadios().length >= 2;
+    final name = _friendlyName.isNotEmpty ? _friendlyName : 'Radio';
+    final text = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        color: Color(0xFFE7EDF2),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    if (!hasMultiple) return text;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (d) => _showRadioSelectionMenu(context, d.globalPosition),
+        onSecondaryTapDown: (d) =>
+            _showRadioSelectionMenu(context, d.globalPosition),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: text),
+            const Icon(Icons.arrow_drop_down, color: Color(0xFFB8C5CE)),
+          ],
+        ),
+      ),
+    );
+  }
 
-    return Stack(
-      clipBehavior: Clip.hardEdge,
-      children: [
-        if (showChannels)
-          Positioned.fill(
-            child: satellitePanel
-                ? _buildSatellitePanel(
-                    constraints.maxWidth,
-                    constraints.maxHeight,
-                  )
-                : _buildChannelsGridFull(
-                    constraints.maxWidth,
-                    constraints.maxHeight,
+  Widget _buildIcomStatusStrip() {
+    final labels = <String>[
+      if (_isDualChannel) 'DUAL WATCH',
+      if (_isScanning) 'SCAN',
+      if (_isFmBroadcast) 'FM',
+      if (_isWeatherMode) 'WEATHER',
+      if (_isSatelliteMode) 'SATELLITE',
+      if (_lockState?.isLocked ?? false) _lockState!.usage.toUpperCase(),
+      if (_gpsEnabled) _gpsStatus.isNotEmpty ? _gpsStatus.toUpperCase() : 'GPS',
+    ];
+    if (labels.isEmpty) return const SizedBox.shrink();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final label in labels)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF35434D),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Color(0xFFD5E0E7),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
                   ),
-          )
-        else ...[
-          ..._buildRadioLayers(
-            leftMargin: leftMargin,
-            scaledImageHeight: scaledImageHeight,
-            topCrop: topCrop,
-            rssiTop: rssiTop,
-          ),
-          // Connect button when disconnected (no channels to show).
-          if (!_isConnected)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _buildConnectPanel(),
+                ),
+              ),
             ),
         ],
-        // Toggle between the radio and the channels (only when channels exist).
-        if (hasChannels)
-          Positioned(top: 4, right: 4, child: _buildCompactToggleButton()),
-        // Power toggle button, shifted left when the channels toggle is present.
-        if (_isConnected)
-          Positioned(
-            top: 4,
-            right: hasChannels ? 40 : 4,
-            child: _buildPowerToggleButton(),
+      ),
+    );
+  }
+  Widget _buildConnectionBadge(String label, bool active) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFF174C3A) : const Color(0xFF39434B),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSignalMeter(bool transmitting, double level) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 28,
+          child: Text(
+            transmitting ? 'TX' : 'RX',
+            style: TextStyle(
+              color: transmitting
+                  ? const Color(0xFFFF6B6B)
+                  : const Color(0xFF9CE6C2),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
           ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: transmitting ? 1.0 : level.clamp(0.0, 1.0).toDouble(),
+              minHeight: 7,
+              backgroundColor: const Color(0xFF101820),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                transmitting
+                    ? const Color(0xFFE34B4B)
+                    : const Color(0xFF42B883),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          transmitting ? 'TRANSMIT' : 'SIGNAL',
+          style: const TextStyle(
+            color: Color(0xFFB8C5CE),
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+          ),
+        ),
       ],
     );
   }
@@ -3081,10 +2916,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       // matches the connected panel (its Positioned top is raised 20px).
       final l10n = AppLocalizations.of(context);
       return Container(
-        padding: const EdgeInsets.fromLTRB(16, 36, 16, 16),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF52616B)),
         ),
         child: Center(
           child: Column(
@@ -3113,20 +2949,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
     // Connected panel with VFO info.
     //
-    // The rows are laid out with a plain Column and explicit gap spacers rather
-    // than Transform.translate. Transform.translate desynchronises a widget's
-    // paint position from its layout box: a row painted above its layout box
-    // (and, for VFO 1, sitting under the container's top padding) cannot be hit
-    // tested at the pixels where it is drawn, creating an invisible dead zone
-    // over the top of the tappable VFO labels. The gap values below reproduce
-    // the exact spacing the old translate offsets (-20/-14/-14/-12) produced
-    // (consecutive gaps are the differences of those offsets), while keeping
-    // paint == layout so the whole VFO A / VFO B labels are clickable.
+    // The VFO rows use ordinary layout so the entire frequency area remains
+    // accurately hit-testable for selection and tuning.
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF52616B)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3159,9 +2989,21 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 32,
+      height: 30,
       child: Row(
         children: [
+          Container(
+            width: 24,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              vfoIndex == 1 ? 'A' : 'B',
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           if (_isDualChannel && !_showFrequencyMode)
             SizedBox(
               width: 7,
@@ -3183,8 +3025,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -3196,17 +3038,29 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }
 
   Widget _buildVfo1Row() {
+    final hasFrequency =
+        _vfo1Freq.trim().isNotEmpty && _vfo1Freq.trim() != 'MHz';
+    final primary = (!_showFrequencyMode && hasFrequency)
+        ? _vfo1Freq
+        : _vfo1Label;
+    final secondary = (!_showFrequencyMode && hasFrequency)
+        ? _vfo1Label
+        : (_vfo1Freq.trim() == 'MHz' ? '' : _vfo1Freq);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // VFO1 main label (channel name) - large font
-        _buildVfoLabel(1, _vfo1Label, _vfo1Color),        // Frequency and status row
+        _buildVfoLabel(1, primary, _vfo1Color),
         Row(
           children: [
             Expanded(
               child: Text(
-                _vfo1Freq,
-                style: TextStyle(color: _vfo1Color, fontSize: 10),
+                secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _vfo1Color.withValues(alpha: 0.86),
+                  fontSize: 14,
+                ),
               ),
             ),
             _buildVfo1Status(),
@@ -3251,7 +3105,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   /// digipeater configuration dialog.
   Widget _buildVfo1Status() {
     final status = _vfo1Status;
-    final style = TextStyle(color: _vfo1Color, fontSize: 10);
+    final style = TextStyle(color: _vfo1Color, fontSize: 12);
     if (status == 'Digipeater') {
       return MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -3296,26 +3150,37 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       // Reserve the same vertical space VFO 2 occupies when populated (the
       // 32px label SizedBox plus the ~14px frequency/status row) so the GPS
       // status row below stays at a fixed location even when VFO B is empty.
-      return const SizedBox(height: 46);
+      return const SizedBox(height: 40);
     }
 
+    final hasFrequency =
+        _vfo2Freq.trim().isNotEmpty && _vfo2Freq.trim() != 'MHz';
+    final primary = _isFmBroadcast
+        ? _vfo2Label
+        : (hasFrequency ? _vfo2Freq : _vfo2Label);
+    final secondary = _isFmBroadcast
+        ? _vfo2Freq
+        : (hasFrequency ? _vfo2Label : '');
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // VFO2 main label (channel name) - large font
-        _buildVfoLabel(2, _vfo2Label, _vfo2Color),
-        // Frequency and status row
+        _buildVfoLabel(2, primary, _vfo2Color),
         Row(
           children: [
             Expanded(
               child: Text(
-                _vfo2Freq,
-                style: TextStyle(color: _vfo2Color, fontSize: 10),
+                secondary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _vfo2Color.withValues(alpha: 0.86),
+                  fontSize: 14,
+                ),
               ),
             ),
             Text(
               _vfo2Status,
-              style: TextStyle(color: _vfo2Color, fontSize: 10),
+              style: TextStyle(color: _vfo2Color, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ],
@@ -3350,7 +3215,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildStatusRow() {
     final gpsText = Text(
       _gpsStatus,
-      style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+      style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
       textAlign: TextAlign.right,
     );
     return Row(
@@ -3509,7 +3374,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildSatelliteTile(String label, String value, Color bgColor) {
     final palette = ChannelPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(2),
