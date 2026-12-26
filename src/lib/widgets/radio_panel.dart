@@ -26,7 +26,7 @@ import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart';
 import '../satellite/satellite_models.dart' show SatelliteTrackParams;
 
-/// Radio panel control widget - displays an Icom-inspired VFO screen and status
+/// Radio panel control widget - displays the radio face, VFO frequencies, and status
 class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
@@ -155,8 +155,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   bool _monitorHeld = false;
 
 
-  // Icom-inspired front-panel colors. The display is rendered from live radio
-  // state rather than composited over a photograph of a handheld radio.
+  // Radio-face and LCD colors. The display is rendered from live radio state.
   // Retain Classic's neutral radio-face and LCD palette while showing live
   // VFO information in place of the decorative handheld-radio artwork.
   static const Color _faceColor = Color(0xFF808080);
@@ -2952,46 +2951,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-  Widget _buildIcomStatusStrip() {
-    final labels = <String>[
-      if (_isDualChannel) 'DUAL WATCH',
-      if (_isScanning) 'SCAN',
-      if (_isFmBroadcast) 'FM',
-      if (_isWeatherMode) 'WEATHER',
-      if (_isSatelliteMode) 'SATELLITE',
-      if (_lockState?.isLocked ?? false) _lockState!.usage.toUpperCase(),
-      if (_gpsEnabled) _gpsStatus.isNotEmpty ? _gpsStatus.toUpperCase() : 'GPS',
-    ];
-    if (labels.isEmpty) return const SizedBox.shrink();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final label in labels)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF35434D),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: Color(0xFFD5E0E7),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
   Widget _buildRadioQuickControls() {
     final enabled = _isConnected && !(_lockState?.isLocked ?? false);
 
