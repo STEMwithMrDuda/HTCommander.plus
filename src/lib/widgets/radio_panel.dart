@@ -2710,21 +2710,30 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: const Color(0xFF52616B)),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildVfo1Row(),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Divider(
-                      height: 2,
-                      thickness: 1,
-                      color: Color(0xFF657681),
+              child: LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.center,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildVfo1Row(),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: Divider(
+                            height: 2,
+                            thickness: 1,
+                            color: Color(0xFF657681),
+                          ),
+                        ),
+                        _buildVfo2Row(),
+                      ],
                     ),
                   ),
-                  _buildVfo2Row(),
-                ],
+                ),
               ),
             ),
           ),
