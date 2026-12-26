@@ -115,6 +115,7 @@ import 'services/update_service.dart';
 import 'winlink/mail_store.dart';
 import 'winlink/winlink_client.dart';
 import 'widgets/radio_panel.dart';
+import 'widgets/home_page.dart';
 import 'widgets/radio_status_bar.dart';
 import 'widgets/agent_control_banner.dart';
 import 'echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -1297,6 +1298,7 @@ class _MainFormState extends State<MainForm>
 
   static const List<_TabInfo> _defaultTabs = [
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
+    _TabInfo('Home', null, Icons.cloud_outlined),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
@@ -1318,10 +1320,22 @@ class _MainFormState extends State<MainForm>
 
   static final _tabsByLabel = {for (final tab in _defaultTabs) tab.label: tab};
 
-  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) => {
-    ...labels.map((label) => _tabsByLabel[label]).nonNulls,
-    ..._defaultTabs,
-  }.toList();
+  static List<_TabInfo> _resolveTabOrder(Iterable<String> labels) {
+    final ordered = <_TabInfo>{
+      ...labels.map((label) => _tabsByLabel[label]).nonNulls,
+      ..._defaultTabs,
+    }.toList();
+
+    // Keep Weather immediately after Radio, even for saved tab orders.
+    final weatherIndex = ordered.indexWhere((tab) => tab.label == 'Home');
+    final radioIndex = ordered.indexWhere((tab) => tab.label == 'Radio');
+    if (weatherIndex >= 0 && radioIndex >= 0 && weatherIndex < radioIndex) {
+      final weatherTab = ordered.removeAt(weatherIndex);
+      final newRadioIndex = ordered.indexWhere((tab) => tab.label == 'Radio');
+      ordered.insert(newRadioIndex + 1, weatherTab);
+    }
+    return ordered;
+  }
 
   // Tabs that are only useful when the application is allowed to transmit.
   // These are hidden entirely when the "AllowTransmit" setting is disabled.
@@ -4783,6 +4797,8 @@ class _MainFormState extends State<MainForm>
         return l10n.tabDebug;
       case 'Radio':
         return l10n.tabRadio;
+      case 'Home':
+        return 'Weather';
       default:
         return label;
     }
@@ -4791,6 +4807,13 @@ class _MainFormState extends State<MainForm>
   Widget _buildTabContent(_TabInfo tab) {
     // Return the appropriate widget based on tab label
     switch (tab.label) {
+      case 'Home':
+        return HomePage(onNavigate: (label) {
+          final index = _currentTabs.indexWhere((tab) => tab.label == label);
+          if (index >= 0 && _tabController.index != index) {
+            _tabController.animateTo(index);
+          }
+        });
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
