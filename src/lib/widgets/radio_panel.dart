@@ -26,7 +26,7 @@ import '../allstar/allstar_client.dart' show allStarDeviceId;
 import '../allstar/allstar_node.dart';
 import '../satellite/satellite_models.dart' show SatelliteTrackParams;
 
-/// Radio panel control widget - displays the radio face, VFO frequencies, and status
+/// Radio panel control widget - displays radio image, VFO frequencies, and status
 class RadioPanelControl extends StatefulWidget {
   /// The device ID to display. Set to -1 for disconnected state.
   final int deviceId;
@@ -155,14 +155,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   bool _monitorHeld = false;
 
 
-  // Radio-face and LCD colors. The display is rendered from live radio state.
-  // Retain Classic's neutral radio-face and LCD palette while showing live
-  // VFO information in place of the decorative handheld-radio artwork.
-  static const Color _faceColor = Color(0xFF202A32); // Other service panels.
-  static const Color _classicRadioFaceColor = Color(0xFF808080);
+  // Icom-inspired front-panel colors used by other service panels.
+  static const Color _faceColor = Color(0xFF202A32);
   static const Color _displayBgColor = Color(0xFF565658);
-  static const Color _activeVfoColor = Color(0xFFDDD300);
-  static const Color _inactiveColor = Color(0xFFD3D3D3);
+  static const Color _activeVfoColor = Color(0xFFDDD300); // Yellow when active
+  static const Color _inactiveColor = Color(0xFFD3D3D3); // LightGray
   static const BoxDecoration _icomFaceDecoration = BoxDecoration(
     color: _faceColor,
     borderRadius: BorderRadius.all(Radius.circular(12)),
