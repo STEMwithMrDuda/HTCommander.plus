@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../aprs/aprs_link_policy.dart';
+import '../aprs/aprs_message_templates.dart';
 import '../gps/gps_data.dart';
 import '../services/data_broker_client.dart';
 import '../utils/callsign_input_formatter.dart';
@@ -213,37 +214,17 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
           'Continue to Classic’s existing WXBOT request form. Its saved location, forecast, and report settings remain in use.',
       };
 
-  List<String> get _templates => switch (_type) {
-        GuidedAprsMessageType.direct => const [
-            'Custom message',
-            'Check-in',
-            'On my way',
-            'Signal report request',
-          ],
-        GuidedAprsMessageType.location => const [
-            'Custom message',
-            'Location update',
-            'ETA update',
-            'Request location',
-            'Request assistance',
-          ],
-        _ => const [],
-      };
+  // Use the same shared templates as the existing APRS conversation composer.
+  // They are available for every guided message type that accepts a text body.
+  List<AprsMessageTemplate> get _templates => AprsMessageTemplate.standard;
 
   void _applyTemplate(String? value) {
     if (value == null) return;
+    final template = _templates.where((item) => item.title == value).firstOrNull;
+    if (template == null) return;
     setState(() {
       _template = value;
-      _messageController.text = switch (value) {
-        'Check-in' => 'Checking in.',
-        'On my way' => 'I am on my way.',
-        'Signal report request' => 'Please send a signal report.',
-        'Location update' => 'Location update.',
-        'ETA update' => 'ETA: ',
-        'Request location' => 'Please send your current location.',
-        'Request assistance' => 'Requesting assistance.',
-        _ => _messageController.text,
-      };
+      _messageController.text = template.message;
       _messageController.selection = TextSelection.collapsed(
         offset: _messageController.text.length,
       );
@@ -474,8 +455,8 @@ class _AprsGuidedComposeDialogState extends State<_AprsGuidedComposeDialog> {
                     items: [
                       for (final template in _templates)
                         DropdownMenuItem(
-                          value: template,
-                          child: Text(template),
+                          value: template.title,
+                          child: Text(template.title),
                         ),
                     ],
                     onChanged: _applyTemplate,
