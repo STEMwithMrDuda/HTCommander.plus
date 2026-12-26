@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - 'fix/satellite-drop-target-stability-2026-12-25'
+      - 'fix/classic-radio-tab-display-2026-12-25'
     paths:
       - 'src/lib/widgets/radio_panel.dart'
       - 'src/test/radio_panel_satellite_test.dart'
