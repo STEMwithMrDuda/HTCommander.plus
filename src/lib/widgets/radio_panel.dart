@@ -180,6 +180,28 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Below this available height the panel switches to compact mode.
   static const double _kCompactModeMaxHeight = 320.0;
 
+  // --- Radio image geometry (Radio.png is 341x848). The LCD display sits at
+  // (84, 215) with size (205, 189) in the original image. ---------------------
+  static const double _kImageAspectRatio = 848 / 341;
+  static const double _kDisplayLeft = 84 / 341;
+  static const double _kDisplayTop = 215 / 848;
+  static const double _kDisplayWidth = 205 / 341;
+  static const double _kDisplayHeight = 189 / 848;
+  static const double _kFriendlyNameTop = 106 / 848; // above the display
+  static const double _kFixedImageWidth = 280.0; // fixed radio width
+  // Row height of the satellite tracking panel (matches the channel tile cap).
+  static const double _kSatelliteRowHeight = 50.0;
+  static const double _kDisplayLeftOffset = -8.0; // fine-tuning
+  static const double _kFriendlyNameTopOffset = 8.0; // fine-tuning
+
+  // Below this available height the panel switches to compact mode (show the
+  // radio OR the channels, toggled by a button).
+  static const double _kCompactModeMaxHeight = 320.0;
+  // At/above this available height the decorative top of the radio image (and
+  // friendly name) is shown in full. Between this height and the fully-cropped
+  // height the top is progressively cropped down to 6px above the VFO A label.
+  static const double _kCropStartHeight = 560.0;
+
   @override
   void initState() {
     super.initState();
@@ -3522,6 +3544,31 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     return const SizedBox.shrink();
   }
 
+  Widget _buildConnectPanel() {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      child: SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton(
+          onPressed: _onConnect,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: scheme.surface,
+            foregroundColor: scheme.onSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          child: Text(
+            _isConnecting ? l10n.commonDisconnect : l10n.commonConnect,
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Live satellite tracking info shown instead of the channel grid while the
   /// radio is in satellite mode: pass countdown, azimuth, elevation, range,
   /// altitude and uplink, as six full-width rows when [height] allows or two
@@ -4231,4 +4278,68 @@ class _RightTrianglePainter extends CustomPainter {
   @override
   bool shouldRepaint(_RightTrianglePainter oldDelegate) =>
       oldDelegate.color != color;
+
+  Widget _buildConnectionBadge(String label, bool active) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFF174C3A) : const Color(0xFF39434B),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: active ? const Color(0xFF9CE6C2) : const Color(0xFFD5E0E7),
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSignalMeter(bool transmitting, double level) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 28,
+          child: Text(
+            transmitting ? 'TX' : 'RX',
+            style: TextStyle(
+              color: transmitting
+                  ? const Color(0xFFFF6B6B)
+                  : const Color(0xFF9CE6C2),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: transmitting ? 1.0 : level.clamp(0.0, 1.0).toDouble(),
+              minHeight: 7,
+              backgroundColor: const Color(0xFF101820),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                transmitting
+                    ? const Color(0xFFE34B4B)
+                    : const Color(0xFF42B883),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          transmitting ? 'TRANSMIT' : 'SIGNAL',
+          style: const TextStyle(
+            color: Color(0xFFB8C5CE),
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ],
+    );
+  }
 }
