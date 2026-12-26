@@ -3374,7 +3374,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   Widget _buildSatelliteTile(String label, String value, Color bgColor) {
     final palette = ChannelPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(2),
