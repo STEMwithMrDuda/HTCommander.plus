@@ -2,6 +2,9 @@ name: Build Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - build/htcommander-plus-artifacts-2026-12-26
 
 permissions:
   contents: read
