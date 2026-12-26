@@ -116,6 +116,7 @@ import 'winlink/mail_store.dart';
 import 'winlink/winlink_client.dart';
 import 'widgets/radio_panel.dart';
 import 'widgets/home_page.dart';
+import 'widgets/uav_flight_forecast_tab.dart';
 import 'widgets/radio_status_bar.dart';
 import 'widgets/agent_control_banner.dart';
 import 'echolink/echolink_client.dart' show echoLinkDeviceId;
@@ -1299,6 +1300,7 @@ class _MainFormState extends State<MainForm>
   static const List<_TabInfo> _defaultTabs = [
     _TabInfo('Radio', 'assets/images/Radio.png', Icons.radio),
     _TabInfo('Home', null, Icons.cloud_outlined),
+    _TabInfo('UAV Forecast', null, Icons.flight),
     _TabInfo('Comms', 'assets/images/tabs/voice.png', Icons.mic),
     _TabInfo('Audio', 'assets/images/tabs/audio.png', Icons.volume_up),
     _TabInfo('APRS', 'assets/images/tabs/aprs.png', Icons.people),
@@ -4814,6 +4816,8 @@ class _MainFormState extends State<MainForm>
             _tabController.animateTo(index);
           }
         });
+      case 'UAV Forecast':
+        return const UavFlightForecastTab();
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
