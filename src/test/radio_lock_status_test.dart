@@ -182,11 +182,15 @@ void main() {
       });
       seedDisplay(first);
       await tester.pumpWidget(panel(first));
-      final secondary = find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            widget.data == 'Secondary' &&
-            widget.style?.fontSize == 22,
+      final display = find.byKey(const ValueKey('radioDisplayPanel'));
+      final secondary = find.descendant(
+        of: display,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Secondary' &&
+              widget.style?.fontSize == 14,
+        ),
       );
       final normalColor = tester.widget<Text>(secondary).style!.color;
       final gpsY = tester.getTopLeft(find.text('No GPS Lock')).dy;
@@ -214,7 +218,7 @@ void main() {
       broker.dispatch(deviceId: first, name: 'LockStatus', data: longMessage);
       await tester.pump();
       final text = tester.widget<Text>(find.text(longMessage));
-      expect(text.style!.color, normalColor);
+      expect(text.style!.color, normalColor!.withValues(alpha: 1.0));
       expect(text.maxLines, 3);
       expect(text.overflow, TextOverflow.ellipsis);
       expect(tester.getSize(area).height, 46);

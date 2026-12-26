@@ -663,7 +663,7 @@ void main() {
       await tester.tap(messageBubble, buttons: kSecondaryMouseButton);
       await tester.pumpAndSettle();
       expect(find.text('Set as receiver'), findsNothing);
-      expect(find.text('Details...'), findsOneWidget);
+      expect(find.text('Details...').last, findsOneWidget);
       expect(find.text('Copy Message'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();

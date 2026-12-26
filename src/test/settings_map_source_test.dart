@@ -27,13 +27,8 @@ void main() {
             body: TextButton(
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (_) => SettingsDialog(
-                  initialTab: kIsWeb
-                      ? 3
-                      : (defaultTargetPlatform == TargetPlatform.android ||
-                            defaultTargetPlatform == TargetPlatform.iOS)
-                      ? 6
-                      : 7,
+                builder: (_) => const SettingsDialog(
+                  initialTabName: 'Map',
                 ),
               ),
               child: const Text('Open'),

@@ -254,16 +254,51 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      Icon(Icons.cloud_outlined, size: 28, color: scheme.primary),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('APRS weather', style: theme.textTheme.titleLarge)),
-                      IconButton(
-                        tooltip: 'Open weather radar',
-                        onPressed: () => widget.onNavigate('Map'),
-                        icon: const Icon(Icons.radar),
-                      ),
-                    ]),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final icon = Icon(
+                          Icons.cloud_outlined,
+                          size: 28,
+                          color: scheme.primary,
+                        );
+                        final title = Text(
+                          'APRS weather',
+                          style: theme.textTheme.titleLarge,
+                        );
+                        final radarButton = IconButton(
+                          tooltip: 'Open weather radar',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 40,
+                            height: 40,
+                          ),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => widget.onNavigate('Map'),
+                          icon: const Icon(Icons.radar),
+                        );
+                        if (constraints.maxWidth < 240) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              icon,
+                              const SizedBox(height: 4),
+                              title,
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: radarButton,
+                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            icon,
+                            const SizedBox(width: 10),
+                            Expanded(child: title),
+                            radarButton,
+                          ],
+                        );
+                      },
+                    ),
                     if (newest.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -302,17 +337,49 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Expanded(child: Text('Automatic RF request')),
-                        DropdownButton<int>(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final intervalPicker = DropdownButton<int>(
+                          isExpanded: constraints.maxWidth < 240,
                           value: _weatherIntervals.containsKey(_autoIntervalMinutes)
-                              ? _autoIntervalMinutes : 0,
-                          items: _weatherIntervals.entries.map((entry) =>
-                            DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
-                          onChanged: (value) { if (value != null) _setAutoInterval(value); },
-                        ),
-                      ],
+                              ? _autoIntervalMinutes
+                              : 0,
+                          items: _weatherIntervals.entries
+                              .map((entry) => DropdownMenuItem(
+                                    value: entry.key,
+                                    child: Text(
+                                      entry.value,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) _setAutoInterval(value);
+                          },
+                        );
+                        if (constraints.maxWidth < 240) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Automatic RF request'),
+                              const SizedBox(height: 4),
+                              SizedBox(
+                                width: constraints.maxWidth,
+                                child: intervalPicker,
+                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Automatic RF request'),
+                            ),
+                            intervalPicker,
+                          ],
+                        );
+                      },
                     ),
                     if (_autoIntervalMinutes > 0)
                       Text(

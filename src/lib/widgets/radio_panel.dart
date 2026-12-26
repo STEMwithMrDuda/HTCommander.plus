@@ -2832,6 +2832,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
+        // Match Classic's face/channel split so the channel section keeps its original space.
         const faceHeight = 320.0;
         return Column(
           children: [
@@ -3713,50 +3714,51 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       );
     }
 
-    // Connected panel with VFO info.
-    //
-    // Keep the complete VFO display (including voice/GPS status) visible in
-    // the fixed-height front-panel area. On compact layouts, scale the whole
-    // display uniformly rather than allowing its Column to overflow.
+    // Use the available LCD area for the two VFOs instead of scaling a
+    // compact, content-sized column. The outer radio face remains at Classic
+    // height, so this improves frequency readability without reducing the
+    // channel panel's space.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
+      key: const ValueKey('radioDisplayPanel'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF52616B)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: constraints.maxWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 2),
-                _buildVfo1Row(),
-                const SizedBox(height: 6),
-                // Divider line.
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  child: Container(
-                    height: 1,
-                    color: const Color(0xFF999999),
-                  ),
-                ),
-                _buildVfo2Row(),
-                const SizedBox(height: 2),
-                // Bottom row: Voice indicator and GPS status.
-                _buildStatusRow(),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Compact layouts can leave less vertical room than the full VFO
+          // label/status rows need. Scale each row only when constrained so
+          // the display remains usable without overflowing the radio face.
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _buildVfo1Row(),
+              ),
             ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            child: Container(
+              height: 1,
+              color: const Color(0xFF52616B),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _buildVfo2Row(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          // Bottom row: Voice indicator and GPS status.
+          _buildStatusRow(),
+        ],
       ),
     );
   }
@@ -3770,7 +3772,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 32,
+      height: 42,
       child: Row(
         children: [
           Container(
@@ -3806,7 +3808,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 30,
+                    fontSize: 36,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -4021,11 +4023,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   Widget _buildBottomPanel(double panelWidth, double maxHeight) {
     if (_isConnected) {
-      // While tracking a satellite the channel grid is replaced by the live
-      // pass countdown and look-angle.
+      // While tracking a satellite, replace the channel grid with the
+      // original full-width tracking panel.
       if (_isSatelliteMode) {
-        // One full-width row per item when there is room for six, otherwise
-        // two rows of three.
         final sixRows = maxHeight >= _kSatelliteRowHeight * 6;
         return _buildSatellitePanel(
           panelWidth,
@@ -4034,7 +4034,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               : math.min(maxHeight, _kSatelliteRowHeight * 2),
         );
       }
-      // Show channels panel when connected
       return _buildChannelsPanel(panelWidth, maxHeight);
     }
     return const SizedBox.shrink();
@@ -4211,20 +4210,13 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     final selectedChannelA = _channelA?.channelId ?? -1;
     final selectedChannelB = _channelB?.channelId ?? -1;
 
-    // Calculate panel height based on number of visible channels (3 per row)
-    // Similar to C# implementation
-    final int rowCount =
-        ((visibleChannels.length + 2) ~/ 3); // Integer division rounds down
-
-    // Calculate block height, cap at 50
+    // Calculate panel height based on number of visible channels (3 per row).
+    final int rowCount = (visibleChannels.length + 2) ~/ 3;
     double blockHeight = maxHeight / rowCount;
     if (blockHeight > 50) blockHeight = 50;
-
-    // Total panel height
     final double panelHeight = blockHeight * rowCount;
 
-    // Guard against zero/negative dimensions during layout, which would make
-    // childAspectRatio non-positive and trigger a SliverGrid assertion failure.
+    // Guard against invalid dimensions during layout.
     double childAspectRatio = (panelWidth / 3) / blockHeight;
     if (!childAspectRatio.isFinite || childAspectRatio <= 0) {
       childAspectRatio = 1.0;
@@ -4238,12 +4230,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         onDragDone: _onUrlDroppedOnChannels,
         child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.all(4),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             childAspectRatio: childAspectRatio,
-            crossAxisSpacing: 0,
-            mainAxisSpacing: 0,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
           ),
           itemCount: visibleChannels.length,
           itemBuilder: (context, index) => _buildChannelTile(
@@ -4272,12 +4264,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       child: DropTarget(
         onDragDone: _onUrlDroppedOnChannels,
         child: GridView.builder(
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.all(4),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             mainAxisExtent: 44,
-            crossAxisSpacing: 0,
-            mainAxisSpacing: 0,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
           ),
           itemCount: visibleChannels.length,
           itemBuilder: (context, index) => _buildChannelTile(
@@ -4329,8 +4321,22 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(color: palette.border, width: 0.5),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: isChannelA || isChannelB
+                ? palette.borderHighlight
+                : palette.border,
+            width: isChannelA || isChannelB ? 1.5 : 0.75,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: isChannelA || isChannelB ? 0.16 : 0.07,
+              ),
+              blurRadius: isChannelA || isChannelB ? 4 : 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {

@@ -1,0 +1,39 @@
+name: Focused Radio Tests
+
+on:
+  pull_request:
+    paths:
+      - 'src/lib/widgets/radio_panel.dart'
+      - 'src/test/radio_panel_satellite_test.dart'
+      - 'src/test/radio_lock_status_test.dart'
+      - 'src/test/radio_dual_watch_test.dart'
+      - '.github/workflows/radio-focused.yaml'
+  push:
+    branches:
+      - 'fix/satellite-drop-target-stability-2026-12-25'
+    paths:
+      - 'src/lib/widgets/radio_panel.dart'
+      - 'src/test/radio_panel_satellite_test.dart'
+      - 'src/test/radio_lock_status_test.dart'
+      - 'src/test/radio_dual_watch_test.dart'
+      - '.github/workflows/radio-focused.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  radio-tests:
+    name: Radio layout and behavior tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+      - name: Install dependencies
+        working-directory: src
+        run: flutter pub get
+      - name: Run focused Radio tests
+        working-directory: src
+        run: flutter test test/radio_panel_satellite_test.dart test/radio_lock_status_test.dart test/radio_dual_watch_test.dart

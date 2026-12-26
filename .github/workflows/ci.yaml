@@ -76,6 +76,23 @@ jobs:
         working-directory: src
         run: flutter analyze
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install HTC Agent test dependencies
+        working-directory: src/tools/htc_agent
+        run: npm ci
+
+      - name: Configure Brotli native library for tests
+        run: |
+          library="$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/es_compression-*/lib/src/brotli/blobs/esbrotli-linux64.so' -print -quit)"
+          if [ -z "$library" ]; then
+            echo "es_compression Brotli Linux library was not found in the Pub cache."
+            exit 1
+          fi
+          echo "BROTLI_LIBRARY_PATH=$library" >> "$GITHUB_ENV"
+
       - name: Run unit tests
         working-directory: src
-        run: flutter test test/channel_share_test.dart test/firmware_test.dart test/radio_panel_satellite_test.dart test/audio_transmit_utils_test.dart test/aprs_plain_language_test.dart test/compact_tab_bar_test.dart
+        run: flutter test
