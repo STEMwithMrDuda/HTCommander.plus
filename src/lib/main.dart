@@ -4808,7 +4808,12 @@ class _MainFormState extends State<MainForm>
     // Return the appropriate widget based on tab label
     switch (tab.label) {
       case 'Home':
-        return HomePage(onNavigate: _navigateToTab);
+        return HomePage(onNavigate: (label) {
+          final index = _currentTabs.indexWhere((tab) => tab.label == label);
+          if (index >= 0 && _tabController.index != index) {
+            _tabController.animateTo(index);
+          }
+        });
       case 'Radio':
         return RadioPanelControl(
           deviceId: _currentRadioDeviceId,
