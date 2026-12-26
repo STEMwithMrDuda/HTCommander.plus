@@ -2611,7 +2611,9 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                             constraints.maxWidth,
                             maxHeight,
                           ))
-                    : _buildIcomRadioFace(showPowerButton: false),
+                    : (_isSatelliteMode
+                        ? _buildSatelliteCompactRadioFace()
+                        : _buildIcomRadioFace(showPowerButton: false)),
               ),
               if (!_isConnected)
                 Positioned(
@@ -2655,6 +2657,79 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           ],
         );
       },
+    );
+  }
+
+  /// Satellite-specific compact radio face. The normal Icom face includes
+  /// decorative header/status/meter sections that consume too much height in
+  /// short satellite layouts. This keeps both live VFO rows and their existing
+  /// tap behavior while letting the satellite panel remain available from the
+  /// compact toggle.
+  Widget _buildSatelliteCompactRadioFace() {
+    return Container(
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(3),
+      decoration: _icomFaceDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 16,
+            child: Row(
+              children: [
+                Expanded(
+                  child: DefaultTextStyle(
+                    style: const TextStyle(
+                      color: Color(0xFFE7EDF2),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    child: _buildRadioNameSwitcher(),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Text(
+                  'SATELLITE',
+                  style: TextStyle(
+                    color: Color(0xFFFFD166),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Expanded(
+            child: Container(
+              key: const ValueKey('satelliteCompactRadioDisplay'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(
+                color: _displayBgColor,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFF52616B)),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildVfo1Row(),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Divider(
+                      height: 2,
+                      thickness: 1,
+                      color: Color(0xFF657681),
+                    ),
+                  ),
+                  _buildVfo2Row(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
