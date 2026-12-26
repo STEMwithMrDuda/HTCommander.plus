@@ -2989,7 +2989,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 38,
+      height: 36,
       child: Row(
         children: [
           Container(
