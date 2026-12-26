@@ -190,13 +190,11 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   static const double _kFriendlyNameTop = 106 / 848; // above the display
   static const double _kFixedImageWidth = 280.0; // fixed radio width
   // Row height of the satellite tracking panel (matches the channel tile cap).
-  static const double _kSatelliteRowHeight = 50.0;
   static const double _kDisplayLeftOffset = -8.0; // fine-tuning
   static const double _kFriendlyNameTopOffset = 8.0; // fine-tuning
 
   // Below this available height the panel switches to compact mode (show the
   // radio OR the channels, toggled by a button).
-  static const double _kCompactModeMaxHeight = 320.0;
   // At/above this available height the decorative top of the radio image (and
   // friendly name) is shown in full. Between this height and the fully-cropped
   // height the top is progressively cropped down to 6px above the VFO A label.
@@ -4254,31 +4252,6 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           : radio.RadioBandwidthType.narrow,
     );
   }
-}
-
-/// Paints a small solid right-pointing triangle that fills the given size. Used
-/// as the "selected VFO" marker next to the active VFO in dual-channel mode.
-class _RightTrianglePainter extends CustomPainter {
-  final Color color;
-  const _RightTrianglePainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, size.height / 2)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_RightTrianglePainter oldDelegate) =>
-      oldDelegate.color != color;
-
   Widget _buildConnectionBadge(String label, bool active) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -4342,4 +4315,28 @@ class _RightTrianglePainter extends CustomPainter {
       ],
     );
   }
+}
+
+/// Paints a small solid right-pointing triangle that fills the given size. Used
+/// as the "selected VFO" marker next to the active VFO in dual-channel mode.
+class _RightTrianglePainter extends CustomPainter {
+  final Color color;
+  const _RightTrianglePainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, size.height / 2)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_RightTrianglePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
