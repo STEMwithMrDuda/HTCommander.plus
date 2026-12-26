@@ -20,6 +20,8 @@ import '../dialogs/aprs_observations_dialog.dart';
 import '../aprs/aprs_outbox.dart';
 import '../aprs/aprs_link_policy.dart';
 import '../dialogs/aprs_details_dialog.dart';
+import '../dialogs/aprs_guided_compose_dialog.dart';
+import '../gps/gps_data.dart';
 import '../dialogs/aprs_sms_dialog.dart';
 import '../dialogs/aprs_weather_dialog.dart';
 import '../dialogs/dialog_utils.dart';
@@ -1725,12 +1727,21 @@ class _AprsTabState extends State<AprsTab>
     _messageFocusNode.requestFocus();
   }
 
-  void _sendMessage() {
+  void _sendMessage({
+    String? destinationOverride,
+    String? messageOverride,
+    AprsLinkPolicy? policyOverride,
+  }) {
     if (_pendingCompose != null) return;
-    final text = _messageController.text;
+    final text = messageOverride ?? _messageController.text;
     if (text.trim().isEmpty) return;
 
-    final (destination: destination, message: outgoing) = _composePayload(text);
+    final policy = policyOverride ?? _effectiveMessageLinkPolicy;
+    final payload = destinationOverride == null
+        ? _composePayload(text)
+        : (destination: destinationOverride, message: text);
+    final destination = payload.destination;
+    final outgoing = payload.message;
     if (destination.isEmpty) return;
 
     if (_inOtaConversation) {
@@ -1761,11 +1772,15 @@ class _AprsTabState extends State<AprsTab>
       }
     }
 
-    final radioDeviceId = _radioForMessage(policy: _effectiveMessageLinkPolicy);
+    final radioDeviceId = _radioForMessage(policy: policy);
     if (radioDeviceId == null) return;
 
     final request = AprsSendMessageData(destination: destination, message: outgoing,
-      radioDeviceId: radioDeviceId, route: _routeForSending(), policy: _effectiveMessageLinkPolicy);
+      radioDeviceId: radioDeviceId,
+      route: destinationOverride == null || destinationOverride == _selectedContact
+          ? _routeForSending()
+          : _getSelectedRoute(),
+      policy: policy);
     setState(() {
       _pendingCompose = request;
       _pendingDraft = text;
@@ -1787,6 +1802,64 @@ class _AprsTabState extends State<AprsTab>
     );
     // Return focus to the input so the user can keep typing.
     _messageFocusNode.requestFocus();
+  }
+
+  Future<void> _openGuidedComposer() async {
+    if (_inOtaConversation ||
+        _inWinlinkConversation ||
+        (_selectedContact != null && _isSmsPeer(_selectedContact!))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Use the existing conversation controls for OTA, Winlink, and SMS messages.',
+          ),
+        ),
+      );
+      return;
+    }
+    final rawGps = _broker.getValueDynamic(_aprsDeviceId, 'GpsData');
+    GpsData? gps;
+    if (rawGps is GpsData) {
+      gps = rawGps;
+    } else if (rawGps is Map) {
+      gps = GpsData.fromJson(rawGps.cast<String, dynamic>());
+    }
+    final manualLat = _broker.getValue<double>(0, 'ManualLatitude', 0.0) ?? 0.0;
+    final manualLon = _broker.getValue<double>(0, 'ManualLongitude', 0.0) ?? 0.0;
+    final radioId = _getPreferredAprsRadioDeviceId();
+    final rawBattery = radioId > 0
+        ? _broker.getValueDynamic(radioId, 'BatteryAsPercentage')
+        : null;
+    final batteryPercent = rawBattery is int ? rawBattery : null;
+
+    final result = await showAprsGuidedComposeDialog(
+      context,
+      initialDestination: _selectedContact ?? '',
+      initialPolicy: _messageLinkPolicy,
+      gps: gps,
+      manualLatitude: (manualLat != 0 || manualLon != 0) ? manualLat : null,
+      manualLongitude: (manualLat != 0 || manualLon != 0) ? manualLon : null,
+      batteryPercent: batteryPercent,
+    );
+    if (result == null || !mounted) return;
+    if (result.requestWeather) {
+      _sendWeatherReport();
+      return;
+    }
+    if (result.policy == AprsLinkPolicy.internetOnly &&
+        !_aprsIsTransmitAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('APRS-IS must be enabled and configured to send email.'),
+        ),
+      );
+      return;
+    }
+    _sendMessage(
+      destinationOverride: result.destination,
+      messageOverride: result.message,
+      policyOverride: result.policy,
+    );
   }
 
   /// Opens the SMS dialog and, on confirmation, sends a specially crafted APRS
@@ -2646,6 +2719,15 @@ class _AprsTabState extends State<AprsTab>
           ),
         ),
         PopupMenuItem<String>(
+          value: 'guidedCompose',
+          height: menuItemHeight,
+          padding: menuItemPadding,
+          enabled: _allowTransmit,
+          child: const Row(
+            children: [SizedBox(width: 20), Text('Guided APRS message')],
+          ),
+        ),
+        PopupMenuItem<String>(
           value: 'weatherReport',
           height: menuItemHeight,
           padding: menuItemPadding,
@@ -2753,6 +2835,9 @@ class _AprsTabState extends State<AprsTab>
           break;
         case 'weatherReport':
           _sendWeatherReport();
+          break;
+        case 'guidedCompose':
+          _openGuidedComposer();
           break;
         case 'beaconSettings':
           if (context.mounted) showEditBeaconSettingsDialog(context);
