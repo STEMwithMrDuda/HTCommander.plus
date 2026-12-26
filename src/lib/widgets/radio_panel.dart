@@ -2952,7 +2952,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     // The VFO rows use ordinary layout so the entire frequency area remains
     // accurately hit-testable for selection and tuning.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
@@ -2989,7 +2989,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 36,
+      height: 30,
       child: Row(
         children: [
           Container(
@@ -3150,7 +3150,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       // Reserve the same vertical space VFO 2 occupies when populated (the
       // 32px label SizedBox plus the ~14px frequency/status row) so the GPS
       // status row below stays at a fixed location even when VFO B is empty.
-      return const SizedBox(height: 46);
+      return const SizedBox(height: 40);
     }
 
     final hasFrequency =
