@@ -3729,7 +3729,17 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: Center(child: _buildVfo1Row())),
+          // Compact layouts can leave less vertical room than the full VFO
+          // label/status rows need. Scale each row only when constrained so
+          // the display remains usable without overflowing the radio face.
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _buildVfo1Row(),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             child: Container(
@@ -3737,7 +3747,14 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
               color: const Color(0xFF52616B),
             ),
           ),
-          Expanded(child: Center(child: _buildVfo2Row())),
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _buildVfo2Row(),
+              ),
+            ),
+          ),
           const SizedBox(height: 2),
           // Bottom row: Voice indicator and GPS status.
           _buildStatusRow(),
