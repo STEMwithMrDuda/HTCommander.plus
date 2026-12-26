@@ -2832,7 +2832,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           // header is the connection action; no separate button is needed.
           return _buildIcomRadioFace();
         }
-        const faceHeight = 360.0;
+        const faceHeight = 344.0;
         return Column(
           children: [
             SizedBox(
