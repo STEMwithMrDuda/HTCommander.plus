@@ -3714,51 +3714,34 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       );
     }
 
-    // Connected panel with VFO info.
-    //
-    // Keep the complete VFO display (including voice/GPS status) visible in
-    // the fixed-height front-panel area. On compact layouts, scale the whole
-    // display uniformly rather than allowing its Column to overflow.
+    // Use the available LCD area for the two VFOs instead of scaling a
+    // compact, content-sized column. The outer radio face remains at Classic
+    // height, so this improves frequency readability without reducing the
+    // channel panel's space.
     return Container(
       key: const ValueKey('radioDisplayPanel'),
-      padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       decoration: BoxDecoration(
         color: _displayBgColor,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF52616B)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: constraints.maxWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 2),
-                _buildVfo1Row(),
-                const SizedBox(height: 6),
-                // Divider line.
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  child: Container(
-                    height: 1,
-                    color: const Color(0xFF999999),
-                  ),
-                ),
-                _buildVfo2Row(),
-                const SizedBox(height: 2),
-                // Bottom row: Voice indicator and GPS status.
-                _buildStatusRow(),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: Center(child: _buildVfo1Row())),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            child: Container(
+              height: 1,
+              color: const Color(0xFF52616B),
             ),
           ),
-        ),
+          Expanded(child: Center(child: _buildVfo2Row())),
+          const SizedBox(height: 2),
+          // Bottom row: Voice indicator and GPS status.
+          _buildStatusRow(),
+        ],
       ),
     );
   }
@@ -3772,7 +3755,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         _displayedVfo == vfoIndex &&
         label.isNotEmpty;
     return SizedBox(
-      height: 32,
+      height: 42,
       child: Row(
         children: [
           Container(
@@ -3808,7 +3791,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 30,
+                    fontSize: 36,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
