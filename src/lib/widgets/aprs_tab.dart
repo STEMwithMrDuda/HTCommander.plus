@@ -42,6 +42,8 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_plain_language.dart';
+import '../aprs/aprs_message_templates.dart';
 import '../aprs/aprs_symbols.dart';
 import '../aprs/message_data.dart';
 import '../aprs/packet_data_type.dart';
@@ -1101,6 +1103,23 @@ class _AprsTabState extends State<AprsTab>
       longitude: e.longitude,
       icon: _iconFor(e),
       bubbleSymbol: _bubbleSymbolFor(e),
+      bubbleFooter: Align(
+        alignment: e.sender ? Alignment.centerRight : Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _showAprsDetails(e),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          icon: const Icon(Icons.lightbulb_outline, size: 13),
+          label: Text(
+            AppLocalizations.of(context).aprsDetails,
+            style: const TextStyle(fontSize: 11),
+          ),
+        ),
+      ),
       // Tint packets gated in from the APRS-IS internet service so they stand
       // apart from RF traffic; RF messages keep the default bubble colour.
       bubbleColorOverride: e.aprsPacket.fromAprsIs ? _internetColor : null,
@@ -1678,6 +1697,34 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
+  Future<void> _applyMessageTemplate(AprsMessageTemplate template) async {
+    if (_messageController.text.trim().isNotEmpty) {
+      final replaceDraft = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Use message template?'),
+          content: Text('Replace the current draft with “${template.title}”?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Use template'),
+            ),
+          ],
+        ),
+      );
+      if (replaceDraft != true || !mounted) return;
+    }
+    _messageController.value = TextEditingValue(
+      text: template.message,
+      selection: TextSelection.collapsed(offset: template.message.length),
+    );
+    _messageFocusNode.requestFocus();
+  }
+
   void _sendMessage() {
     if (_pendingCompose != null) return;
     final text = _messageController.text;
@@ -1788,19 +1835,32 @@ class _AprsTabState extends State<AprsTab>
     );
   }
 
-  /// Shows the APRS packet details dialog for a double-tapped message.
+  /// Opens the APRS details dialog with a plain-language explanation and
+  /// the complete technical fields for [entry].
+  void _showAprsDetails(_AprsEntry entry) {
+    final tracked = _trackedPart(entry);
+    AprsDetailsDialog.show(
+      context,
+      items: _buildDetailItems(entry),
+      explanation: AprsPlainLanguage.explain(
+        packet: entry.aprsPacket,
+        sent: entry.sender,
+        senderCallsign: entry.senderCallsign,
+        delivery: tracked?.part.state,
+      ),
+      latitude: entry.latitude,
+      longitude: entry.longitude,
+      locationTitle: entry.senderCallsign,
+      symbolTable: entry.aprsPacket.symbolTable,
+      symbolCode: entry.aprsPacket.symbol,
+    );
+  }
+
+  /// Double-tapping a packet remains a shortcut to the same explanation.
   void _onMessageDoubleTap(ChatMessage message) {
     final tag = message.tag;
     if (tag is! _AprsEntry) return;
-    AprsDetailsDialog.show(
-      context,
-      items: _buildDetailItems(tag),
-      latitude: message.latitude,
-      longitude: message.longitude,
-      locationTitle: message.senderCallsign,
-      symbolTable: tag.aprsPacket.symbolTable,
-      symbolCode: tag.aprsPacket.symbol,
-    );
+    _showAprsDetails(tag);
   }
 
   /// Builds the name/value detail rows for an APRS entry, mirroring the C#
@@ -4363,6 +4423,24 @@ class _AprsTabState extends State<AprsTab>
                 ),
                 onSubmitted: (_) => _sendMessage(),
               ),
+            ),
+          ),
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: PopupMenuButton<AprsMessageTemplate>(
+              tooltip: 'Message templates',
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              icon: const Icon(Icons.text_snippet_outlined),
+              onSelected: _applyMessageTemplate,
+              itemBuilder: (context) => [
+                for (final template in AprsMessageTemplate.standard)
+                  PopupMenuItem<AprsMessageTemplate>(
+                    value: template,
+                    child: Text(template.title),
+                  ),
+              ],
             ),
           ),
           IconButton(
