@@ -157,10 +157,12 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   // Icom-inspired front-panel colors. The display is rendered from live radio
   // state rather than composited over a photograph of a handheld radio.
-  static const Color _faceColor = Color(0xFF202A32);
-  static const Color _displayBgColor = Color(0xFF071A2A);
-  static const Color _activeVfoColor = Color(0xFFFFD166);
-  static const Color _inactiveColor = Color(0xFFE0E8EE);
+  // Retain Classic's neutral radio-face and LCD palette while showing live
+  // VFO information in place of the decorative handheld-radio artwork.
+  static const Color _faceColor = Color(0xFF808080);
+  static const Color _displayBgColor = Color(0xFF565658);
+  static const Color _activeVfoColor = Color(0xFFDDD300);
+  static const Color _inactiveColor = Color(0xFFD3D3D3);
   static const BoxDecoration _icomFaceDecoration = BoxDecoration(
     color: _faceColor,
     borderRadius: BorderRadius.all(Radius.circular(12)),
@@ -2793,6 +2795,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
         final hasChannels =
             _isConnected && (_hasVisibleChannels || _isSatelliteMode);
 
+        // Classic keeps the radio face above the channel area. On short phone
+        // layouts, retain the existing toggle rather than removing either view.
         if (compact) {
           final showChannels = hasChannels && _compactShowChannels;
           return Stack(
@@ -2809,7 +2813,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                             constraints.maxWidth,
                             maxHeight,
                           ))
-                    : _buildIcomRadioFace(showPowerButton: false, showQuickControls: false),
+                    : _buildClassicRadioFace(
+                        showPowerButton: false,
+                        showQuickControls: false,
+                      ),
               ),
               if (hasChannels)
                 Positioned(
@@ -2827,18 +2834,19 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
           );
         }
 
-        if (!_isConnected) {
-          // With no radio attached, the tappable status in the front-panel
-          // header is the connection action; no separate button is needed.
-          return _buildIcomRadioFace();
-        }
-        // Match Classic's face/channel split so the channel section keeps its original space.
         const faceHeight = 320.0;
+        if (!_isConnected) {
+          return SizedBox(
+            height: faceHeight,
+            child: _buildClassicRadioFace(),
+          );
+        }
+
         return Column(
           children: [
             SizedBox(
               height: faceHeight,
-              child: _buildIcomRadioFace(),
+              child: _buildClassicRadioFace(),
             ),
             Expanded(
               child: Align(
@@ -2855,21 +2863,23 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
     );
   }
 
-  /// Radio front-panel presentation inspired by Icom transceivers. It uses the
-  /// live radio data and existing controls; no product photograph is required.
-  Widget _buildIcomRadioFace({bool showPowerButton = true, bool showQuickControls = true}) {
+  /// Classic-style radio face using the live A/B display instead of the
+  /// decorative handheld-radio image. The existing channel panel remains below
+  /// this fixed-height face when connected.
+  Widget _buildClassicRadioFace({
+    bool showPowerButton = true,
+    bool showQuickControls = true,
+  }) {
     return Container(
-      // The disconnected front panel fills the available tab; connected mode
-      // retains its existing spacing above the channel/control panel.
-      margin: _isConnected ? const EdgeInsets.all(8) : EdgeInsets.zero,
-      padding: const EdgeInsets.all(12),
-      decoration: _isConnected ? null : const BoxDecoration(color: _faceColor),
+      padding: const EdgeInsets.all(8),
+      decoration: const BoxDecoration(color: _faceColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(child: _buildRadioNameSwitcher()),
+              const SizedBox(width: 8),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
@@ -2886,15 +2896,16 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
                   _isConnected,
                 ),
               ),
-              if (_isConnected && showPowerButton) _buildPowerToggleButton(),
+              if (_isConnected && showPowerButton) ...[
+                const SizedBox(width: 6),
+                _buildPowerToggleButton(),
+              ],
             ],
           ),
           const SizedBox(height: 6),
-          _buildIcomStatusStrip(),
-          const SizedBox(height: 6),
           Expanded(child: _buildDisplayPanel()),
           if (_isConnected) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             _buildSignalMeter(
               _isTransmitting,
               _audioPathActive ? _audioPathRxLevel : _rssi / 15,
