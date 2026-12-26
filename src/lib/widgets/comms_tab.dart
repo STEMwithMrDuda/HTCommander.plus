@@ -140,6 +140,7 @@ class _CommsTabState extends State<CommsTab>
   bool _isTransmitting = false;
   bool _audioFileTransmitActive = false;
   bool _audioFileTransmitStopRequested = false;
+  int? _audioFileTransmitDeviceId;
   bool _speechToTextEnabled = true;
   bool _sttModelReady = false;
   bool _recordAudio = false;
@@ -886,7 +887,6 @@ class _CommsTabState extends State<CommsTab>
     }
     if (!mounted) return;
 
-    if (!mounted) return;
     if (!_audioEnabled || _isTransmitting || _isRadioLocked ||
         _currentRadioDeviceId != deviceId || !_isCurrentRadioConnected) {
       messenger?.showSnackBar(const SnackBar(
@@ -897,6 +897,7 @@ class _CommsTabState extends State<CommsTab>
 
     final durationMs = ((pcm.length ~/ 2) / 32000 * 1000).ceil();
     _audioFileTransmitStopRequested = false;
+    _audioFileTransmitDeviceId = deviceId;
     setState(() => _audioFileTransmitActive = true);
     try {
       var sentCount = 0;
@@ -953,6 +954,7 @@ class _CommsTabState extends State<CommsTab>
       }
     } finally {
       _audioFileTransmitStopRequested = true;
+      _audioFileTransmitDeviceId = null;
       if (mounted) setState(() => _audioFileTransmitActive = false);
     }
   }
@@ -971,9 +973,10 @@ class _CommsTabState extends State<CommsTab>
   void dispose() {
     if (_audioFileTransmitActive) {
       _audioFileTransmitStopRequested = true;
-      if (_currentRadioDeviceId > 0) {
+      final transmitDeviceId = _audioFileTransmitDeviceId ?? _currentRadioDeviceId;
+      if (transmitDeviceId > 0) {
         _broker.dispatch(
-          deviceId: _currentRadioDeviceId,
+          deviceId: transmitDeviceId,
           name: 'CancelVoiceTransmit',
           data: null,
           store: false,
@@ -2628,8 +2631,10 @@ class _CommsTabState extends State<CommsTab>
   }
 
   void _cancelTransmit() {
+    final target = _audioFileTransmitActive
+        ? (_audioFileTransmitDeviceId ?? _currentRadioDeviceId)
+        : _currentRadioDeviceId;
     if (_audioFileTransmitActive) _audioFileTransmitStopRequested = true;
-    final target = _currentRadioDeviceId;
     if (target <= 0) return;
     _broker.dispatch(
       deviceId: target,
