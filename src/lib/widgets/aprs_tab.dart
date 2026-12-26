@@ -44,6 +44,7 @@ import '../aprs/aprs_conversation.dart';
 import '../aprs/aprs_bulletin.dart';
 import '../aprs/aprs_events.dart';
 import '../aprs/aprs_packet.dart';
+import '../aprs/aprs_message_filter.dart';
 import '../aprs/aprs_plain_language.dart';
 import '../aprs/aprs_message_templates.dart';
 import '../aprs/aprs_symbols.dart';
@@ -202,6 +203,8 @@ class _AprsTabState extends State<AprsTab>
   // a contact opens a per-contact conversation ([_selectedContact]). When both
   // are unset the conversation list is shown.
   bool _viewAllMessages = false;
+  AprsMessageFilter _messageFilter = AprsMessageFilter.all;
+  AprsSourceFilter _sourceFilter = AprsSourceFilter.both;
   // Selected conversation peer (uppercased callsign). Null shows the list.
   String? _selectedContact;
   String? _selectedBulletin;
@@ -1203,7 +1206,26 @@ class _AprsTabState extends State<AprsTab>
       return e.peerCallsign != null &&
           e.peerCallsign!.toUpperCase() == _selectedContact;
     }
-    if (!e.visible) return false;
+    // Category chips may reveal a selected packet type when legacy Show All is off.
+    // APRS-IS visibility remains authoritative.
+    if (!e.visible) {
+      final hiddenByShowTelemetry =
+          !_showAllMessages && !e.sender && e.messageType != PacketDataType.message;
+      final categoryCanReveal = _viewAllMessages &&
+          _messageFilter != AprsMessageFilter.all &&
+          hiddenByShowTelemetry &&
+          !(e.aprsPacket.fromAprsIs && !_showAprsIs);
+      if (!categoryCanReveal) return false;
+    }
+    if (_viewAllMessages &&
+        (!aprsPacketMatchesFilter(
+          e.aprsPacket,
+          _messageFilter,
+          senderCallsign: e.senderCallsign,
+        ) ||
+        !aprsPacketMatchesSource(e.aprsPacket, _sourceFilter))) {
+      return false;
+    }
     return true;
   }
 
@@ -2618,13 +2640,94 @@ class _AprsTabState extends State<AprsTab>
     });
   }
 
+  void _selectMessageFilter(AprsMessageFilter filter) {
+    if (_messageFilter == filter) return;
+    setState(() => _messageFilter = filter);
+    _rebuildMessages();
+  }
+
+  void _selectSourceFilter(AprsSourceFilter filter) {
+    if (_sourceFilter == filter) return;
+    setState(() => _sourceFilter = filter);
+    _rebuildMessages();
+  }
+
+  Widget _buildAprsMessageFilter() {
+    final l10n = AppLocalizations.of(context);
+    final filters = <(AprsMessageFilter, String)>[
+      (AprsMessageFilter.all, l10n.mapFilterAll),
+      (AprsMessageFilter.directMessages, l10n.meshDirectMessage),
+      (AprsMessageFilter.weather, l10n.riWeather),
+      (AprsMessageFilter.positions, 'Position reports'),
+      (AprsMessageFilter.telemetry, l10n.meshTelemetry),
+      (AprsMessageFilter.status, l10n.settingsStatus),
+      (AprsMessageFilter.other, l10n.rpbOtherCountry),
+    ];
+    final sources = <(AprsSourceFilter, String)>[
+      (AprsSourceFilter.both, 'Both'),
+      (AprsSourceFilter.rf, 'RF only'),
+      (AprsSourceFilter.internet, 'Internet only'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (filter, label) in filters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: _messageFilter == filter,
+                      onSelected: (_) => _selectMessageFilter(filter),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Text('Source:', style: TextStyle(fontSize: 12)),
+              ),
+              for (final (filter, label) in sources)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(label),
+                    selected: _sourceFilter == filter,
+                    onSelected: (_) => _selectSourceFilter(filter),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget? _buildHistoryHeader() {
-    if (!_historyLoading && _historyError == null && !_hasOlderMessages) {
+    final showFilter = _viewAllMessages;
+    if (!showFilter &&
+        !_historyLoading &&
+        _historyError == null &&
+        !_hasOlderMessages) {
       return null;
     }
     final l10n = AppLocalizations.of(context);
     return Column(
       children: [
+        if (showFilter) _buildAprsMessageFilter(),
         if (_historyError != null)
           Padding(
             padding: const EdgeInsets.all(8),
