@@ -139,7 +139,9 @@ class _AprsConversation {
 
 /// APRS tab - Automatic Packet Reporting System
 class AprsTab extends StatefulWidget {
-  const AprsTab({super.key});
+  const AprsTab({super.key, this.onNavigate});
+
+  final ValueChanged<String>? onNavigate;
 
   @override
   State<AprsTab> createState() => _AprsTabState();
@@ -2844,6 +2846,18 @@ class _AprsTabState extends State<AprsTab>
             children: [const SizedBox(width: 20), Text(l10n.aprsWeatherReport)],
           ),
         ),
+        PopupMenuItem<String>(
+          value: 'weatherSchedule',
+          height: menuItemHeight,
+          padding: menuItemPadding,
+          enabled: widget.onNavigate != null,
+          child: const Row(
+            children: [
+              SizedBox(width: 20),
+              Text('Automatic WXBOT requests'),
+            ],
+          ),
+        ),
         const PopupMenuDivider(height: 8),
         PopupMenuItem<String>(
           value: 'beaconSettings',
@@ -2938,6 +2952,9 @@ class _AprsTabState extends State<AprsTab>
           break;
         case 'weatherReport':
           _sendWeatherReport();
+          break;
+        case 'weatherSchedule':
+          widget.onNavigate?.call('Home');
           break;
         case 'guidedCompose':
           _openGuidedComposer();

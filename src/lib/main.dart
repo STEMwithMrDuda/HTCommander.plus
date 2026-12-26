@@ -4828,7 +4828,17 @@ class _MainFormState extends State<MainForm>
       case 'Audio':
         return const AudioTab();
       case 'APRS':
-        return const AprsTab();
+        return AprsTab(
+          onNavigate: _currentTabs.any((tab) => tab.label == 'Home')
+              ? (label) {
+                  final index =
+                      _currentTabs.indexWhere((tab) => tab.label == label);
+                  if (index >= 0 && _tabController.index != index) {
+                    _tabController.animateTo(index);
+                  }
+                }
+              : null,
+        );
       case 'MeshCore':
         return const MeshCoreTab();
       case 'Map':
