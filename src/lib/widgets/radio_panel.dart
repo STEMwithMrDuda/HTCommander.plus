@@ -3132,53 +3132,23 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
 
   Widget _buildDisplayPanel() {
     if (!_isConnected) {
-      // Keep the familiar dual-VFO layout visible even before a radio is
-      // connected, so the front panel doesn't look empty or hide its display.
-      Widget disconnectedVfo(String label, Color color) => Expanded(
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const Expanded(
-                  child: Center(
-                    child: Text(
-                      'NOT CONNECTED',
-                      style: TextStyle(
-                        color: Color(0xFFD3DDE4),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.2,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-
+      // Show connection state when not connected
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF52616B)),
+          borderRadius: BorderRadius.circular(2),
         ),
-        child: Column(
-          children: [
-            disconnectedVfo('A', _activeVfoColor),
-            const Divider(color: Color(0xFF66737D), height: 1),
-            disconnectedVfo('B', _inactiveColor),
-          ],
+        child: Center(
+          child: Text(
+            _connectionState,
+            style: const TextStyle(
+              color: Color(0xFFD3D3D3),
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
@@ -3188,11 +3158,10 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       // matches the connected panel (its Positioned top is raised 20px).
       final l10n = AppLocalizations.of(context);
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 36, 16, 16),
         decoration: BoxDecoration(
           color: _displayBgColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF52616B)),
+          borderRadius: BorderRadius.circular(2),
         ),
         child: Center(
           child: Column(
@@ -3219,29 +3188,29 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
       );
     }
 
-    // Use the available LCD area for the two VFOs instead of scaling a
-    // compact, content-sized column. The outer radio face remains at Classic
-    // height, so this improves frequency readability without reducing the
-    // channel panel's space.
+    // Connected panel with VFO info.
+    //
+    // The rows are laid out with a plain Column and explicit gap spacers rather
+    // than Transform.translate. Transform.translate desynchronises a widget's
+    // paint position from its layout box: a row painted above its layout box
+    // (and, for VFO 1, sitting under the container's top padding) cannot be hit
+    // tested at the pixels where it is drawn, creating an invisible dead zone
+    // over the top of the tappable VFO labels. The gap values below reproduce
+    // the exact spacing the old translate offsets (-20/-14/-14/-12) produced
+    // (consecutive gaps are the differences of those offsets), while keeping
+    // paint == layout so the whole VFO A / VFO B labels are clickable.
     return Container(
-      key: const ValueKey('radioDisplayPanel'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
       decoration: BoxDecoration(
         color: _displayBgColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF52616B)),
+        borderRadius: BorderRadius.circular(2),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Compact layouts can leave less vertical room than the full VFO
-          // label/status rows need. Scale each row only when constrained so
-          // the display remains usable without overflowing the radio face.
-          Expanded(
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: _buildVfo1Row(),
+          const SizedBox(height: 2),
+          _buildVfo1Row(),
           const SizedBox(height: 6),
           // Divider line.
           Padding(
