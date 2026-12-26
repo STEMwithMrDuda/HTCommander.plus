@@ -158,7 +158,8 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   // Radio-face and LCD colors. The display is rendered from live radio state.
   // Retain Classic's neutral radio-face and LCD palette while showing live
   // VFO information in place of the decorative handheld-radio artwork.
-  static const Color _faceColor = Color(0xFF808080);
+  static const Color _faceColor = Color(0xFF202A32); // Other service panels.
+  static const Color _classicRadioFaceColor = Color(0xFF808080);
   static const Color _displayBgColor = Color(0xFF565658);
   static const Color _activeVfoColor = Color(0xFFDDD300);
   static const Color _inactiveColor = Color(0xFFD3D3D3);
@@ -2871,7 +2872,7 @@ class _RadioPanelControlState extends State<RadioPanelControl> {
   }) {
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: const BoxDecoration(color: _faceColor),
+      decoration: const BoxDecoration(color: _classicRadioFaceColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
